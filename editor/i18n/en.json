@@ -1,0 +1,88 @@
+{
+  "menu.game": "Game",
+  "menu.game.new": "New Game",
+  "menu.game.import": "Import Game",
+  "menu.game.compile": "Build Game",
+  "menu.game.settings": "Game Settings",
+  "menu.game.save": "Save Game",
+  "menu.game.quit": "Quit",
+
+  "menu.settings": "Settings",
+  "menu.settings.open": "Preferences",
+
+  "menu.help": "Help",
+  "menu.help.about": "About",
+  "menu.help.doc": "Documentation",
+  "menu.help.tuto": "Tutorials",
+
+  "toolbar.save": "Save",
+  "toolbar.save.tooltip": "Save your game (Ctrl+S)",
+  "toolbar.run": "Run",
+  "toolbar.run.tooltip": "Run your game",
+
+  "tab.main": "Main",
+  "tab.tilemapEd": "Tile Map Editor",
+  "tab.spritEd": "Sprite Editor",
+  "tab.codEd": "Code Editor",
+
+  "dialog.confirm.quit": "Do you really want to quit?",
+  "dialog.confirm.delete": "Delete this item?",
+  "dialog.error": "Error",
+  "dialog.warning": "Warning",
+  "dialog.success": "Success",
+  "dialog.info": "Information",
+
+  "status.saved": "Project saved",
+  "status.running": "Running...",
+  "status.ready": "Ready",
+  "status.loading": "Loading...",
+
+  "settings_dialog.title": "Settings",
+  "settings_dialog.tab.interface": "Interface",
+  "settings_dialog.tab.main": "General",
+  "settings_dialog.tab.tilemapEd": "Tile Map",
+  "settings_dialog.tab.spritEd": "Sprite",
+  "settings_dialog.tab.codEd": "Code Editor",
+
+  "settings_dialog.interface": "Interface",
+  "settings_dialog.interface.label.lang": "Language",
+  "settings_dialog.interface.label.theme": "Theme",
+  "settings_dialog.interface.label.font_size": "Font Size",
+  "settings_dialog.interface.combo.item.normal": "Normal",
+  "settings_dialog.interface.combo.item.big": "Large",
+  "settings_dialog.interface.combo.item.vbig": "Very Large",
+
+  "settings_dialog.main": "Editor",
+  "settings_dialog.main.project_dir": "Project Directory",
+  "settings_dialog.main.autosave": "Auto Save",
+  "settings_dialog.main.autosave_interval": "Interval",
+
+  "settings_dialog.tilemapEd": "Tile Map",
+  "settings_dialog.tilemapEd.tile_size": "Tile Size",
+  "settings_dialog.tilemapEd.show_grid": "Show Grid",
+  "settings_dialog.tilemapEd.grid_color": "Grid Color",
+
+  "settings_dialog.codEd": "Code Editor",
+  "settings_dialog.codEd.font": "Font",
+  "settings_dialog.codEd.font_size": "Font Size",
+  "settings_dialog.codEd.tab_size": "Tab Size",
+  "settings_dialog.codEd.line_numbers": "Line Numbers",
+  "settings_dialog.codEd.syntax_highlight": "Syntax Highlighting",
+
+  "settings_dialog.btn.save": "Save",
+  "settings_dialog.btn.cancel": "Cancel",
+
+  "about_dialog.title": "About",
+  "about_dialog.general": "General",
+  "about_dialog.license": "License",
+  "about_dialog.credits": "Credits",
+  "about_dialog.command": "Command Line",
+  "about_dialog.update": "Update",
+
+  "error.file_not_found": "File not found",
+  "error.save_failed": "Failed to save",
+  "error.invalid_project": "Invalid project",
+  "error.compile_failed": "Build failed",
+  "error.unknown": "Unknown error",
+  "error.file_missing": "File {filename} not found"
+}
