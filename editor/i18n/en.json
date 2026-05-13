@@ -21,9 +21,9 @@
   "toolbar.run.tooltip": "Run your game",
 
   "tab.main": "Main",
-  "tab.tilemapEd": "Tile Map Editor",
-  "tab.spritEd": "Sprite Editor",
-  "tab.codEd": "Code Editor",
+  "tab.tilemapEd": "TileMapEd",
+  "tab.spritEd": "SpritEd",
+  "tab.codEd": "CodEd",
 
   "dialog.confirm.quit": "Do you really want to quit?",
   "dialog.confirm.delete": "Delete this item?",
@@ -39,10 +39,10 @@
 
   "settings_dialog.title": "Settings",
   "settings_dialog.tab.interface": "Interface",
-  "settings_dialog.tab.main": "General",
-  "settings_dialog.tab.tilemapEd": "Tile Map",
-  "settings_dialog.tab.spritEd": "Sprite",
-  "settings_dialog.tab.codEd": "Code Editor",
+  "settings_dialog.tab.main": "Main",
+  "settings_dialog.tab.tilemapEd": "TileMapEd",
+  "settings_dialog.tab.spritEd": "SpritEd",
+  "settings_dialog.tab.codEd": "CodEd",
 
   "settings_dialog.interface": "Interface",
   "settings_dialog.interface.label.lang": "Language",
@@ -52,17 +52,17 @@
   "settings_dialog.interface.combo.item.big": "Large",
   "settings_dialog.interface.combo.item.vbig": "Very Large",
 
-  "settings_dialog.main": "Editor",
+  "settings_dialog.main": "Main",
   "settings_dialog.main.project_dir": "Project Directory",
   "settings_dialog.main.autosave": "Auto Save",
   "settings_dialog.main.autosave_interval": "Interval",
 
-  "settings_dialog.tilemapEd": "Tile Map",
+  "settings_dialog.tilemapEd": "TileMapEd",
   "settings_dialog.tilemapEd.tile_size": "Tile Size",
   "settings_dialog.tilemapEd.show_grid": "Show Grid",
   "settings_dialog.tilemapEd.grid_color": "Grid Color",
 
-  "settings_dialog.codEd": "Code Editor",
+  "settings_dialog.codEd": "CodEd",
   "settings_dialog.codEd.font": "Font",
   "settings_dialog.codEd.font_size": "Font Size",
   "settings_dialog.codEd.tab_size": "Tab Size",
@@ -84,5 +84,17 @@
   "error.invalid_project": "Invalid project",
   "error.compile_failed": "Build failed",
   "error.unknown": "Unknown error",
-  "error.file_missing": "File {filename} not found"
+  "error.file_missing": "File {filename} not found",
+
+  "codEd.text": "Text",
+  "codEd.untitled": "Untitled",
+  "codEd.saveAs": "Save as",
+  "codEd.label.clickToOpenFile": "Click on a file in the explorer to open it.",
+  "codEd.menu.file": "File",
+  "codEd.menu.file.new": "New",
+  "codEd.menu.file.openFolder": "Open folder",
+  "codEd.menu.file.save": "Save",
+  "codEd.menu.file.closeTab": "Close tab",
+  "codEd.menu.edit": "Edit",
+  "codEd.menu.btn.format": "Format file"
 }

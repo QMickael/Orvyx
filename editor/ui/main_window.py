@@ -11,10 +11,10 @@ from core.constants import APP_NAME, APP_VERSION
 from ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from ui.dialogs.about_dialog import AboutDialog
 from ui.dialogs.newGame_dialog import NewGameDialog
-from ui.tabs.main_tab import MainTab
-from ui.tabs.tilemap_editor_tab import TilemapEditorTab
-from ui.tabs.sprite_editor_tab import SpriteEditorTab
-from ui.tabs.code_editor_tab import CodeEditorTab
+from ui.tabs.main.main_tab import MainTab
+from ui.tabs.tileMapEd.tilemap_editor_tab import TilemapEditorTab
+from ui.tabs.spritEd.sprite_editor_tab import SpriteEditorTab
+from ui.tabs.codEd.code_editor_tab import CodeEditorTab
 from ui.theme import icon_color
 
 from i18n.i18n import I18n
@@ -212,7 +212,7 @@ class MainWindow(QMainWindow):
             (MainTab(),          self.i18n.t("tab.main")),
             (TilemapEditorTab(), self.i18n.t("tab.tilemapEd")),
             (SpriteEditorTab(),  self.i18n.t("tab.spritEd")),
-            (CodeEditorTab(),    self.i18n.t("tab.codEd")),
+            (CodeEditorTab(self.app),    self.i18n.t("tab.codEd")),
         ]
         for widget, label in tabs_data:
             self.tab_bar.addTab(label)

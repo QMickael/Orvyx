@@ -340,3 +340,132 @@ def icon_color(theme: str) -> str:
 
 def text_color(theme: str) -> str:
     return "#ffffff" if theme == "dark" else "#1e1e1e"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  THÈMES DE L'ÉDITEUR DE CODE
+# ══════════════════════════════════════════════════════════════════════════════
+
+EDITOR_THEMES: dict[str, dict] = {
+    "dark": {
+        # Coloration syntaxique Python
+        "syntax": {
+            "keyword":   "#ff79c6",
+            "builtin":   "#8be9fd",
+            "decorator": "#50fa7b",
+            "classname": "#f1fa8c",
+            "funcname":  "#50fa7b",
+            "method":    "#8be9fd",
+            "string":    "#f1fa8c",
+            "comment":   "#6272a4",
+            "number":    "#bd93f9",
+            "self_cls":  "#ffb86c",
+        },
+        # Zone d'édition (fond, gouttière, surligneur de ligne)
+        "editor": {
+            "bg":            "#1e1e2e",
+            "fg":            "#cdd6f4",
+            "selection":     "#44475a",
+            "gutter_bg":     "#181825",
+            "gutter_fg":     "#45475a",
+            "gutter_fg_cur": "#cdd6f4",
+            "gutter_sep":    "#313244",
+            "line_hl":       "#2a2a3d",
+        },
+        # Arborescence des fichiers
+        "tree": {
+            "bg":       "#181825",
+            "fg":       "#cdd6f4",
+            "open_bg":  "#1e3a5f",
+            "open_fg":  "#7aa2f7",
+            "hover_bg": "#252d3d",
+        },
+        # Barre d'onglets et boutons d'onglet
+        "tabs": {
+            "bar_bg":        "#1e1e1e",
+            "bar_border":    "#444444",
+            "active_bg":     "#2d2d2d",
+            "active_border": "#7aa2f7",
+            "inactive_bg":   "#1e1e1e",
+            "hover_bg":      "#252525",
+            "fg":            "#cdd6f4",
+            "modified_fg":   "#e0af68",
+            "close_fg":      "#6c7086",
+            "close_hover":   "#f38ba8",
+        },
+        # Barre de statut
+        "status": {
+            "bg":     "#181825",
+            "border": "#313244",
+            "fg":     "#6c7086",
+            "fg_hi":  "#cdd6f4",
+        },
+        # Séparateur (QSplitter)
+        "splitter": {
+            "handle": "#313244",
+            "hover":  "#7aa2f7",
+        },
+        # Placeholder "aucun fichier ouvert"
+        "placeholder_fg": "#6c7086",
+    },
+    "light": {
+        "syntax": {
+            "keyword":   "#d73a49",
+            "builtin":   "#005cc5",
+            "decorator": "#6f42c1",
+            "classname": "#e36209",
+            "funcname":  "#6f42c1",
+            "method":    "#005cc5",
+            "string":    "#032f62",
+            "comment":   "#6a737d",
+            "number":    "#005cc5",
+            "self_cls":  "#e36209",
+        },
+        "editor": {
+            "bg":            "#ffffff",
+            "fg":            "#24292e",
+            "selection":     "#c8d3f5",
+            "gutter_bg":     "#f6f8fa",
+            "gutter_fg":     "#959da5",
+            "gutter_fg_cur": "#24292e",
+            "gutter_sep":    "#e1e4e8",
+            "line_hl":       "#f1f8ff",
+        },
+        "tree": {
+            "bg":       "#f6f8fa",
+            "fg":       "#24292e",
+            "open_bg":  "#dbeafe",
+            "open_fg":  "#1d4ed8",
+            "hover_bg": "#f3f4f6",
+        },
+        "tabs": {
+            "bar_bg":        "#f6f8fa",
+            "bar_border":    "#d0d7de",
+            "active_bg":     "#ffffff",
+            "active_border": "#1d4ed8",
+            "inactive_bg":   "#f6f8fa",
+            "hover_bg":      "#eaeef2",
+            "fg":            "#24292e",
+            "modified_fg":   "#b45309",
+            "close_fg":      "#8c959f",
+            "close_hover":   "#cf222e",
+        },
+        "status": {
+            "bg":     "#f6f8fa",
+            "border": "#d0d7de",
+            "fg":     "#8c959f",
+            "fg_hi":  "#24292e",
+        },
+        "splitter": {
+            "handle": "#d0d7de",
+            "hover":  "#1d4ed8",
+        },
+        "placeholder_fg": "#8c959f",
+    },
+}
+
+
+def get_editor_theme(theme_name: str) -> dict:
+    """Retourne le dictionnaire de thème pour l'éditeur de code.
+    Repli sur 'dark' si le thème demandé est inconnu."""
+    return EDITOR_THEMES.get(theme_name, EDITOR_THEMES["dark"])
