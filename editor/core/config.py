@@ -6,7 +6,7 @@ CONFIG_PATH = Path("assets/config/settings.json")
 DEFAULTS = {
     "language": "en",
     "theme": "dark",
-    "ui_font_size": "noraml",
+    "ui_font_size": "normal",
 }
 
 def load_config() -> dict:

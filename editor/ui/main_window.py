@@ -207,12 +207,13 @@ class MainWindow(QMainWindow):
 
         # Zone de contenu
         self.stack = QStackedWidget()
+        self.code_editor_tab = CodeEditorTab(self.app)
 
         tabs_data = [
             (MainTab(),          self.i18n.t("tab.main")),
             (TilemapEditorTab(), self.i18n.t("tab.tilemapEd")),
             (SpriteEditorTab(),  self.i18n.t("tab.spritEd")),
-            (CodeEditorTab(self.app),    self.i18n.t("tab.codEd")),
+            (self.code_editor_tab,    self.i18n.t("tab.codEd")),
         ]
         for widget, label in tabs_data:
             self.tab_bar.addTab(label)
@@ -253,6 +254,11 @@ class MainWindow(QMainWindow):
 
         self.btn_layout.addWidget(save_btn)
         self.btn_layout.addWidget(run_btn)
+
+    # sauvegarde session si fermeture 
+    def closeEvent(self, event) -> None:
+        self.code_editor_tab.save_session()   # adapte le nom à ton attribut
+        super().closeEvent(event)
 
     
 class HorizontalTabBar(QTabBar):

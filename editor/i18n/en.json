@@ -96,5 +96,13 @@
   "codEd.menu.file.save": "Save",
   "codEd.menu.file.closeTab": "Close tab",
   "codEd.menu.edit": "Edit",
-  "codEd.menu.btn.format": "Format file"
+  "codEd.menu.btn.outline": "Toggle Outline",
+  "codEd.menu.btn.format": "Format file",
+  "codEd.menu.btn.undo": "Undo",
+  "codEd.menu.btn.redo": "Redo",
+  "codEd.dialog.unsaved.title":   "Unsaved modifications",
+  "codEd.dialog.unsaved.text":    "« {name} » content unsaved modifications.",
+  "codEd.dialog.unsaved.save":    "Save",
+  "codEd.dialog.unsaved.discard": "Discard",
+  "codEd.dialog.unsaved.cancel":  "Cancel"
 }

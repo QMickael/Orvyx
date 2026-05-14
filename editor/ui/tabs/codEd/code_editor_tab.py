@@ -3,9 +3,12 @@ from __future__ import annotations
 import qtawesome as qta
 import re
 import subprocess
+import json
+
+from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QWidget, QHBoxLayout, QMenuBar, QPlainTextEdit,
+    QWidget, QHBoxLayout, QMenuBar, QMessageBox, QPlainTextEdit,
     QSplitter, QTreeView, QScrollArea, QLabel, QPushButton,
     QFileDialog, QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTextEdit, QToolBar, QVBoxLayout
@@ -13,9 +16,12 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import (
     QAction, QFont, QFileSystemModel, QWheelEvent,
     QPainter, QColor, QSyntaxHighlighter, QTextCharFormat,
-    QTextCursor, QTextFormat,
+    QTextCursor, QTextFormat, QKeySequence, QShortcut
 )
-from PyQt6.QtCore import Qt, QDir, QSize, pyqtSignal, QModelIndex, QRect, QTimer
+from PyQt6.QtCore import (
+    Qt, QDir, QSize, pyqtSignal, QModelIndex, QRect, QTimer,
+    QVariantAnimation, QEasingCurve
+)
 from i18n.i18n import I18n
 from ui.tabs.codEd.outline_panel import OutlinePanel
 from ui.theme import icon_color, get_editor_theme
@@ -89,6 +95,18 @@ class PythonHighlighter(QSyntaxHighlighter):
         return f
 
     def highlightBlock(self, text: str):
+        self.setCurrentBlockState(self._STATE_NONE)
+        self._string_ranges: list[tuple[int, int]] = []
+
+        # 1. Keywords / builtins
+        for m in re.finditer(r"\b\w+\b", text):
+            word = m.group()
+            if word in self.KEYWORDS:
+                self.setFormat(m.start(), len(word), self._fmt("keyword", bold=True))
+            elif word in self.BUILTINS:
+                self.setFormat(m.start(), len(word), self._fmt("builtin"))
+
+        # 2. Règles regex — on capture les ranges "string" au passage
         for pattern, key in self._rules:
             fmt = self._fmt(key,
                             bold=(key in ("keyword", "classname", "funcname")),
@@ -99,17 +117,15 @@ class PythonHighlighter(QSyntaxHighlighter):
                 else:
                     s, e = m.span()
                 self.setFormat(s, e - s, fmt)
+                if key == "string":
+                    self._string_ranges.append((s, e))
 
-        for m in re.finditer(r"\b\w+\b", text):
-            word = m.group()
-            if word in self.KEYWORDS:
-                self.setFormat(m.start(), len(word),
-                               self._fmt("keyword", bold=True))
-            elif word in self.BUILTINS:
-                self.setFormat(m.start(), len(word), self._fmt("builtin"))
-
+        # 3. Triple-quotes — ignorent les positions déjà dans une string simple
         self._multiline(text, "'''", self._STATE_TRIPLE_SQ)
         self._multiline(text, '"""', self._STATE_TRIPLE_DQ)
+
+    def _in_string_range(self, pos: int) -> bool:
+        return any(s <= pos < e for s, e in self._string_ranges)
 
     def _multiline(self, text: str, delim: str, state: int):
         fmt  = self._fmt("string")
@@ -128,6 +144,9 @@ class PythonHighlighter(QSyntaxHighlighter):
             idx = text.find(delim, pos)
             if idx == -1:
                 break
+            if self._in_string_range(idx):   # ← skip si déjà dans une string simple
+                pos = idx + 1
+                continue
             end = text.find(delim, idx + len(delim))
             if end == -1:
                 self.setCurrentBlockState(state)
@@ -397,6 +416,8 @@ class OpenFilesDelegate(QStyledItemDelegate):
         self._FG_OPEN  = QColor(t["open_fg"])
         self._BG_HOVER = QColor(t["hover_bg"])
         self._FG       = QColor(t["fg"])
+        self._BG_SELECT  = QColor(t["select_bg"])   # ← nouveau
+        self._FG_SELECT  = QColor(t["select_fg"]) 
 
     def apply_theme(self, tree_theme: dict) -> None:
         self._load_colors(tree_theme)
@@ -409,16 +430,31 @@ class OpenFilesDelegate(QStyledItemDelegate):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = option.rect
 
-        if is_open:
+        is_selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        is_hover    = bool(option.state & QStyle.StateFlag.State_MouseOver)
+
+        if is_selected:
+            bg = self._BG_SELECT
+        elif is_open:
             bg = self._BG_OPEN
+        elif is_hover:
+            bg = self._BG_HOVER
         elif option.state & QStyle.StateFlag.State_MouseOver:    # type: ignore
             bg = self._BG_HOVER
         else:
             bg = QColor(0, 0, 0, 0)
+
         if option.state & QStyle.StateFlag.State_Selected:       # type: ignore
             bg = bg.lighter(140) if is_open else QColor("#2a3f6f")
 
-        painter.setPen(Qt.PenStyle.NoPen)
+        if is_selected:
+            fg = self._FG_SELECT
+        elif is_open:
+            fg = self._FG_OPEN
+        else:
+            fg = self._FG
+
+        painter.setPen(fg)
         painter.setBrush(bg)
         painter.drawRoundedRect(rect.adjusted(2, 1, -2, -1),
                                 self._RADIUS, self._RADIUS)
@@ -432,7 +468,7 @@ class OpenFilesDelegate(QStyledItemDelegate):
         text      = index.data(Qt.ItemDataRole.DisplayRole) or ""
         text_rect = rect.adjusted(icon_rect.width() + 8, 0, -4, 0)
         painter.setPen(self._FG_OPEN if is_open else self._FG)
-        f = painter.font(); f.setBold(is_open); painter.setFont(f)
+        f = painter.font(); f.setBold(is_open or is_selected); painter.setFont(f)
         painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter, text)
         painter.restore()
 
@@ -452,7 +488,7 @@ class TabButton(QWidget):
     def __init__(self, title: str, tabs_theme: dict, parent=None):
         super().__init__(parent)
         self.setObjectName("tab_btn")
-        self.setFixedHeight(34)
+        self.setFixedHeight(36)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         lo = QHBoxLayout(self)
         lo.setContentsMargins(10, 0, 4, 0)
@@ -476,6 +512,7 @@ class TabButton(QWidget):
         lo.addWidget(self._close_btn)
 
         self._is_active = False
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.apply_theme(tabs_theme)
 
     def apply_theme(self, t: dict) -> None:
@@ -483,18 +520,20 @@ class TabButton(QWidget):
         self._ACT = (
             f"QWidget#tab_btn{{"
             f"background:{t['active_bg']};"
-            f"border-top:2px solid {t['active_border']};"
+            f"border-top:3px solid {t['active_border']};"
             f"border-right:1px solid {t['bar_border']};}}"
         )
         self._INA = (
             f"QWidget#tab_btn{{"
             f"background:{t['inactive_bg']};"
-            f"border-top:2px solid transparent;"
+            f"border-top:3px solid transparent;"
             f"border-right:1px solid {t['bar_border']};}}"
             f"QWidget#tab_btn:hover{{background:{t['hover_bg']};}}"
         )
-        self._dot.setStyleSheet(f"color:{t['modified_fg']};font-size:10px;")
-        self._label.setStyleSheet(f"color:{t['fg']};font-size:12px;")
+
+        transparent = "background:transparent;"
+        self._dot.setStyleSheet(f"{transparent}color:{t['modified_fg']};font-size:10px;")
+        self._label.setStyleSheet(f"{transparent}color:{t['fg']};font-size:12px;")
         self._close_btn.setStyleSheet(
             f"QPushButton{{background:transparent;color:{t['close_fg']};"
             f"border:none;font-size:11px;padding:0;}}"
@@ -512,6 +551,10 @@ class TabButton(QWidget):
     def set_active(self, v: bool):
         self._is_active = v
         self.setStyleSheet(self._ACT if v else self._INA)
+        # texte blanc pur sur actif, grisé sur inactif
+        color  = self._tabs_theme["active_fg"] if v else self._tabs_theme["fg"]
+        weight = "font-weight:600;" if v else ""
+        self._label.setStyleSheet(f"background:transparent;color:{color};font-size:12px;{weight}")
 
     def mousePressEvent(self, e):
         self.clicked.emit(); super().mousePressEvent(e)
@@ -528,7 +571,7 @@ class TabBar(QScrollArea):
     def __init__(self, tabs_theme: dict, parent=None):
         super().__init__(parent)
         self._tabs_theme = tabs_theme
-        self.setFixedHeight(36)
+        self.setFixedHeight(40)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setWidgetResizable(True)
@@ -559,8 +602,11 @@ class TabBar(QScrollArea):
         btn = TabButton(title, self._tabs_theme)
         btn.set_title(title)
         idx = len(self._btns)
-        btn.clicked.connect(lambda _, b=btn: self._click(self._btns.index(b)))
-        btn.close_requested.connect(lambda _, b=btn: self.tab_closed.emit(self._btns.index(b)))
+        btn.clicked.connect(lambda b=btn: self._click(self._btns.index(b)))
+        btn.close_requested.connect(lambda b=btn: (
+            print(f"[DEBUG] close_requested émis pour {self._btns.index(b)}"),
+            self.tab_closed.emit(self._btns.index(b))
+            ))
         self._btns.append(btn)
         self._lo.insertWidget(self._lo.count() - 1, btn)
         return idx
@@ -665,6 +711,7 @@ class StatusBar(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class CodeEditorTab(QWidget):
+    _SESSION_FILE = Path.home() / ".config" / "orvyx" / "coded_session.json"
 
     def __init__(self, app):
         super().__init__()
@@ -680,7 +727,7 @@ class CodeEditorTab(QWidget):
 
         # État interne
         self._tabs           : list[EditorTab] = []
-        self._path_to_index  : dict[str, int]  = {}
+        self._path_to_tab  : dict[str, EditorTab]  = {}
         self._open_paths     : set[str]         = set()
 
         # ── Menu ──────────────────────────────────────────────────────
@@ -689,13 +736,47 @@ class CodeEditorTab(QWidget):
         self._build_menu()
 
         color = icon_color(app.current_theme)
+
+        self._undo_btn = QPushButton()
+        self._undo_btn.setIcon(qta.icon("fa5s.undo", color=color))
+        self._undo_btn.setToolTip(self.i18n.t("codEd.menu.btn.undo") + "  Ctrl+Z")
+        self._undo_btn.setFixedSize(26, 26)
+        self._undo_btn.setEnabled(False)
+        self._undo_btn.clicked.connect(self._on_undo)
+
+        self._redo_btn = QPushButton()
+        self._redo_btn.setIcon(qta.icon("fa5s.redo", color=color))
+        self._redo_btn.setToolTip(self.i18n.t("codEd.menu.btn.redo") + "  Ctrl+Y")
+        self._redo_btn.setFixedSize(26, 26)
+        self._redo_btn.setEnabled(False)
+        self._redo_btn.clicked.connect(self._on_redo)
+
+        self._outline_btn = QPushButton()
+        self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
+        self._outline_btn.setToolTip(self.i18n.t("codEd.menu.btn.outline") + "  Ctrl+Shift+O")
+        self._outline_btn.setFixedSize(26, 26)
+        self._outline_btn.setCheckable(True)
+        self._outline_btn.setChecked(True)
+        self._outline_btn.clicked.connect(self._toggle_outline)
+
         self.format_btn = QPushButton()
         self.format_btn.setIcon(qta.icon("fa5s.broom", color=color))
         self.format_btn.setToolTip(self.i18n.t("codEd.menu.btn.format"))
         self.format_btn.setShortcut("Ctrl+Shift+F")
         self.format_btn.clicked.connect(self.format_file_with_ruff)
         self.format_btn.setFixedSize(26, 26)
-        self.menu_bar.setCornerWidget(self.format_btn, Qt.Corner.TopRightCorner)
+
+        corner = QWidget()
+        corner_lo = QHBoxLayout(corner)
+        corner_lo.setContentsMargins(0, 0, 4, 0)
+        corner_lo.setSpacing(2)
+        corner_lo.addWidget(self._outline_btn)
+        corner_lo.addWidget(self._undo_btn)
+        corner_lo.addWidget(self._redo_btn)
+        corner_lo.addWidget(self.format_btn)
+        self.menu_bar.setCornerWidget(corner, Qt.Corner.TopRightCorner)
+
+
         lo.addWidget(self.menu_bar)
 
         # ── Splitter ──────────────────────────────────────────────────
@@ -745,9 +826,20 @@ class CodeEditorTab(QWidget):
         self._outline_timer.timeout.connect(self._update_outline_delayed)
         self._pending_editor = None
 
+        self._outline_visible    : bool               = True
+        self._outline_last_width : int                = 240
+        self._outline_anim       : QVariantAnimation  = QVariantAnimation()
+        self._outline_anim.setDuration(200)
+        self._outline_anim.setEasingCurve(QEasingCurve.Type.InOutQuad)
+        self._outline_anim.valueChanged.connect(self._on_outline_anim)
+
+        self._outline_shortcut = QShortcut(QKeySequence("Ctrl+Shift+O"), self)
+        self._outline_shortcut.activated.connect(self._toggle_outline)
+
         self.outline = OutlinePanel()
-        self.outline.setMinimumWidth(180)
+        self.outline.setMinimumWidth(240)
         self.outline.line_selected.connect(self._go_to_line)
+        self.outline.apply_theme(app.current_theme)
 
         self.stack = QStackedWidget()
 
@@ -758,8 +850,17 @@ class CodeEditorTab(QWidget):
         self._splitter.addWidget(self.tree)
         self._splitter.addWidget(self.outline)
         self._splitter.addWidget(right)
-        self._splitter.setSizes([220, 200, 800])
-        self._splitter.setStretchFactor(1, 1)
+
+        w = self.width()
+        self._splitter.setSizes([
+            int(w * 0.25),
+            int(w * 0.25),
+            int(w * 0.50),
+        ])
+
+        self._splitter.setStretchFactor(0, 0)
+        self._splitter.setStretchFactor(1, 0)
+        self._splitter.setStretchFactor(2, 1)
         lo.addWidget(self._splitter)
         lo.addWidget(self.status_bar)
 
@@ -770,6 +871,11 @@ class CodeEditorTab(QWidget):
             f"color:{get_editor_theme(app.current_theme)['placeholder_fg']};font-size:13px;"
         )
         self.stack.addWidget(self._placeholder)
+
+
+        self._wired_editor: CodeEditor | None = None
+        self.restore_session()
+
 
     # ──────────────────────────────────────────────────────────────────
     #  Helpers de stylesheet
@@ -794,9 +900,13 @@ class CodeEditorTab(QWidget):
 
     def _on_theme_changed(self, theme_name: str) -> None:
         et = get_editor_theme(theme_name)
+        color = icon_color(theme_name)
 
         # Icône
-        self.format_btn.setIcon(qta.icon("fa5s.broom", color=icon_color(theme_name)))
+        self.format_btn.setIcon(qta.icon("fa5s.broom",  color=color))
+        self._undo_btn.setIcon(qta.icon("fa5s.undo",    color=color))
+        self._redo_btn.setIcon(qta.icon("fa5s.redo",    color=color))
+        self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
 
         # Splitter / arbre
         self._apply_splitter_style(et["splitter"])
@@ -809,6 +919,9 @@ class CodeEditorTab(QWidget):
         # Barre d'onglets et statut
         self.tab_bar.apply_theme(et["tabs"])
         self.status_bar.apply_theme(et["status"])
+
+        # Outline
+        self.outline.apply_theme(theme_name)   
 
         # Placeholder
         self._placeholder.setStyleSheet(
@@ -882,8 +995,8 @@ class CodeEditorTab(QWidget):
     # ──────────────────────────────────────────────────────────────────
 
     def _open_file(self, path: str):
-        if path in self._path_to_index:
-            self._activate_tab(self._path_to_index[path])
+        if path in self._path_to_tab:
+            self._activate_tab(self._tabs.index(self._path_to_tab[path]))
             return
 
         encoding = "UTF-8"
@@ -914,13 +1027,12 @@ class CodeEditorTab(QWidget):
         
 
         self.stack.addWidget(tab.editor)
-        idx = len(self._tabs)
         self._tabs.append(tab)
-        self._path_to_index[path] = idx
+        self._path_to_tab[path] = tab
         self._open_paths.add(path)
 
         self.tab_bar.add_tab(tab.title)
-        self._activate_tab(idx)
+        self._activate_tab(len(self._tabs) -1)
         self._sync()
 
     def _activate_tab(self, idx: int):
@@ -936,27 +1048,97 @@ class CodeEditorTab(QWidget):
 
         self.outline.update_outline(tab.editor.toPlainText())
 
+        self._wire_undo_redo(tab.editor)
+
     def _close_tab(self, idx: int):
         if not (0 <= idx < len(self._tabs)):
             return
         tab = self._tabs[idx]
-        self._path_to_index.pop(tab.path, None)
+
+        if tab.editor.document().isModified():
+            name = tab.title
+            msg = QMessageBox(self)
+            msg.setWindowTitle(self.i18n.t("codEd.dialog.unsaved.title"))
+            msg.setText(self.i18n.t("codEd.dialog.unsaved.text").format(name=name))
+            msg.setIcon(QMessageBox.Icon.Warning)
+
+            save_btn    = msg.addButton(self.i18n.t("codEd.dialog.unsaved.save"),
+                                        QMessageBox.ButtonRole.AcceptRole)
+            discard_btn = msg.addButton(self.i18n.t("codEd.dialog.unsaved.discard"),  # noqa
+                                        QMessageBox.ButtonRole.DestructiveRole)
+            cancel_btn  = msg.addButton(self.i18n.t("codEd.dialog.unsaved.cancel"),
+                                        QMessageBox.ButtonRole.RejectRole)
+            msg.setDefaultButton(save_btn)
+            msg.exec()
+
+            clicked = msg.clickedButton()
+            if clicked is cancel_btn:
+                return
+            if clicked is save_btn:
+                self._activate_tab(idx)
+                self._on_save()
+                if self._tabs[idx].editor.document().isModified():
+                    return
+
+        self._path_to_tab.pop(tab.path, None)
         self._open_paths.discard(tab.path)
         self.stack.removeWidget(tab.editor)
+
+        if self._wired_editor is tab.editor:
+            self._wired_editor = None
+
+        if self._pending_editor is tab.editor:
+            self._pending_editor = None
+            self._outline_timer.stop()
+
         tab.editor.deleteLater()
         self._tabs.pop(idx)
-        self._path_to_index = {
-            p: (i if i < idx else i - 1)
-            for p, i in self._path_to_index.items() if i != idx
-        }
+
         self.tab_bar.remove_tab(idx)
         if self._tabs:
             self._activate_tab(min(idx, len(self._tabs) - 1))
         else:
+            self._undo_btn.setEnabled(False)
+            self._redo_btn.setEnabled(False)
             self.stack.setCurrentWidget(self._placeholder)
             self.status_bar.update_cursor(1, 1)
             self.status_bar.update_language("—")
+            self._pending_editor = None
+            self.outline.clear_outline()
         self._sync()
+
+
+    # ───────────────────────────────────────────────────────
+    # Outline toggle
+    # ───────────────────────────────────────────────────────
+
+    def _toggle_outline(self) -> None:
+        # Stopper une animation en cours avant d'en relancer une
+        if self._outline_anim.state() == QVariantAnimation.State.Running:
+            self._outline_anim.stop()
+
+        sizes    = self._splitter.sizes()   # [tree, outline, right]
+        current  = sizes[1]
+
+        if self._outline_visible:
+            # Sauvegarder la largeur courante si elle est significative
+            if current > 20:
+                self._outline_last_width = current
+            self._outline_anim.setStartValue(current)
+            self._outline_anim.setEndValue(0)
+        else:
+            self._outline_anim.setStartValue(current)
+            self._outline_anim.setEndValue(self._outline_last_width)
+
+        self._outline_visible = not self._outline_visible
+        self._outline_btn.setChecked(self._outline_visible)
+        self._outline_anim.start()
+
+    def _on_outline_anim(self, value: int) -> None:
+        sizes     = self._splitter.sizes()
+        tree_w    = sizes[0]
+        right_w   = max(0, sizes[1] + sizes[2] - value)
+        self._splitter.setSizes([tree_w, value, right_w])
 
     # ──────────────────────────────────────────────────────────────────
     #  Slots
@@ -972,13 +1154,17 @@ class CodeEditorTab(QWidget):
             self._open_file(self.fs_model.filePath(index))
 
     def _on_tab_selected(self, idx: int):  self._activate_tab(idx)
-    def _on_tab_closed(self, idx: int):    self._close_tab(idx)
+
+    def _on_tab_closed(self, idx: int):    
+        print(f"[DEBUG] _on_tab_closed idx={idx}")
+        self._close_tab(idx)
 
     def _on_mod_changed(self, path: str, v: bool):
-        if path in self._path_to_index:
-            idx = self._path_to_index[path]
-            self._tabs[idx].modified = v
-            self.tab_bar.set_modified(idx, v)
+        tab = self._path_to_tab.get(path)
+        if tab is None:
+            return
+        tab.modified = v
+        self.tab_bar.set_modified(self._tabs.index(tab), v)
 
     def _on_cursor(self, path: str, line: int, col: int):
         cur = self._current_index()
@@ -989,24 +1175,21 @@ class CodeEditorTab(QWidget):
         tab = EditorTab(self.app, "", "")
         tab.editor.document().setModified(False)
 
-        def _on_mod(v: bool, t: EditorTab = tab):
-            t.modified = v
-            i = self._path_to_index.get(t.path, -1)
-            if i >= 0:
-                self.tab_bar.set_modified(i, v)
-
-        tab.editor.document().modificationChanged.connect(_on_mod)
-        tab.editor.cursor_moved.connect(
-            lambda ln, col: self._on_cursor("", ln, col)
-        )
-        self.stack.addWidget(tab.editor)
-        idx = len(self._tabs)
-        key = f"__new__{idx}"
+        key = f"__new__{id(tab)}"   # id() garanti unique, pas d'index
         tab.path = key
+
+        tab.editor.document().modificationChanged.connect(
+            lambda v, t=tab: self._on_mod_changed(t.path, v)
+        )
+        tab.editor.cursor_moved.connect(
+            lambda ln, col: self._on_cursor(key, ln, col)
+        )
+
+        self.stack.addWidget(tab.editor)
         self._tabs.append(tab)
-        self._path_to_index[key] = idx
+        self._path_to_tab[key] = tab
         self.tab_bar.add_tab(self.i18n.t("codEd.untitled"))
-        self._activate_tab(idx)
+        self._activate_tab(len(self._tabs) - 1)
         self._sync()
 
     def _on_save(self):
@@ -1018,10 +1201,10 @@ class CodeEditorTab(QWidget):
             path, _ = QFileDialog.getSaveFileName(self, self.i18n.t("codEd.saveAs"))
             if not path:
                 return
-            self._path_to_index.pop(tab.path)
+            self._path_to_tab.pop(tab.path)
             self._open_paths.discard(tab.path)
             tab.path = path
-            self._path_to_index[path] = idx
+            self._path_to_tab[path] = tab
             self._open_paths.add(path)
             self.tab_bar.update_title(idx, tab.title)
             if path.endswith(".py"):
@@ -1048,6 +1231,92 @@ class CodeEditorTab(QWidget):
         if idx >= 0:
             self._close_tab(idx)
 
+    
+    # ──────────────────────────────────────────────────────────────────
+    #  Sauvegarde et restauration des sessions onglets
+    # ──────────────────────────────────────────────────────────────────
+
+    def save_session(self) -> None:
+        data = {
+            "root": self.fs_model.rootPath(),
+            "paths":  [t.path for t in self._tabs if not t.path.startswith("__new__")],
+            "active": self._current_index(),
+        }
+        try:
+            self._SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+            self._SESSION_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except Exception as e:
+            print(f"Session save error: {e}")
+
+    def restore_session(self) -> None:
+        if not self._SESSION_FILE.exists():
+            return
+        try:
+            data = json.loads(self._SESSION_FILE.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"Session restore error: {e}")
+            return
+
+        root = data.get("root")
+        if root and Path(root).is_dir():
+            self.set_root(root)
+
+        for path in data.get("paths", []):
+            if Path(path).is_file():
+                self._open_file(path)
+        active = data.get("active", 0)
+        if 0 <= active < len(self._tabs):
+            self._activate_tab(active)
+    
+    def closeEvent(self, event) -> None:
+        for i in range(len(self._tabs) - 1, -1, -1):
+            if self._tabs[i].modified:
+                self._activate_tab(i)
+                self._close_tab(i)
+                # L'utilisateur a annulé : on bloque la fermeture
+                if i < len(self._tabs) and self._tabs[i].editor.document().isModified():
+                    event.ignore()
+                    return
+        self.save_session()
+        super().closeEvent(event)
+
+
+    # ─────────────────────────────────────────────────────────
+    # Undo / Redo
+    # ─────────────────────────────────────────────────────────
+
+    def _on_undo(self):
+        editor = self._current_editor()
+        if editor:
+            editor.undo()
+
+    def _on_redo(self):
+        editor = self._current_editor()
+        if editor:
+            editor.redo()
+
+    def _current_editor(self) -> CodeEditor | None:
+        idx = self._current_index()
+        return self._tabs[idx].editor if idx >= 0 else None
+
+    def _wire_undo_redo(self, editor: CodeEditor) -> None:
+        """Débranche l'ancien éditeur (si différent) puis branche le nouveau."""
+        if self._wired_editor is editor:
+            return
+        if self._wired_editor is not None:
+            try:
+                self._wired_editor.document().undoAvailable.disconnect(self._undo_btn.setEnabled)
+                self._wired_editor.document().redoAvailable.disconnect(self._redo_btn.setEnabled)
+            except (RuntimeError, TypeError):
+                pass
+            self._wired_editor = None
+
+        editor.document().undoAvailable.connect(self._undo_btn.setEnabled)
+        editor.document().redoAvailable.connect(self._redo_btn.setEnabled)
+        self._undo_btn.setEnabled(editor.document().isUndoAvailable())
+        self._redo_btn.setEnabled(editor.document().isRedoAvailable())
+        self._wired_editor = editor
+
     # ──────────────────────────────────────────────────────────────────
     #  Utilitaires
     # ──────────────────────────────────────────────────────────────────
@@ -1072,10 +1341,14 @@ class CodeEditorTab(QWidget):
         self._outline_timer.start(300)  # 300ms après frappe
 
     def _update_outline_delayed(self):
-        if self._pending_editor:
+        if self._pending_editor is None:
+            return
+        try:
             self.outline.update_outline(
                 self._pending_editor.toPlainText()
             )
+        except RuntimeError:
+            self._pending_editor = None
 
     def _current_index(self) -> int:
         cur = self.stack.currentWidget()

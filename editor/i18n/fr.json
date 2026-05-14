@@ -95,7 +95,15 @@
   "codEd.menu.file.openFolder": "Ouvrir un dossier",
   "codEd.menu.file.save": "Enregistrer",
   "codEd.menu.file.closeTab": "Fermer l'onglet",
-  "codEd.menu.edit": "Edit",
-  "codEd.menu.btn.format": "Formater le fichier"
+  "codEd.menu.edit": "Editer",
+  "codEd.menu.btn.outline": "Afficher/Masquer l'outline",
+  "codEd.menu.btn.format": "Formater le fichier",
+  "codEd.menu.btn.undo": "Annuler",
+  "codEd.menu.btn.redo": "Rétablir",
+  "codEd.dialog.unsaved.title":   "Modifications non sauvegardées",
+  "codEd.dialog.unsaved.text":    "« {name} » contient des modifications non sauvegardées.",
+  "codEd.dialog.unsaved.save":    "Sauvegarder",
+  "codEd.dialog.unsaved.discard": "Ignorer",
+  "codEd.dialog.unsaved.cancel":  "Annuler"
   
 }
