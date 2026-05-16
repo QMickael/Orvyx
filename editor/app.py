@@ -8,28 +8,28 @@ from i18n.i18n import I18n
 
 FONT_SIZES = {"normal": 10, "big": 13, "very_big": 16}
 
+
 class _AppSignals(QObject):
-    language_changed  = pyqtSignal(str)  # émet "en" ou "fr"
-    theme_changed     = pyqtSignal(str)  # émet "dark" ou "light"
+    language_changed = pyqtSignal(str)  # émet "en" ou "fr"
+    theme_changed = pyqtSignal(str)  # émet "dark" ou "light"
     font_size_changed = pyqtSignal(str)  # émet "normal", "big" ou "very big"
+
 
 class OrvyxApp:
     def __init__(self, argv):
         self.qt_app = QApplication(argv)
         self.qt_app.setStyle("Fusion")
 
-        self.signals = _AppSignals()       
+        self.signals = _AppSignals()
 
         config = load_config()
-        
+
         self.current_theme = config["theme"]
         apply_theme(self.qt_app, self.current_theme)
 
         self.set_ui_font_size(config.get("ui_font_size", "normal"))
 
-
-        self.i18n = I18n(config["language"])   # instance partagée globalement
-        
+        self.i18n = I18n(config["language"])  # instance partagée globalement
 
     def set_language(self, lang: str):
         self.i18n.set_language(lang)
@@ -48,6 +48,6 @@ class OrvyxApp:
         self.qt_app.setFont(font)
         apply_theme(self.qt_app, self.current_theme, size_key)
         self.signals.font_size_changed.emit(size_key)
-                
+
     def exec(self):
         return self.qt_app.exec()

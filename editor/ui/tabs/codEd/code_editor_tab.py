@@ -11,19 +11,22 @@ from PyQt6.QtWidgets import (
     QWidget, QHBoxLayout, QMenuBar, QMessageBox, QPlainTextEdit,
     QSplitter, QTreeView, QScrollArea, QLabel, QPushButton,
     QFileDialog, QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
-    QStyleOptionViewItem, QTextEdit, QToolBar, QVBoxLayout
+    QStyleOptionViewItem, QTextEdit, QToolBar, QVBoxLayout, QCompleter,
+    QToolTip, QLineEdit, QCheckBox, QMenu, QInputDialog
 )
 from PyQt6.QtGui import (
     QAction, QFont, QFileSystemModel, QWheelEvent,
     QPainter, QColor, QSyntaxHighlighter, QTextCharFormat,
-    QTextCursor, QTextFormat, QKeySequence, QShortcut
+    QTextCursor, QTextFormat, QKeySequence, QShortcut,
 )
 from PyQt6.QtCore import (
     Qt, QDir, QSize, pyqtSignal, QModelIndex, QRect, QTimer,
-    QVariantAnimation, QEasingCurve
+    QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint,
+    QFile
 )
 from i18n.i18n import I18n
 from ui.tabs.codEd.outline_panel import OutlinePanel
+from ui.tabs.codEd.lsp_client import LspClient
 from ui.theme import icon_color, get_editor_theme
 
 
@@ -65,7 +68,6 @@ class PythonHighlighter(QSyntaxHighlighter):
         super().__init__(document)
         self.app  = app
         self.i18n = app.i18n
-        # Couleurs issues du thème actif (instance, pas classe)
         self._C: dict[str, str] = get_editor_theme(app.current_theme)["syntax"]
         self._rules: list[tuple[re.Pattern, str]] = [
             (re.compile(r"@[\w\.]+"),                                    "decorator"),
@@ -81,11 +83,8 @@ class PythonHighlighter(QSyntaxHighlighter):
         ]
 
     def update_theme(self, syntax_colors: dict[str, str]) -> None:
-        """Met à jour la palette syntaxique et re-colore le document."""
         self._C = syntax_colors
         self.rehighlight()
-
-    # ── Formatage ─────────────────────────────────────────────────────
 
     def _fmt(self, key: str, bold=False, italic=False) -> QTextCharFormat:
         f = QTextCharFormat()
@@ -98,7 +97,6 @@ class PythonHighlighter(QSyntaxHighlighter):
         self.setCurrentBlockState(self._STATE_NONE)
         self._string_ranges: list[tuple[int, int]] = []
 
-        # 1. Keywords / builtins
         for m in re.finditer(r"\b\w+\b", text):
             word = m.group()
             if word in self.KEYWORDS:
@@ -106,7 +104,6 @@ class PythonHighlighter(QSyntaxHighlighter):
             elif word in self.BUILTINS:
                 self.setFormat(m.start(), len(word), self._fmt("builtin"))
 
-        # 2. Règles regex — on capture les ranges "string" au passage
         for pattern, key in self._rules:
             fmt = self._fmt(key,
                             bold=(key in ("keyword", "classname", "funcname")),
@@ -120,7 +117,6 @@ class PythonHighlighter(QSyntaxHighlighter):
                 if key == "string":
                     self._string_ranges.append((s, e))
 
-        # 3. Triple-quotes — ignorent les positions déjà dans une string simple
         self._multiline(text, "'''", self._STATE_TRIPLE_SQ)
         self._multiline(text, '"""', self._STATE_TRIPLE_DQ)
 
@@ -144,7 +140,7 @@ class PythonHighlighter(QSyntaxHighlighter):
             idx = text.find(delim, pos)
             if idx == -1:
                 break
-            if self._in_string_range(idx):   # ← skip si déjà dans une string simple
+            if self._in_string_range(idx):
                 pos = idx + 1
                 continue
             end = text.find(delim, idx + len(delim))
@@ -178,21 +174,43 @@ class LineNumberArea(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class CodeEditor(QPlainTextEdit):
-    """QPlainTextEdit + gutter + ligne courante + Tab→4 espaces."""
+    """QPlainTextEdit + gutter + ligne courante + Tab→4 espaces + LSP."""
 
     cursor_moved = pyqtSignal(int, int)   # (ligne 1-based, col 1-based)
+    _OPEN_PAIRS  : dict[str, str] = {
+        "(": ")", "[": "]", "{": "}",
+        '"': '"', "'": "'", "`": "`",
+    }
+    _CLOSE_CHARS : frozenset[str] = frozenset(_OPEN_PAIRS.values())
+    # Les guillemets ouvrent ET ferment : traitement spécial
+    _QUOTE_CHARS : frozenset[str] = frozenset({'"', "'", "`"})
 
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
         self.setFont(QFont("Monospace", 11))
+        self.setMouseTracking(True)
 
-        # Couleurs initialisées depuis le thème
         self._load_colors(get_editor_theme(app.current_theme)["editor"])
 
         self._gutter      = LineNumberArea(self)
         self._highlighter : PythonHighlighter | None = None
 
+        # ── LSP ───────────────────────────────────────────────────────
+        self._lsp_client             : LspClient | None = None
+        self._lsp_path               : str | None       = None
+        self._diag_selections        : list             = []
+        self._pending_completion_id  : int | None       = None
+        self._pending_hover_id       : int | None       = None
+        self._pending_definition_id  : int | None       = None
+        self._hover_global_pos       : QPoint           = QPoint()
+
+        self._hover_timer = QTimer(self)
+        self._hover_timer.setSingleShot(True)
+        self._hover_timer.setInterval(600)
+        self._hover_timer.timeout.connect(self._on_hover_timer)
+
+        # ── Signaux éditeur ───────────────────────────────────────────
         self.blockCountChanged.connect(self._update_gutter_width)
         self.updateRequest.connect(self._update_gutter)
         self.cursorPositionChanged.connect(self._highlight_current_line)
@@ -201,8 +219,147 @@ class CodeEditor(QPlainTextEdit):
         self._update_gutter_width(0)
         self._highlight_current_line()
 
+        # ── Complétion ────────────────────────────────────────────────
+        self._completion_model = QStringListModel()
+        self._completer = QCompleter(self._completion_model, self)
+        self._completer.setWidget(self)
+        self._completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        self._completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._completer.activated.connect(self._insert_completion)
+
+        self.project_root = None
+
+    # ── LSP : connexion ───────────────────────────────────────────────────
+
+    def set_lsp(self, client: LspClient, path: str) -> None:
+        """Attache un LspClient à cet éditeur."""
+        self._lsp_client = client
+        self._lsp_path   = path
+
+    def detach_lsp(self) -> None:
+        self._lsp_client = None
+        self._lsp_path   = None
+        self._diag_selections = []
+        self._merge_extra_selections()
+
+    # ── LSP : diagnostics ─────────────────────────────────────────────────
+
+    def apply_diagnostics(self, diagnostics: list) -> None:
+        """Met à jour les soulignages d'erreur depuis les diagnostics LSP."""
+        self._diag_selections = []
+        doc = self.document()
+        for diag in diagnostics:
+            r        = diag.get("range", {})
+            start    = r.get("start", {})
+            end      = r.get("end", {})
+            sl, sc   = start.get("line", 0), start.get("character", 0)
+            el, ec   = end.get("line", 0),   end.get("character", 0)
+
+            s_block = doc.findBlockByNumber(sl)
+            if not s_block.isValid():
+                continue
+
+            cursor = QTextCursor(s_block)
+            cursor.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+            cursor.movePosition(QTextCursor.MoveOperation.Right,
+                                QTextCursor.MoveMode.MoveAnchor, sc)
+
+            e_block = doc.findBlockByNumber(el)
+            if e_block.isValid():
+                end_cur = QTextCursor(e_block)
+                end_cur.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+                end_cur.movePosition(QTextCursor.MoveOperation.Right,
+                                     QTextCursor.MoveMode.MoveAnchor, ec)
+                cursor.setPosition(end_cur.position(),
+                                   QTextCursor.MoveMode.KeepAnchor)
+
+            severity = diag.get("severity", 1)  # 1=Error 2=Warning 3=Info
+            color = (QColor("#ff5555") if severity == 1
+                     else QColor("#e5c07b") if severity == 2
+                     else QColor("#61afef"))
+
+            fmt = QTextCharFormat()
+            fmt.setUnderlineColor(color)
+            fmt.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
+            fmt.setToolTip(diag.get("message", ""))
+
+            sel = QTextEdit.ExtraSelection()
+            sel.format = fmt
+            sel.cursor = cursor
+            self._diag_selections.append(sel)
+
+        self._merge_extra_selections()
+
+    # ── LSP : hover ───────────────────────────────────────────────────────
+
+    def mouseMoveEvent(self, event):
+        super().mouseMoveEvent(event)
+
+        if not (self._lsp_client and self._lsp_path):
+            return
+
+        cursor = self.cursorForPosition(event.position().toPoint())
+
+        cursor.select(QTextCursor.SelectionType.WordUnderCursor)
+        word = cursor.selectedText()
+
+        if not word.strip():
+            self._hover_timer.stop()
+            QToolTip.hideText()
+            return
+
+        self._hover_request_data = (
+            cursor.blockNumber(),
+            cursor.columnNumber(),
+            event.globalPosition().toPoint(),
+        )
+
+        self._hover_timer.start()
+
+    def _on_hover_timer(self):
+        if not (self._lsp_client and self._lsp_path):
+            return
+
+        if not hasattr(self, "_hover_request_data"):
+            return
+
+        line, col, global_pos = self._hover_request_data
+
+        self._hover_global_pos = global_pos
+
+        req_id = self._lsp_client.request_hover(
+            self._lsp_path,
+            line,
+            col,
+        )
+
+        self._pending_hover_id = req_id
+
+    def leaveEvent(self, event):
+        QToolTip.hideText()
+        self._hover_timer.stop()
+        super().leaveEvent(event)
+
+    def show_hover_result(self, text: str) -> None:
+        if text.strip():
+            QToolTip.showText(self._hover_global_pos, text, self)
+
+    # ── LSP : go-to-definition ────────────────────────────────────────────
+
+    def _request_definition(self):
+        if not (self._lsp_client and self._lsp_path):
+            return
+        cursor = self.textCursor()
+        req_id = self._lsp_client.request_definition(
+            self._lsp_path,
+            cursor.blockNumber(),
+            cursor.columnNumber(),
+        )
+        self._pending_definition_id = req_id
+
+    # ── Couleurs / thème ──────────────────────────────────────────────────
+
     def _load_colors(self, ed: dict) -> None:
-        """Charge les QColor depuis le dict 'editor' du thème."""
         self._BG            = QColor(ed["bg"])
         self._FG            = QColor(ed["fg"])
         self._SELECTION     = QColor(ed["selection"])
@@ -213,7 +370,6 @@ class CodeEditor(QPlainTextEdit):
         self._LINE_HL       = QColor(ed["line_hl"])
 
     def apply_theme(self, editor_theme: dict) -> None:
-        """Met à jour les couleurs et le stylesheet puis re-peint."""
         self._load_colors(editor_theme)
         self._apply_stylesheet()
         self._highlight_current_line()
@@ -231,9 +387,17 @@ class CodeEditor(QPlainTextEdit):
                 border: none;
                 selection-background-color: {self._SELECTION.name()};
             }}
+            QToolTip {{
+                background-color: {self._GUTTER_BG.name()};
+                color: {self._FG.name()};
+                border: 1px solid {self._GUTTER_SEP.name()};
+                border-radius: 6px;
+                padding: 4px 10px;
+                font-size: 14px;
+            }}
         """)
 
-    # ── Gutter ────────────────────────────────────────────────────────
+    # ── Gutter ────────────────────────────────────────────────────────────
 
     def line_number_area_width(self) -> int:
         digits = max(3, len(str(self.blockCount())))
@@ -292,10 +456,14 @@ class CodeEditor(QPlainTextEdit):
             bottom    = top + round(self.blockBoundingRect(block).height())
             block_num += 1
 
-    # ── Ligne courante ────────────────────────────────────────────────
+    # ── Ligne courante + diagnostics (sélections fusionnées) ──────────────
 
     def _highlight_current_line(self):
-        sels: list[QTextEdit.ExtraSelection] = []
+        self._merge_extra_selections()
+
+    def _merge_extra_selections(self):
+        """Fusionne le highlight de ligne courante et les diagnostics LSP."""
+        sels: list[QTextEdit.ExtraSelection] = list(self._diag_selections)
         if not self.isReadOnly():
             sel = QTextEdit.ExtraSelection()
             sel.format.setBackground(self._LINE_HL)
@@ -306,15 +474,40 @@ class CodeEditor(QPlainTextEdit):
             sels.append(sel)
         self.setExtraSelections(sels)
 
-    # ── Signal curseur ────────────────────────────────────────────────
+    # ── Signal curseur ────────────────────────────────────────────────────
 
     def _emit_cursor(self):
         c = self.textCursor()
         self.cursor_moved.emit(c.blockNumber() + 1, c.columnNumber() + 1)
 
-    # ── Tab → 4 espaces ───────────────────────────────────────────────
+    # ── Clavier ───────────────────────────────────────────────────────────
 
     def keyPressEvent(self, event):
+        # Popup complétion active
+        if self._completer.popup().isVisible():
+            if event.key() in (
+                Qt.Key.Key_Enter, Qt.Key.Key_Return,
+                Qt.Key.Key_Tab,   Qt.Key.Key_Backtab,
+            ):
+                event.ignore()
+                return
+            if event.key() == Qt.Key.Key_Escape:
+                self._completer.popup().hide()
+                event.accept()
+                return
+
+        # Go-to-definition F12
+        if event.key() == Qt.Key.Key_F12:
+            self._request_definition()
+            return
+
+        # Ctrl+/- : Commenter / décommenter
+        if (event.key() == Qt.Key.Key_Slash and
+                event.modifiers() == Qt.KeyboardModifier.ControlModifier):
+            self._toggle_comment()
+            return
+
+        # Tab / Shift-Tab → indentation
         if event.key() == Qt.Key.Key_Tab:
             c = self.textCursor()
             if c.hasSelection():
@@ -325,7 +518,96 @@ class CodeEditor(QPlainTextEdit):
         if event.key() == Qt.Key.Key_Backtab:
             self._indent_lines(self.textCursor(), False)
             return
+
+        # Ajouter les paires
+        # ── 5. AUTO-CLOSING ───────────────────────────────────────────────
+        typed  = event.text()
+        cursor = self.textCursor()
+        doc    = self.document()
+ 
+        # ── 5a. Backspace : supprimer la paire si le curseur est entre eux ─
+        if event.key() == Qt.Key.Key_Backspace and not cursor.hasSelection():
+            pos = cursor.position()
+            if pos > 0:
+                prev_ch = doc.characterAt(pos - 1)
+                next_ch = doc.characterAt(pos)
+                if self._OPEN_PAIRS.get(prev_ch) == next_ch:
+                    # Effacer les deux caractères en un seul geste
+                    cursor.beginEditBlock()
+                    cursor.deletePreviousChar()
+                    cursor.deleteChar()
+                    cursor.endEditBlock()
+                    return
+ 
+        # ── 5b. Frappe d'un caractère fermant : glisser sans dupliquer ────
+        if (typed in self._CLOSE_CHARS
+                and not cursor.hasSelection()
+                and typed not in self._QUOTE_CHARS):
+            next_ch = doc.characterAt(cursor.position())
+            if next_ch == typed:
+                cursor.movePosition(QTextCursor.MoveOperation.Right)
+                self.setTextCursor(cursor)
+                return
+ 
+        # ── 5c. Frappe d'un caractère ouvrant : insérer + fermeture ───────
+        if typed in self._OPEN_PAIRS and not cursor.hasSelection():
+            closing = self._OPEN_PAIRS[typed]
+ 
+            if typed in self._QUOTE_CHARS:
+                # Logique guillemets :
+                #   • si le caractère suivant EST déjà ce guillemet → glisser
+                #   • si on est à l'intérieur d'un mot (ex. "it's") → pas de closing
+                #   • sinon → insérer la paire
+                next_ch = doc.characterAt(cursor.position())
+                prev_ch = doc.characterAt(cursor.position() - 1) if cursor.position() > 0 else ""
+ 
+                if next_ch == typed:
+                    # Le curseur est déjà entre deux guillemets identiques → glisser
+                    cursor.movePosition(QTextCursor.MoveOperation.Right)
+                    self.setTextCursor(cursor)
+                    return
+ 
+                # Ne pas auto-closer si le caractère précédent est alphanumérique
+                # (apostrophe dans un mot, etc.)
+                if prev_ch.isalnum() or prev_ch == "_":
+                    pass   # laisser Qt gérer normalement
+                else:
+                    cursor.insertText(typed + closing)
+                    cursor.movePosition(QTextCursor.MoveOperation.Left)
+                    self.setTextCursor(cursor)
+                    return
+            else:
+                # Parenthèses / crochets / accolades : toujours auto-closer
+                cursor.insertText(typed + closing)
+                cursor.movePosition(QTextCursor.MoveOperation.Left)
+                self.setTextCursor(cursor)
+                return
+ 
+        # ── 5d. Sélection + frappe d'un ouvrant → entourer la sélection ──
+        if typed in self._OPEN_PAIRS and cursor.hasSelection():
+            closing = self._OPEN_PAIRS[typed]
+            selected = cursor.selectedText()
+            cursor.beginEditBlock()
+            cursor.removeSelectedText()
+            cursor.insertText(typed + selected + closing)
+            cursor.endEditBlock()
+            # Replacer la sélection sur le texte interne (sans les délimiteurs)
+            end_pos   = cursor.position()
+            start_pos = end_pos - len(selected) - 1
+            cursor.setPosition(start_pos)
+            cursor.setPosition(end_pos - 1, QTextCursor.MoveMode.KeepAnchor)
+            self.setTextCursor(cursor)
+            return
+
+
+        # Comportement par défaut
         super().keyPressEvent(event)
+
+        text = event.text()
+        if text.isalnum() or text in ("_", "."):
+            self._show_completion()
+        else:
+            self._completer.popup().hide()
 
     def _indent_lines(self, cursor: QTextCursor, indent: bool):
         s = cursor.selectionStart()
@@ -347,7 +629,7 @@ class CodeEditor(QPlainTextEdit):
                 break
         cursor.endEditBlock()
 
-    # ── Highlighting ──────────────────────────────────────────────────
+    # ── Highlighting ──────────────────────────────────────────────────────
 
     def enable_python_highlight(self):
         if self._highlighter is None:
@@ -358,6 +640,147 @@ class CodeEditor(QPlainTextEdit):
             self._highlighter.setDocument(None)
             self._highlighter = None
 
+    # ── Autocomplétion LSP ────────────────────────────────────────────────
+
+    def _insert_completion(self, completion: str):
+        cursor = self.textCursor()
+        cursor.select(QTextCursor.SelectionType.WordUnderCursor)
+        cursor.removeSelectedText()
+        cursor.insertText(completion)
+        self.setTextCursor(cursor)
+
+    def _show_completion(self):
+        """Demande la complétion au serveur LSP."""
+        if not (self._lsp_client and self._lsp_path and self._lsp_client.is_ready):
+            self._completer.popup().hide()
+            return
+        cursor = self.textCursor()
+        if self._pending_completion_id is not None:
+            self._lsp_client.cancel_request(
+                self._pending_completion_id
+            )
+        req_id = self._lsp_client.request_completion(
+            self._lsp_path,
+            cursor.blockNumber(),
+            cursor.columnNumber(),
+        )
+        self._pending_completion_id = req_id
+
+    def show_completion_result(self, items: list) -> None:
+        """Appelé par CodeEditorTab quand la réponse LSP arrive."""
+        # Dédupliquer en préservant l'ordre, trier par sortText si disponible
+        seen  : set[str] = set()
+        names : list[str] = []
+        for item in items:
+            label = item.get("label", "").strip()
+            if label and label not in seen:
+                seen.add(label)
+                names.append(label)
+
+        if not names:
+            self._completer.popup().hide()
+            return
+
+        self._completion_model.setStringList(names)
+        rect  = self.cursorRect()
+        popup = self._completer.popup()
+        rect.setWidth(
+            popup.sizeHintForColumn(0)
+            + popup.verticalScrollBar().sizeHint().width()
+        )
+        self._completer.complete(rect)
+
+    # ── Comment LSP ──────────────────────────────────────────────────────
+    def _toggle_comment(self) -> None:
+        """
+        Commente ou décommente les lignes sélectionnées (ou la ligne courante).
+
+        Règle :
+          - Si TOUTES les lignes non-vides commencent déjà par '#', on décommente.
+          - Sinon on commente.
+
+        Le préfixe ajouté est '# ' (hash + espace) ;
+        la suppression retire '# ' ou '#' (sans espace) selon ce qui est présent.
+        """
+        cursor = self.textCursor()
+
+        # Étendre la sélection aux lignes complètes
+        sel_start = cursor.selectionStart()
+        sel_end   = cursor.selectionEnd()
+
+        cursor.setPosition(sel_start)
+        cursor.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+        block_start = cursor.position()
+
+        cursor.setPosition(sel_end)
+        # Si la sélection se termine exactement au début d'une ligne
+        # (l'utilisateur a sélectionné jusqu'au saut de ligne mais pas la ligne
+        # suivante), on recule d'un bloc pour ne pas commenter une ligne vide.
+        if cursor.atBlockStart() and sel_end > sel_start:
+            cursor.movePosition(QTextCursor.MoveOperation.PreviousBlock)
+        cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock)
+        block_end = cursor.position()
+
+        # Collecter toutes les lignes concernées
+        cursor.setPosition(block_start)
+        lines: list[str] = []
+        while cursor.position() <= block_end:
+            lines.append(cursor.block().text())
+            if not cursor.movePosition(QTextCursor.MoveOperation.NextBlock):
+                break
+
+        # Décider : décommenter si toutes les lignes non-vides sont commentées
+        all_commented = all(
+            l.lstrip().startswith("#")
+            for l in lines
+            if l.strip()
+        )
+
+        # Calculer l'indentation minimale des lignes non-vides
+        # → on insère '#' au même niveau d'indentation, pas en colonne 0
+        min_indent = min(
+            (len(l) - len(l.lstrip()) for l in lines if l.strip()),
+            default=0,
+        )
+
+        # Appliquer les modifications dans un seul bloc d'édition
+        cursor.setPosition(block_start)
+        cursor.beginEditBlock()
+
+        for line in lines:
+            cursor.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+
+            if all_commented:
+                # ── Décommenter ──────────────────────────────────────────
+                stripped = line.lstrip()
+                if stripped.startswith("# "):
+                    # Trouver la position du '#' dans la ligne
+                    idx = len(line) - len(stripped)
+                    cursor.movePosition(
+                        QTextCursor.MoveOperation.Right,
+                        QTextCursor.MoveMode.MoveAnchor, idx,
+                    )
+                    cursor.deleteChar()   # '#'
+                    cursor.deleteChar()   # ' '
+                elif stripped.startswith("#"):
+                    idx = len(line) - len(stripped)
+                    cursor.movePosition(
+                        QTextCursor.MoveOperation.Right,
+                        QTextCursor.MoveMode.MoveAnchor, idx,
+                    )
+                    cursor.deleteChar()   # '#' seul
+            else:
+                # ── Commenter ────────────────────────────────────────────
+                if line.strip():   # ignorer les lignes vides
+                    cursor.movePosition(
+                        QTextCursor.MoveOperation.Right,
+                        QTextCursor.MoveMode.MoveAnchor, min_indent,
+                    )
+                    cursor.insertText("# ")
+
+            cursor.movePosition(QTextCursor.MoveOperation.NextBlock)
+
+        cursor.endEditBlock()
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  ONGLET ÉDITEUR
@@ -412,12 +835,12 @@ class OpenFilesDelegate(QStyledItemDelegate):
         self._load_colors(tree_theme)
 
     def _load_colors(self, t: dict) -> None:
-        self._BG_OPEN  = QColor(t["open_bg"])
-        self._FG_OPEN  = QColor(t["open_fg"])
-        self._BG_HOVER = QColor(t["hover_bg"])
-        self._FG       = QColor(t["fg"])
-        self._BG_SELECT  = QColor(t["select_bg"])   # ← nouveau
-        self._FG_SELECT  = QColor(t["select_fg"]) 
+        self._BG_OPEN    = QColor(t["open_bg"])
+        self._FG_OPEN    = QColor(t["open_fg"])
+        self._BG_HOVER   = QColor(t["hover_bg"])
+        self._FG         = QColor(t["fg"])
+        self._BG_SELECT  = QColor(t["select_bg"])
+        self._FG_SELECT  = QColor(t["select_fg"])
 
     def apply_theme(self, tree_theme: dict) -> None:
         self._load_colors(tree_theme)
@@ -438,8 +861,6 @@ class OpenFilesDelegate(QStyledItemDelegate):
         elif is_open:
             bg = self._BG_OPEN
         elif is_hover:
-            bg = self._BG_HOVER
-        elif option.state & QStyle.StateFlag.State_MouseOver:    # type: ignore
             bg = self._BG_HOVER
         else:
             bg = QColor(0, 0, 0, 0)
@@ -551,10 +972,11 @@ class TabButton(QWidget):
     def set_active(self, v: bool):
         self._is_active = v
         self.setStyleSheet(self._ACT if v else self._INA)
-        # texte blanc pur sur actif, grisé sur inactif
         color  = self._tabs_theme["active_fg"] if v else self._tabs_theme["fg"]
         weight = "font-weight:600;" if v else ""
-        self._label.setStyleSheet(f"background:transparent;color:{color};font-size:12px;{weight}")
+        self._label.setStyleSheet(
+            f"background:transparent;color:{color};font-size:12px;{weight}"
+        )
 
     def mousePressEvent(self, e):
         self.clicked.emit(); super().mousePressEvent(e)
@@ -606,7 +1028,7 @@ class TabBar(QScrollArea):
         btn.close_requested.connect(lambda b=btn: (
             print(f"[DEBUG] close_requested émis pour {self._btns.index(b)}"),
             self.tab_closed.emit(self._btns.index(b))
-            ))
+        ))
         self._btns.append(btn)
         self._lo.insertWidget(self._lo.count() - 1, btn)
         return idx
@@ -662,17 +1084,21 @@ class StatusBar(QWidget):
         lo.setContentsMargins(4, 0, 4, 0)
         lo.setSpacing(0)
 
-        self._pos  = QLabel()
-        self._lang = QLabel()
-        self._enc  = QLabel("UTF-8")
+        self._pos      = QLabel()
+        self._lang     = QLabel()
+        self._enc      = QLabel("UTF-8")
         self._tabs_lbl = QLabel()
-        self._sep1 = QLabel("│")
-        self._sep2 = QLabel("│")
+        self._lsp_lbl  = QLabel("LSP: —")   # ← indicateur LSP
+        self._sep1     = QLabel("│")
+        self._sep2     = QLabel("│")
+        self._sep3     = QLabel("│")
 
         lo.addWidget(self._pos)
         lo.addWidget(self._sep1)
         lo.addWidget(self._lang)
         lo.addStretch()
+        lo.addWidget(self._lsp_lbl)
+        lo.addWidget(self._sep3)
         lo.addWidget(self._enc)
         lo.addWidget(self._sep2)
         lo.addWidget(self._tabs_lbl)
@@ -690,7 +1116,7 @@ class StatusBar(QWidget):
         hi_style = f"color:{t['fg_hi']};font-size:11px;padding:0 8px;"
         for w in (self._pos, self._lang, self._enc, self._tabs_lbl):
             w.setStyleSheet(hi_style)
-        for sep in (self._sep1, self._sep2):
+        for sep in (self._sep1, self._sep2, self._sep3):
             sep.setStyleSheet(f"color:{t['fg']};font-size:11px;padding:0 8px;")
 
     def update_cursor(self, line: int, col: int):
@@ -704,6 +1130,13 @@ class StatusBar(QWidget):
 
     def update_tab_count(self, n: int):
         self._tabs_lbl.setText(f"{n} {'onglet' if n <= 1 else 'onglets'}")
+
+    def set_lsp_status(self, text: str, ok: bool = True) -> None:
+        color = "#98c379" if ok else "#e06c75"
+        self._lsp_lbl.setStyleSheet(
+            f"color:{color};font-size:11px;padding:0 8px;"
+        )
+        self._lsp_lbl.setText(text)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -726,9 +1159,20 @@ class CodeEditorTab(QWidget):
         app.signals.theme_changed.connect(self._on_theme_changed)
 
         # État interne
-        self._tabs           : list[EditorTab] = []
+        self._tabs         : list[EditorTab]       = []
         self._path_to_tab  : dict[str, EditorTab]  = {}
-        self._open_paths     : set[str]         = set()
+        self._open_paths   : set[str]              = set()
+
+        # ── LSP ───────────────────────────────────────────────────────
+        self._lsp       : LspClient | None = None
+        self._lsp_ready : bool             = False
+
+        # Debounce textChanged → did_change
+        self._lsp_change_timer = QTimer(self)
+        self._lsp_change_timer.setSingleShot(True)
+        self._lsp_change_timer.setInterval(300)
+        self._lsp_change_timer.timeout.connect(self._do_lsp_change)
+        self._lsp_pending_change: tuple[str, "CodeEditor"] | None = None
 
         # ── Menu ──────────────────────────────────────────────────────
         self.menu_bar = QMenuBar()
@@ -753,7 +1197,9 @@ class CodeEditorTab(QWidget):
 
         self._outline_btn = QPushButton()
         self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
-        self._outline_btn.setToolTip(self.i18n.t("codEd.menu.btn.outline") + "  Ctrl+Shift+O")
+        self._outline_btn.setToolTip(
+            self.i18n.t("codEd.menu.btn.outline") + "  Ctrl+Shift+O"
+        )
         self._outline_btn.setFixedSize(26, 26)
         self._outline_btn.setCheckable(True)
         self._outline_btn.setChecked(True)
@@ -776,7 +1222,6 @@ class CodeEditorTab(QWidget):
         corner_lo.addWidget(self.format_btn)
         self.menu_bar.setCornerWidget(corner, Qt.Corner.TopRightCorner)
 
-
         lo.addWidget(self.menu_bar)
 
         # ── Splitter ──────────────────────────────────────────────────
@@ -792,6 +1237,9 @@ class CodeEditorTab(QWidget):
 
         self.fs_model = QFileSystemModel()
         self.fs_model.setRootPath(QDir.homePath())
+
+        self.project_root = self.fs_model.rootPath()
+
         self.tree.setModel(self.fs_model)
         self.tree.setRootIndex(self.fs_model.index(QDir.homePath()))
         self.tree.setHeaderHidden(True)
@@ -809,6 +1257,9 @@ class CodeEditorTab(QWidget):
         self.tree.setItemDelegate(self._delegate)
         self.tree.clicked.connect(self._on_tree_clicked)
 
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self._on_tree_context_menu)
+
         # ── Zone droite ───────────────────────────────────────────────
         right = QWidget()
         rlo   = QVBoxLayout(right)
@@ -816,7 +1267,7 @@ class CodeEditorTab(QWidget):
         rlo.setSpacing(0)
 
         et = get_editor_theme(app.current_theme)
-        self.tab_bar   = TabBar(et["tabs"])
+        self.tab_bar    = TabBar(et["tabs"])
         self.status_bar = StatusBar(et["status"])
         self.tab_bar.tab_selected.connect(self._on_tab_selected)
         self.tab_bar.tab_closed.connect(self._on_tab_closed)
@@ -843,9 +1294,19 @@ class CodeEditorTab(QWidget):
 
         self.stack = QStackedWidget()
 
+        # Rechercher / remplacer
+        self._find_bar = FindReplaceBar()
+        self._find_bar.hide()
+        self._find_bar.closed.connect(lambda: self._current_editor() and
+                                        self._current_editor().setFocus())
+
+
         rlo.addWidget(self.tab_bar)
+        rlo.addWidget(self._find_bar)
         rlo.addWidget(self.stack)
 
+        rlo.addWidget(self.tab_bar)
+        rlo.addWidget(self.stack)
 
         self._splitter.addWidget(self.tree)
         self._splitter.addWidget(self.outline)
@@ -853,29 +1314,163 @@ class CodeEditorTab(QWidget):
 
         w = self.width()
         self._splitter.setSizes([
-            int(w * 0.25),
-            int(w * 0.25),
-            int(w * 0.50),
+            int(w * 0.25), int(w * 0.25), int(w * 0.50),
         ])
-
         self._splitter.setStretchFactor(0, 0)
         self._splitter.setStretchFactor(1, 0)
         self._splitter.setStretchFactor(2, 1)
         lo.addWidget(self._splitter)
         lo.addWidget(self.status_bar)
 
+        
         # Placeholder
         self._placeholder = QLabel(self.i18n.t("codEd.label.clickToOpenFile"))
         self._placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._placeholder.setStyleSheet(
-            f"color:{get_editor_theme(app.current_theme)['placeholder_fg']};font-size:13px;"
+            f"color:{get_editor_theme(app.current_theme)['placeholder_fg']};"
+            f"font-size:13px;"
         )
         self.stack.addWidget(self._placeholder)
-
 
         self._wired_editor: CodeEditor | None = None
         self.restore_session()
 
+    def __del__(self):
+        try:
+            if self._lsp:
+                self._lsp.stop()
+        except Exception:
+            pass
+
+    def shutdown(self):
+        self.save_session()
+
+        if self._lsp:
+            self._lsp.stop()
+            self._lsp.deleteLater()
+            self._lsp = None
+
+    # ──────────────────────────────────────────────────────────────────
+    #  LSP — gestion du serveur
+    # ──────────────────────────────────────────────────────────────────
+
+    def _start_lsp(self, root: str) -> None:
+        """Démarre (ou redémarre) pyright-langserver sur root."""
+        # Arrêt propre du client précédent
+        if self._lsp:
+            self._lsp.stop()
+            try:
+                self._lsp.initialized.disconnect()
+                self._lsp.diagnostics_ready.disconnect()
+                self._lsp.completion_ready.disconnect()
+                self._lsp.hover_ready.disconnect()
+                self._lsp.definition_ready.disconnect()
+                self._lsp.server_error.disconnect()
+            except (RuntimeError, TypeError):
+                pass
+             
+            self._lsp.deleteLater()
+            self._lsp = None
+            self._lsp_ready = False
+
+        client = LspClient(root, parent=self)
+        client.initialized.connect(self._on_lsp_initialized)
+        client.diagnostics_ready.connect(self._on_lsp_diagnostics)
+        client.completion_ready.connect(self._on_lsp_completion)
+        client.hover_ready.connect(self._on_lsp_hover)
+        client.definition_ready.connect(self._on_lsp_definition)
+        client.server_error.connect(
+            lambda msg: self.status_bar.set_lsp_status(f"LSP ✗  {msg}", ok=False)
+        )
+
+        self._lsp = client
+        self.status_bar.set_lsp_status("LSP: démarrage…", ok=True)
+
+        if not client.start():
+            self.status_bar.set_lsp_status("LSP: échec", ok=False)
+
+    def _on_lsp_initialized(self) -> None:
+        self._lsp_ready = True
+        self.status_bar.set_lsp_status("LSP ✓  pyright", ok=True)
+        # Notifier tous les fichiers .py déjà ouverts
+        for tab in self._tabs:
+            if tab.path.endswith(".py") and not tab.path.startswith("__new__"):
+                self._lsp.did_open(tab.path, tab.editor.toPlainText())
+                tab.editor.set_lsp(self._lsp, tab.path)
+
+    def _on_lsp_diagnostics(self, uri: str, diags: list) -> None:
+        path = LspClient.uri_to_path(uri)
+        tab  = self._path_to_tab.get(path)
+        if tab:
+            tab.editor.apply_diagnostics(diags)
+
+    def _on_lsp_completion(self, req_id: int, items: list) -> None:
+        for tab in self._tabs:
+            if tab.editor._pending_completion_id == req_id:
+                tab.editor.show_completion_result(items)
+                break
+
+    def _on_lsp_hover(self, req_id: int, result) -> None:
+        for tab in self._tabs:
+            if tab.editor._pending_hover_id == req_id:
+                text = ""
+                if isinstance(result, dict):
+                    contents = result.get("contents", "")
+                    if isinstance(contents, str):
+                        text = contents
+                    elif isinstance(contents, dict):
+                        text = contents.get("value", "")
+                    elif isinstance(contents, list):
+                        parts = []
+                        for c in contents:
+                            parts.append(c.get("value", "") if isinstance(c, dict) else str(c))
+                        text = "\n".join(parts)
+                tab.editor.show_hover_result(text)
+                break
+
+    def _on_lsp_definition(self, req_id: int, locs: list) -> None:
+        requesting_editor: CodeEditor | None = None
+        for tab in self._tabs:
+            if tab.editor._pending_definition_id == req_id:
+                requesting_editor = tab.editor
+                break
+        if not locs:
+            return
+        loc  = locs[0]
+        uri  = loc.get("uri", "")
+        path = LspClient.uri_to_path(uri)
+        line = loc.get("range", {}).get("start", {}).get("line", 0)
+        col  = loc.get("range", {}).get("start", {}).get("character", 0)
+
+        if Path(path).is_file():
+            self._open_file(path)
+            idx = self._current_index()
+            if idx >= 0:
+                editor = self._tabs[idx].editor
+                block  = editor.document().findBlockByNumber(line)
+                if block.isValid():
+                    cursor = editor.textCursor()
+                    cursor.setPosition(block.position())
+                    cursor.movePosition(
+                        QTextCursor.MoveOperation.Right,
+                        QTextCursor.MoveMode.MoveAnchor, col
+                    )
+                    editor.setTextCursor(cursor)
+                    editor.centerCursor()
+                    editor.setFocus()
+
+    # ── Debounce did_change ────────────────────────────────────────────────
+
+    def _schedule_lsp_change(self, path: str, editor: "CodeEditor") -> None:
+        if path.startswith("__new__") or not path.endswith(".py"):
+            return
+        self._lsp_pending_change = (path, editor)
+        self._lsp_change_timer.start()
+
+    def _do_lsp_change(self) -> None:
+        if self._lsp_pending_change and self._lsp and self._lsp_ready:
+            path, editor = self._lsp_pending_change
+            self._lsp.did_change(path, editor.toPlainText())
 
     # ──────────────────────────────────────────────────────────────────
     #  Helpers de stylesheet
@@ -902,33 +1497,23 @@ class CodeEditorTab(QWidget):
         et = get_editor_theme(theme_name)
         color = icon_color(theme_name)
 
-        # Icône
-        self.format_btn.setIcon(qta.icon("fa5s.broom",  color=color))
-        self._undo_btn.setIcon(qta.icon("fa5s.undo",    color=color))
-        self._redo_btn.setIcon(qta.icon("fa5s.redo",    color=color))
+        self.format_btn.setIcon(qta.icon("fa5s.broom",   color=color))
+        self._undo_btn.setIcon(qta.icon("fa5s.undo",     color=color))
+        self._redo_btn.setIcon(qta.icon("fa5s.redo",     color=color))
         self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
 
-        # Splitter / arbre
         self._apply_splitter_style(et["splitter"])
         self._apply_tree_style(et["tree"])
-
-        # Delegate
         self._delegate.apply_theme(et["tree"])
         self.tree.viewport().update()
-
-        # Barre d'onglets et statut
         self.tab_bar.apply_theme(et["tabs"])
         self.status_bar.apply_theme(et["status"])
+        self.outline.apply_theme(theme_name)
+        self._find_bar.apply_theme(theme_name)
 
-        # Outline
-        self.outline.apply_theme(theme_name)   
-
-        # Placeholder
         self._placeholder.setStyleSheet(
             f"color:{et['placeholder_fg']};font-size:13px;"
         )
-
-        # Tous les éditeurs ouverts
         for tab in self._tabs:
             tab.editor.apply_theme(et["editor"])
 
@@ -937,28 +1522,41 @@ class CodeEditorTab(QWidget):
     # ──────────────────────────────────────────────────────────────────
 
     def format_file_with_ruff(self):
+        if hasattr(self, "_ruff_process") and \
+                self._ruff_process.state() != QProcess.ProcessState.NotRunning:
+            return
         idx = self._current_index()
         if idx < 0:
             return
         tab = self._tabs[idx]
         if not tab.path or tab.path.startswith("__new__"):
             return
+        self._ruff_process = QProcess(self)
+        self._ruff_process.finished.connect(
+            lambda *_: self._on_ruff_finished(tab)
+        )
+        self._ruff_process.start("ruff", ["format", tab.path])
+
+    def _on_ruff_finished(self, tab):
+        if self._ruff_process.exitStatus() != QProcess.ExitStatus.NormalExit:
+            return
+        if self._ruff_process.exitCode() != 0:
+            err = bytes(self._ruff_process.readAllStandardError()).decode()
+            print("Ruff error:", err)
+            return
         try:
-            result = subprocess.run(["ruff", "format", tab.path],
-                                    capture_output=True, text=True)
-            if result.returncode != 0:
-                print("Ruff error:", result.stderr)
-                return
             with open(tab.path, "r", encoding="utf-8") as f:
                 content = f.read()
             cursor_pos = tab.editor.textCursor().position()
+            tab.editor.blockSignals(True)
             tab.editor.setPlainText(content)
+            tab.editor.blockSignals(False)
             cursor = tab.editor.textCursor()
             cursor.setPosition(min(cursor_pos, len(content)))
             tab.editor.setTextCursor(cursor)
             tab.editor.document().setModified(False)
         except Exception as e:
-            print(f"Ruff error: {e}")
+            print("Ruff reload error:", e)
 
     # ──────────────────────────────────────────────────────────────────
     #  Menu
@@ -980,6 +1578,7 @@ class CodeEditorTab(QWidget):
         em = self.menu_bar.addMenu(self.i18n.t("codEd.menu.edit"))
         for label, slot, sc in [
             (self.i18n.t("codEd.menu.edit.format"), self.format_file_with_ruff, "Ctrl+Shift+F"),
+            (self.i18n.t("codEd.menu.edit.find"), self._on_find, "Ctrl+F"),
         ]:
             b = QAction(label, self)
             b.setShortcut(sc)
@@ -989,6 +1588,28 @@ class CodeEditorTab(QWidget):
     def _rebuild_menu(self):
         self.menu_bar.clear()
         self._build_menu()
+
+    # ──────────────────────────────────────────────────────────────────
+    #  Gestion recherche / remplace
+    # ──────────────────────────────────────────────────────────────────
+
+    def _on_find(self) -> None:
+        """Ctrl+F : afficher/masquer la barre de recherche."""
+        visible = self._find_bar.isVisible()
+        self._find_bar.setVisible(not visible)
+        if not visible:
+            # Pré-remplir avec le mot sous le curseur si rien n'est tapé
+            editor = self._current_editor()
+            if editor:
+                self._find_bar.set_editor(editor)
+                sel = editor.textCursor().selectedText().strip()
+                if sel:
+                    self._find_bar._search.setText(sel)
+            self._find_bar.focus_search()
+        else:
+            # Fermeture via Ctrl+F : nettoyer les highlights
+            self._find_bar._close()
+ 
 
     # ──────────────────────────────────────────────────────────────────
     #  Gestion des onglets
@@ -1024,7 +1645,15 @@ class CodeEditorTab(QWidget):
         tab.editor.textChanged.connect(
             lambda e=tab.editor: self._schedule_outline_update(e)
         )
-        
+        tab.editor.textChanged.connect(
+            lambda p=path, e=tab.editor: self._schedule_lsp_change(p, e)
+        )
+        tab.editor.project_root = self.project_root
+
+        # Attacher LSP si prêt et fichier Python
+        if self._lsp and self._lsp_ready and path.endswith(".py"):
+            self._lsp.did_open(path, content)
+            tab.editor.set_lsp(self._lsp, path)
 
         self.stack.addWidget(tab.editor)
         self._tabs.append(tab)
@@ -1032,7 +1661,7 @@ class CodeEditorTab(QWidget):
         self._open_paths.add(path)
 
         self.tab_bar.add_tab(tab.title)
-        self._activate_tab(len(self._tabs) -1)
+        self._activate_tab(len(self._tabs) - 1)
         self._sync()
 
     def _activate_tab(self, idx: int):
@@ -1045,10 +1674,9 @@ class CodeEditorTab(QWidget):
         self.status_bar.update_cursor(c.blockNumber() + 1, c.columnNumber() + 1)
         self.status_bar.update_language(tab.language)
         self.status_bar.update_encoding(tab.encoding)
-
         self.outline.update_outline(tab.editor.toPlainText())
-
         self._wire_undo_redo(tab.editor)
+        self._find_bar.set_editor(tab.editor)
 
     def _close_tab(self, idx: int):
         if not (0 <= idx < len(self._tabs)):
@@ -1057,20 +1685,18 @@ class CodeEditorTab(QWidget):
 
         if tab.editor.document().isModified():
             name = tab.title
-            msg = QMessageBox(self)
+            msg  = QMessageBox(self)
             msg.setWindowTitle(self.i18n.t("codEd.dialog.unsaved.title"))
             msg.setText(self.i18n.t("codEd.dialog.unsaved.text").format(name=name))
             msg.setIcon(QMessageBox.Icon.Warning)
-
             save_btn    = msg.addButton(self.i18n.t("codEd.dialog.unsaved.save"),
                                         QMessageBox.ButtonRole.AcceptRole)
-            discard_btn = msg.addButton(self.i18n.t("codEd.dialog.unsaved.discard"),  # noqa
+            discard_btn = msg.addButton(self.i18n.t("codEd.dialog.unsaved.discard"),
                                         QMessageBox.ButtonRole.DestructiveRole)
             cancel_btn  = msg.addButton(self.i18n.t("codEd.dialog.unsaved.cancel"),
                                         QMessageBox.ButtonRole.RejectRole)
             msg.setDefaultButton(save_btn)
             msg.exec()
-
             clicked = msg.clickedButton()
             if clicked is cancel_btn:
                 return
@@ -1080,21 +1706,25 @@ class CodeEditorTab(QWidget):
                 if self._tabs[idx].editor.document().isModified():
                     return
 
+        # Notifier le serveur LSP
+        if self._lsp and not tab.path.startswith("__new__") and tab.path.endswith(".py"):
+            self._lsp.did_close(tab.path)
+        tab.editor.detach_lsp()
+
         self._path_to_tab.pop(tab.path, None)
         self._open_paths.discard(tab.path)
         self.stack.removeWidget(tab.editor)
 
         if self._wired_editor is tab.editor:
             self._wired_editor = None
-
         if self._pending_editor is tab.editor:
             self._pending_editor = None
             self._outline_timer.stop()
 
         tab.editor.deleteLater()
         self._tabs.pop(idx)
-
         self.tab_bar.remove_tab(idx)
+
         if self._tabs:
             self._activate_tab(min(idx, len(self._tabs) - 1))
         else:
@@ -1107,21 +1737,16 @@ class CodeEditorTab(QWidget):
             self.outline.clear_outline()
         self._sync()
 
-
     # ───────────────────────────────────────────────────────
     # Outline toggle
     # ───────────────────────────────────────────────────────
 
     def _toggle_outline(self) -> None:
-        # Stopper une animation en cours avant d'en relancer une
         if self._outline_anim.state() == QVariantAnimation.State.Running:
             self._outline_anim.stop()
-
-        sizes    = self._splitter.sizes()   # [tree, outline, right]
-        current  = sizes[1]
-
+        sizes   = self._splitter.sizes()
+        current = sizes[1]
         if self._outline_visible:
-            # Sauvegarder la largeur courante si elle est significative
             if current > 20:
                 self._outline_last_width = current
             self._outline_anim.setStartValue(current)
@@ -1129,15 +1754,14 @@ class CodeEditorTab(QWidget):
         else:
             self._outline_anim.setStartValue(current)
             self._outline_anim.setEndValue(self._outline_last_width)
-
         self._outline_visible = not self._outline_visible
         self._outline_btn.setChecked(self._outline_visible)
         self._outline_anim.start()
 
     def _on_outline_anim(self, value: int) -> None:
-        sizes     = self._splitter.sizes()
-        tree_w    = sizes[0]
-        right_w   = max(0, sizes[1] + sizes[2] - value)
+        sizes   = self._splitter.sizes()
+        tree_w  = sizes[0]
+        right_w = max(0, sizes[1] + sizes[2] - value)
         self._splitter.setSizes([tree_w, value, right_w])
 
     # ──────────────────────────────────────────────────────────────────
@@ -1154,8 +1778,7 @@ class CodeEditorTab(QWidget):
             self._open_file(self.fs_model.filePath(index))
 
     def _on_tab_selected(self, idx: int):  self._activate_tab(idx)
-
-    def _on_tab_closed(self, idx: int):    
+    def _on_tab_closed(self, idx: int):
         print(f"[DEBUG] _on_tab_closed idx={idx}")
         self._close_tab(idx)
 
@@ -1174,17 +1797,15 @@ class CodeEditorTab(QWidget):
     def _on_new(self):
         tab = EditorTab(self.app, "", "")
         tab.editor.document().setModified(False)
-
-        key = f"__new__{id(tab)}"   # id() garanti unique, pas d'index
+        key = f"__new__{id(tab)}"
         tab.path = key
-
         tab.editor.document().modificationChanged.connect(
             lambda v, t=tab: self._on_mod_changed(t.path, v)
         )
         tab.editor.cursor_moved.connect(
             lambda ln, col: self._on_cursor(key, ln, col)
         )
-
+        tab.editor.project_root = self.project_root
         self.stack.addWidget(tab.editor)
         self._tabs.append(tab)
         self._path_to_tab[key] = tab
@@ -1211,6 +1832,10 @@ class CodeEditorTab(QWidget):
                 tab.editor.enable_python_highlight()
                 tab.language = "Python"
                 self.status_bar.update_language("Python")
+                # Ouvrir dans LSP maintenant qu'on a un vrai chemin
+                if self._lsp and self._lsp_ready:
+                    self._lsp.did_open(path, tab.editor.toPlainText())
+                    tab.editor.set_lsp(self._lsp, path)
         try:
             with open(tab.path, "w", encoding="utf-8") as f:
                 f.write(tab.editor.toPlainText())
@@ -1231,14 +1856,233 @@ class CodeEditorTab(QWidget):
         if idx >= 0:
             self._close_tab(idx)
 
-    
+    def _on_tree_context_menu(self, pos: QPoint) -> None:
+        """Construit et affiche le menu contextuel du QTreeView."""
+        index = self.tree.indexAt(pos)
+ 
+        # Résoudre le chemin cible
+        if index.isValid():
+            clicked_path = self.fs_model.filePath(index)
+            if self.fs_model.isDir(index):
+                target_dir  = clicked_path
+                target_file = None
+            else:
+                target_dir  = str(Path(clicked_path).parent)
+                target_file = clicked_path
+        else:
+            # Clic dans le vide → racine du projet
+            target_dir  = self.fs_model.rootPath()
+            target_file = None
+ 
+        menu = QMenu(self)
+        menu.setObjectName("tree_context_menu")
+        menu.setStyleSheet("""
+            QMenu {
+                background: #21252b;
+                color: #abb2bf;
+                border: 1px solid rgba(255,255,255,0.10);
+                border-radius: 6px;
+                padding: 4px 0;
+                font-size: 12px;
+            }
+            QMenu::item {
+                padding: 5px 24px 5px 12px;
+                border-radius: 4px;
+            }
+            QMenu::item:selected {
+                background: rgba(97,175,239,0.20);
+                color: #61afef;
+            }
+            QMenu::item:disabled { color: #4b5263; }
+            QMenu::separator {
+                height: 1px;
+                background: rgba(255,255,255,0.07);
+                margin: 3px 8px;
+            }
+        """)
+ 
+        # ── Actions ───────────────────────────────────────────────────
+        act_new_file   = menu.addAction("📄  Nouveau fichier")
+        act_new_folder = menu.addAction("📁  Nouveau dossier")
+        menu.addSeparator()
+ 
+        act_rename = menu.addAction("✏️  Renommer")
+        act_rename.setEnabled(index.isValid())
+ 
+        act_delete = menu.addAction("🗑  Supprimer")
+        act_delete.setEnabled(index.isValid())
+ 
+        if target_file:
+            menu.addSeparator()
+            act_copy_path = menu.addAction("📋  Copier le chemin")
+        else:
+            act_copy_path = None
+ 
+        # ── Exécution ─────────────────────────────────────────────────
+        action = menu.exec(self.tree.viewport().mapToGlobal(pos))
+ 
+        if action is None:
+            return
+        if action is act_new_file:
+            self._tree_new_file(target_dir)
+        elif action is act_new_folder:
+            self._tree_new_folder(target_dir)
+        elif action is act_rename and index.isValid():
+            path = clicked_path   # type: ignore[possibly-undefined]
+            self._tree_rename(path)
+        elif action is act_delete and index.isValid():
+            path = clicked_path   # type: ignore[possibly-undefined]
+            self._tree_delete(path)
+        elif action is act_copy_path and target_file:
+            from PyQt6.QtWidgets import QApplication
+            QApplication.clipboard().setText(target_file)
+ 
+    # ── Helpers ───────────────────────────────────────────────────────────
+ 
+    def _tree_new_file(self, dir_path: str) -> None:
+        """Crée un nouveau fichier dans dir_path après saisie du nom."""
+        name, ok = QInputDialog.getText(
+            self,
+            self.i18n.t("codEd.tree.newFile.title")   if hasattr(self.i18n, "t") else "Nouveau fichier",
+            self.i18n.t("codEd.tree.newFile.prompt")  if hasattr(self.i18n, "t") else "Nom du fichier :",
+        )
+        if not ok or not name.strip():
+            return
+        name = name.strip()
+ 
+        full_path = str(Path(dir_path) / name)
+ 
+        if Path(full_path).exists():
+            QMessageBox.warning(
+                self,
+                self.i18n.t("codEd.tree.error.title")   if hasattr(self.i18n, "t") else "Erreur",
+                self.i18n.t("codEd.tree.error.exists")  if hasattr(self.i18n, "t") else f"« {name} » existe déjà.",
+            )
+            return
+ 
+        try:
+            Path(full_path).touch()
+        except OSError as e:
+            QMessageBox.critical(self, "Erreur", str(e))
+            return
+ 
+        # Révéler dans l'arborescence et ouvrir
+        self.tree.expand(self.fs_model.index(dir_path))
+        self._open_file(full_path)
+ 
+    def _tree_new_folder(self, dir_path: str) -> None:
+        """Crée un sous-dossier dans dir_path après saisie du nom."""
+        name, ok = QInputDialog.getText(
+            self,
+            self.i18n.t("codEd.tree.newFolder.title")  if hasattr(self.i18n, "t") else "Nouveau dossier",
+            self.i18n.t("codEd.tree.newFolder.prompt") if hasattr(self.i18n, "t") else "Nom du dossier :",
+        )
+        if not ok or not name.strip():
+            return
+        name = name.strip()
+ 
+        full_path = Path(dir_path) / name
+ 
+        if full_path.exists():
+            QMessageBox.warning(self, "Erreur", f"« {name} » existe déjà.")
+            return
+ 
+        try:
+            full_path.mkdir(parents=False)
+        except OSError as e:
+            QMessageBox.critical(self, "Erreur", str(e))
+            return
+ 
+        # Révéler et développer le nouveau dossier
+        new_idx = self.fs_model.index(str(full_path))
+        self.tree.expand(self.fs_model.index(dir_path))
+        self.tree.setCurrentIndex(new_idx)
+ 
+    def _tree_rename(self, path: str) -> None:
+        """Renomme un fichier ou dossier."""
+        old_name = Path(path).name
+        new_name, ok = QInputDialog.getText(
+            self,
+            self.i18n.t("codEd.tree.rename.title")  if hasattr(self.i18n, "t") else "Renommer",
+            self.i18n.t("codEd.tree.rename.prompt") if hasattr(self.i18n, "t") else "Nouveau nom :",
+            text=old_name,
+        )
+        if not ok or not new_name.strip() or new_name.strip() == old_name:
+            return
+        new_name  = new_name.strip()
+        new_path  = str(Path(path).parent / new_name)
+ 
+        if Path(new_path).exists():
+            QMessageBox.warning(self, "Erreur", f"« {new_name} » existe déjà.")
+            return
+ 
+        # Si le fichier est ouvert, fermer l'onglet d'abord
+        if path in self._path_to_tab:
+            tab = self._path_to_tab[path]
+            idx = self._tabs.index(tab)
+            self._close_tab(idx)
+            # L'utilisateur a peut-être annulé (fichier modifié)
+            if path in self._path_to_tab:
+                return
+ 
+        try:
+            Path(path).rename(new_path)
+        except OSError as e:
+            QMessageBox.critical(self, "Erreur", str(e))
+            return
+ 
+        # Si c'était un fichier, le rouvrir sous le nouveau nom
+        if Path(new_path).is_file():
+            self._open_file(new_path)
+ 
+    def _tree_delete(self, path: str) -> None:
+        """Supprime un fichier ou dossier (avec confirmation)."""
+        is_dir  = Path(path).is_dir()
+        name    = Path(path).name
+        kind    = "le dossier" if is_dir else "le fichier"
+ 
+        reply = QMessageBox.question(
+            self,
+            self.i18n.t("codEd.tree.delete.title")  if hasattr(self.i18n, "t") else "Confirmer la suppression",
+            (self.i18n.t("codEd.tree.delete.text")  if hasattr(self.i18n, "t")
+             else f"Supprimer {kind} « {name} » ?"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+ 
+        # Fermer les onglets concernés avant suppression
+        paths_to_close = [
+            p for p in list(self._path_to_tab.keys())
+            if p == path or p.startswith(path + "/")
+        ]
+        for p in paths_to_close:
+            if p in self._path_to_tab:
+                tab = self._path_to_tab[p]
+                idx = self._tabs.index(tab)
+                self._close_tab(idx)
+                if p in self._path_to_tab:
+                    # L'utilisateur a annulé la fermeture
+                    return
+ 
+        try:
+            if is_dir:
+                import shutil
+                shutil.rmtree(path)
+            else:
+                Path(path).unlink()
+        except OSError as e:
+            QMessageBox.critical(self, "Erreur", str(e))
+ 
+
     # ──────────────────────────────────────────────────────────────────
-    #  Sauvegarde et restauration des sessions onglets
+    #  Session
     # ──────────────────────────────────────────────────────────────────
 
     def save_session(self) -> None:
         data = {
-            "root": self.fs_model.rootPath(),
+            "root":   self.fs_model.rootPath(),
             "paths":  [t.path for t in self._tabs if not t.path.startswith("__new__")],
             "active": self._current_index(),
         }
@@ -1256,34 +2100,33 @@ class CodeEditorTab(QWidget):
         except Exception as e:
             print(f"Session restore error: {e}")
             return
-
         root = data.get("root")
         if root and Path(root).is_dir():
             self.set_root(root)
-
         for path in data.get("paths", []):
             if Path(path).is_file():
                 self._open_file(path)
         active = data.get("active", 0)
         if 0 <= active < len(self._tabs):
             self._activate_tab(active)
-    
+
     def closeEvent(self, event) -> None:
         for i in range(len(self._tabs) - 1, -1, -1):
             if self._tabs[i].modified:
                 self._activate_tab(i)
                 self._close_tab(i)
-                # L'utilisateur a annulé : on bloque la fermeture
                 if i < len(self._tabs) and self._tabs[i].editor.document().isModified():
                     event.ignore()
                     return
         self.save_session()
+        # Arrêter le LSP proprement
+        if self._lsp:
+            self._lsp.stop()
         super().closeEvent(event)
 
-
-    # ─────────────────────────────────────────────────────────
-    # Undo / Redo
-    # ─────────────────────────────────────────────────────────
+    # ──────────────────────────────────────────────────────────────────
+    #  Undo / Redo
+    # ──────────────────────────────────────────────────────────────────
 
     def _on_undo(self):
         editor = self._current_editor()
@@ -1300,17 +2143,17 @@ class CodeEditorTab(QWidget):
         return self._tabs[idx].editor if idx >= 0 else None
 
     def _wire_undo_redo(self, editor: CodeEditor) -> None:
-        """Débranche l'ancien éditeur (si différent) puis branche le nouveau."""
         if self._wired_editor is editor:
             return
         if self._wired_editor is not None:
             try:
-                self._wired_editor.document().undoAvailable.disconnect(self._undo_btn.setEnabled)
-                self._wired_editor.document().redoAvailable.disconnect(self._redo_btn.setEnabled)
+                self._wired_editor.document().undoAvailable.disconnect(
+                    self._undo_btn.setEnabled)
+                self._wired_editor.document().redoAvailable.disconnect(
+                    self._redo_btn.setEnabled)
             except (RuntimeError, TypeError):
                 pass
             self._wired_editor = None
-
         editor.document().undoAvailable.connect(self._undo_btn.setEnabled)
         editor.document().redoAvailable.connect(self._redo_btn.setEnabled)
         self._undo_btn.setEnabled(editor.document().isUndoAvailable())
@@ -1325,10 +2168,8 @@ class CodeEditorTab(QWidget):
         idx = self._current_index()
         if idx < 0:
             return
-
         editor = self._tabs[idx].editor
-        block = editor.document().findBlockByNumber(line - 1)
-
+        block  = editor.document().findBlockByNumber(line - 1)
         if block.isValid():
             cursor = editor.textCursor()
             cursor.setPosition(block.position())
@@ -1338,15 +2179,13 @@ class CodeEditorTab(QWidget):
 
     def _schedule_outline_update(self, editor):
         self._pending_editor = editor
-        self._outline_timer.start(300)  # 300ms après frappe
+        self._outline_timer.start(300)
 
     def _update_outline_delayed(self):
         if self._pending_editor is None:
             return
         try:
-            self.outline.update_outline(
-                self._pending_editor.toPlainText()
-            )
+            self.outline.update_outline(self._pending_editor.toPlainText())
         except RuntimeError:
             self._pending_editor = None
 
@@ -1362,7 +2201,404 @@ class CodeEditorTab(QWidget):
         self.tree.viewport().update()
 
     def set_root(self, path: str):
+        self.project_root = path
         self.fs_model.setRootPath(path)
         idx = self.fs_model.index(path)
         self.tree.setRootIndex(idx)
         self.tree.expand(idx)
+        # (Re)démarrer LSP sur le nouveau dossier
+        self._start_lsp(path)
+        # Mettre à jour project_root sur les éditeurs ouverts
+        for tab in self._tabs:
+            tab.editor.project_root = path
+
+
+class FindReplaceBar(QWidget):
+    """
+    Barre de recherche / remplacement flottante sous la tab-bar.
+ 
+    Fonctionnalités :
+      • Recherche instantanée (highlight + navigation)
+      • Sensible à la casse (toggle)
+      • Regex (toggle)
+      • Remplacer occurrence / toutes les occurrences
+      • Échap ferme la barre et efface les surlignages
+      • Entrée / Shift+Entrée navigue suivant / précédent
+    """
+ 
+    closed = pyqtSignal()
+ 
+    # Couleurs fixes indépendantes du thème éditeur
+    _MATCH_BG  = QColor("#3d5a23")   # vert sombre — occurrences normales
+    _MATCH_FG  = QColor("#c8e6a0")
+    _CUR_BG    = QColor("#e5c07b")   # orange — occurrence courante
+    _CUR_FG    = QColor("#1e2127")
+ 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("find_bar")
+        self.setFixedHeight(40)
+        self._editor     : "CodeEditor | None" = None
+        self._matches    : list[int]            = []   # positions des occurrences
+        self._cur_idx    : int                  = -1
+ 
+        lo = QHBoxLayout(self)
+        lo.setContentsMargins(8, 4, 8, 4)
+        lo.setSpacing(4)
+ 
+        # ── Champ recherche ───────────────────────────────────────────────
+        self._search = QLineEdit()
+        self._search.setPlaceholderText("Rechercher…")
+        self._search.setFixedHeight(28)
+        self._search.setMinimumWidth(180)
+        self._search.textChanged.connect(self._on_search_changed)
+        self._search.returnPressed.connect(self._next)
+ 
+        # ── Champ remplacement ────────────────────────────────────────────
+        self._replace = QLineEdit()
+        self._replace.setPlaceholderText("Remplacer par…")
+        self._replace.setFixedHeight(28)
+        self._replace.setMinimumWidth(160)
+ 
+        # ── Options ───────────────────────────────────────────────────────
+        self._case_btn  = self._make_toggle("Aa", "Respecter la casse")
+        self._regex_btn = self._make_toggle(".*", "Expression régulière")
+ 
+        # ── Naviguation ───────────────────────────────────────────────────
+        self._prev_btn = QPushButton("▲")
+        self._next_btn = QPushButton("▼")
+        for b in (self._prev_btn, self._next_btn):
+            b.setFixedSize(26, 26)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._prev_btn.setToolTip("Précédent  Shift+Entrée")
+        self._next_btn.setToolTip("Suivant  Entrée")
+        self._prev_btn.clicked.connect(self._prev)
+        self._next_btn.clicked.connect(self._next)
+ 
+        # ── Remplacement ──────────────────────────────────────────────────
+        self._rep_one_btn = QPushButton("Remplacer")
+        self._rep_all_btn = QPushButton("Tout remplacer")
+        for b in (self._rep_one_btn, self._rep_all_btn):
+            b.setFixedHeight(26)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._rep_one_btn.clicked.connect(self._replace_one)
+        self._rep_all_btn.clicked.connect(self._replace_all)
+ 
+        # ── Compteur ──────────────────────────────────────────────────────
+        self._count_lbl = QLabel("")
+        self._count_lbl.setFixedWidth(70)
+        self._count_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+ 
+        # ── Fermer ────────────────────────────────────────────────────────
+        self._close_btn = QPushButton("✕")
+        self._close_btn.setFixedSize(22, 22)
+        self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._close_btn.clicked.connect(self._close)
+ 
+        # ── Layout ────────────────────────────────────────────────────────
+        lo.addWidget(self._search)
+        lo.addWidget(self._prev_btn)
+        lo.addWidget(self._next_btn)
+        lo.addWidget(self._case_btn)
+        lo.addWidget(self._regex_btn)
+        lo.addWidget(self._count_lbl)
+        lo.addWidget(self._replace)
+        lo.addWidget(self._rep_one_btn)
+        lo.addWidget(self._rep_all_btn)
+        lo.addStretch()
+        lo.addWidget(self._close_btn)
+ 
+        self._apply_stylesheet()
+ 
+        # Raccourci Échap
+        esc = QShortcut(QKeySequence("Escape"), self)
+        esc.activated.connect(self._close)
+ 
+        # Shift+Entrée → précédent
+        shift_enter = QShortcut(QKeySequence("Shift+Return"), self._search)
+        shift_enter.activated.connect(self._prev)
+ 
+        # Relier les toggles à la mise à jour
+        self._case_btn.toggled.connect(lambda _: self._on_search_changed())
+        self._regex_btn.toggled.connect(lambda _: self._on_search_changed())
+ 
+    # ── Construction ──────────────────────────────────────────────────────
+ 
+    @staticmethod
+    def _make_toggle(label: str, tip: str) -> QPushButton:
+        btn = QPushButton(label)
+        btn.setCheckable(True)
+        btn.setFixedSize(28, 26)
+        btn.setToolTip(tip)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        return btn
+ 
+    def _apply_stylesheet(self) -> None:
+        self.setStyleSheet("""
+            QWidget#find_bar {
+                background: var(--bar-bg, #21252b);
+                border-bottom: 1px solid rgba(255,255,255,0.08);
+            }
+            QLineEdit {
+                background: rgba(255,255,255,0.06);
+                color: var(--fg, #abb2bf);
+                border: 1px solid rgba(255,255,255,0.12);
+                border-radius: 4px;
+                padding: 0 6px;
+                font-size: 12px;
+            }
+            QLineEdit:focus {
+                border-color: rgba(97,175,239,0.6);
+            }
+            QPushButton {
+                background: rgba(255,255,255,0.06);
+                color: #abb2bf;
+                border: 1px solid rgba(255,255,255,0.10);
+                border-radius: 4px;
+                font-size: 11px;
+                padding: 0 6px;
+            }
+            QPushButton:hover   { background: rgba(255,255,255,0.12); }
+            QPushButton:pressed { background: rgba(255,255,255,0.18); }
+            QPushButton:checked {
+                background: rgba(97,175,239,0.25);
+                border-color: rgba(97,175,239,0.5);
+                color: #61afef;
+            }
+            QLabel { color: #636d83; font-size: 11px; }
+        """)
+ 
+    def apply_theme(self, theme_name: str) -> None:
+        """Appelé par _on_theme_changed — la barre est sobre, peu à changer."""
+        # La stylesheet est suffisamment neutre pour les deux thèmes.
+        # On pourrait ajuster les couleurs ici si nécessaire.
+        pass
+ 
+    # ── API publique ──────────────────────────────────────────────────────
+ 
+    def set_editor(self, editor: "CodeEditor | None") -> None:
+        """Attache la barre à l'éditeur actif."""
+        if self._editor is editor:
+            return
+        if self._editor:
+            self._clear_highlights(self._editor)
+        self._editor  = editor
+        self._matches = []
+        self._cur_idx = -1
+        if self.isVisible() and editor:
+            self._on_search_changed()
+ 
+    def focus_search(self) -> None:
+        """Met le focus dans le champ recherche et sélectionne tout."""
+        self._search.setFocus()
+        self._search.selectAll()
+ 
+    # ── Slots internes ────────────────────────────────────────────────────
+ 
+    def _close(self) -> None:
+        if self._editor:
+            self._clear_highlights(self._editor)
+        self._matches = []
+        self._cur_idx = -1
+        self._count_lbl.setText("")
+        self.hide()
+        if self._editor:
+            self._editor.setFocus()
+        self.closed.emit()
+ 
+    def _on_search_changed(self) -> None:
+        if not self._editor:
+            return
+        self._run_search()
+        self._apply_highlights()
+        self._update_count()
+        if self._matches:
+            self._cur_idx = 0
+            self._jump_to(0)
+ 
+    def _next(self) -> None:
+        if not self._matches:
+            return
+        self._cur_idx = (self._cur_idx + 1) % len(self._matches)
+        self._jump_to(self._cur_idx)
+        self._update_count()
+ 
+    def _prev(self) -> None:
+        if not self._matches:
+            return
+        self._cur_idx = (self._cur_idx - 1) % len(self._matches)
+        self._jump_to(self._cur_idx)
+        self._update_count()
+ 
+    def _replace_one(self) -> None:
+        if not self._editor or not self._matches or self._cur_idx < 0:
+            return
+        repl    = self._replace.text()
+        pattern = self._build_pattern()
+        if pattern is None:
+            return
+ 
+        pos    = self._matches[self._cur_idx]
+        length = self._match_length_at(pos, pattern)
+        if length < 0:
+            return
+ 
+        # Calculer le texte de remplacement (en tenant compte des groupes regex)
+        import re
+        text    = self._editor.toPlainText()
+        segment = text[pos:pos + length]
+        try:
+            replaced = re.sub(pattern, repl, segment, count=1)
+        except re.error:
+            return
+ 
+        cursor = self._editor.textCursor()
+        cursor.beginEditBlock()
+        cursor.setPosition(pos)
+        cursor.setPosition(pos + length, QTextCursor.MoveMode.KeepAnchor)
+        cursor.insertText(replaced)
+        cursor.endEditBlock()
+ 
+        self._on_search_changed()
+ 
+    def _replace_all(self) -> None:
+        if not self._editor or not self._matches:
+            return
+        import re
+        pattern = self._build_pattern()
+        if pattern is None:
+            return
+        repl = self._replace.text()
+        text = self._editor.toPlainText()
+        try:
+            new_text, count = re.subn(pattern, repl, text)
+        except re.error:
+            return
+        if count == 0:
+            return
+        cursor = self._editor.textCursor()
+        cursor.beginEditBlock()
+        cursor.select(QTextCursor.SelectionType.Document)
+        cursor.insertText(new_text)
+        cursor.endEditBlock()
+        self._on_search_changed()
+ 
+    # ── Moteur de recherche ───────────────────────────────────────────────
+ 
+    def _build_pattern(self) -> "re.Pattern | None":
+        import re
+        term = self._search.text()
+        if not term:
+            return None
+        flags = 0 if self._case_btn.isChecked() else re.IGNORECASE
+        try:
+            if self._regex_btn.isChecked():
+                return re.compile(term, flags)
+            else:
+                return re.compile(re.escape(term), flags)
+        except re.error:
+            return None
+ 
+    def _run_search(self) -> None:
+        import re
+        self._matches = []
+        pattern = self._build_pattern()
+        if pattern is None or not self._editor:
+            return
+        text = self._editor.toPlainText()
+        self._matches = [m.start() for m in pattern.finditer(text)]
+ 
+    def _match_length_at(self, pos: int, pattern: "re.Pattern") -> int:
+        import re
+        text = self._editor.toPlainText()
+        m    = pattern.match(text, pos)
+        return (m.end() - m.start()) if m else -1
+ 
+    # ── Highlights ────────────────────────────────────────────────────────
+ 
+    def _clear_highlights(self, editor: "CodeEditor") -> None:
+        """Retire tous les ExtraSelections de recherche."""
+        # On conserve les diagnostics LSP (qui sont dans _diag_selections)
+        editor.setExtraSelections(editor._diag_selections)
+ 
+    def _apply_highlights(self) -> None:
+        if not self._editor:
+            return
+        pattern = self._build_pattern()
+        sels    = list(self._editor._diag_selections)
+ 
+        if pattern and self._matches:
+            text  = self._editor.toPlainText()
+            doc   = self._editor.document()
+            import re
+            for m in pattern.finditer(text):
+                fmt = QTextCharFormat()
+                fmt.setBackground(self._MATCH_BG)
+                fmt.setForeground(self._MATCH_FG)
+                sel          = QTextEdit.ExtraSelection()
+                sel.format   = fmt
+                cursor       = QTextCursor(doc)
+                cursor.setPosition(m.start())
+                cursor.setPosition(m.end(), QTextCursor.MoveMode.KeepAnchor)
+                sel.cursor   = cursor
+                sels.append(sel)
+ 
+        self._editor.setExtraSelections(sels)
+ 
+    def _jump_to(self, idx: int) -> None:
+        """Scrolle jusqu'à l'occurrence idx et la met en avant."""
+        if not self._editor or idx < 0 or idx >= len(self._matches):
+            return
+ 
+        pattern = self._build_pattern()
+        if pattern is None:
+            return
+ 
+        pos    = self._matches[idx]
+        length = self._match_length_at(pos, pattern)
+        if length < 0:
+            return
+ 
+        # Mettre à jour le highlight courant (orange) sans re-parcourir tout
+        sels  = list(self._editor._diag_selections)
+        doc   = self._editor.document()
+        import re
+        text  = self._editor.toPlainText()
+ 
+        for i, m in enumerate(pattern.finditer(text)):
+            is_cur = (m.start() == pos)
+            fmt    = QTextCharFormat()
+            fmt.setBackground(self._CUR_BG  if is_cur else self._MATCH_BG)
+            fmt.setForeground(self._CUR_FG  if is_cur else self._MATCH_FG)
+            sel        = QTextEdit.ExtraSelection()
+            sel.format = fmt
+            cursor     = QTextCursor(doc)
+            cursor.setPosition(m.start())
+            cursor.setPosition(m.end(), QTextCursor.MoveMode.KeepAnchor)
+            sel.cursor = cursor
+            sels.append(sel)
+ 
+        self._editor.setExtraSelections(sels)
+ 
+        # Déplacer le curseur texte sur l'occurrence et centrer
+        cursor = self._editor.textCursor()
+        cursor.setPosition(pos)
+        cursor.setPosition(pos + length, QTextCursor.MoveMode.KeepAnchor)
+        self._editor.setTextCursor(cursor)
+        self._editor.centerCursor()
+ 
+    def _update_count(self) -> None:
+        n = len(self._matches)
+        if n == 0:
+            self._count_lbl.setText("Aucun")
+            self._count_lbl.setStyleSheet("color:#e06c75;font-size:11px;")
+        else:
+            cur = self._cur_idx + 1 if self._cur_idx >= 0 else "?"
+            self._count_lbl.setText(f"{cur} / {n}")
+            self._count_lbl.setStyleSheet("color:#636d83;font-size:11px;")
+ 
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self._close()
+        else:
+            super().keyPressEvent(event)

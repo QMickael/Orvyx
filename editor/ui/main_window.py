@@ -258,6 +258,7 @@ class MainWindow(QMainWindow):
     # sauvegarde session si fermeture 
     def closeEvent(self, event) -> None:
         self.code_editor_tab.save_session()   # adapte le nom à ton attribut
+        self.code_editor_tab.shutdown()
         super().closeEvent(event)
 
     

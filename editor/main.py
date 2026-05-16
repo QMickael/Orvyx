@@ -6,6 +6,7 @@ from ui.main_window import MainWindow
 
 app = None
 
+
 def main():
     global app
     app = OrvyxApp(sys.argv)
@@ -14,6 +15,7 @@ def main():
     window.show()
 
     sys.exit(app.exec())
+
 
 if __name__ == "__main__":
     main()
