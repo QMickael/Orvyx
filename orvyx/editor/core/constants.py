@@ -1,2 +1,2 @@
 APP_NAME    = "Orvyx"
-APP_VERSION = "0.1"
+APP_VERSION = "Dev 0.0.0.1a"

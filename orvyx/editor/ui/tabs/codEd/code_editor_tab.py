@@ -483,6 +483,11 @@ class CodeEditor(QPlainTextEdit):
     # ── Clavier ───────────────────────────────────────────────────────────
 
     def keyPressEvent(self, event):
+        # Ctrl+S → sauvegarder
+        if (event.key() == Qt.Key.Key_S and
+                event.modifiers() == Qt.KeyboardModifier.ControlModifier):
+            return
+
         # Popup complétion active
         if self._completer.popup().isVisible():
             if event.key() in (
@@ -1305,9 +1310,6 @@ class CodeEditorTab(QWidget):
         rlo.addWidget(self._find_bar)
         rlo.addWidget(self.stack)
 
-        rlo.addWidget(self.tab_bar)
-        rlo.addWidget(self.stack)
-
         self._splitter.addWidget(self.tree)
         self._splitter.addWidget(self.outline)
         self._splitter.addWidget(right)
@@ -1571,7 +1573,6 @@ class CodeEditorTab(QWidget):
             (self.i18n.t("codEd.menu.file.closeTab"),   self._on_close_current, "Ctrl+W"),
         ]:
             a = QAction(label, self)
-            a.setShortcut(sc)
             a.triggered.connect(slot)
             fm.addAction(a)
 
@@ -1584,6 +1585,10 @@ class CodeEditorTab(QWidget):
             b.setShortcut(sc)
             b.triggered.connect(slot)
             em.addAction(b)
+
+        self._save_shortcut = QShortcut(QKeySequence("Ctrl+S"), self)
+        self._save_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._save_shortcut.activated.connect(self._on_save)
 
     def _rebuild_menu(self):
         self.menu_bar.clear()
@@ -1814,6 +1819,7 @@ class CodeEditorTab(QWidget):
         self._sync()
 
     def _on_save(self):
+        print("[DEBUG] _on_save appelé")
         idx = self._current_index()
         if idx < 0:
             return
@@ -2375,13 +2381,15 @@ class FindReplaceBar(QWidget):
         pass
  
     # ── API publique ──────────────────────────────────────────────────────
- 
     def set_editor(self, editor: "CodeEditor | None") -> None:
         """Attache la barre à l'éditeur actif."""
         if self._editor is editor:
             return
-        if self._editor:
-            self._clear_highlights(self._editor)
+        if self._editor is not None:
+            try:
+                self._clear_highlights(self._editor)
+            except RuntimeError:
+                pass  # objet C++ Qt déjà détruit
         self._editor  = editor
         self._matches = []
         self._cur_idx = -1
@@ -2602,3 +2610,15 @@ class FindReplaceBar(QWidget):
             self._close()
         else:
             super().keyPressEvent(event)
+
+# ── Utils ────────────────────────────────────────────────────────
+def _is_valid_widget(self, widget):
+    """Vérifie qu'un objet QObject/QWidget C++ est encore valide."""
+    if widget is None:
+        return False
+    try:
+        # Accéder à n'importe quelle propriété force la vérification C++
+        widget.objectName()
+        return True
+    except RuntimeError:
+        return False

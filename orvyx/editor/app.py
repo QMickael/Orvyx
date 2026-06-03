@@ -12,7 +12,7 @@ from orvyx.editor.i18n.i18n import I18n
 FONT_SIZES = {"normal": 10, "big": 13, "very_big": 16}
 
 base_dir = Path(__file__).resolve().parent   # orvyx/editor/
-icon_path = base_dir / "assets" / "icons" / "orvyx_256.png"
+icon_path = base_dir / "editor" / "assets" / "icons" / "orvyx_256.png"
 
 
 class _AppSignals(QObject):

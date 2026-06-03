@@ -60,14 +60,41 @@ class CanvasWidget(QWidget):
         # Offset so the canvas is centred inside the widget
         self._ox: int = 0
         self._oy: int = 0
+        self._offset_initialized: bool = False
+
+        # Couleurs par défaut (dark)
+        self._canvas_bg     = QColor(22, 22, 27)
+        self._canvas_border = QColor(80, 80, 90)
+        self._checker_a     = QColor(40, 40, 46)
+        self._checker_b     = QColor(30, 30, 36)
+        self._grid_color    = QColor(255, 255, 255, 22)
 
         # Build checker tile once
         self._checker_tile = self._make_checker()
+
+        # Grille configurable (tileset overlay)
+        self._tile_grid_enabled: bool = False
+        self._tile_w:            int  = 8
+        self._tile_h:            int  = 8
+        self._tile_grid_color:   QColor = QColor(255, 80, 80, 120)
+
+    def apply_theme(self, t: dict):
+            self._canvas_bg     = QColor(t["canvas_bg"])
+            self._canvas_border = QColor(t["canvas_border"])
+            r, g, b             = t["checker_a"]
+            self._checker_a     = QColor(r, g, b)
+            r, g, b             = t["checker_b"]
+            self._checker_b     = QColor(r, g, b)
+            self._grid_color    = QColor(*t["grid_color"])
+            self._checker_tile  = self._make_checker()   # reconstruit avec nouvelles couleurs
+            self.update()
+
 
     # ── Public API ────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SpriteDocument):
         self._doc = doc
+        self._offset_initialized = False
         self.update()
 
     def set_frame(self, idx: int):
@@ -79,6 +106,15 @@ class CanvasWidget(QWidget):
 
     def set_show_grid(self, show: bool):
         self._show_grid = show
+        self.update()
+
+    def set_tile_grid(self, enabled: bool, tile_w: int, tile_h: int,
+                      color: QColor | None = None):
+        self._tile_grid_enabled = enabled
+        self._tile_w = max(1, tile_w)
+        self._tile_h = max(1, tile_h)
+        if color is not None:
+            self._tile_grid_color = color
         self.update()
 
     @property
@@ -97,6 +133,7 @@ class CanvasWidget(QWidget):
 
     def zoom_reset(self):
         self._zoom_idx = ZOOM_DEFAULT
+        self._center_canvas()
         self.update()
 
     def zoom_fit(self):
@@ -112,6 +149,7 @@ class CanvasWidget(QWidget):
             if z <= target:
                 idx = i
         self._zoom_idx = idx
+        self._center_canvas()
         self.update()
 
     def repaint_canvas(self):
@@ -126,16 +164,21 @@ class CanvasWidget(QWidget):
         return QSize(self._doc.width * z + 64, self._doc.height * z + 64)
 
     # ── Coordinate helpers ────────────────────────────────────────────────────
-
     def _canvas_rect(self) -> QRect:
         if self._doc is None:
             return QRect()
         z = self.zoom
         cw, ch = self._doc.width * z, self._doc.height * z
-        ox = max(0, (self.width()  - cw) // 2)
-        oy = max(0, (self.height() - ch) // 2)
-        self._ox, self._oy = ox, oy
-        return QRect(ox, oy, cw, ch)
+        return QRect(self._ox, self._oy, cw, ch)
+
+    def _center_canvas(self):
+        if self._doc is None:
+            return
+        z = self.zoom
+        cw, ch = self._doc.width * z, self._doc.height * z
+        self._ox = max(0, (self.width()  - cw) // 2)
+        self._oy = max(0, (self.height() - ch) // 2)
+        self._offset_initialized = True
 
     def _to_pixel(self, sx: int, sy: int) -> tuple[int, int]:
         z  = self.zoom
@@ -145,15 +188,14 @@ class CanvasWidget(QWidget):
 
     # ── Checker tile ──────────────────────────────────────────────────────────
 
-    @staticmethod
-    def _make_checker() -> QPixmap:
+    def _make_checker(self) -> QPixmap:
         cs = CHECKER_SIZE * 2
         img = QImage(cs, cs, FMT)
         for y in range(cs):
             for x in range(cs):
                 even = ((x // CHECKER_SIZE) + (y // CHECKER_SIZE)) % 2 == 0
                 img.setPixel(x, y,
-                             CHECKER_A.rgba() if even else CHECKER_B.rgba())
+                             self._checker_a.rgba() if even else self._checker_b.rgba())
         return QPixmap.fromImage(img)
 
     # ── Paint ─────────────────────────────────────────────────────────────────
@@ -163,11 +205,13 @@ class CanvasWidget(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
         # Dark background
-        painter.fillRect(self.rect(), QColor(22, 22, 27))
-
+        painter.fillRect(self.rect(), self._canvas_bg)       
         if self._doc is None:
             painter.end()
             return
+
+        if not self._offset_initialized:
+            self._center_canvas()
 
         cr = self._canvas_rect()
         z  = self.zoom
@@ -189,7 +233,7 @@ class CanvasWidget(QWidget):
 
         # ── Pixel grid ────────────────────────────────────────────────────────
         if self._show_grid and z >= 3:
-            pen = QPen(GRID_COLOR)
+            pen = QPen(self._grid_color)  
             pen.setWidth(1)
             painter.setPen(pen)
             # verticals
@@ -202,10 +246,74 @@ class CanvasWidget(QWidget):
                 painter.drawLine(cr.x(), y, cr.x() + cr.width(), y)
 
         # ── Canvas border ─────────────────────────────────────────────────────
-        border_pen = QPen(QColor(80, 80, 90))
+        border_pen = QPen(self._canvas_border)  
         border_pen.setWidth(1)
         painter.setPen(border_pen)
         painter.drawRect(cr.adjusted(0, 0, -1, -1))
+
+        # ── Grille tileset (configurable) ─────────────────────────────────────
+        if self._tile_grid_enabled and z >= 1:
+            pen = QPen(self._tile_grid_color)
+            pen.setWidth(1)
+            painter.setPen(pen)
+            # verticals — tous les tile_w pixels doc
+            col = self._tile_w
+            while col < self._doc.width:
+                x = cr.x() + col * z
+                painter.drawLine(x, cr.y(), x, cr.y() + cr.height())
+                col += self._tile_w
+            # horizontals — tous les tile_h pixels doc
+            row = self._tile_h
+            while row < self._doc.height:
+                y = cr.y() + row * z
+                painter.drawLine(cr.x(), y, cr.x() + cr.width(), y)
+                row += self._tile_h
+
+        # ── Preview outil (cercle, ligne…) ──────────────────────────────────
+        if self._tool is not None and hasattr(self._tool, "preview_pts"):
+            pts = self._tool.preview_pts
+            if pts:
+                col = self._tool.ctx.fg_color
+                pen = QPen(QColor(col.red(), col.green(), col.blue(), 180))
+                pen.setWidth(1)
+                painter.setPen(pen)
+                for px, py in pts:
+                    sx = self._ox + px * z
+                    sy = self._oy + py * z
+                    painter.drawRect(sx, sy, z - 1, z - 1)
+
+        # ── Sélection rectangulaire ──────────────────────────────────────────
+        from .tools import SelectTool
+        if isinstance(self._tool, SelectTool):
+            sel = self._tool.sel_rect
+            # Clipboard flottant (pixels soulevés en déplacement)
+            if sel and self._tool._clipboard is not None:
+                clip = self._tool._clipboard.scaled(
+                    sel.width() * z, sel.height() * z,
+                    Qt.AspectRatioMode.IgnoreAspectRatio,
+                    Qt.TransformationMode.FastTransformation,
+                )
+                painter.drawImage(
+                    self._ox + sel.x() * z,
+                    self._oy + sel.y() * z,
+                    clip,
+                )
+            # Marching ants (pointillés animés)
+            if sel:
+                sx = self._ox + sel.x() * z
+                sy = self._oy + sel.y() * z
+                sw = sel.width()  * z
+                sh = sel.height() * z
+                pen = QPen(QColor(255, 255, 255, 200))
+                pen.setStyle(Qt.PenStyle.DashLine)
+                pen.setWidth(1)
+                painter.setPen(pen)
+                painter.drawRect(sx, sy, sw, sh)
+                pen2 = QPen(QColor(0, 0, 0, 180))
+                pen2.setStyle(Qt.PenStyle.DotLine)
+                pen2.setWidth(1)
+                painter.setPen(pen2)
+                painter.drawRect(sx, sy, sw, sh)
 
         painter.end()
 
@@ -250,15 +358,35 @@ class CanvasWidget(QWidget):
         right = event.button() == Qt.MouseButton.RightButton
         self._tool.on_release(x, y, right)
 
-    def wheelEvent(self, event):
-        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            if event.angleDelta().y() > 0:
-                self.zoom_in()
-            else:
-                self.zoom_out()
-            event.accept()
-        else:
-            super().wheelEvent(event)
-
     def leaveEvent(self, event):
         self.coords_changed.emit(-1, -1)
+
+    def wheelEvent(self, event):
+        mx = int(event.position().x())
+        my = int(event.position().y())
+        self._zoom_at(event.angleDelta().y(), mx, my)
+        event.accept()
+
+
+    def _zoom_at(self, delta: int, mx: int, my: int):
+        """Zoom en gardant le pixel sous (mx, my) fixe à l'écran."""
+        old_idx  = self._zoom_idx
+        old_zoom = self.zoom
+
+        if delta > 0:
+            if self._zoom_idx < len(ZOOM_LEVELS) - 1:
+                self._zoom_idx += 1
+        else:
+            if self._zoom_idx > 0:
+                self._zoom_idx -= 1
+
+        if self._zoom_idx == old_idx:
+            return  # déjà au min/max
+
+        new_zoom = self.zoom
+        # Le pixel sous la souris doit rester à la même position écran :
+        #   px = (mx - old_ox) / old_zoom
+        #   new_ox = mx - px * new_zoom
+        self._ox = int(mx - (mx - self._ox) * new_zoom / old_zoom)
+        self._oy = int(my - (my - self._oy) * new_zoom / old_zoom)
+        self.update()

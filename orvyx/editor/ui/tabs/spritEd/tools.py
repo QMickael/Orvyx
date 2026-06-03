@@ -10,7 +10,7 @@ from enum import Enum, auto
 from typing import Callable
 
 from PyQt6.QtGui import QColor
-from PyQt6.QtCore import QPoint
+from PyQt6.QtCore import QPoint, QRect
 
 from .sprite_data import SpriteDocument
 
@@ -24,7 +24,8 @@ class ToolId(Enum):
     EYEDROPPER = auto()
     LINE       = auto()
     RECT       = auto()
-
+    CIRCLE     = auto()
+    SELECT     = auto()
 
 # ── Context ───────────────────────────────────────────────────────────────────
 
@@ -275,6 +276,245 @@ class RectTool(BaseTool):
         self._notify()
         super().on_release(x, y, right)
 
+# ── Circle tool ─────────────────────────────────────────────────────────────────
+
+class CircleTool(BaseTool):
+    def __init__(self, ctx: DrawContext):
+        super().__init__(ctx)
+        self._start: tuple[int, int] | None = None
+        self._right = False
+        self.preview_pts: list[tuple[int, int]] = []  # ← lu par le canvas
+
+    def on_press(self, x: int, y: int, right: bool = False):
+        super().on_press(x, y, right)
+        self._start = (x, y)
+        self._right = right
+
+    def on_move(self, x: int, y: int, right: bool = False):
+        if self._start is None:
+            return
+        r = round(((x - self._start[0]) ** 2 + (y - self._start[1]) ** 2) ** 0.5)
+        self.preview_pts = self._bresenham_circle(*self._start, r)
+        self._notify()
+
+    def on_release(self, x: int, y: int, right: bool = False):
+        doc = self.ctx.doc
+        if doc is None or self._start is None:
+            return
+        self._push_undo()
+        r = round(((x - self._start[0]) ** 2 + (y - self._start[1]) ** 2) ** 0.5)
+        color  = self._color(self._right)
+        li, fi = self.ctx.layer_idx, self.ctx.frame_idx
+        for px, py in self._bresenham_circle(*self._start, r):
+            if doc.in_bounds(px, py):
+                doc.set_pixel(li, fi, px, py, color)
+        self._start    = None
+        self.preview_pts = []
+        self._notify()
+        super().on_release(x, y, right)
+
+    @staticmethod
+    def _bresenham_circle(cx: int, cy: int, r: int) -> list[tuple[int, int]]:
+        if r <= 0:
+            return [(cx, cy)]
+        pts = []
+        x, y = 0, r
+        d = 3 - 2 * r
+        while x <= y:
+            for dx, dy in [
+                ( x,  y), (-x,  y), ( x, -y), (-x, -y),
+                ( y,  x), (-y,  x), ( y, -x), (-y, -x),
+            ]:
+                pts.append((cx + dx, cy + dy))
+            d += (4 * x + 6) if d <= 0 else (4 * (x - y) + 10)
+            if d > 3 - 2 * x:
+                y -= 1
+            x += 1
+        return pts
+
+
+# ── Select tool ───────────────────────────────────────────────────────────────
+
+class SelectTool(BaseTool):
+    """
+    Sélection rectangulaire.
+    - Press+drag : dessine le rectangle de sélection
+    - Press dans la sélection : entre en mode déplacement
+    - Ctrl+C / Ctrl+V / Delete gérés par SpriteEditorTab via les méthodes publiques
+    """
+    def __init__(self, ctx: DrawContext):
+        super().__init__(ctx)
+        # Rectangle de sélection en coordonnées pixel doc
+        self.sel_rect: QRect | None = None
+        # Contenu copié (QImage découpé du layer)
+        self._clipboard: QImage | None = None
+        # Contenu original sous la sélection flottante
+        self._orig_under: QImage | None = None
+        # Position de départ pour le drag
+        self._drag_start: tuple[int, int] | None = None
+        # Mode courant
+        self._mode: str = "idle"   # "idle" | "drawing" | "moving"
+        # Offset souris→coin sel lors du move
+        self._move_offset: tuple[int, int] = (0, 0)
+
+    # ── Helpers internes ──────────────────────────────────────────────────────
+
+    def _current_image(self) -> QImage | None:
+        doc = self.ctx.doc
+        if doc is None:
+            return None
+        return doc.image(self.ctx.layer_idx, self.ctx.frame_idx)
+
+    def _commit_float(self):
+        """Colle le contenu flottant à sa position courante et vide le clipboard."""
+        if self._clipboard is None or self.sel_rect is None:
+            return
+        img = self._current_image()
+        if img is None:
+            return
+        from PyQt6.QtGui import QPainter
+        p = QPainter(img)
+        p.drawImage(self.sel_rect.topLeft(), self._clipboard)
+        p.end()
+        self._clipboard  = None
+        self._orig_under = None
+
+    def _lift_selection(self):
+        """Découpe la zone sélectionnée du layer → clipboard, efface les pixels source."""
+        if self.sel_rect is None:
+            return
+        img = self._current_image()
+        if img is None:
+            return
+        r = self.sel_rect.intersected(
+            QRect(0, 0, self.ctx.doc.width, self.ctx.doc.height))
+        self._orig_under = img.copy(r)
+        self._clipboard  = img.copy(r)
+        # Efface la zone source
+        from PyQt6.QtGui import QPainter
+        p = QPainter(img)
+        p.setCompositionMode(
+            QPainter.CompositionMode.CompositionMode_Clear)
+        p.eraseRect(r)
+        p.end()
+
+    # ── Events ────────────────────────────────────────────────────────────────
+
+    def on_press(self, x: int, y: int, right: bool = False):
+        super().on_press(x, y, right)
+        doc = self.ctx.doc
+        if doc is None:
+            return
+
+        if self.sel_rect and self.sel_rect.contains(x, y):
+            # Clic dans la sélection existante → démarrer un déplacement
+            if self._clipboard is None:
+                # Première fois : on soulève les pixels
+                self._push_undo()
+                self._lift_selection()
+            self._mode = "moving"
+            self._move_offset = (x - self.sel_rect.x(), y - self.sel_rect.y())
+        else:
+            # Clic hors sélection → commit éventuel + nouvelle sélection
+            if self._clipboard is not None:
+                self._commit_float()
+                self._notify()
+            self._push_undo()
+            self._drag_start = (x, y)
+            self.sel_rect    = QRect(x, y, 0, 0)
+            self._mode       = "drawing"
+            self._notify()
+
+    def on_move(self, x: int, y: int, right: bool = False):
+        if self._mode == "drawing" and self._drag_start:
+            x0, y0 = self._drag_start
+            self.sel_rect = QRect(
+                min(x0, x), min(y0, y),
+                abs(x - x0) + 1, abs(y - y0) + 1
+            )
+            self._notify()
+
+        elif self._mode == "moving" and self.sel_rect:
+            ox, oy = self._move_offset
+            self.sel_rect.moveTo(x - ox, y - oy)
+            self._notify()
+
+    def on_release(self, x: int, y: int, right: bool = False):
+        if self._mode == "drawing":
+            # Normalise le rect final
+            if self.sel_rect and (self.sel_rect.width() <= 1 and
+                                   self.sel_rect.height() <= 1):
+                self.sel_rect = None   # clic simple = désélectionner
+        self._mode = "idle"
+        super().on_release(x, y, right)
+        self._notify()
+
+    # ── Actions publiques (appelées par SpriteEditorTab) ─────────────────────
+
+    def copy(self):
+        """Ctrl+C : copie sans effacer."""
+        if self.sel_rect is None:
+            return
+        img = self._current_image()
+        if img is None:
+            return
+        r = self.sel_rect.intersected(
+            QRect(0, 0, self.ctx.doc.width, self.ctx.doc.height))
+        self._clipboard  = img.copy(r)
+        self._orig_under = None   # copie → pas de floating yet
+
+    def cut(self):
+        """Ctrl+X : copie + efface."""
+        if self.sel_rect is None:
+            return
+        self._push_undo()
+        self._lift_selection()
+        self._notify()
+
+    def paste(self):
+        """Ctrl+V : colle le clipboard à la position de la sélection (ou 0,0)."""
+        if self._clipboard is None:
+            return
+        if self.sel_rect is None:
+            self.sel_rect = QRect(0, 0,
+                                  self._clipboard.width(),
+                                  self._clipboard.height())
+        self._push_undo()
+        self._commit_float()
+        self._notify()
+
+    def delete_selection(self):
+        """Delete : efface les pixels sélectionnés."""
+        if self.sel_rect is None:
+            return
+        self._push_undo()
+        img = self._current_image()
+        if img is None:
+            return
+        from PyQt6.QtGui import QPainter
+        p = QPainter(img)
+        p.setCompositionMode(
+            QPainter.CompositionMode.CompositionMode_Clear)
+        p.eraseRect(self.sel_rect.intersected(
+            QRect(0, 0, self.ctx.doc.width, self.ctx.doc.height)))
+        p.end()
+        self.sel_rect   = None
+        self._clipboard = None
+        self._notify()
+
+    def deselect(self):
+        """Echap : commit + désélectionne."""
+        if self._clipboard is not None:
+            self._commit_float()
+        self.sel_rect   = None
+        self._clipboard = None
+        self._notify()
+
+    # ── Preview (lu par CanvasWidget) ─────────────────────────────────────────
+
+    @property
+    def preview_pts(self) -> list[tuple[int, int]]:
+        return []   # le canvas gère le rendu SELECT différemment
 
 # ── Registry ──────────────────────────────────────────────────────────────────
 
@@ -286,4 +526,6 @@ def make_tool(tool_id: ToolId, ctx: DrawContext) -> BaseTool:
         ToolId.EYEDROPPER: EyedropperTool,
         ToolId.LINE:       LineTool,
         ToolId.RECT:       RectTool,
+        ToolId.CIRCLE:     CircleTool,
+        ToolId.SELECT:     SelectTool,
     }[tool_id](ctx)

@@ -512,3 +512,40 @@ def get_outline_theme(theme_name: str) -> dict:
     """Retourne le dictionnaire de thème pour l'OutlinePanel.
     Repli sur 'dark' si le thème demandé est inconnu."""
     return OUTLINE_THEMES.get(theme_name, OUTLINE_THEMES["dark"])
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  THÈMES DE SPRITED
+# ══════════════════════════════════════════════════════════════════════════════
+
+SPRITED_THEMES: dict[str, dict] = {
+    "dark": {
+        "toolbar_bg":     "#111114",
+        "toolbar_border": "#2a2a30",
+        "statusbar_bg":   "#111114",
+        "sep_color":      "#2a2a30",
+        "label_fg":       "#555555",
+        "swatch_border":  "#555555",
+        "canvas_bg":      "#16161b",
+        "canvas_border":  "#50505a",
+        "checker_a":      (40, 40, 46),
+        "checker_b":      (30, 30, 36),
+        "grid_color":     (255, 255, 255, 22),
+    },
+    "light": {
+        "toolbar_bg":     "#e8e8ec",
+        "toolbar_border": "#c0c0cc",
+        "statusbar_bg":   "#e8e8ec",
+        "sep_color":      "#c0c0cc",
+        "label_fg":       "#888888",
+        "swatch_border":  "#888888",
+        "canvas_bg":      "#d0d0d8",
+        "canvas_border":  "#9090a0",
+        "checker_a":      (200, 200, 210),
+        "checker_b":      (180, 180, 190),
+        "grid_color":     (0, 0, 0, 30),
+    },
+}
+
+def get_sprited_theme(theme_name: str) -> dict:
+    return SPRITED_THEMES.get(theme_name, SPRITED_THEMES["dark"])

@@ -176,6 +176,22 @@ class SpriteDocument:
         p.end()
         return result
 
+    # ── Flip ──────────────────────────────────────────────────────────────────
+
+    def flip_horizontal(self, frame_idx: int):
+        """Miroir horizontal de tous les layers visibles sur la frame."""
+        self._push_undo()
+        for layer in self.layers:
+            img = layer.images[frame_idx]
+            layer.images[frame_idx] = img.mirrored(horizontal=True, vertical=False)
+
+    def flip_vertical(self, frame_idx: int):
+        """Miroir vertical de tous les layers visibles sur la frame."""
+        self._push_undo()
+        for layer in self.layers:
+            img = layer.images[frame_idx]
+            layer.images[frame_idx] = img.mirrored(horizontal=False, vertical=True)
+
     # ── Undo / redo ───────────────────────────────────────────────────────────
 
     def push_undo(self):

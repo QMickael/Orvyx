@@ -46,7 +46,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{APP_NAME} - v{APP_VERSION}")
 
         self.showMaximized()
-        self.setFixedSize(self.screen().size())
+        self.setMinimumSize(800, 600)
         self.move(geometry.x(), geometry.y())
 
         self.create_actions()
@@ -57,6 +57,7 @@ class MainWindow(QMainWindow):
         self.menuBar().clear()
         self.create_menus()
         self._rebuild_toolbar_buttons()
+
 
     def _on_language_changed(self, lang: str):
         # Reconstruire les menus avec la nouvelle langue
@@ -116,11 +117,11 @@ class MainWindow(QMainWindow):
             self.actions[key] = action
 
         # 🎮 Game
-        add_action("menu.game.new", self.open_new_game_dialog, "Ctrl+N")
+        add_action("menu.game.new", self.open_new_game_dialog)
         add_action("menu.game.import")
         add_action("menu.game.compile")
         add_action("menu.game.settings")
-        add_action("menu.game.save", self._on_save, "Ctrl+S")
+        add_action("menu.game.save", self._on_save)
         add_action("menu.game.quit", self.close, "Ctrl+Q")
 
         # 🧰 Settings
@@ -211,12 +212,12 @@ class MainWindow(QMainWindow):
         # Zone de contenu
         self.stack = QStackedWidget()
         self.code_editor_tab = CodeEditorTab(self.app)
-        #self.sprite_editor_tab = SpriteEditorTab()
+        self.sprite_editor_tab = SpriteEditorTab(self.app)
 
         tabs_data = [
             (MainTab(),          self.i18n.t("tab.main")),
             (TilemapEditorTab(), self.i18n.t("tab.tilemapEd")),
-            (SpriteEditorTab(self.i18n),  self.i18n.t("tab.spritEd")),
+            (self.sprite_editor_tab,  self.i18n.t("tab.spritEd")),
             (self.code_editor_tab,    self.i18n.t("tab.codEd")),
         ]
         for widget, label in tabs_data:

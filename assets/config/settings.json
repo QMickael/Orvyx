@@ -1,0 +1,16 @@
+{
+  "language": "fr",
+  "theme": "light",
+  "ui_font_size": "normal",
+  "project_dir": "",
+  "autosave": true,
+  "autosave_interval": 5,
+  "tile_size": 32,
+  "show_grid": true,
+  "grid_color": "#444444",
+  "codEd_font": "DejaVu Sans Mono",
+  "codEd_font_size": 13,
+  "codEd_tab_size": 4,
+  "codEd_line_numbers": true,
+  "codEd_syntax_highlight": true
+}

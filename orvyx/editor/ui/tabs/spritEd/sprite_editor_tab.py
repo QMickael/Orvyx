@@ -1,11 +1,5 @@
 """
 sprite_editor_tab.py — Main SpritEd tab for the Orvyx editor.
-
-Wires together:
-  • CanvasWidget   (pixel drawing area)
-  • LayersPanel    (layer list)
-  • DrawContext    (shared state passed to tools)
-  • Toolbar        (tool buttons, color swatches, zoom, new/open/save)
 """
 from __future__ import annotations
 
@@ -13,18 +7,21 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFileDialog, QMessageBox,
     QSpinBox, QSplitter, QFrame, QSizePolicy,
-    QToolButton,
+    QToolButton, QButtonGroup, QColorDialog, QScrollArea
 )
 from PyQt6.QtGui import QColor, QImage, QPainter, QKeySequence, QShortcut
-from PyQt6.QtCore import Qt, QSize
+from PyQt6.QtCore import Qt, QSize, pyqtSignal
 
+from orvyx.editor.core.config import load_config
+from orvyx.editor.ui.theme import get_sprited_theme
 from orvyx.editor.i18n.i18n import I18n
 
 from .sprite_data import SpriteDocument, FMT
 from .canvas_widget import CanvasWidget
 from .layers_widget import LayersPanel
 from .tools import DrawContext, ToolId, make_tool
-
+from .favorite_colors import load_favorites, save_favorites
+from .preview_window import PreviewWindow
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -42,12 +39,21 @@ def _color_btn(color: QColor, size: int = 22) -> QPushButton:
 class SpriteEditorTab(QWidget):
     """Main SpritEd widget, embeddable as a tab in Orvyx MainWindow."""
 
-    def __init__(self, i18n: I18n):
+    def __init__(self, app):
         super().__init__()
-        self._i18n        = i18n
-        self._current_path: str | None = None
+        self.app = app
+        self.i18n        = app.i18n
+        self._separators = []
+        self._theme_name = app.current_theme
+        self._theme      = get_sprited_theme(app.current_theme)
 
-        # ── Draw context (shared with tools) ──────────────────────────────────
+        app.signals.theme_changed.connect(self.apply_theme)
+
+        self._current_path: str | None = None
+        self._tile_w: int = 8
+        self._tile_h: int = 8
+
+        # ── Draw context ──────────────────────────────────────────────────────
         self._ctx = DrawContext()
         self._ctx.fg_color   = QColor(160, 122, 240, 255)
         self._ctx.bg_color   = QColor(26,  26,  46,  255)
@@ -59,13 +65,87 @@ class SpriteEditorTab(QWidget):
         self._ctx.doc = self._doc
 
         self._setup_ui()
+        self._preview_win = PreviewWindow(parent=self)
         self._set_tool(ToolId.PENCIL)
         self._sync_document()
+
+        # ── Favorite colors ───────────────────────────────────────────────────
+        self.favorite_colors = FavoriteColorsWidget(i18n=self.i18n)
+        self.favorite_colors.color_selected.connect(self._apply_color_to_active_tool)
+        self._right_layout.addWidget(self.favorite_colors, 0)
+
+    # ── Theme ─────────────────────────────────────────────────────────────────
+
+    def apply_theme(self, theme_name: str):
+        self._theme_name = theme_name
+        self._theme      = get_sprited_theme(theme_name)
+        t = self._theme
+        self._toolbar.setStyleSheet(
+            f"background:{t['toolbar_bg']}; border-bottom:1px solid {t['toolbar_border']};"
+        )
+        self._apply_toolbar_theme()
+        self._statusbar.setStyleSheet(f"background:{t['statusbar_bg']};")
+        for sep in self._separators:
+            sep.setStyleSheet(f"background:{t['sep_color']};")
+        for lbl in (self._lbl_coords, self._lbl_doc):
+            lbl.setStyleSheet(f"color:{t['label_fg']}; font-size:10px;")
+        self._refresh_swatch(self._fg_btn, self._ctx.fg_color)
+        self._refresh_swatch(self._bg_btn, self._ctx.bg_color)
+        self._canvas.apply_theme(t)
+        for widget in self.findChildren(QWidget):
+            widget.style().unpolish(widget)
+            widget.style().polish(widget)
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def _refresh_swatch(self, btn: QPushButton, color: QColor):
+        t = self._theme
+        btn.setStyleSheet(
+            f"background:{color.name()}; border:1px solid {t['swatch_border']}; border-radius:3px;"
+        )
+
+    def _apply_toolbar_theme(self):
+        t = self._theme
+        base = (
+            f"QToolButton{{background:transparent; color:{t['label_fg']};"
+            f"border:none; border-radius:3px; font-size:13px;}}"
+            f"QToolButton:hover{{background:{t['toolbar_border']};}}"
+            f"QToolButton:pressed{{background:{t['toolbar_border']};}}"
+        )
+        tool_style = base + (
+            f"QToolButton:checked{{background:{t['toolbar_border']};"
+            f"color:{t['sep_color']};}}"
+        )
+        for btn in (self._btn_new, self._btn_open, self._btn_save,
+                    self._btn_undo, self._btn_redo,
+                    self._btn_flip_h, self._btn_flip_v,
+                    self._btn_zoom_out, self._btn_zoom_in,
+                    self._btn_zoom_rst, self._btn_zoom_fit,
+                    self._btn_preview):
+            btn.setStyleSheet(base)
+        for btn in self._tool_btns.values():
+            btn.setStyleSheet(tool_style)
+        self._btn_tile_grid.setStyleSheet(tool_style)
+        label_style = f"color:{t['label_fg']}; background:transparent; font-size:11px;"
+        for lbl in self._toolbar.findChildren(QLabel):
+            lbl.setStyleSheet(label_style)
+        spin_style = (
+            f"QSpinBox{{background:{t['canvas_bg']}; color:{t['label_fg']};"
+            f"border:1px solid {t['toolbar_border']}; border-radius:3px; padding:0 2px;}}"
+        )
+        for spin in (self._spin_w, self._spin_h):
+            spin.setStyleSheet(spin_style)
+
+    def _apply_color_to_active_tool(self, hex_color: str):
+        color = QColor(hex_color)
+        if color.isValid():
+            self._ctx.fg_color = color
+            self._refresh_swatch(self._fg_btn, color)
 
     # ── i18n ──────────────────────────────────────────────────────────────────
 
     def _t(self, key: str, **kw) -> str:
-        s = self._i18n.t(key)
+        s = self.i18n.t(key)
         return s.format(**kw) if kw else s
 
     # ── UI construction ───────────────────────────────────────────────────────
@@ -78,7 +158,6 @@ class SpriteEditorTab(QWidget):
         root.addWidget(self._build_toolbar())
         root.addWidget(self._build_separator())
 
-        # ── Main area: canvas + layers ────────────────────────────────────────
         self._canvas = CanvasWidget()
         self._canvas.coords_changed.connect(self._on_coords)
 
@@ -88,32 +167,46 @@ class SpriteEditorTab(QWidget):
         self._layers.add_layer_requested.connect(self._add_layer)
         self._layers.remove_layer_requested.connect(self._remove_layer)
 
+        right_panel = QWidget()
+        right_layout = QVBoxLayout(right_panel)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(0)
+        right_layout.addWidget(self._layers, 1)
+
+        self._right_panel  = right_panel
+        self._right_layout = right_layout
+
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self._canvas)
-        splitter.addWidget(self._layers)
+        splitter.addWidget(right_panel)
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 0)
         splitter.setSizes([700, 168])
+        self._splitter = splitter
 
         root.addWidget(splitter, 1)
         root.addWidget(self._build_separator())
+        self._root_layout = root
         root.addWidget(self._build_statusbar())
 
-        # ── Keyboard shortcuts ────────────────────────────────────────────────
         self._setup_shortcuts()
+        self._separators = []
 
     def _build_toolbar(self) -> QWidget:
         bar = QWidget()
+        self._toolbar = bar
         bar.setFixedHeight(38)
-        bar.setStyleSheet("background:#111114; border-bottom:1px solid #2a2a30;")
+        bar.setStyleSheet(
+            f"background:{self._theme['toolbar_bg']}; "
+            f"border-bottom:1px solid {self._theme['toolbar_border']};"
+        )
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(6, 3, 6, 3)
         lay.setSpacing(4)
 
-        # File buttons
-        self._btn_new   = self._tbtn("✦", "New sprite  (Ctrl+N)")
-        self._btn_open  = self._tbtn("📂", "Open PNG…  (Ctrl+O)")
-        self._btn_save  = self._tbtn("💾", "Save PNG…  (Ctrl+S)")
+        self._btn_new  = self._tbtn("✦", self._t("sprited.btn_new"))
+        self._btn_open = self._tbtn("📂", self._t("sprited.btn_open"))
+        self._btn_save = self._tbtn("💾", self._t("sprited.btn_save"))
         self._btn_new.clicked.connect(self._new_sprite)
         self._btn_open.clicked.connect(self._open_sprite)
         self._btn_save.clicked.connect(self._save_sprite)
@@ -122,20 +215,21 @@ class SpriteEditorTab(QWidget):
         lay.addWidget(self._btn_save)
         lay.addWidget(self._vsep())
 
-        # Tool buttons  {ToolId: (icon, tooltip)}
         tool_defs = [
-            (ToolId.PENCIL,     "✏️",  "Pencil  (P)"),
-            (ToolId.ERASER,     "⌫",   "Eraser  (E)"),
-            (ToolId.FILL,       "🪣",  "Fill  (F)"),
-            (ToolId.EYEDROPPER, "🔍",  "Eyedropper  (I)"),
-            (ToolId.LINE,       "╱",   "Line  (L)"),
-            (ToolId.RECT,       "▭",   "Rectangle  (R)"),
+            (ToolId.PENCIL,     "✏️",  "sprited.tool_pencil"),
+            (ToolId.ERASER,     "⌫",   "sprited.tool_eraser"),
+            (ToolId.FILL,       "🪣",  "sprited.tool_fill"),
+            (ToolId.EYEDROPPER, "🔍",  "sprited.tool_eyedropper"),
+            (ToolId.LINE,       "╱",   "sprited.tool_line"),
+            (ToolId.RECT,       "▭",   "sprited.tool_rect"),
+            (ToolId.CIRCLE,     "○",   "sprited.tool_circle"),
+            (ToolId.SELECT,     "⬚",   "sprited.tool_select"),
         ]
         self._tool_btns: dict[ToolId, QToolButton] = {}
         for tid, icon, tip in tool_defs:
             btn = QToolButton()
             btn.setText(icon)
-            btn.setToolTip(tip)
+            btn.setToolTip(self._t(tip))
             btn.setFixedSize(28, 28)
             btn.setCheckable(True)
             btn.clicked.connect(lambda _, t=tid: self._set_tool(t))
@@ -143,45 +237,50 @@ class SpriteEditorTab(QWidget):
             lay.addWidget(btn)
         lay.addWidget(self._vsep())
 
-        # Color swatches
-        lay.addWidget(QLabel("FG:"))
+        lay.addWidget(QLabel(self._t("sprited.label_fg")))
         self._fg_btn = _color_btn(self._ctx.fg_color)
-        self._fg_btn.setToolTip("Foreground color")
+        self._fg_btn.setToolTip(self._t("sprited.fg_color"))
         self._fg_btn.clicked.connect(self._pick_fg)
         lay.addWidget(self._fg_btn)
 
-        lay.addWidget(QLabel("BG:"))
+        lay.addWidget(QLabel(self._t("sprited.label_bg")))
         self._bg_btn = _color_btn(self._ctx.bg_color)
-        self._bg_btn.setToolTip("Background color (right-click)")
+        self._bg_btn.setToolTip(self._t("sprited.bg_color"))
         self._bg_btn.clicked.connect(self._pick_bg)
         lay.addWidget(self._bg_btn)
-
         lay.addWidget(self._vsep())
 
-        # Document size spinboxes (new sprite creation)
-        lay.addWidget(QLabel("W:"))
+        lay.addWidget(QLabel(self._t("sprited.label_w")))
         self._spin_w = QSpinBox()
         self._spin_w.setRange(1, 1024)
         self._spin_w.setValue(16)
         self._spin_w.setFixedWidth(54)
-        self._spin_w.setToolTip("Canvas width")
+        self._spin_w.setToolTip(self._t("sprited.canvas_width"))
         lay.addWidget(self._spin_w)
 
-        lay.addWidget(QLabel("H:"))
+        lay.addWidget(QLabel(self._t("sprited.label_h")))
         self._spin_h = QSpinBox()
         self._spin_h.setRange(1, 1024)
         self._spin_h.setValue(16)
         self._spin_h.setFixedWidth(54)
-        self._spin_h.setToolTip("Canvas height")
+        self._spin_h.setToolTip(self._t("sprited.canvas_height"))
         lay.addWidget(self._spin_h)
-
         lay.addWidget(self._vsep())
 
-        # Zoom controls
-        self._btn_zoom_out = self._tbtn("−", "Zoom out  (Ctrl+−)")
-        self._btn_zoom_in  = self._tbtn("+", "Zoom in  (Ctrl+=)")
-        self._btn_zoom_rst = self._tbtn("1:1", "Reset zoom")
-        self._btn_zoom_fit = self._tbtn("⊡", "Fit to view")
+        self._btn_undo = self._tbtn("↩", self._t("sprited.undo"))
+        self._btn_redo = self._tbtn("↪", self._t("sprited.redo"))
+        self._btn_undo.setEnabled(False)
+        self._btn_redo.setEnabled(False)
+        self._btn_undo.clicked.connect(self._undo)
+        self._btn_redo.clicked.connect(self._redo)
+        lay.addWidget(self._btn_undo)
+        lay.addWidget(self._btn_redo)
+        lay.addWidget(self._vsep())
+
+        self._btn_zoom_out = self._tbtn("−",   self._t("sprited.zoom_out"))
+        self._btn_zoom_in  = self._tbtn("+",   self._t("sprited.zoom_in"))
+        self._btn_zoom_rst = self._tbtn("1:1", self._t("sprited.zoom_reset"))
+        self._btn_zoom_fit = self._tbtn("⊡",  self._t("sprited.zoom_fit"))
         self._btn_zoom_out.clicked.connect(self._zoom_out)
         self._btn_zoom_in.clicked.connect(self._zoom_in)
         self._btn_zoom_rst.clicked.connect(self._zoom_reset)
@@ -190,11 +289,37 @@ class SpriteEditorTab(QWidget):
                   self._btn_zoom_rst, self._btn_zoom_fit):
             lay.addWidget(b)
 
+        self._btn_preview = self._tbtn("▶", self._t("sprited.preview"))
+        self._btn_preview.setCheckable(True)
+        self._btn_preview.clicked.connect(self._toggle_preview)
+        lay.addWidget(self._btn_preview)
+
+        self._btn_flip_h = self._tbtn("↔", self._t("sprited.flip_h"))
+        self._btn_flip_v = self._tbtn("↕", self._t("sprited.flip_v"))
+        self._btn_flip_h.clicked.connect(self._flip_horizontal)
+        self._btn_flip_v.clicked.connect(self._flip_vertical)
+        lay.addWidget(self._btn_flip_h)
+        lay.addWidget(self._btn_flip_v)
+
+        self._btn_tile_grid = self._tbtn("⊞", self._t("sprited.tile_grid"))
+        self._btn_tile_grid.setCheckable(True)
+        self._btn_tile_grid.setChecked(False)
+        self._btn_tile_grid.clicked.connect(self._toggle_tile_grid)
+        lay.addWidget(self._btn_tile_grid)
+
         lay.addStretch()
+
+        self._tool_group = QButtonGroup(self)
+        self._tool_group.setExclusive(True)
+        for tid, btn in self._tool_btns.items():
+            self._tool_group.addButton(btn)
+
+        self._apply_toolbar_theme()
         return bar
 
     def _build_statusbar(self) -> QWidget:
         bar = QWidget()
+        self._statusbar = bar
         bar.setFixedHeight(22)
         bar.setStyleSheet("background:#111114;")
         lay = QHBoxLayout(bar)
@@ -212,7 +337,8 @@ class SpriteEditorTab(QWidget):
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background:#2a2a30;")
+        sep.setStyleSheet(f"background:{self._theme['sep_color']};")
+        self._separators.append(sep)
         return sep
 
     @staticmethod
@@ -233,9 +359,14 @@ class SpriteEditorTab(QWidget):
 
     def _setup_shortcuts(self):
         pairs = [
+            ("S",      lambda: self._set_tool(ToolId.SELECT)),
+            ("Escape", self._sel_deselect),
+            ("Ctrl+C", self._sel_copy),
+            ("Ctrl+X", self._sel_cut),
+            ("Ctrl+V", self._sel_paste),
+            ("Delete", self._sel_delete),
             ("Ctrl+N", self._new_sprite),
             ("Ctrl+O", self._open_sprite),
-            ("Ctrl+S", self._save_sprite),
             ("Ctrl+Z", self._undo),
             ("Ctrl+Y", self._redo),
             ("P",      lambda: self._set_tool(ToolId.PENCIL)),
@@ -244,10 +375,16 @@ class SpriteEditorTab(QWidget):
             ("I",      lambda: self._set_tool(ToolId.EYEDROPPER)),
             ("L",      lambda: self._set_tool(ToolId.LINE)),
             ("R",      lambda: self._set_tool(ToolId.RECT)),
+            ("C",      lambda: self._set_tool(ToolId.CIRCLE)),
+            ("H",      self._flip_horizontal),
+            ("V",      self._flip_vertical),
         ]
         for key, slot in pairs:
             sc = QShortcut(QKeySequence(key), self)
             sc.activated.connect(slot)
+        self._save_shortcut = QShortcut(QKeySequence("Ctrl+S"), self)
+        self._save_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._save_shortcut.activated.connect(self._save_sprite)
 
     # ── Document sync ─────────────────────────────────────────────────────────
 
@@ -256,16 +393,19 @@ class SpriteEditorTab(QWidget):
         self._canvas.set_frame(0)
         self._layers.set_document(self._doc)
         self._layers.set_frame(0)
-        self._ctx.doc        = self._doc
-        self._ctx.layer_idx  = 0
-        self._ctx.frame_idx  = 0
+        self._ctx.doc       = self._doc
+        self._ctx.layer_idx = 0
+        self._ctx.frame_idx = 0
         self._update_doc_label()
+        if hasattr(self, "_preview_win") and self._preview_win.isVisible():
+            self._preview_win.set_document(self._doc)
 
     def _update_doc_label(self):
-        name = self._current_path.split("/")[-1] if self._current_path else "untitled"
+        name = self._current_path.split("/")[-1] if self._current_path else self._t("sprited.untitled")
         self._lbl_doc.setText(
-            f"{name}  {self._doc.width}×{self._doc.height}  "
-            f"{self._doc.frame_count} frame(s)"
+            self._t("sprited.doc_info",
+                    name=name, w=self._doc.width,
+                    h=self._doc.height, frames=self._doc.frame_count)
         )
 
     # ── Tool management ───────────────────────────────────────────────────────
@@ -274,14 +414,17 @@ class SpriteEditorTab(QWidget):
         self._ctx.doc = self._doc
         tool = make_tool(tid, self._ctx)
         self._canvas.set_tool(tool)
-        for t, btn in self._tool_btns.items():
-            btn.setChecked(t == tid)
+        self._tool_btns[tid].setChecked(True)
 
-    # ── Canvas callbacks ──────────────────────────────────────────────────────
+    # ── Canvas callback (définition UNIQUE) ───────────────────────────────────
 
     def _on_canvas_changed(self):
         self._canvas.repaint_canvas()
         self._layers.refresh_thumbnails()
+        self._update_undo_btns()
+        # Rafraîchit la preview sans toucher au timer ni réinitialiser _fi
+        if hasattr(self, "_preview_win") and self._preview_win.isVisible():
+            self._preview_win.refresh_frame()
 
     def _on_coords(self, x: int, y: int):
         if x < 0:
@@ -292,30 +435,22 @@ class SpriteEditorTab(QWidget):
     # ── Color pickers ─────────────────────────────────────────────────────────
 
     def _pick_fg(self):
-        from PyQt6.QtWidgets import QColorDialog
-        c = QColorDialog.getColor(self._ctx.fg_color, self, "Foreground color",
+        c = QColorDialog.getColor(self._ctx.fg_color, self, self._t("sprited.pick_fg_title"),
                                   QColorDialog.ColorDialogOption.ShowAlphaChannel)
         if c.isValid():
             self._ctx.fg_color = c
-            self._fg_btn.setStyleSheet(
-                f"background:{c.name()}; border:1px solid #555; border-radius:3px;"
-            )
+            self._refresh_swatch(self._fg_btn, c)
 
     def _pick_bg(self):
-        from PyQt6.QtWidgets import QColorDialog
-        c = QColorDialog.getColor(self._ctx.bg_color, self, "Background color",
+        c = QColorDialog.getColor(self._ctx.bg_color, self, self._t("sprited.pick_bg_title"),
                                   QColorDialog.ColorDialogOption.ShowAlphaChannel)
         if c.isValid():
             self._ctx.bg_color = c
-            self._bg_btn.setStyleSheet(
-                f"background:{c.name()}; border:1px solid #555; border-radius:3px;"
-            )
+            self._refresh_swatch(self._bg_btn, c)
 
     def _on_color_picked(self, color: QColor):
         self._ctx.fg_color = color
-        self._fg_btn.setStyleSheet(
-            f"background:{color.name()}; border:1px solid #555; border-radius:3px;"
-        )
+        self._refresh_swatch(self._fg_btn, color)
 
     # ── Layer actions ─────────────────────────────────────────────────────────
 
@@ -324,8 +459,7 @@ class SpriteEditorTab(QWidget):
 
     def _on_layer_vis(self, idx: int):
         if self._doc and idx < len(self._doc.layers):
-            layer = self._doc.layers[idx]
-            layer.visible = not layer.visible
+            self._doc.layers[idx].visible = not self._doc.layers[idx].visible
             self._layers.refresh()
             self._canvas.repaint_canvas()
 
@@ -351,49 +485,45 @@ class SpriteEditorTab(QWidget):
         if self._doc and self._doc.undo():
             self._layers.refresh()
             self._canvas.repaint_canvas()
+        self._update_undo_btns()
 
     def _redo(self):
         if self._doc and self._doc.redo():
             self._layers.refresh()
             self._canvas.repaint_canvas()
+        self._update_undo_btns()
+
+    def _update_undo_btns(self):
+        if hasattr(self, "_btn_undo"):
+            self._btn_undo.setEnabled(self._doc.can_undo if self._doc else False)
+            self._btn_redo.setEnabled(self._doc.can_redo if self._doc else False)
 
     # ── Zoom ──────────────────────────────────────────────────────────────────
 
-    def _zoom_in(self):
-        self._canvas.zoom_in()
-
-    def _zoom_out(self):
-        self._canvas.zoom_out()
-
-    def _zoom_reset(self):
-        self._canvas.zoom_reset()
-
-    def _zoom_fit(self):
-        self._canvas.zoom_fit()
+    def _zoom_in(self):   self._canvas.zoom_in()
+    def _zoom_out(self):  self._canvas.zoom_out()
+    def _zoom_reset(self): self._canvas.zoom_reset()
+    def _zoom_fit(self):  self._canvas.zoom_fit()
 
     # ── File operations ───────────────────────────────────────────────────────
 
     def _new_sprite(self):
-        w = self._spin_w.value()
-        h = self._spin_h.value()
-        self._doc          = SpriteDocument.blank(w, h, 1)
+        self._doc          = SpriteDocument.blank(self._spin_w.value(), self._spin_h.value(), 1)
         self._current_path = None
         self._sync_document()
 
     def _open_sprite(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Open sprite", "",
-            "Images (*.png *.bmp *.jpg *.jpeg)"
-        )
+            self, self._t("sprited.open_title"), "", self._t("sprited.open_filter"))
         if not path:
             return
         img = QImage(path)
         if img.isNull():
-            QMessageBox.warning(self, "SpritEd", "Could not load image.")
+            QMessageBox.warning(self, self._t("sprited.title"), self._t("sprited.err_load"))
             return
         img = img.convertToFormat(FMT)
-        doc = SpriteDocument(img.width(), img.height(), 1)
         from .sprite_data import LayerData
+        doc = SpriteDocument(img.width(), img.height(), 1)
         layer = LayerData("Layer 0")
         layer.images = [img]
         doc.layers   = [layer]
@@ -405,14 +535,182 @@ class SpriteEditorTab(QWidget):
 
     def _save_sprite(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, "Save sprite", self._current_path or "sprite.png",
-            "PNG (*.png);;BMP (*.bmp)"
-        )
+            self, self._t("sprited.save_title"),
+            self._current_path or "sprite.png",
+            self._t("sprited.save_filter"))
         if not path:
             return
-        composite = self._doc.composite(self._ctx.frame_idx)
-        if not composite.save(path):
-            QMessageBox.warning(self, "SpritEd", "Could not save image.")
+        if not self._doc.composite(self._ctx.frame_idx).save(path):
+            QMessageBox.warning(self, "SpritEd", self._t("sprited.err_save"))
             return
         self._current_path = path
         self._update_doc_label()
+
+    # ── Selection actions ─────────────────────────────────────────────────────
+
+    def _get_select_tool(self):
+        from .tools import SelectTool
+        if isinstance(self._canvas._tool, SelectTool):
+            return self._canvas._tool
+        return None
+
+    def _sel_copy(self):
+        t = self._get_select_tool()
+        if t: t.copy()
+
+    def _sel_cut(self):
+        t = self._get_select_tool()
+        if t: t.cut(); self._update_undo_btns()
+
+    def _sel_paste(self):
+        t = self._get_select_tool()
+        if t: t.paste(); self._update_undo_btns()
+
+    def _sel_delete(self):
+        t = self._get_select_tool()
+        if t: t.delete_selection(); self._update_undo_btns()
+
+    def _sel_deselect(self):
+        t = self._get_select_tool()
+        if t: t.deselect()
+
+    # ── Flip ──────────────────────────────────────────────────────────────────
+
+    def _flip_horizontal(self):
+        if self._doc:
+            self._doc.flip_horizontal(self._ctx.frame_idx)
+            self._layers.refresh_thumbnails()
+            self._canvas.repaint_canvas()
+            self._update_undo_btns()
+
+    def _flip_vertical(self):
+        if self._doc:
+            self._doc.flip_vertical(self._ctx.frame_idx)
+            self._layers.refresh_thumbnails()
+            self._canvas.repaint_canvas()
+            self._update_undo_btns()
+
+    # ── Tile grid ─────────────────────────────────────────────────────────────
+
+    def _toggle_tile_grid(self):
+        if self._btn_tile_grid.isChecked():
+            self._open_tile_grid_dialog()
+        else:
+            self._canvas.set_tile_grid(False, self._tile_w, self._tile_h)
+
+    def _open_tile_grid_dialog(self):
+        from PyQt6.QtWidgets import QDialog, QFormLayout, QDialogButtonBox
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self._t("sprited.tile_grid_title"))
+        form = QFormLayout(dlg)
+        spin_w = QSpinBox(); spin_w.setRange(1, 512); spin_w.setValue(self._tile_w)
+        spin_h = QSpinBox(); spin_h.setRange(1, 512); spin_h.setValue(self._tile_h)
+        form.addRow(self._t("sprited.tile_grid_w"), spin_w)
+        form.addRow(self._t("sprited.tile_grid_h"), spin_h)
+        btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok |
+                                QDialogButtonBox.StandardButton.Cancel)
+        btns.accepted.connect(dlg.accept)
+        btns.rejected.connect(dlg.reject)
+        form.addRow(btns)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self._tile_w = spin_w.value()
+            self._tile_h = spin_h.value()
+            self._canvas.set_tile_grid(True, self._tile_w, self._tile_h)
+        else:
+            self._btn_tile_grid.setChecked(False)
+
+    # ── Preview animation ─────────────────────────────────────────────────────
+
+    def _toggle_preview(self):
+        if self._preview_win.isVisible():
+            self._preview_win.hide()
+            self._btn_preview.setChecked(False)
+        else:
+            self._preview_win.set_document(self._doc)
+            self._preview_win.show()
+            self._btn_preview.setChecked(True)
+
+
+# ── _ColorSlotButton ──────────────────────────────────────────────────────────
+
+class _ColorSlotButton(QPushButton):
+    left_clicked  = pyqtSignal(int)
+    right_clicked = pyqtSignal(int)
+
+    def __init__(self, idx: int, parent=None):
+        super().__init__(parent)
+        self._idx = idx
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.RightButton:
+            self.right_clicked.emit(self._idx)
+        else:
+            self.left_clicked.emit(self._idx)
+
+
+# ── FavoriteColorsWidget ──────────────────────────────────────────────────────
+
+class FavoriteColorsWidget(QWidget):
+    color_selected = pyqtSignal(str)
+    MAX_COLORS = 10
+
+    def __init__(self, i18n=None, parent=None):
+        super().__init__(parent)
+        self._i18n = i18n
+        self._colors: list[str | None] = self._load()
+        self._build_ui()
+
+    def _t(self, key: str) -> str:
+        if self._i18n:
+            return self._i18n.t(key)
+        return key.split(".")[-1].replace("_", " ").title()
+
+    def _load(self) -> list[str | None]:
+        colors = load_favorites()
+        return (colors + [None] * self.MAX_COLORS)[:self.MAX_COLORS]
+
+    def _build_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
+        label = QLabel(self._t("sprited.favorite_colors"))
+        label.setStyleSheet("font-size:10px;")
+        layout.addWidget(label)
+        self._btns: list[_ColorSlotButton] = []
+        for row in range(2):
+            row_layout = QHBoxLayout()
+            row_layout.setSpacing(4)
+            for col in range(5):
+                idx = row * 5 + col
+                btn = _ColorSlotButton(idx)
+                btn.setFixedSize(22, 22)
+                btn.left_clicked.connect(self._on_select)
+                btn.right_clicked.connect(self._on_change)
+                self._btns.append(btn)
+                row_layout.addWidget(btn)
+            row_layout.addStretch()
+            layout.addLayout(row_layout)
+        self._refresh_btns()
+
+    def _refresh_btns(self):
+        for i, btn in enumerate(self._btns):
+            color = self._colors[i]
+            if color:
+                btn.setStyleSheet(f"background:{color}; border:1px solid #555; border-radius:3px;")
+                btn.setToolTip(color)
+            else:
+                btn.setStyleSheet("background:#2a2a30; border:1px solid #444; border-radius:3px;")
+                btn.setToolTip(self._t("sprited.add_favorite_color"))
+
+    def _on_select(self, idx: int):
+        color = self._colors[idx]
+        if color:
+            self.color_selected.emit(color)
+
+    def _on_change(self, idx: int):
+        initial = QColor(self._colors[idx]) if self._colors[idx] else QColor("#ffffff")
+        color = QColorDialog.getColor(initial, self)
+        if color.isValid():
+            self._colors[idx] = color.name().upper()
+            save_favorites([c for c in self._colors if c])
+            self._refresh_btns()
