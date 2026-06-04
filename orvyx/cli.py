@@ -4,10 +4,12 @@ CLI entry point for Orvyx.
 Usage:
     orvyx --version       Affiche la version
     orvyx open            Lance l'éditeur OrvyxEd
+    orvyx doctor          Vérification automatique des dépendances
 """
 
 import argparse
 import sys
+import importlib.metadata as m
 
 
 def _launch_editor() -> None:
@@ -43,9 +45,11 @@ def main(argv: list[str] | None = None) -> None:
         epilog=(
             "Commandes disponibles :\n"
             "  open      Lance l'éditeur OrvyxEd\n"
+            "  doctor    Vérification automatique des dépendances\n"
             "\n"
             "Exemples :\n"
             "  orvyx open\n"
+            "  orvyx doctor\n"
             "  orvyx --version\n"
         ),
     )
@@ -75,10 +79,47 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.command == "open":
         _launch_editor()
+    elif args.command == "doctor":
+        doctor()
     else:
         # Aucune commande fournie → affiche l'aide
         parser.print_help()
         sys.exit(0)
+
+def doctor():
+    print("🧪 Orvyx Doctor\n")
+
+    # Python
+    print(f"🐍 Python: {sys.version.split()[0]}")
+
+    # Orvyx version
+    try:
+        print(f"📦 Orvyx: {m.version('orvyx')}")
+    except Exception:
+        print("❌ Orvyx not installed correctly")
+
+    print("\n📦 Dependencies:")
+
+    deps = ["PyQt6", "pyglet", "pymunk", "qtawesome"]
+
+    for dep in deps:
+        try:
+            m.version(dep)
+            print(f"  ✅ {dep}")
+        except Exception:
+            print(f"  ❌ {dep} missing")
+
+    print("\n🖥️ Qt check:")
+
+    try:
+        from PyQt6.QtWidgets import QApplication
+        app = QApplication([])
+        print("  ✅ Qt can initialize")
+        app.quit()
+    except Exception as e:
+        print(f"  ❌ Qt error: {e}")
+
+    print("\n🔚 Doctor finished")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QPainter, QColor, QImage
 from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 
-from .sprite_data import SpriteDocument
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
 
 
 # ── Checker canvas ────────────────────────────────────────────────────────────

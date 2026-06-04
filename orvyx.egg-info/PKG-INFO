@@ -1,10 +1,10 @@
 Metadata-Version: 2.4
 Name: orvyx
-Version: 0.1.2
+Version: 0.1.6
 Summary: A Python-native 2D game engine and editor
-Author-email: Mickael <contact@orvyx.dev>
+Author-email: Mickael <mickael.quetelard@gmail.com>
 License: MIT
-Project-URL: Homepage, https://orvyx.dev
+Project-URL: Homepage, https://orvyx.onrender.com
 Project-URL: Repository, https://github.com/QMickael/orvyx
 Project-URL: Documentation, https://orvyx.readthedocs.io
 Project-URL: Bug Tracker, https://github.com/QMickael/orvyx/issues
@@ -25,6 +25,22 @@ Requires-Dist: PyQt6>=6.5
 Requires-Dist: pyglet>=2.0
 Requires-Dist: pymunk>=6.6
 Requires-Dist: qtawesome>=1.3
+Requires-Dist: asarPy>=1.0.1
+Requires-Dist: click>=8.3.3
+Requires-Dist: jedi>=0.19.2
+Requires-Dist: mypy_extensions>=1.1.0
+Requires-Dist: nodeenv>=1.10.0
+Requires-Dist: packaging>=26.1
+Requires-Dist: parso>=0.8.6
+Requires-Dist: pathspec>=1.1.1
+Requires-Dist: platformdirs>=4.9.6
+Requires-Dist: pyright>=1.1.409
+Requires-Dist: python-xlib>=0.33
+Requires-Dist: pytokens>=0.4.1
+Requires-Dist: QtPy>=2.4.3
+Requires-Dist: ruff>=0.15.12
+Requires-Dist: six>=1.17.0
+Requires-Dist: typing_extensions>=4.15.0
 Provides-Extra: dev
 Requires-Dist: build; extra == "dev"
 Requires-Dist: twine; extra == "dev"

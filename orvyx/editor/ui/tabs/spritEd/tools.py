@@ -12,7 +12,7 @@ from typing import Callable
 from PyQt6.QtGui import QColor
 from PyQt6.QtCore import QPoint, QRect
 
-from .sprite_data import SpriteDocument
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
 
 
 # ── Tool IDs ─────────────────────────────────────────────────────────────────

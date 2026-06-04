@@ -14,8 +14,8 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtCore import Qt, QSize, QRect, pyqtSignal
 
-from .sprite_data import SpriteDocument, blank_image, FMT
-from .tools import BaseTool, DrawContext
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, blank_image, FMT
+from orvyx.editor.ui.tabs.spritEd.tools import BaseTool, DrawContext
 
 
 # ── Constants ─────────────────────────────────────────────────────────────────

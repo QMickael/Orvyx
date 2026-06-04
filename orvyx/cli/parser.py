@@ -1,0 +1,38 @@
+import argparse
+
+def create_parser():
+    parser = argparse.ArgumentParser(prog="orvyx")
+    sub = parser.add_subparsers(dest="cmd")
+
+    # INIT
+    p_init = sub.add_parser("init")
+    p_init.add_argument("name")
+    p_init.add_argument("--template", default="blank", choices=["blank", "platformer", "shooter"])
+
+    # RUN
+    p_run = sub.add_parser("run")
+    p_run.add_argument("project")
+
+    # BUILD
+    p_build = sub.add_parser("build")
+    p_build.add_argument("project")
+
+    # EXPORT
+    p_export = sub.add_parser("export")
+    p_export.add_argument("project")
+    p_export.add_argument("--platform", default="linux")
+
+    # OPEN
+    sub.add_parser("open")
+
+    # DOCTOR
+    sub.add_parser("doctor")
+
+    # VERSION
+    sub.add_parser("version")
+
+    # CLEAN
+    p_clean = sub.add_parser("clean")
+    p_clean.add_argument("project")
+
+    return parser
