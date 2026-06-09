@@ -78,6 +78,9 @@ class CanvasWidget(QWidget):
         self._tile_h:            int  = 8
         self._tile_grid_color:   QColor = QColor(255, 80, 80, 120)
 
+        self._onion_skin: bool = False
+
+
     def apply_theme(self, t: dict):
             self._canvas_bg     = QColor(t["canvas_bg"])
             self._canvas_border = QColor(t["canvas_border"])
@@ -155,6 +158,10 @@ class CanvasWidget(QWidget):
     def repaint_canvas(self):
         self.update()
 
+    def set_onion_skin(self, enabled: bool):
+        self._onion_skin = enabled
+        self.update()
+
     # ── Size hint ─────────────────────────────────────────────────────────────
 
     def sizeHint(self) -> QSize:
@@ -221,6 +228,18 @@ class CanvasWidget(QWidget):
         painter.setClipRect(cr)
         painter.drawTiledPixmap(cr, self._checker_tile)
         painter.restore()
+
+        # ── Onion skin (frame précédente) ────────────────────────────────────────
+        if self._onion_skin and self._frame_idx > 0:
+            prev = self._doc.composite(self._frame_idx - 1)
+            scaled_prev = prev.scaled(
+                cr.width(), cr.height(),
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.FastTransformation,
+            )
+            painter.setOpacity(0.3)
+            painter.drawImage(cr.topLeft(), scaled_prev)
+            painter.setOpacity(1.0)
 
         # ── Sprite composite ──────────────────────────────────────────────────
         composite = self._doc.composite(self._frame_idx)

@@ -39,6 +39,10 @@ class DrawContext:
         self.bg_color:     QColor = QColor(26, 26, 46, 255)
         self.on_changed:   Callable[[], None] | None = None   # repaint
         self.on_pick:      Callable[[QColor], None] | None = None  # eyedropper
+        self.brush_size: int = 1
+        self.symmetry_h: bool = False
+        self.symmetry_v: bool = False
+        self.dithering: bool = False
 
 
 # ── Bresenham line ────────────────────────────────────────────────────────────
@@ -88,6 +92,27 @@ class BaseTool:
         if self.ctx.on_changed:
             self.ctx.on_changed()
 
+    def _paint_brush(self, x: int, y: int, color: QColor):
+        doc = self.ctx.doc
+        if doc is None:
+            return
+        s = self.ctx.brush_size
+        offset = s // 2
+        pts = [(x, y)]
+        if self.ctx.symmetry_h:
+            pts += [(doc.width - 1 - x, y)]
+        if self.ctx.symmetry_v:
+            pts += [(x, doc.height - 1 - y)]
+        if self.ctx.symmetry_h and self.ctx.symmetry_v:
+            pts += [(doc.width - 1 - x, doc.height - 1 - y)]
+        for cx, cy in pts:
+            for dy in range(s):
+                for dx in range(s):
+                    px, py = cx - offset + dx, cy - offset + dy
+                    if not doc.in_bounds(px, py):
+                        continue
+                    doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx, px, py, color)
+
 
 # ── Pencil ────────────────────────────────────────────────────────────────────
 
@@ -109,6 +134,8 @@ class PencilTool(BaseTool):
         if self._last is None or self.ctx.doc is None:
             return
         for px, py in bresenham(*self._last, x, y):
+            if self.ctx.dithering and (px + py) % 2 == 0:
+                continue
             self._draw(px, py)
         self._last = (x, y)
         self._notify()
@@ -118,6 +145,9 @@ class PencilTool(BaseTool):
         super().on_release(x, y, right)
 
     def _draw(self, x: int, y: int):
+        if self.ctx.dithering and (x + y) % 2 == 0:
+            return
+        self._paint_brush(x, y, self._color(self._right))
         doc = self.ctx.doc
         if doc and doc.in_bounds(x, y):
             doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx,
@@ -151,6 +181,7 @@ class EraserTool(BaseTool):
         super().on_release(x, y, right)
 
     def _erase(self, x: int, y: int):
+        self._paint_brush(x, y, QColor(0, 0, 0, 0))
         doc = self.ctx.doc
         if doc and doc.in_bounds(x, y):
             doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx,

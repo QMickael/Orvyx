@@ -78,3 +78,7 @@ def check_opengl() -> int:
     except Exception as e:
         print(f"  ❌ OpenGL error: {e}")
         return 1
+
+    import shutil
+    if shutil.which("gifsicle") is None:
+        warn("gifsicle not found — GIF export will fail. Install via: apt/brew install gifsicle")

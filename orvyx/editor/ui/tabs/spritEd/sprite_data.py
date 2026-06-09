@@ -128,6 +128,13 @@ class SpriteDocument:
         self._push_undo()
         del self.layers[idx]
 
+    def duplicate_layer(self, idx: int) -> int:
+        self._push_undo()
+        clone = self.layers[idx].clone()
+        clone.name = clone.name + " copy"
+        self.layers.insert(idx, clone)
+        return idx
+
     def move_layer_up(self, idx: int):
         if idx <= 0:
             return
@@ -168,7 +175,7 @@ class SpriteDocument:
         p = QPainter(result)
         p.setCompositionMode(
             QPainter.CompositionMode.CompositionMode_SourceOver)
-        for layer in reversed(self.layers):
+        for layer in self.layers:
             if not layer.visible:
                 continue
             p.setOpacity(layer.opacity)

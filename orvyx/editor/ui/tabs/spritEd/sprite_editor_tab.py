@@ -22,6 +22,7 @@ from orvyx.editor.ui.tabs.spritEd.layers_widget import LayersPanel
 from orvyx.editor.ui.tabs.spritEd.tools import DrawContext, ToolId, make_tool
 from orvyx.editor.ui.tabs.spritEd.favorite_colors import load_favorites, save_favorites
 from orvyx.editor.ui.tabs.spritEd.preview_window import PreviewWindow
+from orvyx.editor.ui.tabs.spritEd.timeline_widget import TimelineWidget
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -121,7 +122,9 @@ class SpriteEditorTab(QWidget):
                     self._btn_flip_h, self._btn_flip_v,
                     self._btn_zoom_out, self._btn_zoom_in,
                     self._btn_zoom_rst, self._btn_zoom_fit,
-                    self._btn_preview):
+                    self._btn_preview, self._btn_onion,
+                    self._btn_sym_h, self._btn_sym_v,
+                    self._btn_dither):
             btn.setStyleSheet(base)
         for btn in self._tool_btns.values():
             btn.setStyleSheet(tool_style)
@@ -135,6 +138,9 @@ class SpriteEditorTab(QWidget):
         )
         for spin in (self._spin_w, self._spin_h):
             spin.setStyleSheet(spin_style)
+
+        self._spin_fps.setStyleSheet(spin_style)
+        self._spin_brush.setStyleSheet(spin_style)
 
     def _apply_color_to_active_tool(self, hex_color: str):
         color = QColor(hex_color)
@@ -161,11 +167,14 @@ class SpriteEditorTab(QWidget):
         self._canvas = CanvasWidget()
         self._canvas.coords_changed.connect(self._on_coords)
 
-        self._layers = LayersPanel()
+        self._layers = LayersPanel(i18n=self.i18n)
         self._layers.layer_selected.connect(self._on_layer_selected)
         self._layers.layer_visibility_changed.connect(self._on_layer_vis)
         self._layers.add_layer_requested.connect(self._add_layer)
         self._layers.remove_layer_requested.connect(self._remove_layer)
+        self._layers.layer_renamed.connect(self._on_layer_renamed)
+        self._layers.layer_opacity_changed.connect(self._on_layer_opacity)
+        self._layers.duplicate_layer_requested.connect(self._duplicate_layer)
 
         right_panel = QWidget()
         right_layout = QVBoxLayout(right_panel)
@@ -185,6 +194,14 @@ class SpriteEditorTab(QWidget):
         self._splitter = splitter
 
         root.addWidget(splitter, 1)
+        root.addWidget(self._build_separator())
+        self._timeline = TimelineWidget(i18n=self.i18n)
+        self._timeline.frame_selected.connect(self._on_frame_selected)
+        self._timeline.add_frame_requested.connect(self._add_frame)
+        self._timeline.remove_frame_requested.connect(self._remove_frame)
+        self._timeline.duplicate_frame_requested.connect(self._duplicate_frame)
+        self._timeline.frame_moved.connect(self._move_frame)
+        root.addWidget(self._timeline)
         root.addWidget(self._build_separator())
         self._root_layout = root
         root.addWidget(self._build_statusbar())
@@ -289,10 +306,50 @@ class SpriteEditorTab(QWidget):
                   self._btn_zoom_rst, self._btn_zoom_fit):
             lay.addWidget(b)
 
+        lay.addWidget(self._vsep())
+        lay.addWidget(QLabel(self._t("sprited.label_fps")))
+        self._spin_fps = QSpinBox()
+        self._spin_fps.setRange(1, 60)
+        self._spin_fps.setValue(self._doc.frame_rate)
+        self._spin_fps.setFixedWidth(48)
+        self._spin_fps.setToolTip(self._t("sprited.fps_tooltip"))
+        self._spin_fps.valueChanged.connect(self._on_fps_changed)
+        lay.addWidget(self._spin_fps)
+
+        lay.addWidget(self._vsep())
+        lay.addWidget(QLabel(self._t("sprited.label_brush")))
+        self._spin_brush = QSpinBox()
+        self._spin_brush.setRange(1, 32)
+        self._spin_brush.setValue(1)
+        self._spin_brush.setFixedWidth(44)
+        self._spin_brush.setToolTip(self._t("sprited.brush_tooltip"))
+        self._spin_brush.valueChanged.connect(self._on_brush_changed)
+        lay.addWidget(self._spin_brush)
+
+        lay.addWidget(self._vsep())
+        self._btn_sym_h = self._tbtn("⇆", self._t("sprited.sym_h"))
+        self._btn_sym_h.setCheckable(True)
+        self._btn_sym_h.clicked.connect(self._on_sym_h)
+        self._btn_sym_v = self._tbtn("⇅", self._t("sprited.sym_v"))
+        self._btn_sym_v.setCheckable(True)
+        self._btn_sym_v.clicked.connect(self._on_sym_v)
+        lay.addWidget(self._btn_sym_h)
+        lay.addWidget(self._btn_sym_v)
+
+        self._btn_dither = self._tbtn("⠿", self._t("sprited.dithering"))
+        self._btn_dither.setCheckable(True)
+        self._btn_dither.clicked.connect(self._on_dithering)
+        lay.addWidget(self._btn_dither)
+
         self._btn_preview = self._tbtn("▶", self._t("sprited.preview"))
         self._btn_preview.setCheckable(True)
         self._btn_preview.clicked.connect(self._toggle_preview)
         lay.addWidget(self._btn_preview)
+
+        self._btn_onion = self._tbtn("⊙", self._t("sprited.onion_skin"))
+        self._btn_onion.setCheckable(True)
+        self._btn_onion.clicked.connect(self._toggle_onion_skin)
+        lay.addWidget(self._btn_onion)
 
         self._btn_flip_h = self._tbtn("↔", self._t("sprited.flip_h"))
         self._btn_flip_v = self._tbtn("↕", self._t("sprited.flip_v"))
@@ -306,6 +363,15 @@ class SpriteEditorTab(QWidget):
         self._btn_tile_grid.setChecked(False)
         self._btn_tile_grid.clicked.connect(self._toggle_tile_grid)
         lay.addWidget(self._btn_tile_grid)
+
+        lay.addWidget(self._vsep())
+
+        self._btn_export_gif = self._tbtn("⬇GIF", self._t("sprited.toolbar.export_gif"))
+        self._btn_export_gif.clicked.connect(self._on_export_gif)
+        self._btn_export_sheet = self._tbtn("⬇PNG", self._t("sprited.toolbar.export_sheet"))
+        self._btn_export_sheet.clicked.connect(self._on_export_spritesheet)
+        lay.addWidget(self._btn_export_gif)
+        lay.addWidget(self._btn_export_sheet)
 
         lay.addStretch()
 
@@ -393,12 +459,19 @@ class SpriteEditorTab(QWidget):
         self._canvas.set_frame(0)
         self._layers.set_document(self._doc)
         self._layers.set_frame(0)
+        self._timeline.set_document(self._doc)
+
+        if hasattr(self, "_spin_fps"):
+            self._spin_fps.setValue(self._doc.frame_rate)
+
         self._ctx.doc       = self._doc
         self._ctx.layer_idx = 0
         self._ctx.frame_idx = 0
         self._update_doc_label()
+
         if hasattr(self, "_preview_win") and self._preview_win.isVisible():
             self._preview_win.set_document(self._doc)
+
 
     def _update_doc_label(self):
         name = self._current_path.split("/")[-1] if self._current_path else self._t("sprited.untitled")
@@ -421,6 +494,7 @@ class SpriteEditorTab(QWidget):
     def _on_canvas_changed(self):
         self._canvas.repaint_canvas()
         self._layers.refresh_thumbnails()
+        self._timeline.refresh_thumbnails()
         self._update_undo_btns()
         # Rafraîchit la preview sans toucher au timer ni réinitialiser _fi
         if hasattr(self, "_preview_win") and self._preview_win.isVisible():
@@ -463,6 +537,17 @@ class SpriteEditorTab(QWidget):
             self._layers.refresh()
             self._canvas.repaint_canvas()
 
+    def _on_layer_renamed(self, idx: int, name: str):
+        if self._doc and idx < len(self._doc.layers):
+            self._doc.layers[idx].name = name
+
+    def _on_layer_opacity(self, idx: int, opacity: float):
+        if self._doc and idx < len(self._doc.layers):
+            self._doc.layers[idx].opacity = opacity
+            self._canvas.repaint_canvas()
+            if hasattr(self, "_preview_win") and self._preview_win.isVisible():
+                self._preview_win.refresh_frame()
+
     def _add_layer(self):
         if self._doc:
             new_idx = self._doc.add_layer()
@@ -478,6 +563,62 @@ class SpriteEditorTab(QWidget):
             self._layers.refresh()
             self._layers.set_active(self._ctx.layer_idx)
             self._canvas.repaint_canvas()
+
+    def _duplicate_layer(self, idx: int):
+        if self._doc:
+            new_idx = self._doc.duplicate_layer(idx)
+            self._layers.refresh()
+            self._layers.set_active(new_idx)
+            self._ctx.layer_idx = new_idx
+            self._canvas.repaint_canvas()
+            self._update_undo_btns()
+
+    def _on_frame_selected(self, idx: int):
+        self._ctx.frame_idx = idx
+        self._canvas.set_frame(idx)
+        self._layers.set_frame(idx)
+        if hasattr(self, "_preview_win") and self._preview_win.isVisible():
+            self._preview_win.notify_frame_changed(idx)
+
+    def _add_frame(self):
+        if self._doc:
+            self._doc.add_frame()
+            self._timeline.refresh()
+            self._update_doc_label()
+
+    def _remove_frame(self):
+        if self._doc and self._doc.frame_count > 1:
+            fi = self._ctx.frame_idx
+            self._doc.remove_frame(fi)
+            new_fi = max(0, fi - 1)
+            self._ctx.frame_idx = new_fi
+            self._canvas.set_frame(new_fi)
+            self._layers.set_frame(new_fi)
+            self._timeline.refresh()
+            self._timeline.set_active(new_fi)
+            self._update_doc_label()
+
+    def _duplicate_frame(self, idx: int):
+        if self._doc:
+            self._doc.duplicate_frame(idx)
+            self._timeline.refresh()
+            self._update_doc_label()
+
+    def _move_frame(self, from_idx: int, to_idx: int):
+        if self._doc is None:
+            return
+        # déplace les images de chaque layer
+        self._doc.push_undo()
+        for layer in self._doc.layers:
+            img = layer.images.pop(from_idx)
+            layer.images.insert(to_idx, img)
+        new_fi = to_idx
+        self._ctx.frame_idx = new_fi
+        self._canvas.set_frame(new_fi)
+        self._layers.set_frame(new_fi)
+        self._timeline.refresh()
+        self._timeline.set_active(new_fi)
+        self._update_doc_label()
 
     # ── Undo / redo ───────────────────────────────────────────────────────────
 
@@ -629,6 +770,84 @@ class SpriteEditorTab(QWidget):
             self._preview_win.set_document(self._doc)
             self._preview_win.show()
             self._btn_preview.setChecked(True)
+
+    # ── Preview animation ─────────────────────────────────────────────────────
+
+    def _toggle_onion_skin(self):
+        self._canvas.set_onion_skin(self._btn_onion.isChecked())
+
+    # ── Changer FPS ─────────────────────────────────────────────────────
+    def _on_fps_changed(self, value: int):
+        self._doc.frame_rate = value
+        if hasattr(self, "_preview_win") and self._preview_win.isVisible():
+            self._preview_win.set_document(self._doc)
+
+    # ── Changer taille brush ─────────────────────────────────────────────────────
+    def _on_brush_changed(self, value: int):
+        self._ctx.brush_size = value
+
+    # ── H & V Symmetry ─────────────────────────────────────────────────────
+    def _on_sym_h(self):
+        self._ctx.symmetry_h = self._btn_sym_h.isChecked()
+
+    def _on_sym_v(self):
+        self._ctx.symmetry_v = self._btn_sym_v.isChecked()
+
+
+    # ── Dithering ─────────────────────────────────────────────────────
+    def _on_dithering(self):
+        self._ctx.dithering = self._btn_dither.isChecked()
+
+    # ── Export gif ─────────────────────────────────────────────────────
+    def _on_export_gif(self):
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from .exporter import export_gif
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, self._t("sprited.export.save_gif"),
+            "", "GIF (*.gif)"
+        )
+        if not path:
+            return
+        try:
+            export_gif(self._doc, path)
+            QMessageBox.information(
+                self, self._t("sprited.export.success_title"),
+                self._t("sprited.export.gif_saved").format(path=path)
+            )
+        except Exception as e:
+            QMessageBox.critical(self, self._t("sprited.export.error_title"), str(e))
+
+
+    def _on_export_spritesheet(self):
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from .exporter import export_spritesheet
+        from .export_dialog import SpritesheetExportDialog
+
+        dlg = SpritesheetExportDialog(self._doc.frame_count, self._t, parent=self)
+        if dlg.exec() != dlg.DialogCode.Accepted:
+            return
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, self._t("sprited.export.save_sheet"),
+            "", "PNG (*.png)"
+        )
+        if not path:
+            return
+        try:
+            cols, rows = export_spritesheet(
+                self._doc, path,
+                layout=dlg.layout_mode,
+                columns=dlg.columns,
+            )
+            QMessageBox.information(
+                self, self._t("sprited.export.success_title"),
+                self._t("sprited.export.sheet_saved").format(
+                    path=path, cols=cols, rows=rows
+                )
+            )
+        except Exception as e:
+            QMessageBox.critical(self, self._t("sprited.export.error_title"), str(e))
 
 
 # ── _ColorSlotButton ──────────────────────────────────────────────────────────

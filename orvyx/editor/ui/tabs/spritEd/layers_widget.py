@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QScrollArea, QSizePolicy, QFrame,
+    QLabel, QScrollArea, QSizePolicy, QFrame, QSlider
 )
 from PyQt6.QtGui import QPainter, QColor, QPixmap, QImage
 from PyQt6.QtCore import Qt, pyqtSignal, QSize
@@ -25,11 +25,12 @@ class LayerItem(QWidget):
     THUMB_W, THUMB_H = 28, 28
 
     def __init__(self, layer_idx: int, name: str,
-                 visible: bool, parent=None):
+                 visible: bool, opacity: float = 1.0, i18n=None, parent=None):
         super().__init__(parent)
         self._idx     = layer_idx
         self._active  = False
         self._thumb   : QPixmap | None = None
+        self._i18n    = i18n
 
         self.setFixedHeight(40)
         self.setSizePolicy(QSizePolicy.Policy.Expanding,
@@ -50,6 +51,7 @@ class LayerItem(QWidget):
 
         # Name
         self._name_lbl = QLabel(name)
+        self._name_lbl.mouseDoubleClickEvent = lambda e: self._start_rename()
         self._name_lbl.setStyleSheet("font-size: 11px; color: #ccc;")
         self._name_lbl.setSizePolicy(QSizePolicy.Policy.Expanding,
                                       QSizePolicy.Policy.Preferred)
@@ -61,9 +63,24 @@ class LayerItem(QWidget):
         self._vis_btn.setStyleSheet("font-size: 12px; color: #666;")
         self._vis_btn.clicked.connect(lambda: self.vis_toggled.emit(self._idx))
 
+        # Layer opacity
+        self._opacity_slider = QSlider(Qt.Orientation.Horizontal)
+        self._opacity_slider.setRange(0, 100)
+        self._opacity_slider.setValue(int(opacity * 100))
+        self._opacity_slider.setFixedWidth(48)
+        self._opacity_slider.setToolTip(f"{int(opacity * 100)}%")
+        self._opacity_slider.setStyleSheet("QSlider::groove:horizontal{height:3px;background:#333;} QSlider::handle:horizontal{width:8px;height:8px;margin:-3px 0;background:#8a6fc0;border-radius:4px;}")
+        self._opacity_slider.valueChanged.connect(self._on_opacity_changed)
+
+
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(self._show_context_menu)
+        
         layout.addWidget(self._thumb_lbl)
         layout.addWidget(self._name_lbl)
         layout.addWidget(self._vis_btn)
+        layout.addWidget(self._opacity_slider)
+
 
     def set_active(self, active: bool):
         self._active = active
@@ -92,6 +109,56 @@ class LayerItem(QWidget):
     def update_index(self, idx: int):
         self._idx = idx
 
+    def _start_rename(self):
+        from PyQt6.QtWidgets import QLineEdit
+        self._edit = QLineEdit(self._name_lbl.text(), self)
+        self._edit.setGeometry(self._name_lbl.geometry())
+        self._edit.setStyleSheet("font-size: 11px; color: #ccc; background: #2a2a30; border: 1px solid #5a3fa0; border-radius: 2px;")
+        self._edit.selectAll()
+        self._edit.show()
+        self._edit.setFocus()
+        self._edit.editingFinished.connect(self._finish_rename)
+        self._edit.focusOutEvent = lambda e: self._finish_rename()
+
+    def _finish_rename(self):
+        if not hasattr(self, "_edit") or self._edit is None:
+            return
+        new_name = self._edit.text().strip() or self._name_lbl.text()
+        self._name_lbl.setText(new_name)
+        self._edit.deleteLater()
+        self._edit = None
+        # remonte au LayersPanel
+        p = self.parent()
+        while p is not None:
+            if hasattr(p, "layer_renamed"):
+                p.layer_renamed.emit(self._idx, new_name)
+                break
+            p = p.parent()
+
+    
+    def _on_opacity_changed(self, value: int):
+        self._opacity_slider.setToolTip(f"{value}%")
+        p = self.parent()
+        while p is not None:
+            if hasattr(p, "layer_opacity_changed"):
+                p.layer_opacity_changed.emit(self._idx, value / 100.0)
+                break
+            p = p.parent()
+
+    def _show_context_menu(self, pos):
+        from PyQt6.QtWidgets import QMenu
+        menu = QMenu(self)
+        label = self._i18n.t("sprited.duplicate_layer") if self._i18n else "Duplicate"
+        dup = menu.addAction(label)
+        action = menu.exec(self.mapToGlobal(pos))
+        if action == dup:
+            p = self.parent()
+            while p is not None:
+                if hasattr(p, "duplicate_layer_requested"):
+                    p.duplicate_layer_requested.emit(self._idx)
+                    break
+                p = p.parent()
+
 
 # ── LayersPanel ───────────────────────────────────────────────────────────────
 
@@ -111,14 +178,18 @@ class LayersPanel(QWidget):
     layer_visibility_changed  = pyqtSignal(int)
     add_layer_requested       = pyqtSignal()
     remove_layer_requested    = pyqtSignal()
+    layer_renamed = pyqtSignal(int, str)  # idx, new_name
+    layer_opacity_changed = pyqtSignal(int, float)  # idx, opacity 0.0-1.0
+    duplicate_layer_requested = pyqtSignal(int)
 
-    def __init__(self, parent=None):
+    def __init__(self, i18n=None, parent=None):
         super().__init__(parent)
         self.setFixedWidth(168)
         self._doc:         SpriteDocument | None = None
         self._frame_idx:   int = 0
         self._active_idx:  int = 0
         self._items:       list[LayerItem] = []
+        self._i18n = i18n
 
         self._build_ui()
 
@@ -195,7 +266,7 @@ class LayersPanel(QWidget):
             return
 
         for i, layer in enumerate(self._doc.layers):
-            item = LayerItem(i, layer.name, layer.visible)
+            item = LayerItem(i, layer.name, layer.visible, layer.opacity, i18n=self._i18n)
             item.set_active(i == self._active_idx)
             # thumbnail
             if self._frame_idx < len(layer.images):
