@@ -216,7 +216,7 @@ class MainWindow(QMainWindow):
 
         tabs_data = [
             (MainTab(),          self.i18n.t("tab.main")),
-            (TilemapEditorTab(), self.i18n.t("tab.tilemapEd")),
+            (TilemapEditorTab(self.app), self.i18n.t("tab.tilemapEd")),
             (self.sprite_editor_tab,  self.i18n.t("tab.spritEd")),
             (self.code_editor_tab,    self.i18n.t("tab.codEd")),
         ]

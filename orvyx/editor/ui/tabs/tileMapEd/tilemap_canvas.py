@@ -26,7 +26,7 @@ from PyQt6.QtCore import (
 )
 
 if TYPE_CHECKING:
-    from tilemap_document import TilemapDocument, TileLayer, TilesetRef
+    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument, TileLayer, TilesetRef
 
 # ── constantes ────────────────────────────────────────────────────────────────
 TOOL_PENCIL    = "pencil"

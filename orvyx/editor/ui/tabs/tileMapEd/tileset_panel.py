@@ -24,7 +24,7 @@ from PyQt6.QtCore import (
 )
 
 if TYPE_CHECKING:
-    from tilemap_document import TilemapDocument, TilesetRef
+    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument, AnyLayer, TileLayer, ObjectLayer, ImageLayer
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -381,7 +381,7 @@ class TilesetPanel(QWidget):
 
         name = Path(path).stem
 
-        from tilemap_document import TilesetRef
+        from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilesetRef
         ts = TilesetRef(
             first_gid    = 1,
             name         = name,
