@@ -663,10 +663,10 @@ class SpriteEditorTab(QWidget):
             QMessageBox.warning(self, self._t("sprited.title"), self._t("sprited.err_load"))
             return
         img = img.convertToFormat(FMT)
-        from .sprite_data import LayerData
+        from .sprite_data import LayerData, qimage_to_pil
         doc = SpriteDocument(img.width(), img.height(), 1)
         layer = LayerData("Layer 0")
-        layer.images = [img]
+        layer.images = [qimage_to_pil(img)]
         doc.layers   = [layer]
         self._doc          = doc
         self._current_path = path
@@ -681,7 +681,9 @@ class SpriteEditorTab(QWidget):
             self._t("sprited.save_filter"))
         if not path:
             return
-        if not self._doc.composite(self._ctx.frame_idx).save(path):
+        try:
+            self._doc.composite(self._ctx.frame_idx).save(path)
+        except Exception:
             QMessageBox.warning(self, "SpritEd", self._t("sprited.err_save"))
             return
         self._current_path = path

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orvyx"
-version = "0.1.6"
+version = "0.1.7"
 description = "A Python-native 2D game engine and editor"
 readme = "README.md"
 license = { text = "MIT" }
@@ -71,4 +71,5 @@ orvyx = [
     "assets/**/*",
     "editor/i18n/*.json",
     "editor/resources/**/*",
+    "orvyx.cli" = ["templates/*.tpl"]
 ]

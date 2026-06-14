@@ -8,9 +8,13 @@ Orvyx est divisé en outils:
     - CodEd:
     - TileMapEd:
 
-Tout d'abord, convertit analyse et convertis Orvyx de PyQT6 en PySide6.
+Tout d'abord, 
+1) Analyse et converti Orvyx de PyQT6 en PySide6.
+2) Crée les docstrings de chaque fichier
+3) Crée la documentation sur readthedoc
 
 Voici quelques bugs à réparer:
+
 sprited:
     - changement de thème: la toolbar et le canvas ne s'adaptent pas au thème choisis dans le settings.
     - cercle dépasse du canvas

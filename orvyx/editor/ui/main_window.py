@@ -2,11 +2,12 @@ import qtawesome as qta
 
 from PyQt6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
-                            QVBoxLayout, QStackedWidget
+                            QVBoxLayout, QStackedWidget, QFileDialog
 from PyQt6.QtGui import QAction, QGuiApplication, QIcon
 from PyQt6.QtCore import Qt, QSize, QRect, QPoint
 
 from orvyx.editor.core.constants import APP_NAME, APP_VERSION
+from orvyx.editor.core.project_manager import ProjectManager
 
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
@@ -27,6 +28,8 @@ class MainWindow(QMainWindow):
         self.app = app
         
         self.i18n = app.i18n
+
+        app.project_manager = ProjectManager(app)
         
         # écoute le changement de langue
         app.signals.language_changed.connect(self._on_language_changed)
@@ -69,6 +72,10 @@ class MainWindow(QMainWindow):
         # Onglets
         for i, key in enumerate(["tab.main", "tab.tilemapEd", "tab.spritEd", "tab.codEd"]):
             self.tab_bar.setTabText(i, self.i18n.t(key))
+
+        if hasattr(self, 'main_tab'):
+           self.main_tab.project_panel.refresh_i18n()
+
 
     def _on_font_size_changed(self, size_key: str):
         self.update()
@@ -132,30 +139,39 @@ class MainWindow(QMainWindow):
         add_action("menu.help.doc")
         add_action("menu.help.tuto")
 
- 
-        def _create_game_menu(self, menu_bar):
-            game_menu = menu_bar.addMenu(self.i18n.t("menu.game"))
-            self.actions = []
-
-            for key in ["menu.game.new", "menu.game.import", "menu.game.compile", "menu.game.settings"]:
-                action = QAction(self.i18n.t(key), self)
-                action.setEnabled(False)
-                game_menu.addAction(action)
-                self.actions.append(action)
-
-            if self.actions == "menu.game.new":
-                new_game_action.triggered.connect(self.open_new_game_dialog)
-
-            if self.actions == "menu.game.quit":
-                quit_action.triggered.connect(self.close)
-
 
     def open_new_game_dialog(self):
-        dialog = NewGameDialog(self)
-
-        if dialog.exec():
-            data = dialog.get_data()
-            print("New project:", data)
+            dialog = NewGameDialog(self)
+            if dialog.exec():
+                data = dialog.get_data()
+                self.app.project_manager.create(
+                    name         = data["name"],
+                    location     = data["path"],
+                    width        = data["width"],
+                    height       = data["height"],
+                    template     = data["template"],
+                    title        = data["title"],
+                    author       = data["author"],
+                    icon         = data["icon"],
+                    fullscreen   = data["fullscreen"],
+                    render_mode  = data["render_mode"],
+                    fps          = data["fps"],
+                    gravity      = data["gravity"],
+                    languages    = data["languages"],
+                    default_lang = data["default_lang"],
+                )
+ 
+    def _on_open_project(self):
+        folder = QFileDialog.getExistingDirectory(self, self.i18n.t("project.open.dialog"))
+        if folder:
+            ok = self.app.project_manager.open(folder)
+            if not ok:
+                from PyQt6.QtWidgets import QMessageBox
+                QMessageBox.warning(
+                    self,
+                    self.i18n.t("project.open.error.title"),
+                    self.i18n.t("project.open.error.msg"),
+                )
 
 
     def _on_settings(self):
@@ -165,7 +181,7 @@ class MainWindow(QMainWindow):
         AboutDialog(self.app, parent=self).exec()
 
     def _on_save(self):
-        print("save !")
+        self.app.project_manager.save()
 
     def _on_doc(self):
         print("documentation !")
@@ -211,11 +227,12 @@ class MainWindow(QMainWindow):
 
         # Zone de contenu
         self.stack = QStackedWidget()
+        self.main_tab = MainTab(self.app)
         self.code_editor_tab = CodeEditorTab(self.app)
         self.sprite_editor_tab = SpriteEditorTab(self.app)
 
         tabs_data = [
-            (MainTab(),          self.i18n.t("tab.main")),
+            (self.main_tab,          self.i18n.t("tab.main")),
             (TilemapEditorTab(self.app), self.i18n.t("tab.tilemapEd")),
             (self.sprite_editor_tab,  self.i18n.t("tab.spritEd")),
             (self.code_editor_tab,    self.i18n.t("tab.codEd")),
@@ -224,11 +241,21 @@ class MainWindow(QMainWindow):
             self.tab_bar.addTab(label)
             self.stack.addWidget(widget)
 
+        self.main_tab.project_panel.request_open_tab.connect(self.tab_bar.setCurrentIndex)
+        self.main_tab.project_panel.request_new_project.connect(self.open_new_game_dialog)
+        self.main_tab.project_panel.request_open_project.connect(self._on_open_project)
+
+
         main_layout.addWidget(left_panel)
         main_layout.addWidget(self.stack, 1)
 
         self.setCentralWidget(container)
         self._rebuild_toolbar_buttons()
+
+        if hasattr(self, 'main_tab'):
+           self.main_tab.project_panel.refresh_theme()
+
+
 
     def _build_toolbar(self):
         self._rebuild_toolbar_buttons()

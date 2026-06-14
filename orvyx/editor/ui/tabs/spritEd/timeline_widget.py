@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QPainter, QColor, QImage, QPixmap
 from PyQt6.QtCore import Qt, pyqtSignal, QSize
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, composite_qimage
 
 
 THUMB_W = 36
@@ -231,7 +231,7 @@ class TimelineWidget(QWidget):
         for i in range(self._doc.frame_count):
             thumb = _FrameThumb(i, i18n=self._i18n)
             thumb.set_active(i == self._active_idx)
-            thumb.set_thumbnail(self._doc.composite(i))
+            thumb.set_thumbnail(composite_qimage(self._doc, i))
             thumb.clicked.connect(self._on_thumb_clicked)
             self._strip_lay.insertWidget(self._strip_lay.count() - 1, thumb)
             self._thumbs.append(thumb)
@@ -242,7 +242,7 @@ class TimelineWidget(QWidget):
             return
         for thumb in self._thumbs:
             if thumb._idx < self._doc.frame_count:
-                thumb.set_thumbnail(self._doc.composite(thumb._idx))
+                thumb.set_thumbnail(composite_qimage(self._doc, thumb._idx))
 
     def _on_thumb_clicked(self, idx: int):
         self.set_active(idx)

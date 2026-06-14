@@ -184,5 +184,14 @@
   "sprited.export.success_title":      "Export réussi",
   "sprited.export.gif_saved":          "GIF enregistré : {path}",
   "sprited.export.sheet_saved":        "Spritesheet enregistrée : {path}\n({cols} col × {rows} ligne)",
-  "sprited.export.error_title":        "Erreur d'export"
+  "sprited.export.error_title":        "Erreur d'export",
+
+  "project.title": "Projet",
+  "project.new.tooltip": "Nouveau projet",
+  "project.open.tooltip": "Ouvrir un projet",
+  "project.no_project": "Aucun projet ouvert.\nCréez-en un ou ouvrez un existant.",
+  "project.open.dialog": "Sélectionner le dossier du projet",
+  "project.open.error.title": "Erreur",
+  "project.open.error.msg": "Aucun fichier .orvyx trouvé dans ce dossier."
+
 }

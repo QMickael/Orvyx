@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QPainter, QColor, QPixmap, QImage
 from PyQt6.QtCore import Qt, pyqtSignal, QSize
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, pil_to_qimage
 
 
 # ── LayerItem ─────────────────────────────────────────────────────────────────
@@ -94,9 +94,10 @@ class LayerItem(QWidget):
     def set_visible(self, visible: bool):
         self._vis_btn.setText("👁" if visible else "⊘")
 
-    def set_thumbnail(self, img: QImage):
+    def set_thumbnail(self, img):
+        qimg = pil_to_qimage(img)
         pix = QPixmap.fromImage(
-            img.scaled(self.THUMB_W, self.THUMB_H,
+            qimg.scaled(self.THUMB_W, self.THUMB_H,
                        Qt.AspectRatioMode.IgnoreAspectRatio,
                        Qt.TransformationMode.FastTransformation)
         )

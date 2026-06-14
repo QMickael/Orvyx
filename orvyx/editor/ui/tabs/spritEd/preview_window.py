@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QPainter, QColor, QImage
 from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, composite_qimage
 
 
 # ── Checker canvas ────────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ class PreviewWindow(QDialog):
             return
 
         fi = min(self._fi, self._doc.frame_count - 1)
-        self._canvas.set_image(self._doc.composite(fi))
+        self._canvas.set_image(composite_qimage(self._doc, fi))
         self._lbl_info.setText(
             f"f{fi + 1}/{self._doc.frame_count}  "
             f"{self._doc.frame_rate} fps  "

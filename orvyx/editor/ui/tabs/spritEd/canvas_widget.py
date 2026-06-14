@@ -14,7 +14,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtCore import Qt, QSize, QRect, pyqtSignal
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, blank_image, FMT
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, blank_image, FMT, composite_qimage
 from orvyx.editor.ui.tabs.spritEd.tools import BaseTool, DrawContext
 
 
@@ -231,7 +231,7 @@ class CanvasWidget(QWidget):
 
         # ── Onion skin (frame précédente) ────────────────────────────────────────
         if self._onion_skin and self._frame_idx > 0:
-            prev = self._doc.composite(self._frame_idx - 1)
+            prev = composite_qimage(self._doc, self._frame_idx - 1)
             scaled_prev = prev.scaled(
                 cr.width(), cr.height(),
                 Qt.AspectRatioMode.IgnoreAspectRatio,
@@ -242,7 +242,7 @@ class CanvasWidget(QWidget):
             painter.setOpacity(1.0)
 
         # ── Sprite composite ──────────────────────────────────────────────────
-        composite = self._doc.composite(self._frame_idx)
+        composite = composite_qimage(self._doc, self._frame_idx)
         scaled = composite.scaled(
             cr.width(), cr.height(),
             Qt.AspectRatioMode.IgnoreAspectRatio,
