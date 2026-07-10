@@ -1,19 +1,20 @@
 import qtawesome as qta
 
-from PyQt6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget, QHBoxLayout, QPushButton, \
+from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
                             QVBoxLayout, QStackedWidget, QFileDialog
-from PyQt6.QtGui import QAction, QGuiApplication, QIcon
-from PyQt6.QtCore import Qt, QSize, QRect, QPoint
+from PySide6.QtGui import QAction, QGuiApplication, QIcon
+from PySide6.QtCore import Qt, QSize, QRect, QPoint, QTimer
 
-from orvyx.editor.core.constants import APP_NAME, APP_VERSION
-from orvyx.editor.core.project_manager import ProjectManager
+from orvyx.editor.backend.constants import APP_NAME, APP_VERSION
+from orvyx.editor.backend.project_manager import ProjectManager
+from orvyx.editor.backend.play_controller import PlayController
 
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
 from orvyx.editor.ui.dialogs.newGame_dialog import NewGameDialog
 
-from orvyx.editor.ui.tabs.main.main_tab import MainTab
+from orvyx.editor.ui.tabs.scenEd.scene_editor_tab import SceneEditorTab
 from orvyx.editor.ui.tabs.tileMapEd.tilemap_editor_tab import TilemapEditorTab
 from orvyx.editor.ui.tabs.spritEd.sprite_editor_tab import SpriteEditorTab
 from orvyx.editor.ui.tabs.codEd.code_editor_tab import CodeEditorTab
@@ -30,6 +31,7 @@ class MainWindow(QMainWindow):
         self.i18n = app.i18n
 
         app.project_manager = ProjectManager(app)
+        self.play_controller = PlayController(app.project_manager)
         
         # écoute le changement de langue
         app.signals.language_changed.connect(self._on_language_changed)
@@ -56,6 +58,10 @@ class MainWindow(QMainWindow):
         self.create_menus()
         self.create_tooltabs()
 
+        self._play_monitor = QTimer(self)
+        self._play_monitor.timeout.connect(self._check_play_process)
+        self._play_monitor.start(500)
+
     def _on_theme_changed(self, theme: str):
         self.menuBar().clear()
         self.create_menus()
@@ -63,6 +69,9 @@ class MainWindow(QMainWindow):
 
 
     def _on_language_changed(self, lang: str):
+        # Retraduire les actions existantes (pas besoin de les recréer)
+        self._retranslate_actions()
+
         # Reconstruire les menus avec la nouvelle langue
         self.menuBar().clear()
         self.create_menus()
@@ -75,6 +84,13 @@ class MainWindow(QMainWindow):
 
         if hasattr(self, 'main_tab'):
            self.main_tab.project_panel.refresh_i18n()
+
+        if hasattr(self.code_editor_tab, "outline"):
+            self.code_editor_tab.outline.retranslate()
+
+    def _retranslate_actions(self):
+        for key, action in self.actions.items():
+            action.setText(self.i18n.t(key))
 
 
     def _on_font_size_changed(self, size_key: str):
@@ -94,6 +110,7 @@ class MainWindow(QMainWindow):
         game_menu.addSeparator()
         game_menu.addAction(self.actions["menu.game.settings"])
         game_menu.addSeparator()
+        game_menu.addAction(self.actions["menu.game.close"])
         game_menu.addAction(self.actions["menu.game.quit"])
 
         # ⚙️ Settings
@@ -125,10 +142,11 @@ class MainWindow(QMainWindow):
 
         # 🎮 Game
         add_action("menu.game.new", self.open_new_game_dialog)
-        add_action("menu.game.import")
+        add_action("menu.game.import", self._on_open_project)
         add_action("menu.game.compile")
         add_action("menu.game.settings")
         add_action("menu.game.save", self._on_save)
+        add_action("menu.game.close", self._on_close_project)
         add_action("menu.game.quit", self.close, "Ctrl+Q")
 
         # 🧰 Settings
@@ -166,7 +184,7 @@ class MainWindow(QMainWindow):
         if folder:
             ok = self.app.project_manager.open(folder)
             if not ok:
-                from PyQt6.QtWidgets import QMessageBox
+                from PySide6.QtWidgets import QMessageBox
                 QMessageBox.warning(
                     self,
                     self.i18n.t("project.open.error.title"),
@@ -183,20 +201,48 @@ class MainWindow(QMainWindow):
     def _on_save(self):
         self.app.project_manager.save()
 
+    def _on_close_project(self):
+        if not self.app.project_manager.is_open:
+            return
+        self.app.project_manager.close()
+
     def _on_doc(self):
         print("documentation !")
 
     def _on_tuto(self):
         print("tutoriels !")
 
+    #### ---------- RUNNING GAME ------------------
     def _on_run(self):
-        print("Your Game is running !")
+        if self.play_controller.is_running():
+            self.play_controller.stop()
+            self._update_run_icon()
+        else:
+            ok = self.play_controller.play()
+            if ok:
+                self._update_run_icon()
+            else:
+                print("Impossible de lancer le jeu (projet non ouvert ou main.py manquant)")
+
+    def _update_run_icon(self):
+            color = icon_color(self.app.current_theme)
+            icon_name = "fa5s.stop" if self.play_controller.is_running() else "fa5s.play"
+            self.run_btn.setIcon(qta.icon(icon_name, color=color))
+
+    def _check_play_process(self):
+            if not self.play_controller.is_running() and hasattr(self, 'run_btn'):
+                color = icon_color(self.app.current_theme)
+                if self.run_btn.icon().cacheKey() != qta.icon("fa5s.play", color=color).cacheKey():
+                    self._update_run_icon()
+
+    #### -----------------------------------------------
 
     def _on_quit(self):
         # Récupère le MainTab depuis le stack
         main_tab = self.stack.widget(0)
         if hasattr(main_tab, 'cleanup'):
             main_tab.cleanup()
+        self.play_controller.stop()
 
     def create_tooltabs(self):
         container = QWidget()
@@ -227,12 +273,12 @@ class MainWindow(QMainWindow):
 
         # Zone de contenu
         self.stack = QStackedWidget()
-        self.main_tab = MainTab(self.app)
+        self.scene_editor_tab = SceneEditorTab(self.app)
         self.code_editor_tab = CodeEditorTab(self.app)
         self.sprite_editor_tab = SpriteEditorTab(self.app)
 
         tabs_data = [
-            (self.main_tab,          self.i18n.t("tab.main")),
+            (self.scene_editor_tab,          self.i18n.t("tab.scenEd")),
             (TilemapEditorTab(self.app), self.i18n.t("tab.tilemapEd")),
             (self.sprite_editor_tab,  self.i18n.t("tab.spritEd")),
             (self.code_editor_tab,    self.i18n.t("tab.codEd")),
@@ -241,19 +287,11 @@ class MainWindow(QMainWindow):
             self.tab_bar.addTab(label)
             self.stack.addWidget(widget)
 
-        self.main_tab.project_panel.request_open_tab.connect(self.tab_bar.setCurrentIndex)
-        self.main_tab.project_panel.request_new_project.connect(self.open_new_game_dialog)
-        self.main_tab.project_panel.request_open_project.connect(self._on_open_project)
-
-
         main_layout.addWidget(left_panel)
         main_layout.addWidget(self.stack, 1)
 
         self.setCentralWidget(container)
         self._rebuild_toolbar_buttons()
-
-        if hasattr(self, 'main_tab'):
-           self.main_tab.project_panel.refresh_theme()
 
 
 
@@ -276,16 +314,16 @@ class MainWindow(QMainWindow):
         #save_btn.setFixedWidth(142)
         save_btn.clicked.connect(self._on_save)
 
-        run_btn = QPushButton()
-        run_btn.setStyleSheet("text-align: center")
-        run_btn.setIcon(qta.icon("fa5s.play", color=color))
-        run_btn.setIconSize(QSize(20, 20))
-        run_btn.setToolTip(self.i18n.t("toolbar.run.tooltip"))
+        self.run_btn = QPushButton()
+        self.run_btn.setStyleSheet("text-align: center")
+        self.run_btn.setIcon(qta.icon("fa5s.play", color=color))
+        self.run_btn.setIconSize(QSize(20, 20))
+        self.run_btn.setToolTip(self.i18n.t("toolbar.run.tooltip"))
         #run_btn.setFixedWidth(142)
-        run_btn.clicked.connect(self._on_run)
+        self.run_btn.clicked.connect(self._on_run)
 
         self.btn_layout.addWidget(save_btn)
-        self.btn_layout.addWidget(run_btn)
+        self.btn_layout.addWidget(self.run_btn)
 
     # sauvegarde session si fermeture 
     def closeEvent(self, event) -> None:

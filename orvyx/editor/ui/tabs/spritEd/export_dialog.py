@@ -1,11 +1,11 @@
 # orvyx/editor/sprited/export_dialog.py
 from __future__ import annotations
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QRadioButton, QButtonGroup, QSpinBox,
     QDialogButtonBox, QFrame, QWidget,
 )
-from PyQt6.QtCore import Qt
+from PySide6.QtCore import Qt
 
 
 class SpritesheetExportDialog(QDialog):

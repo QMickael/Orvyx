@@ -23,7 +23,7 @@ def _flatten_frame(frame, width: int, height: int) -> Image.Image:
 
 def _qimage_to_pil(qimg) -> Image.Image:
     """Convertit un QImage RGBA en PIL Image."""
-    from PyQt6.QtGui import QImage
+    from PySide6.QtGui import QImage
     qimg = qimg.convertToFormat(QImage.Format.Format_RGBA8888)
     ptr = qimg.bits()
     ptr.setsize(qimg.sizeInBytes())

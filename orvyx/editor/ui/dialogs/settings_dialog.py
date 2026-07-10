@@ -1,16 +1,16 @@
 # ui/dialogs/settings_dialog.py
-from PyQt6.QtWidgets import (QWidget, QDialog, QHBoxLayout, QVBoxLayout,
+from PySide6.QtWidgets import (QWidget, QDialog, QHBoxLayout, QVBoxLayout,
                               QListWidget, QStackedWidget, QDialogButtonBox,
                               QLabel, QFormLayout, QComboBox, QCheckBox,
                               QFileDialog, QLineEdit, QPushButton, QSpinBox,
                               QColorDialog, QFontComboBox)
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QFont
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QFont
 
 import qtawesome as qta
-from orvyx.editor.core.config import load_config, save_config
-from orvyx.editor.ui.theme import ThemedComboBox, icon_color, text_color
+from orvyx.editor.backend.config import load_config, save_config
+from orvyx.editor.ui.theme import ThemedComboBox, icon_color, THEME_DISPLAY_NAMES
 from orvyx.editor.i18n.i18n import I18n
 
 
@@ -32,7 +32,7 @@ class OrvyxSettingsDialog(QDialog):
         self.category_list.setFixedWidth(140)
         self.category_list.setSpacing(8)
         self.category_list.addItems([self.i18n.t("settings_dialog.tab.interface"), 
-                                    self.i18n.t("settings_dialog.tab.main"), 
+                                    self.i18n.t("settings_dialog.tab.scenEd"), 
                                     self.i18n.t("settings_dialog.tab.tilemapEd"), 
                                     self.i18n.t("settings_dialog.tab.spritEd"), 
                                     self.i18n.t("settings_dialog.tab.codEd")])
@@ -53,6 +53,12 @@ class OrvyxSettingsDialog(QDialog):
         # --- Boutons ---
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
+
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText(
+            self.i18n.t("settings_dialog.button.save"))
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(
+            self.i18n.t("settings_dialog.button.cancel"))
+
         buttons.accepted.connect(self._on_save)
         buttons.rejected.connect(self.reject)
 
@@ -71,7 +77,7 @@ class OrvyxSettingsDialog(QDialog):
 
         save_config({
             "language":          lang,  # "en" | "fr"
-            "theme":             theme, # "dark" | "light",
+            "theme":             theme, # ex: "dracula" | "nord" | ...
             "ui_font_size":      font_size, #
             "project_dir":       self.project_dir_input.text(),
             "autosave":          self.autosave_check.isChecked(),
@@ -107,7 +113,6 @@ class OrvyxSettingsDialog(QDialog):
 
         # --- Langue ---
         self.lang_combo = ThemedComboBox()
-        #self.lang_combo.setStyleSheet(COMBO_STYLE)
         self.lang_combo.addItem("English", userData="en")
         self.lang_combo.addItem("Français", userData="fr")
         self.lang_combo.setCurrentIndex(0 if config["language"] == "en" else 1)
@@ -115,10 +120,11 @@ class OrvyxSettingsDialog(QDialog):
 
         # --- Thème ---
         self.theme_combo = ThemedComboBox()
-        #self.theme_combo.setStyleSheet(COMBO_STYLE)
-        self.theme_combo.addItem("Dark",  userData="dark")
-        self.theme_combo.addItem("Light", userData="light")
-        self.theme_combo.setCurrentIndex(0 if config["theme"] == "dark" else 1)
+        for key, label in THEME_DISPLAY_NAMES.items():
+            self.theme_combo.addItem(label, userData=key)
+        current_theme = config.get("theme", "dracula")
+        idx = self.theme_combo.findData(current_theme)
+        self.theme_combo.setCurrentIndex(idx if idx >= 0 else 0)
         form.addRow(QLabel(self.i18n.t("settings_dialog.interface.label.theme")), self.theme_combo)
 
         # --- Taille de police interface ---

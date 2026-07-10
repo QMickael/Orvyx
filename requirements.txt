@@ -1,3 +1,4 @@
+altgraph==0.17.5
 asarPy==1.0.1
 build==1.5.0
 certifi==2026.4.22
@@ -20,7 +21,7 @@ more-itertools==11.0.2
 mypy_extensions==1.1.0
 nh3==0.3.5
 nodeenv==1.10.0
--e git+https://github.com/QMickael/orvyx.git@a26c3890d14ef7fc69f2ef811bf86596e2ea9583#egg=orvyx
+-e git+https://github.com/QMickael/orvyx.git@f4f2ca90dd724eec095b91306b1eff1fae6f3253#egg=orvyx
 packaging==26.2
 parso==0.8.6
 pathspec==1.1.1
@@ -30,12 +31,15 @@ pycparser==3.0
 pygifsicle==1.1.0
 pyglet==2.1.14
 Pygments==2.20.0
+pyinstaller==6.21.0
+pyinstaller-hooks-contrib==2026.6
 pymunk==7.2.0
 pyproject_hooks==1.2.0
-PyQt6==6.11.0
-PyQt6-Qt6==6.11.1
-PyQt6_sip==13.11.1
+pyqtdarktheme==0.1.7
 pyright==1.1.409
+PySide6==6.11.1
+PySide6_Addons==6.11.1
+PySide6_Essentials==6.11.1
 python-xlib==0.33
 pytokens==0.4.1
 QtAwesome==1.4.2
@@ -47,6 +51,8 @@ rfc3986==2.0.0
 rich==15.0.0
 ruff==0.15.12
 SecretStorage==3.5.0
+setuptools==82.0.1
+shiboken6==6.11.1
 six==1.17.0
 twine==6.2.0
 typing_extensions==4.15.0

@@ -1,7 +1,7 @@
 {
   "language": "fr",
-  "theme": "light",
-  "ui_font_size": "normal",
+  "theme": "dark",
+  "ui_font_size": "big",
   "project_dir": "",
   "autosave": true,
   "autosave_interval": 5,

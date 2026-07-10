@@ -43,6 +43,7 @@ Requires-Dist: six>=1.17.0
 Requires-Dist: typing_extensions>=4.15.0
 Requires-Dist: Pillow>=10.0
 Requires-Dist: pygifsicle>=1.0
+Requires-Dist: pyinstaller>=6.0
 Provides-Extra: dev
 Requires-Dist: build; extra == "dev"
 Requires-Dist: twine; extra == "dev"

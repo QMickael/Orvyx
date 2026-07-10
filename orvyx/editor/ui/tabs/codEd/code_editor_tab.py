@@ -4,23 +4,25 @@ import qtawesome as qta
 import re
 import subprocess
 import json
+import shiboken6
 
 from pathlib import Path
 
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
+    QFileSystemModel,
     QWidget, QHBoxLayout, QMenuBar, QMessageBox, QPlainTextEdit,
     QSplitter, QTreeView, QScrollArea, QLabel, QPushButton,
     QFileDialog, QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTextEdit, QToolBar, QVBoxLayout, QCompleter,
     QToolTip, QLineEdit, QCheckBox, QMenu, QInputDialog
 )
-from PyQt6.QtGui import (
-    QAction, QFont, QFileSystemModel, QWheelEvent,
+from PySide6.QtGui import (
+    QAction, QFont, QWheelEvent,
     QPainter, QColor, QSyntaxHighlighter, QTextCharFormat,
     QTextCursor, QTextFormat, QKeySequence, QShortcut,
 )
-from PyQt6.QtCore import (
-    Qt, QDir, QSize, pyqtSignal, QModelIndex, QRect, QTimer,
+from PySide6.QtCore import (
+    Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
     QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint,
     QFile
 )
@@ -176,7 +178,7 @@ class LineNumberArea(QWidget):
 class CodeEditor(QPlainTextEdit):
     """QPlainTextEdit + gutter + ligne courante + Tab→4 espaces + LSP."""
 
-    cursor_moved = pyqtSignal(int, int)   # (ligne 1-based, col 1-based)
+    cursor_moved = Signal(int, int)   # (ligne 1-based, col 1-based)
     _OPEN_PAIRS  : dict[str, str] = {
         "(": ")", "[": "]", "{": "}",
         '"': '"', "'": "'", "`": "`",
@@ -273,10 +275,11 @@ class CodeEditor(QPlainTextEdit):
                 cursor.setPosition(end_cur.position(),
                                    QTextCursor.MoveMode.KeepAnchor)
 
+            dc = get_editor_theme(self.app.current_theme)["diagnostics"]
             severity = diag.get("severity", 1)  # 1=Error 2=Warning 3=Info
-            color = (QColor("#ff5555") if severity == 1
-                     else QColor("#e5c07b") if severity == 2
-                     else QColor("#61afef"))
+            color = (QColor(dc["error"]) if severity == 1
+                     else QColor(dc["warning"]) if severity == 2
+                     else QColor(dc["info"]))
 
             fmt = QTextCharFormat()
             fmt.setUnderlineColor(color)
@@ -871,7 +874,7 @@ class OpenFilesDelegate(QStyledItemDelegate):
             bg = QColor(0, 0, 0, 0)
 
         if option.state & QStyle.StateFlag.State_Selected:       # type: ignore
-            bg = bg.lighter(140) if is_open else QColor("#2a3f6f")
+            bg = bg.lighter(140) if is_open else self._BG_SELECT.lighter(115)
 
         if is_selected:
             fg = self._FG_SELECT
@@ -908,8 +911,8 @@ class OpenFilesDelegate(QStyledItemDelegate):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TabButton(QWidget):
-    clicked         = pyqtSignal()
-    close_requested = pyqtSignal()
+    clicked         = Signal()
+    close_requested = Signal()
 
     def __init__(self, title: str, tabs_theme: dict, parent=None):
         super().__init__(parent)
@@ -930,6 +933,7 @@ class TabButton(QWidget):
 
         self._close_btn = QPushButton("✕")
         self._close_btn.setFixedSize(18, 18)
+        self._close_btn.setObjectName("icon_btn")
         self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_btn.clicked.connect(self.close_requested.emit)
 
@@ -992,8 +996,8 @@ class TabButton(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TabBar(QScrollArea):
-    tab_selected = pyqtSignal(int)
-    tab_closed   = pyqtSignal(int)
+    tab_selected = Signal(int)
+    tab_closed   = Signal(int)
 
     def __init__(self, tabs_theme: dict, parent=None):
         super().__init__(parent)
@@ -1114,15 +1118,19 @@ class StatusBar(QWidget):
         self.update_tab_count(0)
 
     def apply_theme(self, t: dict) -> None:
-        self.setStyleSheet(
-            f"QWidget#status_bar{{background:{t['bg']};border-top:1px solid {t['border']};}}"
-            f"QLabel{{color:{t['fg']};font-size:11px;padding:0 8px;}}"
-        )
-        hi_style = f"color:{t['fg_hi']};font-size:11px;padding:0 8px;"
-        for w in (self._pos, self._lang, self._enc, self._tabs_lbl):
-            w.setStyleSheet(hi_style)
-        for sep in (self._sep1, self._sep2, self._sep3):
-            sep.setStyleSheet(f"color:{t['fg']};font-size:11px;padding:0 8px;")
+            self._theme = t
+            self.setStyleSheet(
+                f"QWidget#status_bar{{background:{t['bg']};border-top:1px solid {t['border']};}}"
+                f"QLabel{{color:{t['fg']};font-size:11px;padding:0 8px;}}"
+            )
+            hi_style = f"color:{t['fg_hi']};font-size:11px;padding:0 8px;"
+            for w in (self._pos, self._lang, self._enc, self._tabs_lbl):
+                w.setStyleSheet(hi_style)
+            for sep in (self._sep1, self._sep2, self._sep3):
+                sep.setStyleSheet(f"color:{t['fg']};font-size:11px;padding:0 8px;")
+            # Réappliquer le dernier statut LSP connu avec les nouvelles couleurs
+            if hasattr(self, "_lsp_last"):
+                self.set_lsp_status(*self._lsp_last)
 
     def update_cursor(self, line: int, col: int):
         self._pos.setText(f"Ln {line},  Col {col}")
@@ -1137,11 +1145,14 @@ class StatusBar(QWidget):
         self._tabs_lbl.setText(f"{n} {'onglet' if n <= 1 else 'onglets'}")
 
     def set_lsp_status(self, text: str, ok: bool = True) -> None:
-        color = "#98c379" if ok else "#e06c75"
-        self._lsp_lbl.setStyleSheet(
-            f"color:{color};font-size:11px;padding:0 8px;"
-        )
-        self._lsp_lbl.setText(text)
+            self._lsp_last = (text, ok)
+            t = getattr(self, "_theme", None)
+            color = (t.get("lsp_ok", "#98c379") if ok else t.get("lsp_error", "#e06c75")) if t else \
+                    ("#98c379" if ok else "#e06c75")
+            self._lsp_lbl.setStyleSheet(
+                f"color:{color};font-size:11px;padding:0 8px;"
+            )
+            self._lsp_lbl.setText(text)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1188,34 +1199,37 @@ class CodeEditorTab(QWidget):
 
         self._undo_btn = QPushButton()
         self._undo_btn.setIcon(qta.icon("fa5s.undo", color=color))
-        self._undo_btn.setToolTip(self.i18n.t("codEd.menu.btn.undo") + "  Ctrl+Z")
+        self._undo_btn.setToolTip(self.i18n.t("codEd.menu.edit.undo") + "  Ctrl+Z")
         self._undo_btn.setFixedSize(26, 26)
+        self._undo_btn.setObjectName("icon_btn")
         self._undo_btn.setEnabled(False)
         self._undo_btn.clicked.connect(self._on_undo)
 
         self._redo_btn = QPushButton()
         self._redo_btn.setIcon(qta.icon("fa5s.redo", color=color))
-        self._redo_btn.setToolTip(self.i18n.t("codEd.menu.btn.redo") + "  Ctrl+Y")
+        self._redo_btn.setToolTip(self.i18n.t("codEd.menu.edit.redo") + "  Ctrl+Y")
         self._redo_btn.setFixedSize(26, 26)
+        self._redo_btn.setObjectName("icon_btn")
         self._redo_btn.setEnabled(False)
         self._redo_btn.clicked.connect(self._on_redo)
 
         self._outline_btn = QPushButton()
         self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
         self._outline_btn.setToolTip(
-            self.i18n.t("codEd.menu.btn.outline") + "  Ctrl+Shift+O"
+            self.i18n.t("codEd.menu.edit.outline") + "  Ctrl+Shift+O"
         )
         self._outline_btn.setFixedSize(26, 26)
+        self._outline_btn.setObjectName("icon_btn")
         self._outline_btn.setCheckable(True)
         self._outline_btn.setChecked(True)
         self._outline_btn.clicked.connect(self._toggle_outline)
 
         self.format_btn = QPushButton()
         self.format_btn.setIcon(qta.icon("fa5s.broom", color=color))
-        self.format_btn.setToolTip(self.i18n.t("codEd.menu.btn.format"))
-        self.format_btn.setShortcut("Ctrl+Shift+F")
+        self.format_btn.setToolTip(self.i18n.t("codEd.menu.edit.format") + "   Ctrl+Shift+F")
         self.format_btn.clicked.connect(self.format_file_with_ruff)
         self.format_btn.setFixedSize(26, 26)
+        self.format_btn.setObjectName("icon_btn")
 
         corner = QWidget()
         corner_lo = QHBoxLayout(corner)
@@ -1292,9 +1306,10 @@ class CodeEditorTab(QWidget):
         self._outline_shortcut = QShortcut(QKeySequence("Ctrl+Shift+O"), self)
         self._outline_shortcut.activated.connect(self._toggle_outline)
 
-        self.outline = OutlinePanel()
-        self.outline.setMinimumWidth(240)
+        self.outline = OutlinePanel(app)
         self.outline.line_selected.connect(self._go_to_line)
+        self.outline.close_requested.connect(self._toggle_outline)
+        self.outline.shrink_requested.connect(self._shrink_outline)
         self.outline.apply_theme(app.current_theme)
 
         self.stack = QStackedWidget()
@@ -1302,6 +1317,7 @@ class CodeEditorTab(QWidget):
         # Rechercher / remplacer
         self._find_bar = FindReplaceBar()
         self._find_bar.hide()
+        self._find_bar.apply_theme(app.current_theme)
         self._find_bar.closed.connect(lambda: self._current_editor() and
                                         self._current_editor().setFocus())
 
@@ -1496,6 +1512,8 @@ class CodeEditorTab(QWidget):
     # ──────────────────────────────────────────────────────────────────
 
     def _on_theme_changed(self, theme_name: str) -> None:
+        if not shiboken6.isValid(self):
+            return
         et = get_editor_theme(theme_name)
         color = icon_color(theme_name)
 
@@ -1568,11 +1586,15 @@ class CodeEditorTab(QWidget):
         fm = self.menu_bar.addMenu(self.i18n.t("codEd.menu.file"))
         for label, slot, sc in [
             (self.i18n.t("codEd.menu.file.new"),        self._on_new,           "Ctrl+N"),
+            (self.i18n.t("codEd.menu.file.openFile"),   self._on_open_file,     "Ctrl+O"),
             (self.i18n.t("codEd.menu.file.openFolder"), self._on_open_folder,   "Ctrl+Shift+O"),
+            (self.i18n.t("codEd.menu.file.closeFolder"), self._on_close_folder,  None),
             (self.i18n.t("codEd.menu.file.save"),       self._on_save,          "Ctrl+S"),
             (self.i18n.t("codEd.menu.file.closeTab"),   self._on_close_current, "Ctrl+W"),
         ]:
             a = QAction(label, self)
+            if sc:
+                a.setShortcut(sc)
             a.triggered.connect(slot)
             fm.addAction(a)
 
@@ -1768,6 +1790,25 @@ class CodeEditorTab(QWidget):
         tree_w  = sizes[0]
         right_w = max(0, sizes[1] + sizes[2] - value)
         self._splitter.setSizes([tree_w, value, right_w])
+    
+    def _shrink_outline(self) -> None:
+        if self._outline_anim.state() == QVariantAnimation.State.Running:
+            self._outline_anim.stop()
+        sizes   = self._splitter.sizes()
+        current = sizes[1]
+        SHRUNK_WIDTH = 60
+
+        if current > SHRUNK_WIDTH + 10:
+            # Rétrécir
+            if current > 20:
+                self._outline_last_width = current
+            self._outline_anim.setStartValue(current)
+            self._outline_anim.setEndValue(SHRUNK_WIDTH)
+        else:
+            # Déjà rétréci → revenir à la largeur précédente
+            self._outline_anim.setStartValue(current)
+            self._outline_anim.setEndValue(self._outline_last_width)
+        self._outline_anim.start()
 
     # ──────────────────────────────────────────────────────────────────
     #  Slots
@@ -1818,6 +1859,13 @@ class CodeEditorTab(QWidget):
         self._activate_tab(len(self._tabs) - 1)
         self._sync()
 
+    def _on_open_file(self):
+        file, _ = QFileDialog.getOpenFileName(
+            self, self.i18n.t("codEd.menu.file.openFile"))
+        if file:
+            self._open_file(file)
+
+
     def _on_save(self):
         print("[DEBUG] _on_save appelé")
         idx = self._current_index()
@@ -1857,16 +1905,38 @@ class CodeEditorTab(QWidget):
         if folder:
             self.set_root(folder)
 
+    def _on_close_folder(self):
+        """Ferme le dossier de travail courant et revient à l'état initial."""
+        # Optionnel : avertir si des onglets sont modifiés avant de tout fermer
+        for i in range(len(self._tabs) - 1, -1, -1):
+            if self._tabs[i].modified:
+                self._activate_tab(i)
+                self._close_tab(i)
+                if i < len(self._tabs) and self._tabs[i].editor.document().isModified():
+                    return  # l'utilisateur a annulé la fermeture
+
+        # Fermer tous les onglets restants proprement
+        while self._tabs:
+            self._close_tab(0)
+
+        # Arrêter le LSP lié à ce dossier
+        if self._lsp:
+            self._lsp.stop()
+            self._lsp.deleteLater()
+            self._lsp = None
+            self._lsp_ready = False
+
+        # Réinitialiser l'arborescence vers le dossier personnel
+        self.set_root(QDir.homePath())
+
     def _on_close_current(self):
         idx = self._current_index()
         if idx >= 0:
             self._close_tab(idx)
 
     def _on_tree_context_menu(self, pos: QPoint) -> None:
-        """Construit et affiche le menu contextuel du QTreeView."""
         index = self.tree.indexAt(pos)
- 
-        # Résoudre le chemin cible
+
         if index.isValid():
             clicked_path = self.fs_model.filePath(index)
             if self.fs_model.isDir(index):
@@ -1876,51 +1946,52 @@ class CodeEditorTab(QWidget):
                 target_dir  = str(Path(clicked_path).parent)
                 target_file = clicked_path
         else:
-            # Clic dans le vide → racine du projet
             target_dir  = self.fs_model.rootPath()
             target_file = None
- 
+
+        cm = get_editor_theme(self.app.current_theme)["context_menu"]
+
         menu = QMenu(self)
         menu.setObjectName("tree_context_menu")
-        menu.setStyleSheet("""
-            QMenu {
-                background: #21252b;
-                color: #abb2bf;
-                border: 1px solid rgba(255,255,255,0.10);
+        menu.setStyleSheet(f"""
+            QMenu {{
+                background: {cm['bg']};
+                color: {cm['fg']};
+                border: 1px solid {cm['border']};
                 border-radius: 6px;
                 padding: 4px 0;
                 font-size: 12px;
-            }
-            QMenu::item {
+            }}
+            QMenu::item {{
                 padding: 5px 24px 5px 12px;
                 border-radius: 4px;
-            }
-            QMenu::item:selected {
-                background: rgba(97,175,239,0.20);
-                color: #61afef;
-            }
-            QMenu::item:disabled { color: #4b5263; }
-            QMenu::separator {
+            }}
+            QMenu::item:selected {{
+                background: {cm['select_bg']};
+                color: {cm['select_fg']};
+            }}
+            QMenu::item:disabled {{ color: {cm['disabled_fg']}; }}
+            QMenu::separator {{
                 height: 1px;
-                background: rgba(255,255,255,0.07);
+                background: {cm['separator']};
                 margin: 3px 8px;
-            }
+            }}
         """)
- 
+
         # ── Actions ───────────────────────────────────────────────────
-        act_new_file   = menu.addAction("📄  Nouveau fichier")
-        act_new_folder = menu.addAction("📁  Nouveau dossier")
+        act_new_file   = menu.addAction("📄  " + self.i18n.t("codEd.tree.menu.newFile"))
+        act_new_folder = menu.addAction("📁  " + self.i18n.t("codEd.tree.menu.newFolder"))
         menu.addSeparator()
- 
-        act_rename = menu.addAction("✏️  Renommer")
+
+        act_rename = menu.addAction("✏️  " + self.i18n.t("codEd.tree.menu.rename"))
         act_rename.setEnabled(index.isValid())
- 
-        act_delete = menu.addAction("🗑  Supprimer")
+
+        act_delete = menu.addAction("🗑  " + self.i18n.t("codEd.tree.menu.delete"))
         act_delete.setEnabled(index.isValid())
- 
+
         if target_file:
             menu.addSeparator()
-            act_copy_path = menu.addAction("📋  Copier le chemin")
+            act_copy_path = menu.addAction("📋  " + self.i18n.t("codEd.tree.menu.copyPath"))
         else:
             act_copy_path = None
  
@@ -1940,7 +2011,7 @@ class CodeEditorTab(QWidget):
             path = clicked_path   # type: ignore[possibly-undefined]
             self._tree_delete(path)
         elif action is act_copy_path and target_file:
-            from PyQt6.QtWidgets import QApplication
+            from PySide6.QtWidgets import QApplication
             QApplication.clipboard().setText(target_file)
  
     # ── Helpers ───────────────────────────────────────────────────────────
@@ -2232,13 +2303,7 @@ class FindReplaceBar(QWidget):
       • Entrée / Shift+Entrée navigue suivant / précédent
     """
  
-    closed = pyqtSignal()
- 
-    # Couleurs fixes indépendantes du thème éditeur
-    _MATCH_BG  = QColor("#3d5a23")   # vert sombre — occurrences normales
-    _MATCH_FG  = QColor("#c8e6a0")
-    _CUR_BG    = QColor("#e5c07b")   # orange — occurrence courante
-    _CUR_FG    = QColor("#1e2127")
+    closed = Signal()
  
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -2247,6 +2312,13 @@ class FindReplaceBar(QWidget):
         self._editor     : "CodeEditor | None" = None
         self._matches    : list[int]            = []   # positions des occurrences
         self._cur_idx    : int                  = -1
+
+        self._MATCH_BG = QColor("#3d5a23")
+        self._MATCH_FG = QColor("#c8e6a0")
+        self._CUR_BG   = QColor("#e5c07b")
+        self._CUR_FG   = QColor("#1e2127")
+        self._count_ok_color  = "#636d83"
+        self._count_err_color = "#e06c75"
  
         lo = QHBoxLayout(self)
         lo.setContentsMargins(8, 4, 8, 4)
@@ -2298,6 +2370,7 @@ class FindReplaceBar(QWidget):
         # ── Fermer ────────────────────────────────────────────────────────
         self._close_btn = QPushButton("✕")
         self._close_btn.setFixedSize(22, 22)
+        self._close_btn.setObjectName("icon_btn")
         self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_btn.clicked.connect(self._close)
  
@@ -2313,8 +2386,7 @@ class FindReplaceBar(QWidget):
         lo.addWidget(self._rep_all_btn)
         lo.addStretch()
         lo.addWidget(self._close_btn)
- 
-        self._apply_stylesheet()
+
  
         # Raccourci Échap
         esc = QShortcut(QKeySequence("Escape"), self)
@@ -2339,46 +2411,57 @@ class FindReplaceBar(QWidget):
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         return btn
  
-    def _apply_stylesheet(self) -> None:
-        self.setStyleSheet("""
-            QWidget#find_bar {
-                background: var(--bar-bg, #21252b);
-                border-bottom: 1px solid rgba(255,255,255,0.08);
-            }
-            QLineEdit {
-                background: rgba(255,255,255,0.06);
-                color: var(--fg, #abb2bf);
-                border: 1px solid rgba(255,255,255,0.12);
+    def apply_theme(self, theme_name: str) -> None:
+        et  = get_editor_theme(theme_name)
+        app = et["app"]
+        cm  = et["context_menu"]
+        pal = et["palette"]
+
+        self._MATCH_BG = QColor(pal["green"])
+        self._MATCH_BG.setAlpha(70)
+        self._MATCH_FG = QColor(et["editor"]["fg"])
+        self._CUR_BG   = QColor(pal["yellow"])
+        self._CUR_FG   = QColor(et["editor"]["bg"])
+        self._count_ok_color  = et["placeholder_fg"]
+        self._count_err_color = pal["red"]
+
+        self.setStyleSheet(f"""
+            QWidget#find_bar {{
+                background: {cm['bg']};
+                border-bottom: 1px solid {app['border']};
+            }}
+            QLineEdit {{
+                background: {app['surface_alt']};
+                color: {app['fg']};
+                border: 1px solid {app['border']};
                 border-radius: 4px;
                 padding: 0 6px;
                 font-size: 12px;
-            }
-            QLineEdit:focus {
-                border-color: rgba(97,175,239,0.6);
-            }
-            QPushButton {
-                background: rgba(255,255,255,0.06);
-                color: #abb2bf;
-                border: 1px solid rgba(255,255,255,0.10);
+            }}
+            QLineEdit:focus {{
+                border-color: {app['accent']};
+            }}
+            QPushButton {{
+                background: {app['surface_alt']};
+                color: {app['fg']};
+                border: 1px solid {app['border']};
                 border-radius: 4px;
                 font-size: 11px;
                 padding: 0 6px;
-            }
-            QPushButton:hover   { background: rgba(255,255,255,0.12); }
-            QPushButton:pressed { background: rgba(255,255,255,0.18); }
-            QPushButton:checked {
-                background: rgba(97,175,239,0.25);
-                border-color: rgba(97,175,239,0.5);
-                color: #61afef;
-            }
-            QLabel { color: #636d83; font-size: 11px; }
+            }}
+            QPushButton:hover   {{ background: {app['hover']}; }}
+            QPushButton:pressed {{ background: {app['checked']}; }}
+            QPushButton:checked {{
+                background: {cm['select_bg']};
+                border-color: {app['accent']};
+                color: {app['accent']};
+            }}
+            QLabel {{ color: {et['placeholder_fg']}; font-size: 11px; }}
         """)
- 
-    def apply_theme(self, theme_name: str) -> None:
-        """Appelé par _on_theme_changed — la barre est sobre, peu à changer."""
-        # La stylesheet est suffisamment neutre pour les deux thèmes.
-        # On pourrait ajuster les couleurs ici si nécessaire.
-        pass
+
+        self._update_count()
+        if self._editor:
+            self._apply_highlights()
  
     # ── API publique ──────────────────────────────────────────────────────
     def set_editor(self, editor: "CodeEditor | None") -> None:
@@ -2599,11 +2682,11 @@ class FindReplaceBar(QWidget):
         n = len(self._matches)
         if n == 0:
             self._count_lbl.setText("Aucun")
-            self._count_lbl.setStyleSheet("color:#e06c75;font-size:11px;")
+            self._count_lbl.setStyleSheet(f"color:{self._count_err_color};font-size:11px;")
         else:
             cur = self._cur_idx + 1 if self._cur_idx >= 0 else "?"
             self._count_lbl.setText(f"{cur} / {n}")
-            self._count_lbl.setStyleSheet("color:#636d83;font-size:11px;")
+            self._count_lbl.setStyleSheet(f"color:{self._count_ok_color};font-size:11px;")
  
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key.Key_Escape:

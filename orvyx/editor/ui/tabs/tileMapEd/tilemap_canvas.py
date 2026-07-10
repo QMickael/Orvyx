@@ -16,13 +16,13 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from PyQt6.QtWidgets import QWidget, QApplication
-from PyQt6.QtGui import (
-    QPainter, QColor, QPen, QBrush, QPixmap,
+from PySide6.QtWidgets import QWidget, QApplication
+from PySide6.QtGui import (
+    QPainter, QColor, QFont, QPen, QBrush, QPixmap,
     QMouseEvent, QWheelEvent, QKeyEvent, QCursor,
 )
-from PyQt6.QtCore import (
-    Qt, QRect, QPoint, QPointF, QRectF, pyqtSignal, QSize,
+from PySide6.QtCore import (
+    Qt, QRect, QPoint, QPointF, QRectF, Signal, QSize,
 )
 
 if TYPE_CHECKING:
@@ -85,14 +85,15 @@ class PixmapCache:
 
 class TilemapCanvas(QWidget):
     # Signaux
-    tile_hovered  = pyqtSignal(int, int)          # (tx, ty) tuile sous curseur
-    tile_painted  = pyqtSignal(int, int, int, int)# (layer_idx, tx, ty, gid)
-    selection_changed = pyqtSignal(QRect)          # sélection rectangle (tuiles)
-    tile_picked   = pyqtSignal(int)                # GID récupéré par eyedropper
-    undo_redo_changed = pyqtSignal()               # après undo/redo
+    tile_hovered  = Signal(int, int)          # (tx, ty) tuile sous curseur
+    tile_painted  = Signal(int, int, int, int)# (layer_idx, tx, ty, gid)
+    selection_changed = Signal(QRect)          # sélection rectangle (tuiles)
+    tile_picked   = Signal(int)                # GID récupéré par eyedropper
+    undo_redo_changed = Signal()               # après undo/redo
 
-    def __init__(self, parent=None):
+    def __init__(self, i18n, parent=None):
         super().__init__(parent)
+        self.i18n = i18n
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -128,6 +129,14 @@ class TilemapCanvas(QWidget):
         self._cache = PixmapCache()
         self._show_grid = True
         self._bg_color  = QColor("#16161b")
+        self._checker_a      = QColor(40, 40, 46)
+        self._checker_b      = QColor(30, 30, 36)
+        self._border_color   = QColor("#50505a")
+        self._hover_border   = QColor(255, 255, 255, 120)
+        self._hover_fill     = QColor(255, 255, 255, 18)
+        self._missing_tile   = QColor("#ff00ff")
+        self._no_doc_fg      = QColor("#555565")
+        self._accent_color   = QColor("#61afef")
 
     # ── document / layer ──────────────────────────────────────────────────
 
@@ -207,6 +216,33 @@ class TilemapCanvas(QWidget):
         th = self._doc.tile_height * self._zoom
         return QRectF(self._ox + tx * tw, self._oy + ty * th, tw, th)
 
+    # ── thème ────────────────────────────────────────────────────────────
+
+    def apply_theme(self, theme_name: str) -> None:
+        from orvyx.editor.ui.theme import get_editor_theme
+        et = get_editor_theme(theme_name)
+        app_t = et["app"]
+        editor_t = et["editor"]
+
+        self._bg_color     = QColor(editor_t.get("bg", "#16161b"))
+        self._border_color = QColor(app_t["border"])
+        self._no_doc_fg    = QColor(app_t["fg_dim"])
+        self._accent_color = QColor(app_t["accent"])
+
+        is_dark = theme_name == "dark"
+        if is_dark:
+            self._checker_a = QColor(40, 40, 46)
+            self._checker_b = QColor(30, 30, 36)
+            self._hover_border = QColor(255, 255, 255, 120)
+            self._hover_fill   = QColor(255, 255, 255, 18)
+        else:
+            self._checker_a = QColor(225, 225, 230)
+            self._checker_b = QColor(205, 205, 212)
+            self._hover_border = QColor(0, 0, 0, 100)
+            self._hover_fill   = QColor(0, 0, 0, 15)
+
+        self.update()
+
     # ══════════════════════════════════════════════════════════════════════
     #  RENDU
     # ══════════════════════════════════════════════════════════════════════
@@ -250,7 +286,7 @@ class TilemapCanvas(QWidget):
             self._draw_grid(painter, map_rect, tw, th)
 
         # Bordure de la carte
-        pen = QPen(QColor("#50505a"), 1)
+        pen = QPen(self._border_color, 1)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(map_rect.adjusted(-1, -1, 1, 1))
@@ -267,25 +303,30 @@ class TilemapCanvas(QWidget):
             self._draw_stamp_preview(painter, tw, th)
 
     def _draw_no_doc(self, painter: QPainter) -> None:
-        painter.setPen(QColor("#555565"))
-        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                         "Aucune carte ouverte\n\nFichier → Nouvelle carte")
+        painter.setPen(self._no_doc_fg)
+        font = QFont()
+        font.setPixelSize(13)
+        painter.setFont(font)
+        painter.drawText(
+            self.rect(),
+            Qt.AlignmentFlag.AlignCenter,
+            self.i18n.t("tilemapEd.canvas.noMap"),
+        )
+
 
     def _draw_checker(self, painter: QPainter, map_rect: QRectF,
-                      tw: float, th: float) -> None:
-        """Damier gris clair/foncé sous les tuiles vides."""
-        cw = max(4.0, tw / 2)
-        ch = max(4.0, th / 2)
-        ca = QColor(40, 40, 46)
-        cb = QColor(30, 30, 36)
-        cols = int(map_rect.width()  / cw) + 2
-        rows = int(map_rect.height() / ch) + 2
-        for row in range(rows):
-            for col in range(cols):
-                x = map_rect.x() + col * cw
-                y = map_rect.y() + row * ch
-                painter.fillRect(QRectF(x, y, cw, ch),
-                                 ca if (row + col) % 2 == 0 else cb)
+                        tw: float, th: float) -> None:
+            """Damier sous les tuiles vides, suit le thème."""
+            cw = max(4.0, tw / 2)
+            ch = max(4.0, th / 2)
+            cols = int(map_rect.width()  / cw) + 2
+            rows = int(map_rect.height() / ch) + 2
+            for row in range(rows):
+                for col in range(cols):
+                    x = map_rect.x() + col * cw
+                    y = map_rect.y() + row * ch
+                    painter.fillRect(QRectF(x, y, cw, ch),
+                                    self._checker_a if (row + col) % 2 == 0 else self._checker_b)
 
     def _draw_tile_layer(self, painter: QPainter, layer, tw: float, th: float) -> None:
         if not self._doc:
@@ -311,10 +352,8 @@ class TilemapCanvas(QWidget):
 
                 pm = self._cache.get_tile(img_path, sx, sy, sw, sh)
                 if pm is None:
-                    # Tuile manquante : magenta
-                    painter.fillRect(self._tile_rect_widget(tx, ty), QColor("#ff00ff"))
+                    painter.fillRect(self._tile_rect_widget(tx, ty), self._missing_tile)
                     continue
-
                 dest = self._tile_rect_widget(tx, ty)
                 if not dest.intersects(QRectF(self.rect())):
                     continue
@@ -391,8 +430,8 @@ class TilemapCanvas(QWidget):
         if not (0 <= tx < self._doc.width and 0 <= ty < self._doc.height):
             return
         rect = self._tile_rect_widget(tx, ty)
-        painter.setPen(QPen(QColor(255, 255, 255, 120), max(1, self._zoom * 0.5)))
-        painter.setBrush(QColor(255, 255, 255, 18))
+        painter.setPen(QPen(self._hover_border, max(1, self._zoom * 0.5)))
+        painter.setBrush(self._hover_fill)
         painter.drawRect(rect)
 
     def _draw_selection(self, painter: QPainter, tw: float, th: float) -> None:
@@ -403,9 +442,11 @@ class TilemapCanvas(QWidget):
         y = self._oy + r.y() * th
         w = r.width()  * tw
         h = r.height() * th
-        pen = QPen(QColor("#61afef"), 1.5, Qt.PenStyle.DashLine)
+        pen = QPen(self._accent_color, 1.5, Qt.PenStyle.DashLine)
         painter.setPen(pen)
-        painter.setBrush(QColor(97, 175, 239, 25))
+        fill = QColor(self._accent_color)
+        fill.setAlpha(25)
+        painter.setBrush(fill)
         painter.drawRect(QRectF(x, y, w, h))
 
     def _draw_stamp_preview(self, painter: QPainter, tw: float, th: float) -> None:

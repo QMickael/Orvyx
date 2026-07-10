@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from PyQt6.QtGui import QIcon
+from PySide6.QtGui import QIcon
 
 from orvyx.editor.app import OrvyxApp
 from orvyx.editor.ui.main_window import MainWindow

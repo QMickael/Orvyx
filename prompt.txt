@@ -1,0 +1,408 @@
+# Refonte architecturale complète d'Orvyx
+
+## Objectif
+
+Transformer Orvyx en un éditeur professionnel, modulaire, cohérent et facilement maintenable, inspiré de **Godot**, **Qt Creator**, **VS Code** et **Unreal Engine**, tout en conservant les fonctionnalités actuelles.
+
+Cette refactorisation doit être **progressive**, **testable** et **sans régression**.
+
+Aucune fonctionnalité existante ne doit être supprimée.
+
+---
+
+# RÈGLE D'OR
+
+Tout composant, logique ou comportement réutilisable ne doit exister **qu'une seule fois** dans le projet.
+
+Aucun éditeur ne doit recréer :
+
+* une toolbar
+* une barre d'état
+* un DockWidget
+* un menu
+* un bouton
+* un splitter
+* une palette
+* une vue arborescente
+* un système d'icônes
+* une police
+* une taille d'icône
+* une taille de toolbar
+* une couleur
+* une marge
+* un espacement
+
+Tous ces éléments doivent provenir d'un **Design System** unique.
+
+Les futurs éditeurs devront automatiquement bénéficier des améliorations du Design System sans avoir à dupliquer de code.
+
+---
+
+# PHASE 0 — Audit du projet
+
+Avant toute modification :
+
+* analyser entièrement le projet
+* identifier les dépendances
+* identifier les dépendances circulaires
+* identifier les classes trop volumineuses
+* identifier les duplications de code
+* produire un rapport des améliorations proposées
+
+Aucune modification ne doit être réalisée avant la fin de cette analyse.
+
+---
+
+# PHASE 1 — Migration complète vers PySide6
+
+Analyser l'ensemble du projet.
+
+Remplacer proprement **PyQt6** par **PySide6**.
+
+Objectifs :
+
+* conserver toutes les fonctionnalités
+* supprimer toutes les dépendances PyQt6
+* vérifier la compatibilité Linux / Windows
+* adapter les Signaux, Slots, Enums et imports si nécessaire
+* conserver la compatibilité avec le système de packaging (pip)
+
+Une fois terminée :
+
+* supprimer toute référence à PyQt6
+* mettre à jour requirements et pyproject
+
+---
+
+# PHASE 2 — Documentation du code
+
+Ajouter des docstrings à **chaque module**, **chaque classe**, **chaque méthode publique**.
+
+Respecter le style Google ou NumPy.
+
+Les docstrings devront expliquer :
+
+* le rôle de la classe
+* les paramètres
+* les valeurs de retour
+* les exceptions
+* des exemples lorsque cela est pertinent
+
+Aucun fichier Python ne devra rester sans documentation.
+
+---
+
+# PHASE 3 — Documentation ReadTheDocs
+
+Créer une documentation complète.
+
+Utiliser MkDocs + Material (ou Sphinx si déjà présent).
+
+Documenter :
+
+* l'architecture générale
+* le moteur
+* le runtime
+* le CLI
+* les managers
+* les services
+* les widgets
+* les éditeurs
+* les serializers
+* l'API Python
+
+La documentation devra pouvoir être publiée sur ReadTheDocs.
+
+Ajouter :
+
+* page d'accueil
+* tutoriels
+* guide d'installation
+* guide développeur
+* API
+* FAQ
+* exemples
+
+---
+
+# PHASE 4 — Architecture
+
+Créer progressivement :
+
+editor/managers/
+
+avec :
+
+* ThemeManager
+* SettingsManager
+* LanguageManager
+* ProjectManager
+* EditorManager
+* SessionManager
+* FileManager
+* LSPManager
+* PlayManager
+* CommandManager
+* SelectionManager
+
+Chaque manager devra respecter le principe de responsabilité unique.
+
+---
+
+# PHASE 5 — Services
+
+Créer :
+
+editor/services/
+
+Déplacer toute la logique métier indépendante de Qt :
+
+* export
+* import
+* formatter
+* icon provider
+* conversions
+* utilitaires
+
+---
+
+# PHASE 6 — ThemeManager
+
+Le ThemeManager devient l'unique source de vérité concernant :
+
+* couleurs
+* palettes
+* icônes
+* couleurs des icônes
+* polices
+* tailles
+* espacements
+* thèmes Qt
+
+## Interdiction
+
+Aucune couleur ne doit être codée en dur.
+
+Exemples interdits :
+
+* QColor(...)
+* "#xxxxxx"
+* Qt.white
+* Qt.black
+
+Tous les widgets devront demander leurs couleurs au ThemeManager.
+
+---
+
+# PHASE 7 — Uniformisation graphique
+
+Tous les éditeurs devront partager exactement la même identité graphique.
+
+Cela concerne :
+
+* Code Editor
+* Sprite Editor
+* Scene Editor
+* TileMap Editor
+* futurs éditeurs
+
+Ils devront partager :
+
+* même taille d'icônes
+* même hauteur de toolbar
+* mêmes espacements
+* mêmes marges
+* mêmes polices
+* même taille de police
+* mêmes menus
+* mêmes DockWidgets
+* mêmes Splitters
+* mêmes panneaux
+* même barre d'état
+* mêmes boutons
+
+Aucun éditeur ne devra créer son propre style.
+
+---
+
+# PHASE 8 — UI Design System
+
+Créer :
+
+editor/ui/common/
+
+Créer des composants réutilisables :
+
+* OrvyxToolBar
+* OrvyxStatusBar
+* OrvyxDockWidget
+* OrvyxButton
+* OrvyxMenu
+* OrvyxTreeView
+* OrvyxSplitter
+* OrvyxPanel
+* IconProvider
+* FontProvider
+* Metrics
+* Spacing
+
+Tous les éditeurs devront utiliser ces composants.
+
+---
+
+# PHASE 9 — Refactorisation du Code Editor
+
+Découper CodeEditorTab.
+
+Créer :
+
+* editor.py
+* widgets/
+* lsp/
+* syntax/
+* commands/
+
+Déplacer toute la logique LSP dans LSPManager.
+
+Objectif :
+
+CodeEditorTab ≈ 500 lignes maximum.
+
+---
+
+# PHASE 10 — Refactorisation du MainWindow
+
+Le MainWindow ne devra contenir que :
+
+* création de l'interface
+* création des docks
+* menus
+* connexions
+
+Toute logique devra être déplacée.
+
+---
+
+# PHASE 11 — Gestion des commandes
+
+Créer un CommandManager.
+
+Toutes les QAction devront passer par une Command.
+
+Créer progressivement :
+
+* OpenCommand
+* SaveCommand
+* SaveAllCommand
+* UndoCommand
+* RedoCommand
+* BuildCommand
+* ExportCommand
+* PlayCommand
+
+---
+
+# PHASE 12 — Gestion des sessions
+
+Créer SessionManager.
+
+Sauvegarder :
+
+* layout
+* docks
+* fichiers ouverts
+* onglets
+* curseurs
+* panneaux
+
+---
+
+# PHASE 13 — Gestion des fichiers
+
+Créer FileManager.
+
+Toutes les opérations devront passer par lui.
+
+---
+
+# PHASE 14 — Cohérence des éditeurs
+
+Tous les éditeurs devront utiliser les mêmes composants.
+
+Par exemple :
+
+* même toolbar
+* même barre d'état
+* même menu contextuel
+* même arbre
+* mêmes boutons
+* même palette
+
+Un utilisateur doit avoir l'impression d'utiliser **une seule application**, et non quatre éditeurs différents.
+
+---
+
+# Corrections de bugs
+
+## Thème
+
+Uniformiser le fonctionnement du changement de thème sur les quatre éditeurs.
+
+Le changement de thème doit produire exactement le même comportement partout.
+
+Le rafraîchissement devra être automatique.
+
+---
+
+## Internationalisation
+
+Uniformiser complètement le changement de langue.
+
+Les quatre éditeurs devront réagir exactement de la même manière.
+
+Toutes les chaînes devront être traduites.
+
+---
+
+## Sprite Editor
+
+Corriger :
+
+* la toolbar ne suit pas le thème
+* le canvas ne suit pas le thème
+* le cercle de dessin dépasse du canvas
+* ajouter une palette de couleurs favorites
+* supprimer le zoom/dézoom inutile
+* rapprocher le canvas de l'utilisateur
+* améliorer la fenêtre de création d'un nouveau sprite (ergonomie, options et cohérence graphique)
+
+---
+
+## Code Editor
+
+Corriger :
+
+* l'autocomplétion ne fonctionne plus lorsque Orvyx est installé avec `pip`
+* vérifier les chemins des ressources et du serveur LSP après installation
+* rendre le fonctionnement identique entre le mode développement et l'installation via `pip`
+
+---
+
+# Contraintes générales
+
+* Ne jamais casser les fonctionnalités existantes.
+* Conserver la compatibilité Linux et Windows.
+* Conserver la compatibilité avec `pip install orvyx`.
+* Écrire du code documenté.
+* Ajouter des docstrings partout.
+* Éviter les classes de plus de 500 lignes lorsque cela est possible.
+* Éviter toute duplication de code.
+* Réutiliser les composants existants avant d'en créer de nouveaux.
+* Respecter les principes SOLID.
+* Produire des commits atomiques.
+* Vérifier les régressions après chaque étape.
+
+# Objectif final
+
+Obtenir un éditeur moderne, cohérent et extensible, avec une architecture claire où chaque responsabilité est isolée dans un composant dédié. Les quatre éditeurs devront partager le même Design System, la même logique de fonctionnement et les mêmes composants graphiques, afin que toute amélioration bénéficie automatiquement à l'ensemble de l'application.
+Avant de créer une nouvelle classe, un nouveau widget, un nouveau manager ou un nouveau composant, vérifier systématiquement si un équivalent existe déjà dans le projet et peut être réutilisé ou généralisé. Si un composant commun peut être créé, privilégier cette solution plutôt que la duplication.

@@ -3,12 +3,12 @@ preview_window.py — Floating animation preview window for SpritEd.
 """
 from __future__ import annotations
 
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QSizePolicy,
 )
-from PyQt6.QtGui import QPainter, QColor, QImage
-from PyQt6.QtCore import Qt, QTimer, pyqtSlot
+from PySide6.QtGui import QPainter, QColor, QImage
+from PySide6.QtCore import Qt, QTimer, Slot
 
 from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, composite_qimage
 
@@ -137,7 +137,7 @@ class PreviewWindow(QDialog):
             fps = max(1, self._doc.frame_rate)
             self._timer.start(1000 // fps)
 
-    @pyqtSlot()
+    @Slot()
     def _step(self):
         if self._doc is None:
             return

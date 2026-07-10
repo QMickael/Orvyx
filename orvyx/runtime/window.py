@@ -1,8 +1,8 @@
 import pyglet
 import pymunk
 
-from project import Project
-from scene import Scene
+from orvyx.runtime.project import Project
+from orvyx.runtime.scene import Scene
 
 
 class App(pyglet.window.Window):

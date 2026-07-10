@@ -1,16 +1,16 @@
 import qtawesome as qta
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QVBoxLayout,
     QListWidget, QStackedWidget, QWidget,
     QLabel, QTextEdit, QGridLayout, QPushButton,
     QTextBrowser
 )
-from PyQt6.QtCore import Qt, QUrl
-from PyQt6.QtGui import QDesktopServices
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 
 from pathlib import Path
 
-from orvyx.editor.core.constants import APP_VERSION
+from orvyx.editor.backend.constants import APP_VERSION
 from orvyx.editor.ui.theme import icon_color, text_color
 from orvyx.editor.i18n.i18n import I18n
 

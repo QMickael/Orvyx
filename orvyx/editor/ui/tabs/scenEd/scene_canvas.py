@@ -1,0 +1,1006 @@
+"""
+orvyx/editor/ui/tabs/scenEd/scene_canvas.py
+
+Canvas de SceneEd — rendu 2D de la scène avec QPainter.
+
+Fonctionnalités :
+  - Rendu des entités (sprite placeholder, colliders, caméras)
+  - Grille réglable avec snap
+  - Sélection par clic / rectangle de sélection
+  - Déplacement d'entité au drag
+  - Pan (molette ou outil pan)
+  - Zoom molette / ctrl+molette
+  - Gizmo de transform (bounding box + poignées)
+  - Coordonnées monde ↔ écran
+"""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING
+
+from PySide6.QtWidgets import QWidget, QSizePolicy
+from PySide6.QtGui import (
+    QPainter, QPen, QBrush, QColor, QFont,
+    QCursor, QTransform,
+)
+from PySide6.QtCore import (
+    Qt, QPoint, QPointF, QRectF, QSizeF,
+    Signal, QTimer,
+)
+
+from orvyx.editor.ui.tabs.scenEd.scene_document import (
+    SceneDocument, EntityData, ComponentData,
+)
+
+if TYPE_CHECKING:
+    pass
+
+
+# ── Constantes ────────────────────────────────────────────────────────────────
+
+GRID_BASE      = 32          # taille de grille par défaut (px monde)
+HANDLE_SIZE    = 8           # taille des poignées de gizmo
+ENTITY_RADIUS  = 10          # rayon placeholder entité sans sprite
+CAMERA_W       = 80          # largeur placeholder caméra
+CAMERA_H       = 56
+SELECT_ALPHA   = 40          # alpha du rectangle de sélection
+
+TOOL_SELECT = "select"
+TOOL_MOVE   = "move"
+TOOL_PAN    = "pan"
+TOOL_ZOOM   = "zoom"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  SceneCanvasWidget
+# ══════════════════════════════════════════════════════════════════════════════
+
+class SceneCanvasWidget(QWidget):
+    """
+    Vue 2D de la scène.
+
+    Signaux vers SceneEditorTab :
+        entity_selected(uid | None)
+        entity_moved(uid, x, y)
+        coords_changed(x, y)          — coordonnées monde sous le curseur
+    """
+
+    selection_changed = Signal(list)   # list[str]
+    entity_moved    = Signal(str, float, float)
+    coords_changed  = Signal(float, float)
+
+    def __init__(self, i18n, parent=None) -> None:
+        super().__init__(parent)
+        self.i18n = i18n
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.ArrowCursor)
+
+        self._drag_undo_pushed  = False
+
+        # ── Document ──────────────────────────────────────────────────────────
+        self._doc: SceneDocument | None = None
+        self._selected_uid: str | None  = None
+
+        # ── Caméra / viewport ─────────────────────────────────────────────────
+        self._offset   = QPointF(0.0, 0.0)   # translation monde→écran
+        self._zoom     = 1.0
+        self._min_zoom = 0.05
+        self._max_zoom = 16.0
+
+        # ── Options affichage ─────────────────────────────────────────────────
+        self._show_grid      = True
+        self._snap_to_grid   = False
+        self._grid_size      = GRID_BASE
+        self._show_colliders = True
+        self._show_cameras   = True
+
+        # ── Thème ─────────────────────────────────────────────────────────────
+        self._theme_name       = "dark"
+        self._bg_color         = QColor("#1a1a2e")
+        self._grid_color       = QColor(255, 255, 255, 18)
+        self._grid_accent_color= QColor(255, 255, 255, 40)
+        self._scene_border_color = QColor("#3a3a5a")
+        self._entity_color     = QColor("#7070cc")
+        self._sel_color        = QColor("#5599ff")
+        self._gizmo_color      = QColor("#5599ff")
+        self._collider_color   = QColor("#44cc44")
+        self._camera_color     = QColor("#ffaa44")
+        self._label_color      = QColor("#aaaacc")
+
+        # ── État souris ───────────────────────────────────────────────────────
+        self._tool              = TOOL_SELECT
+        self._mouse_down        = False
+        self._mouse_btn         = Qt.MouseButton.NoButton
+        self._drag_start_screen = QPointF()
+        self._drag_start_world  = QPointF()
+        self._is_dragging_entity= False
+        self._is_panning        = False
+        self._pan_start_offset  = QPointF()
+        self._rubber_start      = QPointF()   # coin de départ du lasso
+        self._is_rubber_band    = False
+        self._rubber_rect       = QRectF()
+
+        # ── Sélection multiple ───────────────────────────────────────────────
+        self._selected_uids: set[str] = set()
+        self._drag_origin_by_uid: dict[str, QPointF] = {}
+        self._rubber_additive   = False
+
+        # ── Transform interactif (resize / rotate) ───────────────────────────
+        self._active_handle: str | None = None
+        self._is_transforming           = False
+        self._transform_start_size      = (0.0, 0.0)
+        self._transform_undo_pushed     = False
+        self._drag_undo_pushed          = False
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  API publique
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def set_document(self, doc: SceneDocument | None) -> None:
+        self._doc = doc
+        self._fit_scene()
+        self.update()
+
+    def set_selection(self, uids: list[str]) -> None:
+        self._selected_uids = set(uids)
+        self._selected_uid  = uids[-1] if uids else None
+        self.update()
+
+    def set_selected(self, uid: str | None) -> None:
+        """Compat : sélection mono-entité."""
+        self.set_selection([uid] if uid else [])
+
+    def set_tool(self, tool: str) -> None:
+        self._tool = tool
+        cursors = {
+            TOOL_SELECT: Qt.CursorShape.ArrowCursor,
+            TOOL_MOVE:   Qt.CursorShape.SizeAllCursor,
+            TOOL_PAN:    Qt.CursorShape.OpenHandCursor,
+            TOOL_ZOOM:   Qt.CursorShape.CrossCursor,
+        }
+        self.setCursor(cursors.get(tool, Qt.CursorShape.ArrowCursor))
+
+    def set_grid(self, enabled: bool, size: int = GRID_BASE) -> None:
+        self._show_grid = enabled
+        self._grid_size = max(4, size)
+        self.update()
+
+    def set_snap(self, enabled: bool) -> None:
+        self._snap_to_grid = enabled
+
+    def set_show_colliders(self, enabled: bool) -> None:
+        self._show_colliders = enabled
+        self.update()
+
+    def set_show_cameras(self, enabled: bool) -> None:
+        self._show_cameras = enabled
+        self.update()
+
+    def zoom_fit(self) -> None:
+        self._fit_scene()
+        self.update()
+
+    def zoom_reset(self) -> None:
+        self._zoom = 1.0
+        self._center_scene()
+        self.update()
+
+    def zoom_in(self) -> None:
+        self._apply_zoom(self._zoom * 1.25,
+                         QPointF(self.width() / 2, self.height() / 2))
+
+    def zoom_out(self) -> None:
+        self._apply_zoom(self._zoom * 0.8,
+                         QPointF(self.width() / 2, self.height() / 2))
+
+    def apply_theme(self, theme_name: str) -> None:
+        from orvyx.editor.ui.theme import get_editor_theme
+        self._theme_name = theme_name
+        is_dark = theme_name == "dark"
+        ct = get_editor_theme(theme_name)["canvas"]
+        at = get_editor_theme(theme_name)["app"]
+
+        # ── Environnement (suit le thème global) ─────────────────────────
+        self._bg_color           = QColor(ct["bg"])
+        self._grid_color         = QColor(*ct["grid"])
+        self._grid_accent_color  = QColor(*ct["grid_accent"])
+        self._scene_border_color = QColor(ct["border"])
+        self._label_color        = QColor(at["fg_dim"])
+
+        # ── Couleurs sémantiques (indépendantes du thème) ─────────────────
+        if is_dark:
+            self._entity_color   = QColor("#7070cc")
+            self._sel_color      = QColor("#5599ff")
+            self._gizmo_color    = QColor("#5599ff")
+            self._collider_color = QColor("#44cc44")
+            self._camera_color   = QColor("#ffaa44")
+        else:
+            self._entity_color   = QColor("#4444aa")
+            self._sel_color      = QColor("#2266cc")
+            self._gizmo_color    = QColor("#2266cc")
+            self._collider_color = QColor("#228822")
+            self._camera_color   = QColor("#cc7722")
+
+        self.update()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Coordonnées monde ↔ écran
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def world_to_screen(self, wx: float, wy: float) -> QPointF:
+        return QPointF(
+            wx * self._zoom + self._offset.x(),
+            wy * self._zoom + self._offset.y(),
+        )
+
+    def screen_to_world(self, sx: float, sy: float) -> QPointF:
+        return QPointF(
+            (sx - self._offset.x()) / self._zoom,
+            (sy - self._offset.y()) / self._zoom,
+        )
+
+    def _snap(self, x: float, y: float) -> tuple[float, float]:
+        if not self._snap_to_grid:
+            return x, y
+        g = self._grid_size
+        return round(x / g) * g, round(y / g) * g
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Positionnement vue
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _fit_scene(self) -> None:
+        if self._doc is None or self.width() == 0 or self.height() == 0:
+            return
+        sw, sh = self.width(), self.height()
+        dw, dh = self._doc.width, self._doc.height
+        padding = 40
+        zoom_x = (sw - padding * 2) / max(dw, 1)
+        zoom_y = (sh - padding * 2) / max(dh, 1)
+        self._zoom = max(self._min_zoom, min(zoom_x, zoom_y))
+        self._center_scene()
+
+    def _center_scene(self) -> None:
+        if self._doc is None:
+            return
+        dw, dh = self._doc.width, self._doc.height
+        sw, sh = self.width(), self.height()
+        self._offset = QPointF(
+            (sw - dw * self._zoom) / 2,
+            (sh - dh * self._zoom) / 2,
+        )
+
+    def _apply_zoom(self, new_zoom: float, pivot: QPointF) -> None:
+        new_zoom = max(self._min_zoom, min(self._max_zoom, new_zoom))
+        ratio = new_zoom / self._zoom
+        self._offset = QPointF(
+            pivot.x() - ratio * (pivot.x() - self._offset.x()),
+            pivot.y() - ratio * (pivot.y() - self._offset.y()),
+        )
+        self._zoom = new_zoom
+        self.update()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Entités — bounding box
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _entity_world_rect(self, entity: EntityData) -> QRectF:
+        """Bounding box monde de l'entité (utilisée pour la sélection)."""
+        w, h = ENTITY_RADIUS * 2, ENTITY_RADIUS * 2
+
+        sprite = entity.get_component("Sprite")
+        if sprite:
+            # On utilise les dimensions du BoxCollider si dispo, sinon 32x32
+            bc = entity.get_component("BoxCollider")
+            if bc:
+                w = float(bc.props.get("width",  32))
+                h = float(bc.props.get("height", 32))
+            else:
+                w, h = 32.0, 32.0
+
+        cam = entity.get_component("Camera")
+        if cam:
+            w, h = float(CAMERA_W), float(CAMERA_H)
+
+        return QRectF(entity.x - w / 2, entity.y - h / 2, w, h)
+
+    def _entity_screen_rect(self, entity: EntityData) -> QRectF:
+        r = self._entity_world_rect(entity)
+        tl = self.world_to_screen(r.left(),  r.top())
+        br = self.world_to_screen(r.right(), r.bottom())
+        return QRectF(tl, br)
+
+    def _entity_at_screen(self, pos: QPointF) -> EntityData | None:
+        """Retourne l'entité la plus proche du point écran (top-level en dernier = prioritaire)."""
+        if self._doc is None:
+            return None
+        hit = None
+        for entity in self._doc.all_entities():
+            if entity.locked:
+                continue
+            if self._entity_screen_rect(entity).contains(pos):
+                hit = entity
+        return hit
+
+    def _entity_resizable(self, entity: EntityData) -> bool:
+        return entity.has_component("BoxCollider") or entity.has_component("CircleCollider")
+
+    def _to_entity_local(self, entity: EntityData, pos: QPointF) -> QPointF:
+        """Convertit un point écran dans le repère non-tourné de l'entité."""
+        t = entity.get_component("Transform")
+        rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
+        if not rotation:
+            return pos
+        center = self.world_to_screen(entity.x, entity.y)
+        transform = QTransform()
+        transform.translate(center.x(), center.y())
+        transform.rotate(-rotation)
+        transform.translate(-center.x(), -center.y())
+        return transform.map(pos)
+
+    def _handle_rects(self, entity: EntityData) -> dict[str, QRectF]:
+        rect = self._entity_screen_rect(entity)
+        hs = HANDLE_SIZE
+        handles: dict[str, QRectF] = {}
+
+        if self._entity_resizable(entity):
+            pts = {
+                "tl": rect.topLeft(),  "tr": rect.topRight(),
+                "bl": rect.bottomLeft(), "br": rect.bottomRight(),
+                "t": QPointF(rect.center().x(), rect.top()),
+                "b": QPointF(rect.center().x(), rect.bottom()),
+                "l": QPointF(rect.left(),  rect.center().y()),
+                "r": QPointF(rect.right(), rect.center().y()),
+            }
+            for k, p in pts.items():
+                handles[k] = QRectF(p.x() - hs / 2, p.y() - hs / 2, hs, hs)
+
+        rotate_pt = QPointF(rect.center().x(), rect.top() - 20)
+        handles["rotate"] = QRectF(rotate_pt.x() - hs / 2, rotate_pt.y() - hs / 2, hs, hs)
+        return handles
+
+    def _handle_at_screen(self, pos: QPointF) -> str | None:
+        if len(self._selected_uids) != 1 or self._doc is None:
+            return None
+        entity = self._doc.find_entity(next(iter(self._selected_uids)))
+        if not entity:
+            return None
+        local_pos = self._to_entity_local(entity, pos)
+        for name, rect in self._handle_rects(entity).items():
+            if rect.contains(local_pos):
+                return name
+        return None
+
+    def _update_transform(self, pos: QPointF) -> None:
+        if not self._doc or not self._selected_uid:
+            return
+        entity = self._doc.find_entity(self._selected_uid)
+        if not entity:
+            return
+
+        if not self._transform_undo_pushed:
+            self._doc.push_undo()
+            self._transform_undo_pushed = True
+
+        if self._active_handle == "rotate":
+            center = self.world_to_screen(entity.x, entity.y)
+            dx = pos.x() - center.x()
+            dy = pos.y() - center.y()
+            angle = math.degrees(math.atan2(dy, dx)) + 90.0
+            t = entity.get_component("Transform")
+            if t:
+                t.props["rotation"] = round(angle, 1)
+            self.update()
+            return
+
+        # Resize : calcul dans le repère local (non tourné) de l'entité
+        local_pos   = self._to_entity_local(entity, pos)
+        local_world = self.screen_to_world(local_pos.x(), local_pos.y())
+        dx = local_world.x() - entity.x
+        dy = local_world.y() - entity.y
+
+        bc = entity.get_component("BoxCollider")
+        cc = entity.get_component("CircleCollider")
+
+        if bc:
+            w0, h0 = self._transform_start_size
+            new_w, new_h = w0, h0
+            if "l" in self._active_handle or "r" in self._active_handle:
+                new_w = max(2.0, abs(dx) * 2)
+            if "t" in self._active_handle or "b" in self._active_handle:
+                new_h = max(2.0, abs(dy) * 2)
+            if self._snap_to_grid:
+                new_w = max(self._grid_size, round(new_w / self._grid_size) * self._grid_size)
+                new_h = max(self._grid_size, round(new_h / self._grid_size) * self._grid_size)
+            bc.props["width"]  = new_w
+            bc.props["height"] = new_h
+        elif cc:
+            new_r = max(1.0, math.hypot(dx, dy))
+            if self._snap_to_grid:
+                new_r = max(self._grid_size / 2, round(new_r / self._grid_size) * self._grid_size)
+            cc.props["radius"] = new_r
+
+        self.update()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Événements souris
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def mousePressEvent(self, event) -> None:
+            pos = QPointF(event.position())
+            self._mouse_down = True
+            self._mouse_btn  = event.button()
+            self._drag_start_screen = pos
+
+            if (event.button() == Qt.MouseButton.MiddleButton
+                    or self._tool == TOOL_PAN):
+                self._is_panning    = True
+                self._pan_start_offset = QPointF(self._offset)
+                self.setCursor(Qt.CursorShape.ClosedHandCursor)
+                return
+
+            if event.button() != Qt.MouseButton.LeftButton:
+                return
+
+            if self._tool == TOOL_ZOOM:
+                factor = 1.25 if not (event.modifiers() & Qt.KeyboardModifier.AltModifier) else 0.8
+                self._apply_zoom(self._zoom * factor, pos)
+                return
+
+            if self._tool in (TOOL_SELECT, TOOL_MOVE):
+                # 1) Poignée de transform (resize / rotate) sur la sélection unique
+                handle = self._handle_at_screen(pos)
+                if handle and self._doc and self._selected_uid:
+                    entity = self._doc.find_entity(self._selected_uid)
+                    if entity:
+                        self._active_handle         = handle
+                        self._is_transforming       = True
+                        self._transform_undo_pushed = False
+                        bc = entity.get_component("BoxCollider")
+                        cc = entity.get_component("CircleCollider")
+                        if bc:
+                            self._transform_start_size = (
+                                float(bc.props.get("width", 32)),
+                                float(bc.props.get("height", 32)),
+                            )
+                        elif cc:
+                            r = float(cc.props.get("radius", 16))
+                            self._transform_start_size = (r * 2, r * 2)
+                    return
+
+                # 2) Clic sur une entité
+                entity = self._entity_at_screen(pos)
+                ctrl = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+
+                if entity:
+                    uids = set(self._selected_uids)
+                    if ctrl:
+                        if entity.uid in uids:
+                            uids.discard(entity.uid)
+                        else:
+                            uids.add(entity.uid)
+                    elif entity.uid not in uids:
+                        uids = {entity.uid}
+                    # sinon : clic simple sur une entité déjà multi-sélectionnée → garde le groupe
+
+                    self._selected_uids = uids
+                    self._selected_uid  = entity.uid if entity.uid in uids else next(iter(uids), None)
+
+                    if entity.uid in uids and self._doc:
+                        self._is_dragging_entity = True
+                        self._drag_undo_pushed   = False
+                        self._drag_origin_by_uid = {
+                            u: QPointF(e.x, e.y)
+                            for u in uids
+                            if (e := self._doc.find_entity(u)) is not None
+                        }
+
+                    self.selection_changed.emit(list(self._selected_uids))
+                else:
+                    if self._tool == TOOL_SELECT:
+                        self._is_rubber_band  = True
+                        self._rubber_additive = ctrl
+                        self._rubber_start    = pos
+                        self._rubber_rect     = QRectF(pos, QSizeF(0, 0))
+                    else:
+                        self._selected_uids = set()
+                        self._selected_uid  = None
+                        self.selection_changed.emit([])
+                self.update()
+
+    def mouseMoveEvent(self, event) -> None:
+        pos = QPointF(event.position())
+        world = self.screen_to_world(pos.x(), pos.y())
+        self.coords_changed.emit(world.x(), world.y())
+
+        if self._is_panning:
+            delta = pos - self._drag_start_screen
+            self._offset = self._pan_start_offset + delta
+            self.update()
+            return
+
+        if self._is_transforming:
+            self._update_transform(pos)
+            return
+
+        if self._is_dragging_entity and self._drag_origin_by_uid and self._doc:
+            if not self._drag_undo_pushed:
+                self._doc.push_undo()
+                self._drag_undo_pushed = True
+            delta_screen = pos - self._drag_start_screen
+            dx = delta_screen.x() / self._zoom
+            dy = delta_screen.y() / self._zoom
+            for uid, origin in self._drag_origin_by_uid.items():
+                entity = self._doc.find_entity(uid)
+                if entity:
+                    nx, ny = self._snap(origin.x() + dx, origin.y() + dy)
+                    entity.x = nx
+                    entity.y = ny
+            self.update()
+            return
+
+        if self._is_rubber_band:
+            self._rubber_rect = QRectF(self._rubber_start, pos).normalized()
+            self.update()
+
+    def mouseReleaseEvent(self, event) -> None:
+        if self._is_panning:
+            self._is_panning = False
+            cursor = (Qt.CursorShape.OpenHandCursor
+                      if self._tool == TOOL_PAN
+                      else Qt.CursorShape.ArrowCursor)
+            self.setCursor(cursor)
+
+        if self._is_transforming:
+            self._is_transforming       = False
+            self._active_handle         = None
+            self._transform_undo_pushed = False
+            if self._selected_uid and self._doc:
+                entity = self._doc.find_entity(self._selected_uid)
+                if entity:
+                    self.entity_moved.emit(self._selected_uid, entity.x, entity.y)
+
+        if self._is_dragging_entity:
+            if self._doc:
+                for uid in self._drag_origin_by_uid:
+                    entity = self._doc.find_entity(uid)
+                    if entity:
+                        self.entity_moved.emit(uid, entity.x, entity.y)
+            self._is_dragging_entity = False
+            self._drag_undo_pushed   = False
+            self._drag_origin_by_uid = {}
+
+        if self._is_rubber_band:
+            self._is_rubber_band = False
+            if self._doc and self._rubber_rect.width() > 3 and self._rubber_rect.height() > 3:
+                hits = {
+                    e.uid for e in self._doc.all_entities()
+                    if not e.locked and self._rubber_rect.intersects(self._entity_screen_rect(e))
+                }
+                if self._rubber_additive:
+                    self._selected_uids = set(self._selected_uids) | hits
+                else:
+                    self._selected_uids = hits
+                self._selected_uid = next(iter(self._selected_uids), None)
+                self.selection_changed.emit(list(self._selected_uids))
+            self._rubber_rect = QRectF()
+            self.update()
+
+        self._mouse_down = False
+
+    def wheelEvent(self, event) -> None:
+        delta  = event.angleDelta().y()
+        factor = 1.15 if delta > 0 else (1 / 1.15)
+        self._apply_zoom(self._zoom * factor,
+                         QPointF(event.position()))
+
+    def leaveEvent(self, event) -> None:
+        self.coords_changed.emit(-1.0, -1.0)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Resize
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if self._doc and self._offset == QPointF(0, 0):
+            self._fit_scene()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if self._doc:
+            self._fit_scene()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Rendu principal
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        # Fond global
+        painter.fillRect(self.rect(), self._bg_color.darker(130))
+
+        if self._doc is None:
+            self._draw_no_scene(painter)
+            painter.end()
+            return
+
+        # Fond de scène
+        scene_rect = QRectF(
+            self._offset.x(), self._offset.y(),
+            self._doc.width  * self._zoom,
+            self._doc.height * self._zoom,
+        )
+        try:
+            bg = QColor(self._doc.bg_color)
+        except Exception:
+            bg = QColor("#1a1a2e")
+        painter.fillRect(scene_rect, bg)
+
+        # Bordure de scène
+        pen = QPen(self._scene_border_color, 1)
+        painter.setPen(pen)
+        painter.drawRect(scene_rect)
+
+        # Grille
+        if self._show_grid:
+            self._draw_grid(painter, scene_rect)
+
+        # Entités
+        self._draw_entities(painter)
+
+        # Gizmo sélection
+        if self._doc:
+            if len(self._selected_uids) == 1:
+                entity = self._doc.find_entity(next(iter(self._selected_uids)))
+                if entity:
+                    self._draw_gizmo(painter, entity, with_handles=True)
+            elif len(self._selected_uids) > 1:
+                for uid in self._selected_uids:
+                    entity = self._doc.find_entity(uid)
+                    if entity:
+                        self._draw_gizmo(painter, entity, with_handles=False)
+
+        # Rubber band
+        if self._is_rubber_band and not self._rubber_rect.isEmpty():
+            self._draw_rubber_band(painter)
+
+        painter.end()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Dessin — grille
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _draw_grid(self, painter: QPainter, scene_rect: QRectF) -> None:
+        gs   = self._grid_size * self._zoom
+        if gs < 4:
+            return
+
+        accent_every = 4   # une ligne accentuée toutes les N cases
+
+        x0 = scene_rect.left()
+        y0 = scene_rect.top()
+        x1 = scene_rect.right()
+        y1 = scene_rect.bottom()
+
+        # Verticals
+        start_x = math.floor((x0) / gs) * gs + x0 % gs
+        col = 0
+        x = x0
+        while x <= x1:
+            is_accent = (col % accent_every == 0)
+            c = self._grid_accent_color if is_accent else self._grid_color
+            painter.setPen(QPen(c, 1))
+            painter.drawLine(QPointF(x, y0), QPointF(x, y1))
+            x += gs
+            col += 1
+
+        # Horizontals
+        row = 0
+        y = y0
+        while y <= y1:
+            is_accent = (row % accent_every == 0)
+            c = self._grid_accent_color if is_accent else self._grid_color
+            painter.setPen(QPen(c, 1))
+            painter.drawLine(QPointF(x0, y), QPointF(x1, y))
+            y += gs
+            row += 1
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Dessin — entités
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _draw_entities(self, painter: QPainter) -> None:
+        if self._doc is None:
+            return
+        for entity in self._doc.all_entities():
+            if not entity.visible:
+                continue
+            self._draw_entity(painter, entity)
+
+    def _draw_entity(self, painter: QPainter, entity: EntityData) -> None:
+        sx, sy = self.world_to_screen(entity.x, entity.y).x(), \
+                 self.world_to_screen(entity.x, entity.y).y()
+
+        is_selected = (entity.uid == self._selected_uid)
+        is_locked   = entity.locked
+        alpha       = 180 if is_locked else 255
+
+        has_cam    = entity.has_component("Camera")
+        has_sprite = entity.has_component("Sprite")
+        has_rb     = entity.has_component("RigidBody")
+        has_bc     = entity.has_component("BoxCollider")
+        has_cc     = entity.has_component("CircleCollider")
+
+        t = entity.get_component("Transform")
+        rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
+
+        painter.save()
+        if rotation and not has_cam:   # caméra : frustum non tourné visuellement
+            painter.translate(sx, sy)
+            painter.rotate(rotation)
+            painter.translate(-sx, -sy)
+
+        # ── Caméra ────────────────────────────────────────────────────────────
+        if has_cam and self._show_cameras:
+            self._draw_camera_placeholder(painter, entity, sx, sy, is_selected, alpha)
+
+        # ── Sprite (placeholder) ──────────────────────────────────────────────
+        elif has_sprite:
+            self._draw_sprite_placeholder(painter, entity, sx, sy, is_selected, alpha)
+
+        # ── Entité générique ──────────────────────────────────────────────────
+        else:
+            self._draw_generic_entity(painter, sx, sy, is_selected, alpha)
+
+        # ── Colliders ─────────────────────────────────────────────────────────
+        if self._show_colliders:
+            if has_bc:
+                self._draw_box_collider(painter, entity, is_selected)
+            if has_cc:
+                self._draw_circle_collider(painter, entity, is_selected)
+
+        painter.restore()
+
+        # ── Label ─────────────────────────────────────────────────────────────
+        self._draw_entity_label(painter, entity, sx, sy)
+
+    def _draw_generic_entity(self, painter: QPainter,
+                              sx: float, sy: float,
+                              selected: bool, alpha: int) -> None:
+        r = ENTITY_RADIUS * self._zoom
+        color = QColor(self._entity_color)
+        color.setAlpha(alpha)
+        if selected:
+            color = QColor(self._sel_color)
+            color.setAlpha(alpha)
+
+        painter.setPen(QPen(color, 1.5))
+        painter.setBrush(QBrush(color.lighter(60)))
+        painter.drawEllipse(QPointF(sx, sy), r, r)
+
+        # Croix centrale
+        cs = r * 0.5
+        painter.setPen(QPen(color, 1))
+        painter.drawLine(QPointF(sx - cs, sy), QPointF(sx + cs, sy))
+        painter.drawLine(QPointF(sx, sy - cs), QPointF(sx, sy + cs))
+
+    def _draw_sprite_placeholder(self, painter: QPainter,
+                                   entity: EntityData,
+                                   sx: float, sy: float,
+                                   selected: bool, alpha: int) -> None:
+        bc = entity.get_component("BoxCollider")
+        if bc:
+            w = float(bc.props.get("width",  32)) * self._zoom
+            h = float(bc.props.get("height", 32)) * self._zoom
+        else:
+            w = h = 32 * self._zoom
+
+        color = QColor(self._entity_color if not selected else self._sel_color)
+        color.setAlpha(alpha)
+        fill = QColor(color)
+        fill.setAlpha(30)
+
+        rect = QRectF(sx - w / 2, sy - h / 2, w, h)
+        painter.setPen(QPen(color, 1.5))
+        painter.setBrush(QBrush(fill))
+        painter.drawRect(rect)
+
+        # Icône sprite (diagonales)
+        painter.setPen(QPen(color, 1))
+        painter.drawLine(rect.topLeft(),     rect.bottomRight())
+        painter.drawLine(rect.topRight(),    rect.bottomLeft())
+
+    def _draw_camera_placeholder(self, painter: QPainter,
+                                   entity: EntityData,
+                                   sx: float, sy: float,
+                                   selected: bool, alpha: int) -> None:
+        zoom_comp = entity.get_component("Camera")
+        z = float(zoom_comp.props.get("zoom", 1.0)) if zoom_comp else 1.0
+
+        if self._doc:
+            fw = self._doc.width  * self._zoom / z
+            fh = self._doc.height * self._zoom / z
+        else:
+            fw = CAMERA_W * self._zoom
+            fh = CAMERA_H * self._zoom
+
+        color = QColor(self._camera_color)
+        color.setAlpha(alpha)
+        fill  = QColor(color)
+        fill.setAlpha(15)
+
+        # Frustum caméra
+        rect = QRectF(sx - fw / 2, sy - fh / 2, fw, fh)
+        pen  = QPen(color, 1.5, Qt.PenStyle.DashLine)
+        painter.setPen(pen)
+        painter.setBrush(QBrush(fill))
+        painter.drawRect(rect)
+
+        # Corps caméra (petit rectangle)
+        bw = min(20 * self._zoom, fw * 0.3)
+        bh = min(14 * self._zoom, fh * 0.3)
+        body = QRectF(sx - bw / 2, sy - bh / 2, bw, bh)
+        painter.setPen(QPen(color, 1.5, Qt.PenStyle.SolidLine))
+        painter.setBrush(QBrush(color.lighter(60)))
+        painter.drawRect(body)
+
+    def _draw_box_collider(self, painter: QPainter,
+                            entity: EntityData,
+                            selected: bool) -> None:
+        bc = entity.get_component("BoxCollider")
+        if not bc:
+            return
+        w  = float(bc.props.get("width",    32))
+        h  = float(bc.props.get("height",   32))
+        ox = float(bc.props.get("offset_x",  0))
+        oy = float(bc.props.get("offset_y",  0))
+
+        tl = self.world_to_screen(entity.x + ox - w / 2, entity.y + oy - h / 2)
+        br = self.world_to_screen(entity.x + ox + w / 2, entity.y + oy + h / 2)
+
+        sensor = bool(bc.props.get("is_sensor", False))
+        color  = QColor(self._collider_color)
+        color.setAlpha(200)
+        pen = QPen(color, 1, Qt.PenStyle.DashLine if sensor else Qt.PenStyle.SolidLine)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(QRectF(tl, br))
+
+    def _draw_circle_collider(self, painter: QPainter,
+                               entity: EntityData,
+                               selected: bool) -> None:
+        cc = entity.get_component("CircleCollider")
+        if not cc:
+            return
+        r  = float(cc.props.get("radius",   16))
+        ox = float(cc.props.get("offset_x",  0))
+        oy = float(cc.props.get("offset_y",  0))
+
+        center = self.world_to_screen(entity.x + ox, entity.y + oy)
+        radius = r * self._zoom
+
+        sensor = bool(cc.props.get("is_sensor", False))
+        color  = QColor(self._collider_color)
+        color.setAlpha(200)
+        pen = QPen(color, 1, Qt.PenStyle.DashLine if sensor else Qt.PenStyle.SolidLine)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(center, radius, radius)
+
+    def _draw_entity_label(self, painter: QPainter,
+                            entity: EntityData,
+                            sx: float, sy: float) -> None:
+        if self._zoom < 0.3:
+            return
+        font = QFont()
+        font.setPixelSize(max(9, int(11 * min(self._zoom, 1.5))))
+        painter.setFont(font)
+
+        color = QColor(self._label_color)
+        if entity.uid in self._selected_uids:
+            color = QColor(self._sel_color).lighter(130)
+        if not entity.visible:
+            color.setAlpha(100)
+
+        painter.setPen(QPen(color))
+        painter.drawText(
+            QPointF(sx + ENTITY_RADIUS * self._zoom + 3, sy - 3),
+            entity.name
+        )
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Gizmo
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _draw_gizmo(self, painter: QPainter, entity: EntityData, with_handles: bool = True) -> None:
+        rect = self._entity_screen_rect(entity)
+        if rect.isEmpty():
+            return
+
+        t = entity.get_component("Transform")
+        rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
+        center = self.world_to_screen(entity.x, entity.y)
+
+        painter.save()
+        if rotation:
+            painter.translate(center)
+            painter.rotate(rotation)
+            painter.translate(-center)
+
+        color = QColor(self._gizmo_color)
+        if not with_handles:
+            color.setAlpha(160)
+        painter.setPen(QPen(color, 1.5 if with_handles else 1.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(rect)
+
+        if with_handles:
+            resizable = self._entity_resizable(entity)
+            hs = HANDLE_SIZE
+            fill = QColor(self._gizmo_color)
+            fill.setAlpha(180)
+
+            if resizable:
+                handles = [
+                    rect.topLeft(), rect.topRight(),
+                    rect.bottomLeft(), rect.bottomRight(),
+                    QPointF(rect.center().x(), rect.top()),
+                    QPointF(rect.center().x(), rect.bottom()),
+                    QPointF(rect.left(),       rect.center().y()),
+                    QPointF(rect.right(),      rect.center().y()),
+                ]
+                painter.setBrush(QBrush(fill))
+                painter.setPen(QPen(QColor("#ffffff"), 1))
+                for pt in handles:
+                    painter.drawRect(QRectF(pt.x() - hs / 2, pt.y() - hs / 2, hs, hs))
+
+            # Poignée de rotation
+            top_mid   = QPointF(rect.center().x(), rect.top())
+            rotate_pt = QPointF(rect.center().x(), rect.top() - 20)
+            painter.setPen(QPen(color, 1))
+            painter.drawLine(top_mid, rotate_pt)
+            painter.setBrush(QBrush(fill))
+            painter.drawEllipse(rotate_pt, hs / 2, hs / 2)
+
+            # Pivot central
+            painter.setPen(QPen(color, 1.5))
+            ps = 5
+            painter.drawLine(QPointF(center.x() - ps, center.y()), QPointF(center.x() + ps, center.y()))
+            painter.drawLine(QPointF(center.x(), center.y() - ps), QPointF(center.x(), center.y() + ps))
+            painter.drawEllipse(center, 3, 3)
+
+        painter.restore()
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Rubber band
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _draw_rubber_band(self, painter: QPainter) -> None:
+        color = QColor(self._sel_color)
+        fill  = QColor(color)
+        fill.setAlpha(SELECT_ALPHA)
+        painter.setPen(QPen(color, 1, Qt.PenStyle.DashLine))
+        painter.setBrush(QBrush(fill))
+        painter.drawRect(self._rubber_rect)
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Pas de scène
+    # ──────────────────────────────────────────────────────────────────────────
+    def _draw_no_scene(self, painter: QPainter) -> None:
+        from orvyx.editor.ui.theme import get_editor_theme
+        color = QColor(get_editor_theme(self._theme_name)["app"]["fg_dim"])
+        painter.setPen(QPen(color))
+        font = QFont()
+        font.setPixelSize(13)
+        painter.setFont(font)
+        painter.drawText(
+            self.rect(),
+            Qt.AlignmentFlag.AlignCenter,
+            self.i18n.t("sceneed.no_scene_canvas"),
+        )

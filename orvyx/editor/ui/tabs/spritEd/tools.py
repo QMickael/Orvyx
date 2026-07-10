@@ -9,8 +9,8 @@ from __future__ import annotations
 from enum import Enum, auto
 from typing import Callable
 
-from PyQt6.QtGui import QColor
-from PyQt6.QtCore import QPoint, QRect
+from PySide6.QtGui import QColor
+from PySide6.QtCore import QPoint, QRect
 
 from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
 
@@ -403,7 +403,7 @@ class SelectTool(BaseTool):
         img = self._current_image()
         if img is None:
             return
-        from PyQt6.QtGui import QPainter
+        from PySide6.QtGui import QPainter
         p = QPainter(img)
         p.drawImage(self.sel_rect.topLeft(), self._clipboard)
         p.end()
@@ -422,7 +422,7 @@ class SelectTool(BaseTool):
         self._orig_under = img.copy(r)
         self._clipboard  = img.copy(r)
         # Efface la zone source
-        from PyQt6.QtGui import QPainter
+        from PySide6.QtGui import QPainter
         p = QPainter(img)
         p.setCompositionMode(
             QPainter.CompositionMode.CompositionMode_Clear)
@@ -522,7 +522,7 @@ class SelectTool(BaseTool):
         img = self._current_image()
         if img is None:
             return
-        from PyQt6.QtGui import QPainter
+        from PySide6.QtGui import QPainter
         p = QPainter(img)
         p.setCompositionMode(
             QPainter.CompositionMode.CompositionMode_Clear)

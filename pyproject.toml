@@ -45,6 +45,7 @@ dependencies = [
     "typing_extensions>=4.15.0",
     "Pillow>=10.0",
     "pygifsicle>=1.0",
+    "pyinstaller>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -71,5 +72,5 @@ orvyx = [
     "assets/**/*",
     "editor/i18n/*.json",
     "editor/resources/**/*",
-    "orvyx.cli" = ["templates/*.tpl"]
+    "cli/templates/*.tpl",
 ]

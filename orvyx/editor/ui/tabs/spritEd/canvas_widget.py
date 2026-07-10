@@ -8,11 +8,11 @@ canvas_widget.py — Zoomable pixel-art drawing canvas for SpritEd.
 """
 from __future__ import annotations
 
-from PyQt6.QtWidgets import QWidget, QSizePolicy
-from PyQt6.QtGui import (
+from PySide6.QtWidgets import QWidget, QSizePolicy
+from PySide6.QtGui import (
     QPainter, QColor, QPen, QImage, QTransform, QBrush, QPixmap,
 )
-from PyQt6.QtCore import Qt, QSize, QRect, pyqtSignal
+from PySide6.QtCore import Qt, QSize, QRect, Signal
 
 from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, blank_image, FMT, composite_qimage
 from orvyx.editor.ui.tabs.spritEd.tools import BaseTool, DrawContext
@@ -41,7 +41,7 @@ class CanvasWidget(QWidget):
     coords_changed(x, y)  — pixel under cursor (or -1,-1 when outside)
     """
 
-    coords_changed = pyqtSignal(int, int)
+    coords_changed = Signal(int, int)
 
     def __init__(self, parent=None):
         super().__init__(parent)

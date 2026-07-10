@@ -20,17 +20,17 @@ from pathlib import Path
 
 import qtawesome as qta
 
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
     QPushButton, QLabel, QMenuBar, QMenu, QToolBar,
     QFileDialog, QInputDialog, QMessageBox, QDialog,
     QFormLayout, QSpinBox, QDialogButtonBox, QCheckBox,
     QComboBox, QFrame, QSizePolicy, QColorDialog,
 )
-from PyQt6.QtGui import QAction, QKeySequence, QColor, QShortcut
-from PyQt6.QtCore import Qt, QSize, pyqtSignal, QRect
+from PySide6.QtGui import QAction, QKeySequence, QColor, QShortcut
+from PySide6.QtCore import Qt, QSize, Signal, QRect
 
-from orvyx.editor.ui.theme import icon_color, get_editor_theme
+from orvyx.editor.ui.theme import icon_color, get_editor_theme, get_chrome_colors
 from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import (
     TilemapDocument, TilesetRef, TileLayer, ObjectLayer, ImageLayer,
 )
@@ -42,15 +42,24 @@ from orvyx.editor.ui.tabs.tileMapEd.tilemap_canvas import (
 from orvyx.editor.ui.tabs.tileMapEd.tileset_panel import TilesetPanel
 from orvyx.editor.ui.tabs.tileMapEd.layers_panel  import LayersPanel
 
+TOOL_I18N_KEYS = {
+    TOOL_PENCIL:  "tilemapEd.toolbar.pencil",
+    TOOL_ERASER:  "tilemapEd.toolbar.eraser",
+    TOOL_FILL:    "tilemapEd.toolbar.fill",
+    TOOL_SELECT:  "tilemapEd.toolbar.select",
+    TOOL_EYEDROP: "tilemapEd.toolbar.eyedrop",
+    TOOL_STAMP:   "tilemapEd.toolbar.stamp",
+}
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  DIALOG — NOUVELLE CARTE
 # ══════════════════════════════════════════════════════════════════════════════
 
 class NewMapDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, i18n, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Nouvelle carte")
+        self.i18n = i18n
+        self.setWindowTitle(self.i18n.t("tilemapEd.dialog.newMap.title"))
         self.setModal(True)
         self.setMinimumWidth(320)
 
@@ -63,10 +72,10 @@ class NewMapDialog(QDialog):
         self._tw      = QSpinBox(); self._tw.setRange(1, 256);      self._tw.setValue(16)
         self._th      = QSpinBox(); self._th.setRange(1, 256);      self._th.setValue(16)
 
-        form.addRow("Largeur (tuiles) :", self._width)
-        form.addRow("Hauteur (tuiles) :", self._height)
-        form.addRow("Largeur d'une tuile (px) :", self._tw)
-        form.addRow("Hauteur d'une tuile (px) :", self._th)
+        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.width"), self._width)
+        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.height"), self._height)
+        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.tileWidth"), self._tw)
+        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.tileHeight"), self._th)
         lo.addLayout(form)
 
         btns = QDialogButtonBox(
@@ -80,20 +89,12 @@ class NewMapDialog(QDialog):
         self._apply_style()
 
     def _apply_style(self):
-        self.setStyleSheet("""
-            QDialog { background:#1e1e2e; color:#cdd6f4; }
-            QLabel  { color:#cdd6f4; font-size:12px; }
-            QSpinBox {
-                background:#252530; color:#cdd6f4;
-                border:1px solid #313244; border-radius:4px;
-                padding:4px 8px; font-size:12px;
-            }
-            QPushButton {
-                background:#252530; color:#abb2bf;
-                border:1px solid #313244; border-radius:4px;
-                padding:5px 16px; font-size:12px;
-            }
-            QPushButton:hover { background:#313244; color:#cdd6f4; }
+        et = get_editor_theme(self._theme_name if hasattr(self, "_theme_name") else "dark")["app"]
+        self.setStyleSheet(f"""
+            QWidget#tm_status {{
+                background:{et['surface']};
+                border-top:1px solid {et['border']};
+            }}
         """)
 
     def get_data(self) -> dict:
@@ -112,7 +113,7 @@ class NewMapDialog(QDialog):
 class ResizeMapDialog(QDialog):
     def __init__(self, current_w: int, current_h: int, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Redimensionner la carte")
+        self.setWindowTitle(self.i18n.t("tilemapEd.dialog.resizeMap.title"))
         self.setModal(True)
         self.setMinimumWidth(300)
 
@@ -123,8 +124,8 @@ class ResizeMapDialog(QDialog):
         self._width  = QSpinBox(); self._width.setRange(1, 1000);  self._width.setValue(current_w)
         self._height = QSpinBox(); self._height.setRange(1, 1000); self._height.setValue(current_h)
 
-        form.addRow("Nouvelle largeur (tuiles) :", self._width)
-        form.addRow("Nouvelle hauteur (tuiles) :", self._height)
+        form.addRow(self.i18n.t("tilemapEd.dialog.resizeMap.width"), self._width)
+        form.addRow(self.i18n.t("tilemapEd.dialog.resizeMap.height"), self._height)
         lo.addLayout(form)
 
         btns = QDialogButtonBox(
@@ -158,8 +159,10 @@ class ResizeMapDialog(QDialog):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TilemapStatusBar(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, i18n, parent=None):
         super().__init__(parent)
+        self.i18n = i18n
+        self._theme_name = "dark"
         self.setFixedHeight(24)
         self.setObjectName("tm_status")
 
@@ -182,7 +185,7 @@ class TilemapStatusBar(QWidget):
         self._gid    = _lbl("GID: —")
         self._zoom   = _lbl("100 %", hi=True)
         self._tool   = _lbl("Crayon")
-        self._layer  = _lbl("Layer 1")
+        self._layer  = _lbl(self.i18n.t("tilemapEd.status.layerDefault"))
         self._size   = _lbl("")
 
         lo.addWidget(self._coord)
@@ -200,35 +203,33 @@ class TilemapStatusBar(QWidget):
         self._apply_style()
 
     def _apply_style(self):
-        self.setStyleSheet("""
-            QWidget#tm_status {
-                background:#181825;
-                border-top:1px solid #313244;
-            }
+        et = get_editor_theme(self._theme_name)["app"]
+        self.setStyleSheet(f"""
+            QWidget#tm_status {{
+                background:{et['surface']};
+                border-top:1px solid {et['border']};
+            }}
         """)
+        for lbl, hi in [(self._coord, True), (self._gid, False), (self._zoom, True),
+                        (self._tool, False), (self._layer, False), (self._size, False)]:
+            c = et["fg"] if hi else et["fg_dim"]
+            lbl.setStyleSheet(f"color:{c};font-size:11px;padding:0 8px;")
 
     def apply_theme(self, theme_name: str):
+        self._theme_name = theme_name
         self._apply_style()
 
     def update_coord(self, tx: int, ty: int):
         self._coord.setText(f"({tx}, {ty})")
 
     def update_gid(self, gid: int):
-        self._gid.setText(f"GID: {gid}")
+        self._gid.setText(self.i18n.t("tilemapEd.status.gidPrefix") + str(gid))
 
     def update_zoom(self, z: float):
         self._zoom.setText(f"{int(z * 100)} %")
 
     def update_tool(self, tool: str):
-        names = {
-            TOOL_PENCIL:  "Crayon",
-            TOOL_ERASER:  "Gomme",
-            TOOL_FILL:    "Remplissage",
-            TOOL_SELECT:  "Sélection",
-            TOOL_EYEDROP: "Pipette",
-            TOOL_STAMP:   "Stamp",
-        }
-        self._tool.setText(names.get(tool, tool))
+        self._tool.setText(self.i18n.t(TOOL_I18N_KEYS.get(tool, tool)))
 
     def update_layer(self, name: str):
         self._layer.setText(name)
@@ -252,6 +253,7 @@ class TilemapEditorTab(QWidget):
         self._doc:         TilemapDocument | None = None
         self._current_gid: int  = 1
         self._current_tool: str = TOOL_PENCIL
+        self._status = TilemapStatusBar(self.i18n)
 
         lo = QVBoxLayout(self)
         lo.setContentsMargins(0, 0, 0, 0)
@@ -259,6 +261,7 @@ class TilemapEditorTab(QWidget):
 
         # Signaux app
         app.signals.theme_changed.connect(self._on_theme_changed)
+        app.signals.language_changed.connect(self._on_language_changed)
 
         # ── Menu bar ──────────────────────────────────────────────────────
         self.menu_bar = QMenuBar()
@@ -271,21 +274,24 @@ class TilemapEditorTab(QWidget):
         self._undo_btn = QPushButton()
         self._undo_btn.setIcon(qta.icon("fa5s.undo", color=color))
         self._undo_btn.setFixedSize(26, 26)
-        self._undo_btn.setToolTip("Annuler  Ctrl+Z")
+        self._undo_btn.setObjectName("icon_btn")
+        self._undo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.undo"))
         self._undo_btn.setEnabled(False)
         self._undo_btn.clicked.connect(self._on_undo)
 
         self._redo_btn = QPushButton()
         self._redo_btn.setIcon(qta.icon("fa5s.redo", color=color))
         self._redo_btn.setFixedSize(26, 26)
-        self._redo_btn.setToolTip("Rétablir  Ctrl+Y")
+        self._redo_btn.setObjectName("icon_btn")
+        self._redo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.redo"))
         self._redo_btn.setEnabled(False)
         self._redo_btn.clicked.connect(self._on_redo)
 
         self._grid_btn = QPushButton()
         self._grid_btn.setIcon(qta.icon("fa5s.th", color=color))
         self._grid_btn.setFixedSize(26, 26)
-        self._grid_btn.setToolTip("Afficher / masquer la grille  G")
+        self._grid_btn.setObjectName("icon_btn")
+        self._grid_btn.setToolTip(self.i18n.t("tilemapEd.menubar.toggleGrid"))
         self._grid_btn.setCheckable(True)
         self._grid_btn.setChecked(True)
         self._grid_btn.clicked.connect(self._on_toggle_grid)
@@ -328,7 +334,7 @@ class TilemapEditorTab(QWidget):
         self._layers_panel.layer_selected.connect(self._on_layer_selected)
         self._layers_panel.layers_changed.connect(self._on_layers_changed)
 
-        self._canvas = TilemapCanvas()
+        self._canvas = TilemapCanvas(self.i18n)
         self._canvas.setMinimumSize(300, 200)
         self._canvas.tile_hovered.connect(self._on_tile_hovered)
         self._canvas.tile_painted.connect(self._on_tile_painted)
@@ -350,7 +356,7 @@ class TilemapEditorTab(QWidget):
         lo.addWidget(self._splitter, 1)
 
         # ── Status bar ────────────────────────────────────────────────────
-        self._status = TilemapStatusBar()
+        self._status = TilemapStatusBar(self.i18n)
         lo.addWidget(self._status)
 
 
@@ -373,49 +379,47 @@ class TilemapEditorTab(QWidget):
     # ══════════════════════════════════════════════════════════════════════
 
     def _build_menu(self):
-
-        fm = self.menu_bar.addMenu("Fichier")
+        fm = self.menu_bar.addMenu(self.i18n.t("tilemapEd.menu.file"))
         for label, slot, sc in [
-            ("Nouvelle carte…",      self._on_new_map,    "Ctrl+N"),
-            ("Ouvrir…",              self._on_open,       "Ctrl+O"),
-            ("Enregistrer",          self._on_save,       "Ctrl+S"),
-            ("Enregistrer sous…",    self._on_save_as,    "Ctrl+Shift+S"),
+            (self.i18n.t("tilemapEd.menu.file.new"),    self._on_new_map, "Ctrl+N"),
+            (self.i18n.t("tilemapEd.menu.file.open"),   self._on_open,    "Ctrl+O"),
+            (self.i18n.t("tilemapEd.menu.file.save"),   self._on_save,    "Ctrl+S"),
+            (self.i18n.t("tilemapEd.menu.file.saveAs"), self._on_save_as, "Ctrl+Shift+S"),
         ]:
             a = QAction(label, self)
             a.setShortcut(sc)
             a.triggered.connect(slot)
             fm.addAction(a)
         fm.addSeparator()
-        exp = fm.addMenu("Exporter")
+        exp = fm.addMenu(self.i18n.t("tilemapEd.menu.file.export"))
         for label, slot in [
-            ("Exporter PNG…",       self._on_export_png),
-            ("Exporter JSON…",      self._on_export_json),
+            (self.i18n.t("tilemapEd.menu.file.exportPng"),  self._on_export_png),
+            (self.i18n.t("tilemapEd.menu.file.exportJson"), self._on_export_json),
         ]:
             a = QAction(label, self)
             a.triggered.connect(slot)
             exp.addAction(a)
 
-        mm = self.menu_bar.addMenu("Carte")
+        mm = self.menu_bar.addMenu(self.i18n.t("tilemapEd.menu.map"))
         for label, slot in [
-            ("Redimensionner…",     self._on_resize_map),
-            ("Propriétés…",         self._on_map_properties),
+            (self.i18n.t("tilemapEd.menu.map.resize"),     self._on_resize_map),
+            (self.i18n.t("tilemapEd.menu.map.properties"), self._on_map_properties),
         ]:
             a = QAction(label, self)
             a.triggered.connect(slot)
             mm.addAction(a)
 
-        vm = self.menu_bar.addMenu("Vue")
+        vm = self.menu_bar.addMenu(self.i18n.t("tilemapEd.menu.view"))
         for label, slot, sc in [
-            ("Zoom avant",   lambda: self._canvas.zoom_in(),  "Ctrl+="),
-            ("Zoom arrière", lambda: self._canvas.zoom_out(), "Ctrl+-"),
-            ("Ajuster",      lambda: self._canvas.zoom_fit(), "Ctrl+0"),
+            (self.i18n.t("tilemapEd.menu.view.zoomIn"),  lambda: self._canvas.zoom_in(),  "Ctrl+="),
+            (self.i18n.t("tilemapEd.menu.view.zoomOut"), lambda: self._canvas.zoom_out(), "Ctrl+-"),
+            (self.i18n.t("tilemapEd.menu.view.zoomFit"), lambda: self._canvas.zoom_fit(), "Ctrl+0"),
         ]:
             a = QAction(label, self)
             a.setShortcut(sc)
             a.triggered.connect(slot)
             vm.addAction(a)
 
-        # Shortcut Ctrl+S local
         sc = QShortcut(QKeySequence("Ctrl+S"), self)
         sc.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         sc.activated.connect(self._on_save)
@@ -423,24 +427,25 @@ class TilemapEditorTab(QWidget):
     def _build_toolbar(self, tlo: QHBoxLayout, color: str):
         """Crée les boutons d'outils dans la toolbar."""
         self._tool_btns: dict[str, QPushButton] = {}
+        self._zoom_btns: list[tuple[QPushButton, str]] = []
 
         tools = [
-            (TOOL_PENCIL,  "fa5s.pen",         "Crayon  B"),
-            (TOOL_ERASER,  "fa5s.eraser",      "Gomme  E"),
-            (TOOL_FILL,    "fa5s.fill-drip",   "Remplissage  F"),
-            (TOOL_SELECT,  "fa5s.vector-square","Sélection  S"),
-            (TOOL_EYEDROP, "fa5s.eye-dropper", "Pipette  I"),
-            (TOOL_STAMP,   "fa5s.stamp",        "Stamp  T"),
+            (TOOL_PENCIL,  "fa5s.pen"),
+            (TOOL_ERASER,  "fa5s.eraser"),
+            (TOOL_FILL,    "fa5s.fill-drip"),
+            (TOOL_SELECT,  "fa5s.vector-square"),
+            (TOOL_EYEDROP, "fa5s.eye-dropper"),
+            (TOOL_STAMP,   "fa5s.stamp"),
         ]
 
-        for tool_id, icon_name, tip in tools:
+        for tool_id, icon_name in tools:
             btn = QPushButton()
             btn.setIcon(qta.icon(icon_name, color=color))
             btn.setIconSize(QSize(16, 16))
             btn.setFixedSize(28, 28)
-            btn.setToolTip(tip)
+            btn.setObjectName("icon_btn")
+            btn.setToolTip(self.i18n.t(TOOL_I18N_KEYS[tool_id]))
             btn.setCheckable(True)
-            btn.setObjectName(f"tool_{tool_id}")
             btn.clicked.connect(lambda checked, t=tool_id: self._select_tool(t))
             tlo.addWidget(btn)
             self._tool_btns[tool_id] = btn
@@ -452,18 +457,20 @@ class TilemapEditorTab(QWidget):
         tlo.addWidget(sep)
 
         # Zoom
-        for icon_n, tip, slot in [
-            ("fa5s.search-plus",  "Zoom avant  Ctrl+=", lambda: self._canvas.zoom_in()),
-            ("fa5s.search-minus", "Zoom arrière  Ctrl+-", lambda: self._canvas.zoom_out()),
-            ("fa5s.expand-alt",   "Ajuster  Ctrl+0",    lambda: self._canvas.zoom_fit()),
+        for icon_n, key, slot in [
+            ("fa5s.search-plus",  "tilemapEd.toolbar.zoomIn",  lambda: self._canvas.zoom_in()),
+            ("fa5s.search-minus", "tilemapEd.toolbar.zoomOut", lambda: self._canvas.zoom_out()),
+            ("fa5s.expand-alt",   "tilemapEd.toolbar.zoomFit", lambda: self._canvas.zoom_fit()),
         ]:
             b = QPushButton()
             b.setIcon(qta.icon(icon_n, color=color))
             b.setIconSize(QSize(16, 16))
             b.setFixedSize(28, 28)
-            b.setToolTip(tip)
+            b.setObjectName("icon_btn")
+            b.setToolTip(self.i18n.t(key))
             b.clicked.connect(slot)
             tlo.addWidget(b)
+            self._zoom_btns.append((b, key))
 
         tlo.addStretch()
 
@@ -501,18 +508,16 @@ class TilemapEditorTab(QWidget):
     def _on_theme_changed(self, theme_name: str) -> None:
         color = icon_color(theme_name)
 
-        # Reconstruire icônes
-        for btn in self._tool_btns.values():
-            tool_id = btn.objectName().replace("tool_", "")
-            icons = {
-                TOOL_PENCIL:  "fa5s.pen",
-                TOOL_ERASER:  "fa5s.eraser",
-                TOOL_FILL:    "fa5s.fill-drip",
-                TOOL_SELECT:  "fa5s.vector-square",
-                TOOL_EYEDROP: "fa5s.eye-dropper",
-                TOOL_STAMP:   "fa5s.stamp",
-            }
-            if tool_id in icons:
+        for tool_id, btn in self._tool_btns.items():
+            if tool_id in TOOL_I18N_KEYS:
+                icons = {
+                    TOOL_PENCIL:  "fa5s.pen",
+                    TOOL_ERASER:  "fa5s.eraser",
+                    TOOL_FILL:    "fa5s.fill-drip",
+                    TOOL_SELECT:  "fa5s.vector-square",
+                    TOOL_EYEDROP: "fa5s.eye-dropper",
+                    TOOL_STAMP:   "fa5s.stamp",
+                }
                 btn.setIcon(qta.icon(icons[tool_id], color=color))
 
         self._undo_btn.setIcon(qta.icon("fa5s.undo",  color=color))
@@ -520,35 +525,51 @@ class TilemapEditorTab(QWidget):
         self._grid_btn.setIcon(qta.icon("fa5s.th",    color=color))
 
         et = get_editor_theme(theme_name)
-        bg = et["editor"]["bg"]
-        self._canvas._bg_color = QColor(et["editor"].get("bg", "#16161b"))
+        self._canvas.apply_theme(theme_name)
 
         self._layers_panel.apply_theme(theme_name)
         self._tileset_panel.apply_theme(theme_name)
         self._status.apply_theme(theme_name)
 
-        tb_bg = "#111114" if theme_name == "dark" else "#e8e8ec"
-        sep_c = "#2a2a30" if theme_name == "dark" else "#c0c0cc"
-        btn_c = "#252530" if theme_name == "dark" else "#d8d8e0"
-        fg_c  = "#abb2bf" if theme_name == "dark" else "#333333"
+        c = get_chrome_colors(theme_name)
 
         self._toolbar.setStyleSheet(f"""
-            QWidget {{ background:{tb_bg}; border-bottom:1px solid {sep_c}; }}
+            QWidget {{ background:{c['bg']}; border-bottom:1px solid {c['border']}; }}
             QPushButton {{
-                background:{btn_c}; color:{fg_c};
-                border:1px solid {sep_c}; border-radius:4px;
+                background:{c['btn_bg']}; color:{c['fg']};
+                border:1px solid {c['border']}; border-radius:4px;
+                padding: 0;
             }}
-            QPushButton:hover   {{ background:{sep_c}; }}
+            QPushButton:hover   {{ background:{c['border']}; }}
             QPushButton:checked {{
                 background:rgba(122,162,247,0.25);
-                border-color:#7aa2f7;
+                border-color:{c['accent']};
             }}
         """)
         self.menu_bar.setStyleSheet(
-            f"QMenuBar{{background:{tb_bg};color:{fg_c};}}"
-            f"QMenuBar::item:selected{{background:{btn_c};}}"
+            f"QMenuBar{{background:{c['bg']};color:{c['fg']};}}"
+            f"QMenuBar::item:selected{{background:{c['btn_bg']};}}"
         )
         self._canvas.update()
+
+    # ══════════════════════════════════════════════════════════════════════
+    #  LANGUE
+    # ══════════════════════════════════════════════════════════════════════
+    def _on_language_changed(self, lang: str) -> None:
+        self.menu_bar.clear()
+        self._build_menu()
+
+        self._undo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.undo"))
+        self._redo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.redo"))
+        self._grid_btn.setToolTip(self.i18n.t("tilemapEd.menubar.toggleGrid"))
+
+        for tool_id, btn in self._tool_btns.items():
+            btn.setToolTip(self.i18n.t(TOOL_I18N_KEYS[tool_id]))
+
+        for btn, key in self._zoom_btns:
+            btn.setToolTip(self.i18n.t(key))
+
+        self._status.update_tool(self._current_tool)
 
     # ══════════════════════════════════════════════════════════════════════
     #  OUTILS
@@ -669,23 +690,10 @@ class TilemapEditorTab(QWidget):
     #  MENU FICHIER
     # ══════════════════════════════════════════════════════════════════════
 
-    def _on_new_map(self) -> None:
-        dlg = NewMapDialog(self)
-        if dlg.exec() != QDialog.DialogCode.Accepted:
-            return
-        data = dlg.get_data()
-        doc  = TilemapDocument(
-            width       = data["width"],
-            height      = data["height"],
-            tile_width  = data["tile_width"],
-            tile_height = data["tile_height"],
-        )
-        self._load_doc(doc)
-
     def _on_open(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "Ouvrir une carte", "",
-            "Cartes Tiled (*.tmj *.json);;Tous les fichiers (*)"
+            self, self.i18n.t("tilemapEd.dialog.open.title"), "",
+            self.i18n.t("tilemapEd.dialog.open.filter")
         )
         if not path:
             return
@@ -693,7 +701,8 @@ class TilemapEditorTab(QWidget):
             doc = TilemapDocument.load(path)
             self._load_doc(doc)
         except Exception as e:
-            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir :\n{e}")
+            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
+                                self.i18n.t("tilemapEd.error.open").format(error=e))
 
     def _on_save(self) -> None:
         if self._doc is None:
@@ -705,14 +714,15 @@ class TilemapEditorTab(QWidget):
         try:
             self._doc.save()
         except Exception as e:
-            QMessageBox.critical(self, "Erreur", f"Impossible de sauvegarder :\n{e}")
+            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
+                                self.i18n.t("tilemapEd.error.save").format(error=e))
 
     def _on_save_as(self) -> None:
         if self._doc is None:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, "Enregistrer sous…", "",
-            "Cartes Tiled (*.tmj *.json);;Tous les fichiers (*)"
+            self, self.i18n.t("tilemapEd.dialog.saveAs.title"), "",
+            self.i18n.t("tilemapEd.dialog.saveAs.filter")
         )
         if not path:
             return
@@ -721,16 +731,31 @@ class TilemapEditorTab(QWidget):
         try:
             self._doc.save(path)
         except Exception as e:
-            QMessageBox.critical(self, "Erreur", f"Impossible de sauvegarder :\n{e}")
+            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
+                                self.i18n.t("tilemapEd.error.save").format(error=e))
+
 
     # ══════════════════════════════════════════════════════════════════════
     #  MENU CARTE
     # ══════════════════════════════════════════════════════════════════════
 
+    def _on_new_map(self) -> None:
+        dlg = NewMapDialog(self.i18n, self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        data = dlg.get_data()
+        doc  = TilemapDocument(
+            width       = data["width"],
+            height      = data["height"],
+            tile_width  = data["tile_width"],
+            tile_height = data["tile_height"],
+        )
+        self._load_doc(doc)
+
     def _on_resize_map(self) -> None:
         if self._doc is None:
             return
-        dlg = ResizeMapDialog(self._doc.width, self._doc.height, self)
+        dlg = ResizeMapDialog(self.i18n, self._doc.width, self._doc.height, self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         new_w, new_h = dlg.get_data()
@@ -742,30 +767,32 @@ class TilemapEditorTab(QWidget):
 
     def _on_map_properties(self) -> None:
         if self._doc is None:
-            QMessageBox.information(self, "Propriétés", "Aucune carte ouverte.")
+            QMessageBox.information(self, self.i18n.t("tilemapEd.properties.none.title"),
+                                    self.i18n.t("tilemapEd.properties.none.text"))
             return
         doc = self._doc
-        info = (
-            f"Dimensions : {doc.width} × {doc.height} tuiles\n"
-            f"Taille tuile : {doc.tile_width} × {doc.tile_height} px\n"
-            f"Taille px : {doc.pixel_width} × {doc.pixel_height} px\n"
-            f"Couches : {len(doc.layers)}\n"
-            f"Tilesets : {len(doc.tilesets)}\n"
-            f"Orientation : {doc.orientation}\n"
-            f"Fichier : {doc.path or '(non sauvegardé)'}"
-        )
-        QMessageBox.information(self, "Propriétés de la carte", info)
+        info = "\n".join([
+            self.i18n.t("tilemapEd.properties.dimensions").format(w=doc.width, h=doc.height),
+            self.i18n.t("tilemapEd.properties.tileSize").format(w=doc.tile_width, h=doc.tile_height),
+            self.i18n.t("tilemapEd.properties.pixelSize").format(w=doc.pixel_width, h=doc.pixel_height),
+            self.i18n.t("tilemapEd.properties.layers").format(count=len(doc.layers)),
+            self.i18n.t("tilemapEd.properties.tilesets").format(count=len(doc.tilesets)),
+            self.i18n.t("tilemapEd.properties.orientation").format(orientation=doc.orientation),
+            self.i18n.t("tilemapEd.properties.file").format(
+                path=doc.path or self.i18n.t("tilemapEd.properties.notSaved")
+            ),
+        ])
+        QMessageBox.information(self, self.i18n.t("tilemapEd.properties.title"), info)
+
 
     # ══════════════════════════════════════════════════════════════════════
     #  EXPORT
     # ══════════════════════════════════════════════════════════════════════
-
     def _on_export_json(self) -> None:
         if self._doc is None:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, "Exporter JSON", "",
-            "JSON (*.json *.tmj)"
+            self, self.i18n.t("tilemapEd.dialog.exportJson.title"), "", "JSON (*.json *.tmj)"
         )
         if not path:
             return
@@ -774,52 +801,37 @@ class TilemapEditorTab(QWidget):
                 json.dumps(self._doc.to_tiled_dict(), indent=2, ensure_ascii=False),
                 encoding="utf-8"
             )
-            QMessageBox.information(self, "Export", f"Exporté :\n{path}")
+            QMessageBox.information(self, self.i18n.t("tilemapEd.export.title"),
+                                    self.i18n.t("tilemapEd.export.success").format(path=path))
         except Exception as e:
-            QMessageBox.critical(self, "Erreur", str(e))
+            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"), str(e))
 
     def _on_export_png(self) -> None:
-        """Exporte la carte aplatie en PNG via QPixmap."""
         if self._doc is None:
             return
-        from PyQt6.QtGui import QPixmap
-        from PyQt6.QtCore import QSize
-
+        from PySide6.QtGui import QPixmap
         path, _ = QFileDialog.getSaveFileName(
-            self, "Exporter PNG", "", "Images PNG (*.png)"
+            self, self.i18n.t("tilemapEd.dialog.exportPng.title"), "",
+            self.i18n.t("tilemapEd.dialog.exportPng.filter")
         )
         if not path:
             return
-
         pw = self._doc.pixel_width
         ph = self._doc.pixel_height
         if pw <= 0 or ph <= 0:
             return
-
         pm = QPixmap(pw, ph)
         pm.fill(QColor(0, 0, 0, 0))
-
-        from PyQt6.QtGui import QPainter
+        from PySide6.QtGui import QPainter
         painter = QPainter(pm)
-        # Rendre temporairement le canvas dans le pixmap
-        # On sauvegarde l'état du canvas et on force le rendu à 1:1
-        old_zoom = self._canvas._zoom
-        old_ox   = self._canvas._ox
-        old_oy   = self._canvas._oy
-
-        self._canvas._zoom = 1.0
-        self._canvas._ox   = 0.0
-        self._canvas._oy   = 0.0
-
+        old_zoom, old_ox, old_oy = self._canvas._zoom, self._canvas._ox, self._canvas._oy
+        self._canvas._zoom, self._canvas._ox, self._canvas._oy = 1.0, 0.0, 0.0
         self._canvas.render(painter)
-
-        self._canvas._zoom = old_zoom
-        self._canvas._ox   = old_ox
-        self._canvas._oy   = old_oy
-
+        self._canvas._zoom, self._canvas._ox, self._canvas._oy = old_zoom, old_ox, old_oy
         painter.end()
-
         if pm.save(path, "PNG"):
-            QMessageBox.information(self, "Export", f"Image exportée :\n{path}")
+            QMessageBox.information(self, self.i18n.t("tilemapEd.export.title"),
+                                    self.i18n.t("tilemapEd.export.success").format(path=path))
         else:
-            QMessageBox.critical(self, "Erreur", "Impossible d'écrire le PNG.")
+            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
+                                self.i18n.t("tilemapEd.error.png"))

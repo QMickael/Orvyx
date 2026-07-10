@@ -1,0 +1,554 @@
+"""
+orvyx/editor/ui/tabs/scenEd/scene_document.py
+
+Modèle de données pur pour une scène Orvyx.
+Zéro dépendance Qt / Pyglet — utilisable par l'éditeur ET le runtime.
+
+Hiérarchie :
+    SceneDocument
+        └── EntityData  (entité = nœud de scène)
+                └── ComponentData  (composant = comportement / donnée)
+
+__editor_fields__ : métadonnées pour l'Inspector UI.
+Chaque entrée est un dict :
+    {
+        "key":     str,          # nom de l'attribut Python
+        "label":   str,          # clé i18n affichée dans l'Inspector
+        "type":    str,          # "float" | "int" | "str" | "bool" | "color" | "vec2" | "asset"
+        "default": Any,          # valeur par défaut
+        # optionnels selon type :
+        "min":     float | int,
+        "max":     float | int,
+        "step":    float,
+        "accept":  str,          # filtre fichier pour "asset"  ex: "*.osprite"
+    }
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from copy import deepcopy
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, ClassVar
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  ComponentData
+# ══════════════════════════════════════════════════════════════════════════════
+
+@dataclass
+class ComponentData:
+    """
+    Instance d'un composant attaché à une entité.
+
+    `type_id`   : identifiant unique du type de composant  (ex: "Transform")
+    `props`     : valeurs courantes  {key: value}
+    """
+    type_id: str
+    props:   dict[str, Any] = field(default_factory=dict)
+
+    # ------------------------------------------------------------------
+    # Composants built-in avec leurs __editor_fields__
+    # ------------------------------------------------------------------
+
+    REGISTRY: ClassVar[dict[str, list[dict]]] = {}   # rempli par register_builtin()
+
+    @classmethod
+    def register_builtin(cls, type_id: str, editor_fields: list[dict]) -> None:
+        cls.REGISTRY[type_id] = editor_fields
+
+    @classmethod
+    def make(cls, type_id: str) -> "ComponentData":
+        """Crée une instance avec les valeurs par défaut du registry."""
+        fields = cls.REGISTRY.get(type_id, [])
+        props  = {f["key"]: f["default"] for f in fields}
+        return cls(type_id=type_id, props=props)
+
+    @property
+    def editor_fields(self) -> list[dict]:
+        return self.REGISTRY.get(self.type_id, [])
+
+    # ------------------------------------------------------------------
+    # Sérialisation
+    # ------------------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        return {"type_id": self.type_id, "props": deepcopy(self.props)}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "ComponentData":
+        return cls(type_id=d["type_id"], props=d.get("props", {}))
+
+
+# ── Composants built-in ───────────────────────────────────────────────────────
+
+ComponentData.register_builtin("Transform", [
+    {"key": "x",        "label": "comp.transform.x",        "type": "float",  "default": 0.0},
+    {"key": "y",        "label": "comp.transform.y",        "type": "float",  "default": 0.0},
+    {"key": "rotation", "label": "comp.transform.rotation", "type": "float",  "default": 0.0,
+     "min": -360.0, "max": 360.0, "step": 0.5},
+    {"key": "scale_x",  "label": "comp.transform.scale_x",  "type": "float",  "default": 1.0,
+     "min": 0.01, "step": 0.01},
+    {"key": "scale_y",  "label": "comp.transform.scale_y",  "type": "float",  "default": 1.0,
+     "min": 0.01, "step": 0.01},
+])
+
+ComponentData.register_builtin("Sprite", [
+    {"key": "asset",   "label": "comp.sprite.asset",   "type": "asset",  "default": "",
+     "accept": "*.osprite *.png"},
+    {"key": "visible", "label": "comp.sprite.visible", "type": "bool",   "default": True},
+    {"key": "opacity", "label": "comp.sprite.opacity", "type": "float",  "default": 1.0,
+     "min": 0.0, "max": 1.0, "step": 0.01},
+    {"key": "tint",    "label": "comp.sprite.tint",    "type": "color",  "default": "#ffffff"},
+])
+
+ComponentData.register_builtin("RigidBody", [
+    {"key": "mass",         "label": "comp.rigidbody.mass",         "type": "float", "default": 1.0,
+     "min": 0.001, "step": 0.1},
+    {"key": "friction",     "label": "comp.rigidbody.friction",     "type": "float", "default": 0.5,
+     "min": 0.0, "max": 1.0, "step": 0.01},
+    {"key": "restitution",  "label": "comp.rigidbody.restitution",  "type": "float", "default": 0.0,
+     "min": 0.0, "max": 1.0, "step": 0.01},
+    {"key": "is_static",    "label": "comp.rigidbody.is_static",    "type": "bool",  "default": False},
+    {"key": "gravity_scale","label": "comp.rigidbody.gravity_scale","type": "float", "default": 1.0,
+     "step": 0.1},
+])
+
+ComponentData.register_builtin("BoxCollider", [
+    {"key": "width",    "label": "comp.boxcollider.width",    "type": "float", "default": 32.0,
+     "min": 1.0},
+    {"key": "height",   "label": "comp.boxcollider.height",   "type": "float", "default": 32.0,
+     "min": 1.0},
+    {"key": "offset_x", "label": "comp.boxcollider.offset_x", "type": "float", "default": 0.0},
+    {"key": "offset_y", "label": "comp.boxcollider.offset_y", "type": "float", "default": 0.0},
+    {"key": "is_sensor","label": "comp.boxcollider.is_sensor","type": "bool",  "default": False},
+])
+
+ComponentData.register_builtin("CircleCollider", [
+    {"key": "radius",   "label": "comp.circlecollider.radius",   "type": "float", "default": 16.0,
+     "min": 1.0},
+    {"key": "offset_x", "label": "comp.circlecollider.offset_x", "type": "float", "default": 0.0},
+    {"key": "offset_y", "label": "comp.circlecollider.offset_y", "type": "float", "default": 0.0},
+    {"key": "is_sensor","label": "comp.circlecollider.is_sensor","type": "bool",  "default": False},
+])
+
+ComponentData.register_builtin("Camera", [
+    {"key": "zoom",      "label": "comp.camera.zoom",      "type": "float", "default": 1.0,
+     "min": 0.1, "max": 10.0, "step": 0.1},
+    {"key": "is_main",   "label": "comp.camera.is_main",   "type": "bool",  "default": False},
+    {"key": "bg_color",  "label": "comp.camera.bg_color",  "type": "color", "default": "#1a1a2e"},
+])
+
+ComponentData.register_builtin("Script", [
+    {"key": "path",      "label": "comp.script.path",      "type": "asset", "default": "",
+     "accept": "*.py"},
+])
+
+ComponentData.register_builtin("AudioSource", [
+    {"key": "asset",    "label": "comp.audiosource.asset",    "type": "asset",  "default": "",
+     "accept": "*.wav *.ogg *.mp3"},
+    {"key": "volume",   "label": "comp.audiosource.volume",   "type": "float",  "default": 1.0,
+     "min": 0.0, "max": 1.0, "step": 0.01},
+    {"key": "loop",     "label": "comp.audiosource.loop",     "type": "bool",   "default": False},
+    {"key": "autoplay", "label": "comp.audiosource.autoplay", "type": "bool",   "default": False},
+])
+
+ComponentData.register_builtin("TilemapRenderer", [
+    {"key": "asset",    "label": "comp.tilemaprenderer.asset",    "type": "asset", "default": "",
+     "accept": "*.omap"},
+    {"key": "layer",    "label": "comp.tilemaprenderer.layer",    "type": "str",   "default": "world"},
+    {"key": "visible",  "label": "comp.tilemaprenderer.visible",  "type": "bool",  "default": True},
+])
+
+# Noms affichables pour les composants (clés i18n)
+COMPONENT_DISPLAY_NAMES: dict[str, str] = {
+    "Transform":       "comp.transform.name",
+    "Sprite":          "comp.sprite.name",
+    "RigidBody":       "comp.rigidbody.name",
+    "BoxCollider":     "comp.boxcollider.name",
+    "CircleCollider":  "comp.circlecollider.name",
+    "Camera":          "comp.camera.name",
+    "Script":          "comp.script.name",
+    "AudioSource":     "comp.audiosource.name",
+    "TilemapRenderer": "comp.tilemaprenderer.name",
+}
+
+# Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
+ADDABLE_COMPONENTS: list[str] = [
+    "Sprite",
+    "RigidBody",
+    "BoxCollider",
+    "CircleCollider",
+    "Camera",
+    "Script",
+    "AudioSource",
+    "TilemapRenderer",
+]
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  EntityData
+# ══════════════════════════════════════════════════════════════════════════════
+
+@dataclass
+class EntityData:
+    """
+    Nœud de scène.  Toujours créé avec un Transform.
+
+    `uid`        : identifiant unique stable (uuid4 hex)
+    `name`       : nom affiché dans la Hiérarchie
+    `components` : liste ordonnée de ComponentData
+    `children`   : sous-entités (arbre)
+    `visible`    : visibilité dans l'éditeur
+    `locked`     : non-sélectionnable dans le canvas
+    `tags`       : liste de tags libres
+    """
+    uid:        str                   = field(default_factory=lambda: uuid.uuid4().hex)
+    name:       str                   = "Entity"
+    components: list[ComponentData]   = field(default_factory=list)
+    children:   list["EntityData"]    = field(default_factory=list)
+    visible:    bool                  = True
+    locked:     bool                  = False
+    tags:       list[str]             = field(default_factory=list)
+
+    # ------------------------------------------------------------------
+    # Factories
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def create(cls, name: str = "Entity",
+               x: float = 0.0, y: float = 0.0) -> "EntityData":
+        """Crée une entité avec un Transform pré-configuré."""
+        transform = ComponentData.make("Transform")
+        transform.props["x"] = x
+        transform.props["y"] = y
+        e = cls(name=name)
+        e.components.append(transform)
+        return e
+
+    # ------------------------------------------------------------------
+    # Accès rapide
+    # ------------------------------------------------------------------
+
+    def get_component(self, type_id: str) -> ComponentData | None:
+        for c in self.components:
+            if c.type_id == type_id:
+                return c
+        return None
+
+    def has_component(self, type_id: str) -> bool:
+        return self.get_component(type_id) is not None
+
+    def add_component(self, type_id: str) -> ComponentData | None:
+        """Ajoute un composant si pas déjà présent. Retourne l'instance."""
+        if self.has_component(type_id):
+            return None
+        comp = ComponentData.make(type_id)
+        self.components.append(comp)
+        return comp
+
+    def remove_component(self, type_id: str) -> bool:
+        """Supprime le premier composant du type donné. Retourne True si trouvé."""
+        if type_id == "Transform":   # Transform est obligatoire
+            return False
+        for i, c in enumerate(self.components):
+            if c.type_id == type_id:
+                self.components.pop(i)
+                return True
+        return False
+
+    @property
+    def x(self) -> float:
+        t = self.get_component("Transform")
+        return float(t.props.get("x", 0.0)) if t else 0.0
+
+    @property
+    def y(self) -> float:
+        t = self.get_component("Transform")
+        return float(t.props.get("y", 0.0)) if t else 0.0
+
+    @x.setter
+    def x(self, value: float) -> None:
+        t = self.get_component("Transform")
+        if t:
+            t.props["x"] = value
+
+    @y.setter
+    def y(self, value: float) -> None:
+        t = self.get_component("Transform")
+        if t:
+            t.props["y"] = value
+
+    # ------------------------------------------------------------------
+    # Arbre enfants
+    # ------------------------------------------------------------------
+
+    def find_by_uid(self, uid: str) -> "EntityData | None":
+        if self.uid == uid:
+            return self
+        for child in self.children:
+            result = child.find_by_uid(uid)
+            if result:
+                return result
+        return None
+
+    def all_entities(self) -> list["EntityData"]:
+        """Retourne self + tous les descendants (DFS)."""
+        result = [self]
+        for child in self.children:
+            result.extend(child.all_entities())
+        return result
+
+    # ------------------------------------------------------------------
+    # Sérialisation
+    # ------------------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        return {
+            "uid":        self.uid,
+            "name":       self.name,
+            "visible":    self.visible,
+            "locked":     self.locked,
+            "tags":       self.tags,
+            "components": [c.to_dict() for c in self.components],
+            "children":   [ch.to_dict() for ch in self.children],
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "EntityData":
+        e = cls(
+            uid      = d.get("uid", uuid.uuid4().hex),
+            name     = d.get("name", "Entity"),
+            visible  = d.get("visible", True),
+            locked   = d.get("locked", False),
+            tags     = d.get("tags", []),
+        )
+        e.components = [ComponentData.from_dict(c) for c in d.get("components", [])]
+        e.children   = [EntityData.from_dict(ch) for ch in d.get("children", [])]
+        return e
+
+    def clone(self) -> "EntityData":
+        """Clone profond avec nouveau uid."""
+        cloned = EntityData.from_dict(self.to_dict())
+        cloned.uid  = uuid.uuid4().hex
+        cloned.name = f"{self.name}_copy"
+        return cloned
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  SceneDocument
+# ══════════════════════════════════════════════════════════════════════════════
+
+@dataclass
+class SceneDocument:
+    """
+    Document de scène complet.
+
+    `name`       : nom de la scène (= nom du fichier sans extension)
+    `width`      : largeur logique de la scène (px)
+    `height`     : hauteur logique de la scène (px)
+    `bg_color`   : couleur de fond (#rrggbb)
+    `entities`   : liste des entités racines
+    `_undo_stack`: historique pour undo/redo
+    `_redo_stack`: pile redo
+    """
+    name:     str             = "main"
+    width:    int             = 1280
+    height:   int             = 720
+    bg_color: str             = "#1a1a2e"
+    entities: list[EntityData] = field(default_factory=list)
+
+    _undo_stack: list[list[dict]] = field(default_factory=list, repr=False)
+    _redo_stack: list[list[dict]] = field(default_factory=list, repr=False)
+
+    MAX_UNDO = 64
+
+    # ------------------------------------------------------------------
+    # Factories
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def blank(cls, name: str = "main",
+              width: int = 1280, height: int = 720) -> "SceneDocument":
+        return cls(name=name, width=width, height=height)
+
+    @classmethod
+    def from_template(cls, template: str,
+                      name: str = "main",
+                      width: int = 1280, height: int = 720) -> "SceneDocument":
+        """Génère une scène pré-peuplée selon le template projet."""
+        doc = cls.blank(name=name, width=width, height=height)
+        cx, cy = width / 2, height / 2
+
+        if template == "Platformer":
+            player = EntityData.create("Player", cx, cy)
+            player.add_component("Sprite")
+            player.add_component("RigidBody")
+            player.add_component("BoxCollider")
+            doc.entities.append(player)
+
+            camera = EntityData.create("Camera", cx, cy)
+            camera.add_component("Camera")
+            comp_cam = camera.get_component("Camera")
+            if comp_cam:
+                comp_cam.props["is_main"] = True
+            doc.entities.append(camera)
+
+        elif template in ("Top-down", "RPG"):
+            player = EntityData.create("Player", cx, cy)
+            player.add_component("Sprite")
+            player.add_component("RigidBody")
+            rb = player.get_component("RigidBody")
+            if rb:
+                rb.props["is_static"] = False
+            doc.entities.append(player)
+
+            if template == "RPG":
+                npc = EntityData.create("NPC_01", cx + 100, cy)
+                npc.add_component("Sprite")
+                doc.entities.append(npc)
+
+            camera = EntityData.create("Camera", cx, cy)
+            camera.add_component("Camera")
+            comp_cam = camera.get_component("Camera")
+            if comp_cam:
+                comp_cam.props["is_main"] = True
+            doc.entities.append(camera)
+
+        return doc
+
+    # ------------------------------------------------------------------
+    # Accès entités
+    # ------------------------------------------------------------------
+
+    def find_entity(self, uid: str) -> EntityData | None:
+        for e in self.entities:
+            result = e.find_by_uid(uid)
+            if result:
+                return result
+        return None
+
+    def all_entities(self) -> list[EntityData]:
+        result: list[EntityData] = []
+        for e in self.entities:
+            result.extend(e.all_entities())
+        return result
+
+    def add_entity(self, entity: EntityData,
+                   parent_uid: str | None = None) -> None:
+        self.push_undo()
+        if parent_uid:
+            parent = self.find_entity(parent_uid)
+            if parent:
+                parent.children.append(entity)
+                return
+        self.entities.append(entity)
+
+    def remove_entity(self, uid: str) -> bool:
+        self.push_undo()
+        # Racines
+        for i, e in enumerate(self.entities):
+            if e.uid == uid:
+                self.entities.pop(i)
+                return True
+        # Descendants
+        for root in self.entities:
+            if self._remove_from_children(root, uid):
+                return True
+        return False
+
+    @staticmethod
+    def _remove_from_children(parent: EntityData, uid: str) -> bool:
+        for i, child in enumerate(parent.children):
+            if child.uid == uid:
+                parent.children.pop(i)
+                return True
+            if SceneDocument._remove_from_children(child, uid):
+                return True
+        return False
+
+    def duplicate_entity(self, uid: str) -> EntityData | None:
+        self.push_undo()
+        original = self.find_entity(uid)
+        if not original:
+            return None
+        clone = original.clone()
+        # Insère juste après l'original dans les racines
+        for i, e in enumerate(self.entities):
+            if e.uid == uid:
+                self.entities.insert(i + 1, clone)
+                return clone
+        self.entities.append(clone)
+        return clone
+
+    # ------------------------------------------------------------------
+    # Undo / Redo
+    # ------------------------------------------------------------------
+
+    def push_undo(self) -> None:
+        snapshot = [e.to_dict() for e in self.entities]
+        self._undo_stack.append(snapshot)
+        if len(self._undo_stack) > self.MAX_UNDO:
+            self._undo_stack.pop(0)
+        self._redo_stack.clear()
+
+    def undo(self) -> bool:
+        if not self._undo_stack:
+            return False
+        self._redo_stack.append([e.to_dict() for e in self.entities])
+        snapshot = self._undo_stack.pop()
+        self.entities = [EntityData.from_dict(d) for d in snapshot]
+        return True
+
+    def redo(self) -> bool:
+        if not self._redo_stack:
+            return False
+        self._undo_stack.append([e.to_dict() for e in self.entities])
+        snapshot = self._redo_stack.pop()
+        self.entities = [EntityData.from_dict(d) for d in snapshot]
+        return True
+
+    @property
+    def can_undo(self) -> bool:
+        return bool(self._undo_stack)
+
+    @property
+    def can_redo(self) -> bool:
+        return bool(self._redo_stack)
+
+    # ------------------------------------------------------------------
+    # Sérialisation JSON  (.scene)
+    # ------------------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        return {
+            "name":     self.name,
+            "width":    self.width,
+            "height":   self.height,
+            "bg_color": self.bg_color,
+            "entities": [e.to_dict() for e in self.entities],
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "SceneDocument":
+        doc = cls(
+            name     = d.get("name", "main"),
+            width    = d.get("width", 1280),
+            height   = d.get("height", 720),
+            bg_color = d.get("bg_color", "#1a1a2e"),
+        )
+        doc.entities = [EntityData.from_dict(e) for e in d.get("entities", [])]
+        return doc
+
+    def save(self, path: str | Path) -> None:
+        path = Path(path)
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+
+    @classmethod
+    def load(cls, path: str | Path) -> "SceneDocument":
+        path = Path(path)
+        with path.open("r", encoding="utf-8") as f:
+            return cls.from_dict(json.load(f))

@@ -10,15 +10,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
     QPushButton, QLabel, QFrame, QSlider, QSizePolicy,
     QInputDialog, QMenu, QAbstractItemView,
 )
-from PyQt6.QtGui import QColor, QPainter, QFont, QMouseEvent
-from PyQt6.QtCore import (
-    Qt, QSize, pyqtSignal, QPoint, QMimeData,
+from PySide6.QtGui import QColor, QPainter, QFont, QMouseEvent
+from PySide6.QtCore import (
+    Qt, QSize, Signal, QPoint, QMimeData,
 )
+
+from orvyx.editor.ui.theme import get_editor_theme
 
 if TYPE_CHECKING:
     from tilemap_document import TilemapDocument, AnyLayer, TileLayer, ObjectLayer, ImageLayer
@@ -34,11 +36,11 @@ class LayerItem(QWidget):
     Signaux : visibility_toggled, lock_toggled, opacity_changed,
               rename_requested, item_clicked.
     """
-    visibility_toggled = pyqtSignal(int)   # layer_idx
-    lock_toggled       = pyqtSignal(int)
-    opacity_changed    = pyqtSignal(int, float)   # (layer_idx, opacity 0-1)
-    rename_requested   = pyqtSignal(int)
-    item_clicked       = pyqtSignal(int)
+    visibility_toggled = Signal(int)   # layer_idx
+    lock_toggled       = Signal(int)
+    opacity_changed    = Signal(int, float)   # (layer_idx, opacity 0-1)
+    rename_requested   = Signal(int)
+    item_clicked       = Signal(int)
 
     _ICONS = {
         "tile":   "▦",
@@ -80,7 +82,7 @@ class LayerItem(QWidget):
         self._vis_btn.setFixedSize(20, 20)
         self._vis_btn.setCheckable(True)
         self._vis_btn.setChecked(layer.visible)
-        self._vis_btn.setToolTip("Visibilité")
+        self._vis_btn.setToolTip(self.i18n.t("tilemapEd.layers.visibility"))
         self._vis_btn.clicked.connect(self._on_vis)
         lo.addWidget(self._vis_btn)
 
@@ -89,7 +91,7 @@ class LayerItem(QWidget):
         self._lock_btn.setFixedSize(20, 20)
         self._lock_btn.setCheckable(True)
         self._lock_btn.setChecked(getattr(layer, "locked", False))
-        self._lock_btn.setToolTip("Verrouiller")
+        self._lock_btn.setToolTip(self.i18n.t("tilemapEd.layers.lock"))
         self._lock_btn.clicked.connect(self._on_lock)
         lo.addWidget(self._lock_btn)
 
@@ -105,7 +107,7 @@ class LayerItem(QWidget):
         self._opacity_slider.setRange(0, 100)
         self._opacity_slider.setValue(int(layer.opacity * 100))
         self._opacity_slider.setFixedWidth(56)
-        self._opacity_slider.setToolTip("Opacité")
+        self._opacity_slider.setToolTip(self.i18n.t("tilemapEd.layers.opacity"))
         self._opacity_slider.valueChanged.connect(self._on_opacity)
         lo.addWidget(self._opacity_slider)
 
@@ -191,10 +193,10 @@ class LayerItem(QWidget):
             QMenu::item { padding:5px 20px 5px 10px; }
             QMenu::item:selected { background:rgba(97,175,239,0.2); color:#61afef; }
         """)
-        act_rename = menu.addAction("✏️  Renommer")
-        act_dup    = menu.addAction("📋  Dupliquer")
+        act_rename = menu.addAction("✏️  " + self.i18n.t("tilemapEd.layers.contextRename"))
+        act_dup    = menu.addAction("📋  " + self.i18n.t("tilemapEd.layers.contextDuplicate"))
         menu.addSeparator()
-        act_del    = menu.addAction("🗑  Supprimer")
+        act_del    = menu.addAction("🗑  " + self.i18n.t("tilemapEd.layers.contextDelete"))
         action = menu.exec(self.mapToGlobal(event.pos()))
         if action is act_rename:
             self.rename_requested.emit(self.layer_idx)
@@ -223,15 +225,18 @@ class LayersPanel(QWidget):
     Signaux : layer_selected(idx), layers_changed()
     """
 
-    layer_selected = pyqtSignal(int)
-    layers_changed = pyqtSignal()   # ajout / suppression / réordonnement
+    layer_selected = Signal(int)
+    layers_changed = Signal()   # ajout / suppression / réordonnement
 
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app  = app
+        self.i18n = app.i18n
         self._doc: "TilemapDocument | None" = None
         self._active_idx = 0
         self._items: list[LayerItem] = []
+
+        app.signals.language_changed.connect(self._on_language_changed)
 
         lo = QVBoxLayout(self)
         lo.setContentsMargins(0, 0, 0, 0)
@@ -243,32 +248,33 @@ class LayersPanel(QWidget):
         hlo = QHBoxLayout(header)
         hlo.setContentsMargins(6, 2, 6, 2)
         hlo.setSpacing(4)
-        lbl = QLabel("Couches")
-        lbl.setStyleSheet("color:#abb2bf;font-size:11px;font-weight:600;")
-        hlo.addWidget(lbl)
+        self._title_lbl = QLabel(self.i18n.t("tilemapEd.layers.title"))
+        self._title_lbl.setStyleSheet("color:#abb2bf;font-size:11px;font-weight:600;")
+        hlo.addWidget(self._title_lbl)
         hlo.addStretch()
 
         # Boutons d'action
-        for icon, tip, slot in [
-            ("▲", "Monter la couche",   self._on_move_up),
-            ("▼", "Descendre la couche", self._on_move_down),
-        ]:
-            b = QPushButton(icon)
-            b.setFixedSize(22, 22)
-            b.setToolTip(tip)
-            b.clicked.connect(slot)
-            hlo.addWidget(b)
+        self._btn_up = QPushButton("▲")
+        self._btn_up.setFixedSize(22, 22)
+        self._btn_up.setToolTip(self.i18n.t("tilemapEd.layers.moveUp"))
+        self._btn_up.clicked.connect(self._on_move_up)
+        hlo.addWidget(self._btn_up)
 
-        # Menu d'ajout
+        self._btn_down = QPushButton("▼")
+        self._btn_down.setFixedSize(22, 22)
+        self._btn_down.setToolTip(self.i18n.t("tilemapEd.layers.moveDown"))
+        self._btn_down.clicked.connect(self._on_move_down)
+        hlo.addWidget(self._btn_down)
+
         self._btn_add = QPushButton("+")
         self._btn_add.setFixedSize(22, 22)
-        self._btn_add.setToolTip("Ajouter une couche")
+        self._btn_add.setToolTip(self.i18n.t("tilemapEd.layers.add"))
         self._btn_add.clicked.connect(self._on_add_menu)
         hlo.addWidget(self._btn_add)
 
         self._btn_del = QPushButton("−")
         self._btn_del.setFixedSize(22, 22)
-        self._btn_del.setToolTip("Supprimer la couche active")
+        self._btn_del.setToolTip(self.i18n.t("tilemapEd.layers.delete"))
         self._btn_del.clicked.connect(lambda: self._on_del_layer(self._active_idx))
         hlo.addWidget(self._btn_del)
 
@@ -299,19 +305,33 @@ class LayersPanel(QWidget):
     # ── style ──────────────────────────────────────────────────────────────
 
     def _apply_style(self) -> None:
-        self.setStyleSheet("""
-            QWidget { background:#1e1e2e; }
-            QScrollArea { background:#1e1e2e; border:none; }
-            QPushButton {
-                background:#252530; color:#abb2bf;
-                border:1px solid #313244; border-radius:3px;
+        et = get_editor_theme(self.app.current_theme)["app"]
+        self.setStyleSheet(f"""
+            QWidget {{ background:{et['bg']}; }}
+            QScrollArea {{ background:{et['bg']}; border:none; }}
+            QPushButton {{
+                background:{et['surface_alt']}; color:{et['fg_dim']};
+                border:1px solid {et['border']}; border-radius:3px;
                 font-size:12px;
-            }
-            QPushButton:hover { background:#313244; color:#cdd6f4; }
+            }}
+            QPushButton:hover {{ background:{et['hover']}; color:{et['fg']}; }}
         """)
 
     def apply_theme(self, theme_name: str) -> None:
         self._apply_style()
+
+    # ── Langue ──────────────────────────────────────────────────────────────
+
+    def _on_language_changed(self, lang: str) -> None:
+        self._title_lbl.setText(self.i18n.t("tilemapEd.layers.title"))
+        self._btn_up.setToolTip(self.i18n.t("tilemapEd.layers.moveUp"))
+        self._btn_down.setToolTip(self.i18n.t("tilemapEd.layers.moveDown"))
+        self._btn_add.setToolTip(self.i18n.t("tilemapEd.layers.add"))
+        self._btn_del.setToolTip(self.i18n.t("tilemapEd.layers.delete"))
+        for item in self._items:
+            item._vis_btn.setToolTip(self.i18n.t("tilemapEd.layers.visibility"))
+            item._lock_btn.setToolTip(self.i18n.t("tilemapEd.layers.lock"))
+            item._opacity_slider.setToolTip(self.i18n.t("tilemapEd.layers.opacity"))
 
     # ── document ───────────────────────────────────────────────────────────
 
@@ -322,6 +342,7 @@ class LayersPanel(QWidget):
 
     def _rebuild(self) -> None:
         # Retirer tous les items existants
+        item = LayerItem(idx, layer, self.i18n, self._container)
         for item in self._items:
             self._vlo.removeWidget(item)
             item.deleteLater()
@@ -333,7 +354,7 @@ class LayersPanel(QWidget):
         # Les couches sont affichées du haut vers le bas (index 0 = sommet visuel)
         # On les affiche en ordre inversé : couche 0 en haut de liste
         for idx, layer in enumerate(self._doc.layers):
-            item = LayerItem(idx, layer, self._container)
+            item = LayerItem(idx, layer, self.i18n, self._container)
             item.visibility_toggled.connect(lambda i: self.layers_changed.emit())
             item.lock_toggled.connect(lambda i: self.layers_changed.emit())
             item.opacity_changed.connect(lambda i, v: self.layers_changed.emit())
@@ -368,9 +389,9 @@ class LayersPanel(QWidget):
             QMenu::item { padding:5px 20px 5px 10px; }
             QMenu::item:selected { background:rgba(97,175,239,0.2); color:#61afef; }
         """)
-        act_tile   = menu.addAction("▦  Couche de tuiles")
-        act_object = menu.addAction("◎  Couche d'objets")
-        act_image  = menu.addAction("🖼  Couche image")
+        act_tile   = menu.addAction("▦  " + self.i18n.t("tilemapEd.layers.addTile"))
+        act_object = menu.addAction("◎  " + self.i18n.t("tilemapEd.layers.addObject"))
+        act_image  = menu.addAction("🖼  " + self.i18n.t("tilemapEd.layers.addImage"))
         action = menu.exec(self._btn_add.mapToGlobal(
             QPoint(0, self._btn_add.height())))
         if self._doc is None:
@@ -401,7 +422,7 @@ class LayersPanel(QWidget):
         if src is None:
             return
         clone = src.clone()
-        clone.name = clone.name + " (copie)"
+        clone.name = clone.name + self.i18n.t("tilemapEd.layers.duplicateSuffix")
         clone.id   = self._doc._alloc_layer_id()
         self._doc.layers.insert(idx + 1, clone)
         self._doc._mark_modified()
@@ -415,7 +436,10 @@ class LayersPanel(QWidget):
         if layer is None:
             return
         name, ok = QInputDialog.getText(
-            self, "Renommer la couche", "Nouveau nom :", text=layer.name
+            self,
+            self.i18n.t("tilemapEd.layers.renameDialog.title"),
+            self.i18n.t("tilemapEd.layers.renameDialog.prompt"),
+            text=layer.name
         )
         if ok and name.strip():
             layer.name = name.strip()

@@ -60,8 +60,8 @@ def check_dependencies() -> int:
 def check_qt() -> int:
     print("\n🖥️ Qt check:")
     try:
-        from PyQt6.QtWidgets import QApplication
-        from PyQt6.QtCore import QT_VERSION_STR
+        from PySide6.QtWidgets import QApplication
+        from PySide6.QtCore import QT_VERSION_STR
         app = QApplication.instance() or QApplication([])
         print(f"  ✅ Qt {QT_VERSION_STR} initialisé")
         return 0

@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, QProcess, QByteArray, pyqtSignal
+from PySide6.QtCore import QObject, QProcess, QByteArray, Signal
 
 
 class LspClient(QObject):
@@ -29,12 +29,12 @@ class LspClient(QObject):
     server_error         : (msg: str)
     """
 
-    initialized       = pyqtSignal()
-    diagnostics_ready = pyqtSignal(str, list)
-    completion_ready  = pyqtSignal(int, list)
-    hover_ready       = pyqtSignal(int, object)
-    definition_ready  = pyqtSignal(int, list)
-    server_error      = pyqtSignal(str)
+    initialized       = Signal()
+    diagnostics_ready = Signal(str, list)
+    completion_ready  = Signal(int, list)
+    hover_ready       = Signal(int, object)
+    definition_ready  = Signal(int, list)
+    server_error      = Signal(str)
 
     def __init__(self, root_path: str, parent: QObject | None = None):
         super().__init__(parent)

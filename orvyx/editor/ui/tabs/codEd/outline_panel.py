@@ -2,15 +2,19 @@ from __future__ import annotations
 
 import ast
 
-from PyQt6.QtWidgets import QTreeWidget, QTreeWidgetItem
-from PyQt6.QtCore import pyqtSignal, Qt
-from PyQt6.QtGui import QColor, QBrush
+import qtawesome as qta
+from PySide6.QtWidgets import (
+    QTreeWidget, QTreeWidgetItem, QWidget, QVBoxLayout, QHBoxLayout,
+    QLabel, QPushButton,
+)
+from PySide6.QtCore import Signal, Qt
+from PySide6.QtGui import QColor, QBrush
 
-from orvyx.editor.ui.theme import get_outline_theme
+from orvyx.editor.ui.theme import get_outline_theme, icon_color
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  STRUCTURE DATA
+#  STRUCTURE DATA  (inchangé)
 # ═══════════════════════════════════════════════════════════════════════
 
 class OutlineItem:
@@ -27,7 +31,7 @@ class OutlineItem:
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  PARSER AST
+#  PARSER AST  (inchangé)
 # ═══════════════════════════════════════════════════════════════════════
 
 class PythonOutlineParser:
@@ -51,7 +55,6 @@ class PythonOutlineParser:
 
     @staticmethod
     def _is_constant(node: ast.Assign | ast.AnnAssign) -> bool:
-        """Retourne True si le nom est en UPPER_CASE (convention constante)."""
         if isinstance(node, ast.Assign):
             return any(
                 isinstance(t, ast.Name) and t.id.isupper()
@@ -71,7 +74,6 @@ class PythonOutlineParser:
         items: list[OutlineItem] = []
 
         for node in tree.body:
-            # ── Classes ───────────────────────────────────────────────
             if isinstance(node, ast.ClassDef):
                 decs = cls._decorators(node)
                 item = OutlineItem(node.name, "class", node.lineno, decs)
@@ -82,7 +84,6 @@ class PythonOutlineParser:
                         item.add_child(OutlineItem(sub.name, kind, sub.lineno, sub_decs))
                 items.append(item)
 
-            # ── Fonctions top-level ───────────────────────────────────
             elif isinstance(node, ast.FunctionDef):
                 decs = cls._decorators(node)
                 items.append(OutlineItem(node.name, "function", node.lineno, decs))
@@ -91,7 +92,6 @@ class PythonOutlineParser:
                 decs = cls._decorators(node)
                 items.append(OutlineItem(node.name, "async_function", node.lineno, decs))
 
-            # ── Constantes de module ──────────────────────────────────
             elif isinstance(node, (ast.Assign, ast.AnnAssign)):
                 if cls._is_constant(node):
                     if isinstance(node, ast.Assign):
@@ -106,16 +106,11 @@ class PythonOutlineParser:
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  WIDGET OUTLINE
+#  ARBRE INTERNE (ex-OutlinePanel)
 # ═══════════════════════════════════════════════════════════════════════
 
-class OutlinePanel(QTreeWidget):
-    """
-    Panel affichant classes / fonctions / constantes / async / décorateurs.
-    Signal: line_selected(int)
-    """
-
-    line_selected = pyqtSignal(int)
+class _OutlineTree(QTreeWidget):
+    line_selected = Signal(int)
 
     _ICONS = {
         "class":          "🏛",
@@ -135,8 +130,6 @@ class OutlinePanel(QTreeWidget):
         self._theme = get_outline_theme("dark")
         self._apply_theme()
         self.itemClicked.connect(self._on_item_clicked)
-
-    # ── Thème ──────────────────────────────────────────────────────────
 
     def apply_theme(self, theme_name: str) -> None:
         self._theme = get_outline_theme(theme_name)
@@ -181,19 +174,13 @@ class OutlinePanel(QTreeWidget):
             "decorator":      t["decorator_fg"],
         }.get(kind, t["fg"])
 
-    # ── Mise à jour ────────────────────────────────────────────────────
-
     def update_outline(self, code: str):
         self.clear()
         for item in PythonOutlineParser.parse(code):
             self.addTopLevelItem(self._create_item(item))
         self.expandAll()
 
-    # ── Nettoyage du panel ────────────────────────────────────────────────────
-    
     def clear_outline(self): self.clear()
-
-    # ── Construction des items ─────────────────────────────────────────
 
     def _create_item(self, item: OutlineItem) -> QTreeWidgetItem:
         tree_item = QTreeWidgetItem([self._format_label(item)])
@@ -201,7 +188,6 @@ class OutlinePanel(QTreeWidget):
         tree_item.setData(0, Qt.ItemDataRole.UserRole,     item.type)
         tree_item.setForeground(0, QBrush(QColor(self._color_for(item.type))))
 
-        # Décorateurs comme enfants grisés
         for dec in item.decorators:
             dec_item = QTreeWidgetItem([f"@ {dec}"])
             dec_item.setData(0, Qt.ItemDataRole.UserRole, "decorator")
@@ -222,9 +208,99 @@ class OutlinePanel(QTreeWidget):
             return f"{icon} {item.name}()"
         return f"{icon} {item.name}"
 
-    # ── Clic ───────────────────────────────────────────────────────────
-
     def _on_item_clicked(self, item: QTreeWidgetItem):
         line = item.data(0, Qt.ItemDataRole.UserRole + 1)
         if line:
             self.line_selected.emit(line)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  PANEL COMPOSITE (en-tête + arbre)
+# ═══════════════════════════════════════════════════════════════════════
+
+class OutlinePanel(QWidget):
+    """
+    Panel composite : barre de titre (titre + flèche + croix) + arbre outline.
+    Conserve la même API publique que l'ancien OutlinePanel(QTreeWidget) :
+    update_outline(), clear_outline(), apply_theme(), line_selected signal.
+    """
+
+    line_selected     = Signal(int)
+    close_requested   = Signal()   # croix → fermeture complète
+    shrink_requested  = Signal()   # flèche → rétrécissement
+
+    def __init__(self, app, parent=None):
+        super().__init__(parent)
+        self.app  = app
+        self.i18n = app.i18n
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        # ── En-tête ───────────────────────────────────────────────
+        self._header = QWidget()
+        self._header.setFixedHeight(28)
+        h_lo = QHBoxLayout(self._header)
+        h_lo.setContentsMargins(8, 0, 4, 0)
+        h_lo.setSpacing(2)
+
+        self._title_label = QLabel(self.i18n.t("codEd.outline.title"))
+        self._title_label.setStyleSheet("font-size: 11px; font-weight: 600;")
+
+        self._shrink_btn = QPushButton()
+        self._shrink_btn.setFixedSize(22, 22)
+        self._shrink_btn.setObjectName("icon_btn")
+        self._shrink_btn.setToolTip(self.i18n.t("codEd.outline.shrink"))
+        self._shrink_btn.clicked.connect(self.shrink_requested.emit)
+
+        self._close_btn = QPushButton()
+        self._close_btn.setFixedSize(22, 22)
+        self._close_btn.setObjectName("icon_btn")
+        self._close_btn.setToolTip(self.i18n.t("codEd.outline.close"))
+        self._close_btn.clicked.connect(self.close_requested.emit)
+
+        h_lo.addWidget(self._title_label)
+        h_lo.addStretch()
+        h_lo.addWidget(self._shrink_btn)
+        h_lo.addWidget(self._close_btn)
+
+        # ── Arbre ─────────────────────────────────────────────────
+        self._tree = _OutlineTree()
+        self._tree.line_selected.connect(self.line_selected.emit)
+
+        layout.addWidget(self._header)
+        layout.addWidget(self._tree)
+
+        self._theme_name = "dark"
+        self.apply_theme(self._theme_name)
+
+    # ── API forwardée vers l'arbre ───────────────────────────────────
+
+    def update_outline(self, code: str):
+        self._tree.update_outline(code)
+
+    def clear_outline(self):
+        self._tree.clear_outline()
+
+    # ── Thème ─────────────────────────────────────────────────────────
+
+    def apply_theme(self, theme_name: str) -> None:
+        self._theme_name = theme_name
+        self._tree.apply_theme(theme_name)
+        t = get_outline_theme(theme_name)
+        color = icon_color(theme_name)
+
+        self._header.setStyleSheet(f"background: {t['bg']}; border-bottom: 1px solid {t['fg_dim']};")
+        self._title_label.setStyleSheet(f"font-size: 11px; font-weight: 600; color: {t['fg_dim']};")
+
+        for btn in (self._shrink_btn, self._close_btn):
+            btn.setStyleSheet("")
+
+        self._shrink_btn.setIcon(qta.icon("fa5s.chevron-left", color=color))
+        self._close_btn.setIcon(qta.icon("fa5s.times", color=color))
+
+    def retranslate(self) -> None:
+        self._title_label.setText(self.i18n.t("codEd.outline.title"))
+        self._shrink_btn.setToolTip(self.i18n.t("codEd.outline.shrink"))
+        self._close_btn.setToolTip(self.i18n.t("codEd.outline.close"))

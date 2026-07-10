@@ -3,17 +3,17 @@ sprite_editor_tab.py — Main SpritEd tab for the Orvyx editor.
 """
 from __future__ import annotations
 
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFileDialog, QMessageBox,
     QSpinBox, QSplitter, QFrame, QSizePolicy,
     QToolButton, QButtonGroup, QColorDialog, QScrollArea
 )
-from PyQt6.QtGui import QColor, QImage, QPainter, QKeySequence, QShortcut
-from PyQt6.QtCore import Qt, QSize, pyqtSignal
+from PySide6.QtGui import QColor, QImage, QPainter, QKeySequence, QShortcut
+from PySide6.QtCore import Qt, QSize, Signal
 
-from orvyx.editor.core.config import load_config
-from orvyx.editor.ui.theme import get_sprited_theme
+from orvyx.editor.backend.config import load_config
+from orvyx.editor.ui.theme import get_sprited_theme, get_chrome_colors, get_editor_theme
 from orvyx.editor.i18n.i18n import I18n
 
 from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, FMT
@@ -80,19 +80,23 @@ class SpriteEditorTab(QWidget):
     def apply_theme(self, theme_name: str):
         self._theme_name = theme_name
         self._theme      = get_sprited_theme(theme_name)
-        t = self._theme
+        c  = get_chrome_colors(theme_name)
+        et = get_editor_theme(theme_name)
+
         self._toolbar.setStyleSheet(
-            f"background:{t['toolbar_bg']}; border-bottom:1px solid {t['toolbar_border']};"
+            f"background:{c['bg']}; border-bottom:1px solid {c['border']};"
         )
         self._apply_toolbar_theme()
-        self._statusbar.setStyleSheet(f"background:{t['statusbar_bg']};")
+
+        self._statusbar.setStyleSheet(f"background:{c['bg']};")
         for sep in self._separators:
-            sep.setStyleSheet(f"background:{t['sep_color']};")
+            sep.setStyleSheet(f"background:{c['border']};")
         for lbl in (self._lbl_coords, self._lbl_doc):
-            lbl.setStyleSheet(f"color:{t['label_fg']}; font-size:10px;")
+            lbl.setStyleSheet(f"color:{c['fg']}; font-size:10px;")
+
         self._refresh_swatch(self._fg_btn, self._ctx.fg_color)
         self._refresh_swatch(self._bg_btn, self._ctx.bg_color)
-        self._canvas.apply_theme(t)
+        self._canvas.apply_theme(self._theme)
         for widget in self.findChildren(QWidget):
             widget.style().unpolish(widget)
             widget.style().polish(widget)
@@ -106,16 +110,17 @@ class SpriteEditorTab(QWidget):
         )
 
     def _apply_toolbar_theme(self):
-        t = self._theme
+        c  = get_chrome_colors(self._theme_name)
+        et = get_editor_theme(self._theme_name)
+
         base = (
-            f"QToolButton{{background:transparent; color:{t['label_fg']};"
-            f"border:none; border-radius:3px; font-size:13px;}}"
-            f"QToolButton:hover{{background:{t['toolbar_border']};}}"
-            f"QToolButton:pressed{{background:{t['toolbar_border']};}}"
+            f"QToolButton {{ background: transparent; color: {c['fg']};"
+            f"border: none; border-radius: 3px; font-size: 13px; }}"
+            f"QToolButton:hover {{ background: {c['border']}; }}"
+            f"QToolButton:pressed {{ background: {c['btn_bg']}; }}"
         )
         tool_style = base + (
-            f"QToolButton:checked{{background:{t['toolbar_border']};"
-            f"color:{t['sep_color']};}}"
+            f"QToolButton:checked {{ background: {c['btn_bg']}; }}"
         )
         for btn in (self._btn_new, self._btn_open, self._btn_save,
                     self._btn_undo, self._btn_redo,
@@ -129,18 +134,17 @@ class SpriteEditorTab(QWidget):
         for btn in self._tool_btns.values():
             btn.setStyleSheet(tool_style)
         self._btn_tile_grid.setStyleSheet(tool_style)
-        label_style = f"color:{t['label_fg']}; background:transparent; font-size:11px;"
+
+        label_style = f"color: {c['fg']}; background: transparent; font-size: 11px;"
         for lbl in self._toolbar.findChildren(QLabel):
             lbl.setStyleSheet(label_style)
-        spin_style = (
-            f"QSpinBox{{background:{t['canvas_bg']}; color:{t['label_fg']};"
-            f"border:1px solid {t['toolbar_border']}; border-radius:3px; padding:0 2px;}}"
-        )
-        for spin in (self._spin_w, self._spin_h):
-            spin.setStyleSheet(spin_style)
 
-        self._spin_fps.setStyleSheet(spin_style)
-        self._spin_brush.setStyleSheet(spin_style)
+        spin_style = (
+            f"QSpinBox {{ background: {et['editor']['bg']}; color: {et['editor']['fg']};"
+            f"border: 1px solid {c['border']}; border-radius: 3px; padding: 0 2px; }}"
+        )
+        for spin in (self._spin_w, self._spin_h, self._spin_fps, self._spin_brush):
+            spin.setStyleSheet(spin_style)
 
     def _apply_color_to_active_tool(self, hex_color: str):
         color = QColor(hex_color)
@@ -168,6 +172,7 @@ class SpriteEditorTab(QWidget):
         self._canvas.coords_changed.connect(self._on_coords)
 
         self._layers = LayersPanel(i18n=self.i18n)
+        self._layers.apply_theme(self._theme_name)
         self._layers.layer_selected.connect(self._on_layer_selected)
         self._layers.layer_visibility_changed.connect(self._on_layer_vis)
         self._layers.add_layer_requested.connect(self._add_layer)
@@ -196,6 +201,7 @@ class SpriteEditorTab(QWidget):
         root.addWidget(splitter, 1)
         root.addWidget(self._build_separator())
         self._timeline = TimelineWidget(i18n=self.i18n)
+        self._timeline.apply_theme(self._theme_name)
         self._timeline.frame_selected.connect(self._on_frame_selected)
         self._timeline.add_frame_requested.connect(self._add_frame)
         self._timeline.remove_frame_requested.connect(self._remove_frame)
@@ -213,10 +219,6 @@ class SpriteEditorTab(QWidget):
         bar = QWidget()
         self._toolbar = bar
         bar.setFixedHeight(38)
-        bar.setStyleSheet(
-            f"background:{self._theme['toolbar_bg']}; "
-            f"border-bottom:1px solid {self._theme['toolbar_border']};"
-        )
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(6, 3, 6, 3)
         lay.setSpacing(4)
@@ -387,13 +389,10 @@ class SpriteEditorTab(QWidget):
         bar = QWidget()
         self._statusbar = bar
         bar.setFixedHeight(22)
-        bar.setStyleSheet("background:#111114;")
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(8, 0, 8, 0)
         self._lbl_coords = QLabel("—")
-        self._lbl_coords.setStyleSheet("color:#555; font-size:10px;")
         self._lbl_doc    = QLabel("")
-        self._lbl_doc.setStyleSheet("color:#555; font-size:10px;")
         lay.addWidget(self._lbl_coords)
         lay.addStretch()
         lay.addWidget(self._lbl_doc)
@@ -415,12 +414,13 @@ class SpriteEditorTab(QWidget):
         btn.setFixedSize(28, 28)
         return btn
 
-    @staticmethod
-    def _vsep() -> QFrame:
+    def _vsep(self) -> QFrame:
+        c = get_chrome_colors(self._theme_name)
         f = QFrame()
         f.setFrameShape(QFrame.Shape.VLine)
         f.setFixedWidth(1)
-        f.setStyleSheet("background:#2a2a30;")
+        f.setStyleSheet(f"background: {c['border']};")
+        self._separators.append(f)
         return f
 
     def _setup_shortcuts(self):
@@ -742,7 +742,7 @@ class SpriteEditorTab(QWidget):
             self._canvas.set_tile_grid(False, self._tile_w, self._tile_h)
 
     def _open_tile_grid_dialog(self):
-        from PyQt6.QtWidgets import QDialog, QFormLayout, QDialogButtonBox
+        from PySide6.QtWidgets import QDialog, QFormLayout, QDialogButtonBox
         dlg = QDialog(self)
         dlg.setWindowTitle(self._t("sprited.tile_grid_title"))
         form = QFormLayout(dlg)
@@ -802,7 +802,7 @@ class SpriteEditorTab(QWidget):
 
     # ── Export gif ─────────────────────────────────────────────────────
     def _on_export_gif(self):
-        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
         from .exporter import export_gif
 
         path, _ = QFileDialog.getSaveFileName(
@@ -822,7 +822,7 @@ class SpriteEditorTab(QWidget):
 
 
     def _on_export_spritesheet(self):
-        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
         from .exporter import export_spritesheet
         from .export_dialog import SpritesheetExportDialog
 
@@ -855,8 +855,8 @@ class SpriteEditorTab(QWidget):
 # ── _ColorSlotButton ──────────────────────────────────────────────────────────
 
 class _ColorSlotButton(QPushButton):
-    left_clicked  = pyqtSignal(int)
-    right_clicked = pyqtSignal(int)
+    left_clicked  = Signal(int)
+    right_clicked = Signal(int)
 
     def __init__(self, idx: int, parent=None):
         super().__init__(parent)
@@ -872,7 +872,7 @@ class _ColorSlotButton(QPushButton):
 # ── FavoriteColorsWidget ──────────────────────────────────────────────────────
 
 class FavoriteColorsWidget(QWidget):
-    color_selected = pyqtSignal(str)
+    color_selected = Signal(str)
     MAX_COLORS = 10
 
     def __init__(self, i18n=None, parent=None):
