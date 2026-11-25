@@ -1,2 +1,4 @@
+from orvyx import __version__
+
 APP_NAME    = "Orvyx"
-APP_VERSION = "Dev 1.1.1.1a"
+APP_VERSION = __version__   # source unique : orvyx/__init__.py

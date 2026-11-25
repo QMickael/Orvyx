@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orvyx"
-version = "0.1.7"
+dynamic = ["version"]   # lue dans orvyx/__init__.py (__version__)
 description = "A Python-native 2D game engine and editor"
 readme = "README.md"
 license = { text = "MIT" }
@@ -58,6 +58,9 @@ Documentation = "https://orvyx.readthedocs.io"
 
 [project.scripts]
 orvyx = "orvyx.cli.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "orvyx.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["."]
