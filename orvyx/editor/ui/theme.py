@@ -50,317 +50,6 @@ class ThemedComboBox(QComboBox):
         popup.move(pos)
 
 
-FONT_SIZES = {"normal": 10, "big": 13, "very_big": 16}
-
-
-def apply_dark_theme(app, font_size_px: int):
-    c = APP_CHROME["dark"]
-    app.setStyleSheet(f"""
-    /* --- Global --- */
-    QWidget {{
-        background-color: #2b2b2b;
-        color: #eeeeee;
-        font-size: {font_size_px}px;
-    }}
-
-    /* --- Menu bar --- */
-    QMenuBar {{
-        background-color: {c['bg']};
-    }}
-
-    QMenuBar::item {{
-        background: transparent;
-        padding: 6px 12px;
-    }}
-
-    QMenuBar::item:selected {{
-        background: {c['btn_bg']};
-    }}
-
-    /* --- Menus --- */
-    QMenu {{
-        background-color: #2b2b2b;
-        border: 1px solid #444;
-    }}
-
-    QMenu::item:selected {{
-        background-color: {c['btn_bg']};
-    }}
-
-    /* --- Toolbar --- */
-    QToolBar {{
-        background-color: {c['bg']};
-        border: none;
-        spacing: 6px;
-        padding: 4px;
-    }}
-
-    /* --- Buttons --- */
-    QPushButton {{
-        background-color: {c['btn_bg']};
-        border: none;
-        padding: 6px 10px;
-        border-radius: 4px;
-    }}
-
-    QPushButton:hover {{
-        background-color: #5865f2;
-    }}
-
-    /* --- Boutons icône carrés --- */
-    QPushButton#icon_btn {{
-        padding: 0;
-        text-align: center;
-    }}
-
-    /* --- Tabs --- */
-    QTabWidget::pane {{
-        border: 1px solid #444;
-    }}
-
-    QTabBar::tab {{
-        background: #333;
-        padding: 6px 10px;
-        margin: 2px;
-    }}
-
-    QTabBar::tab:selected {{
-        background: {c['btn_bg']};
-    }}
-
-    /* --- Inputs --- */
-    QTextEdit, QLineEdit {{
-        background-color: #1e1e1e;
-        border: 1px solid #444;
-        padding: 6px;
-        color: #ddd;
-    }}
-
-    /* --- Sidebar (QListWidget) --- */
-    QListWidget {{
-        background-color: {c['bg']};
-        border: none;
-    }}
-
-    QListWidget::item {{
-        padding: 8px;
-    }}
-
-    QListWidget::item:selected {{
-        background-color: {c['btn_bg']};
-        border-left: 3px solid #00aaff;
-    }}
-
-    QPushButton {{
-        background: transparent;
-        border: 1px solid #444;
-        padding: 6px 10px;
-        border-radius: 4px;
-        text-align: left;
-    }}
-
-    QPushButton:hover {{
-        background-color: {c['btn_bg']};
-        border: 1px solid #00aaff;
-    }}
-
-    /* --- Boutons icône carrés --- */
-    QPushButton#icon_btn {{
-        padding: 0;
-        text-align: center;
-    }}
-
-    QTabWidget::pane{{
-        border: 1px solid #444;
-    }}
-
-    QTabBar::tab {{
-        background: #333;
-        color: #ccc;
-        padding: 8px;
-    }}
-
-    QTabBar::tab:selected {{
-        background: {c['btn_bg']};
-        color: white;
-    }}
-
-    QComboBox {{
-        padding: 4px 8px;
-        border: 1px solid #444;
-        border-radius: 4px;
-        background-color: #2b2b2b;
-        color: #cccccc;
-        min-width: 140px;
-    }}
-    QComboBox:hover {{
-        border-color: #888;
-        background-color: #353535;
-    }}
-    QComboBox::drop-down {{
-        border: none;
-        padding-right: 6px;
-    }}
-    QComboBox QAbstractItemView {{
-        background-color: #2b2b2b;
-        color: #cccccc;
-        border: 1px solid #555;
-        outline: none;
-        padding: 2px;
-    }}
-    QComboBox QAbstractItemView::item {{
-        padding: 5px 8px;
-        min-height: 24px;
-        border-left: 3px solid transparent;
-        border-radius: 3px;
-        color: #aaaaaa;
-    }}
-    QComboBox QAbstractItemView::item:hover {{
-        background-color: #3a3a4a;
-        border-left: 3px solid #7070cc;
-        color: #ffffff;
-    }}
-    QComboBox QAbstractItemView::item:selected {{
-        background-color: #44445a;
-        border-left: 3px solid #9090ee;
-        color: #ffffff;
-    }}
-""")
-
-
-def apply_light_theme(app, font_size_px: int):
-    c = APP_CHROME["light"]
-    app.setStyleSheet(f"""
-    /* --- Global --- */
-    QWidget {{
-        background-color: #f0f0f0;
-        color: #1e1e1e;
-        font-size: {font_size_px}px;
-    }}
-    /* --- Menu bar --- */
-    QMenuBar {{
-        background-color: {c['bg']};
-    }}
-    QMenuBar::item {{
-        background: transparent;
-        padding: 6px 12px;
-    }}
-    QMenuBar::item:selected {{
-        background: {c['btn_bg']};
-    }}
-    /* --- Menus --- */
-    QMenu {{
-        background-color: #f0f0f0;
-        border: 1px solid #bbbbbb;
-    }}
-    QMenu::item:selected {{
-        background-color: {c['btn_bg']};
-    }}
-    /* --- Buttons --- */
-    QPushButton {{
-        background-color: #dcdcdc;
-        border: 1px solid #aaaaaa;
-        padding: 6px 10px;
-        border-radius: 4px;
-        color: #1e1e1e;
-    }}
-    QPushButton:hover {{
-        background-color: #5865f2;
-        color: #ffffff;
-        border-color: #5865f2;
-    }}
-    /* --- Boutons icône carrés --- */
-    QPushButton#icon_btn {{
-        padding: 0;
-        text-align: center;
-    }}
-    /* --- Tabs --- */
-    QTabWidget::pane {{
-        border: 1px solid #bbbbbb;
-    }}
-    QTabBar::tab {{
-        background: #dcdcdc;
-        color: {c['bg']};
-        padding: 8px;
-        margin: 2px;
-    }}
-    QTabBar::tab:selected {{
-        background: {c['btn_bg']};
-        color: #000000;
-    }}
-    /* --- Inputs --- */
-    QTextEdit, QLineEdit {{
-        background-color: #ffffff;
-        border: 1px solid #aaaaaa;
-        padding: 6px;
-        color: #1e1e1e;
-    }}
-    /* --- Sidebar (QListWidget) --- */
-    QListWidget {{
-        background-color: {c['bg']};
-        border: none;
-        color: #1e1e1e;
-    }}
-    QListWidget::item {{
-        padding: 8px;
-        color: #1e1e1e;
-    }}
-    QListWidget::item:selected {{
-        background-color: {c['btn_bg']};
-        border-left: 3px solid #0066cc;
-        color: #1e1e1e;
-    }}
-    /* --- ComboBox --- */
-    QComboBox {{
-        padding: 4px 8px;
-        border: 1px solid #aaaaaa;
-        border-radius: 4px;
-        background-color: #ffffff;
-        color: #1e1e1e;
-        min-width: 140px;
-    }}
-    QComboBox:hover {{
-        border-color: #555555;
-        background-color: #f5f5f5;
-    }}
-    QComboBox::drop-down {{
-        border: none;
-        padding-right: 6px;
-    }}
-    QComboBox QAbstractItemView {{
-        background-color: #ffffff;
-        color: #1e1e1e;
-        border: 1px solid #aaaaaa;
-        outline: none;
-        padding: 2px;
-    }}
-    /* --- CheckBox --- */
-    QCheckBox::indicator {{
-        width: 16px;
-        height: 16px;
-        border: 2px solid #666666;
-        border-radius: 3px;
-        background-color: #ffffff;
-    }}
-    QCheckBox::indicator:checked {{
-        background-color: #0066cc;
-        border-color: #0066cc;
-        image: url(assets/icons/checkmark.svg);
-    }}
-    QCheckBox::indicator:hover {{
-        border-color: #0066cc;
-    }}
-""")
-
-
-def apply_theme(app, theme: str, font_size_key: str = "normal"):
-    px = FONT_SIZES.get(font_size_key, 10)
-    if theme == "light":
-        apply_light_theme(app, px)
-    else:
-        apply_dark_theme(app, px)
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 #  GÉNÉRATION DYNAMIQUE DES THÈMES DEPUIS qt_themes
 # ══════════════════════════════════════════════════════════════════════════════
@@ -567,9 +256,12 @@ EDITOR_THEMES: dict[str, dict] = {}
 OUTLINE_THEMES: dict[str, dict] = {}
 SPRITED_THEMES: dict[str, dict] = {}
 APP_CHROME: dict[str, dict] = {}
+_DARK_THEMES: set[str] = set()
 
 for _name in THEME_DISPLAY_NAMES:
     _t = _theme_colors(qt_themes.get_theme(_name))
+    if _luminance(_t["base"]) < 128:
+        _DARK_THEMES.add(_name)
     EDITOR_THEMES[_name]  = _build_editor_theme(_t)
     OUTLINE_THEMES[_name] = _build_outline_theme(_t)
     SPRITED_THEMES[_name] = _build_sprited_theme(_t)
@@ -599,3 +291,17 @@ def icon_color(theme_name: str) -> str:
 
 def text_color(theme_name: str) -> str:
     return get_chrome_colors(theme_name)["fg"]
+
+# Anciens noms de thème (avant qt_themes), encore présents dans d'anciennes configs
+_LEGACY_THEMES = {"dark": "dracula", "light": "github_light", "auto": "dracula"}
+
+
+def normalize_theme_name(theme_name: str) -> str:
+    """Convertit un nom de thème (ancien ou inconnu) en nom qt_themes valide."""
+    theme_name = _LEGACY_THEMES.get(theme_name, theme_name)
+    return theme_name if theme_name in THEME_DISPLAY_NAMES else _DEFAULT_THEME
+
+
+def is_dark_theme(theme_name: str) -> bool:
+    """True si le fond du thème est sombre (calculé depuis la palette)."""
+    return normalize_theme_name(theme_name) in _DARK_THEMES

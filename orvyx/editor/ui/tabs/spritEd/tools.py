@@ -9,8 +9,8 @@ from __future__ import annotations
 from enum import Enum, auto
 from typing import Callable
 
-from PySide6.QtGui import QColor
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtGui import QColor, QImage
+from PySide6.QtCore import QRect
 
 from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument
 

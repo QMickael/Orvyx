@@ -21,15 +21,14 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout,
     QTreeWidget, QTreeWidgetItem, QLineEdit,
     QToolButton, QLabel, QMenu, QAbstractItemView,
-    QSizePolicy,
 )
-from PySide6.QtGui import QIcon, QKeySequence, QShortcut, QColor
+from PySide6.QtGui import QKeySequence, QShortcut, QColor
 from PySide6.QtCore import Qt, QSize, Signal
 
 from orvyx.editor.ui.tabs.scenEd.scene_document import (
     SceneDocument, EntityData,
 )
-from orvyx.editor.ui.theme import get_editor_theme, icon_color
+from orvyx.editor.ui.theme import get_editor_theme, icon_color, is_dark_theme
 
 
 # ── Colonnes ──────────────────────────────────────────────────────────────────
@@ -321,7 +320,7 @@ class HierarchyPanel(QWidget):
     def _set_item_icons(self, item: QTreeWidgetItem,
                          entity: EntityData) -> None:
         color = icon_color(self._theme_name)
-        dim   = "#44445a" if self._theme_name == "dark" else "#aaaacc"
+        dim   = "#44445a" if is_dark_theme(self._theme_name) else "#aaaacc"
 
         vis_icon  = qta.icon("fa5s.eye",        color=color if entity.visible else dim)
         lock_icon = qta.icon("fa5s.lock",       color=color if entity.locked  else dim)
@@ -331,7 +330,7 @@ class HierarchyPanel(QWidget):
     def _update_item_style(self, item: QTreeWidgetItem,
                             entity: EntityData) -> None:
         """Grise les entités invisibles ou verrouillées."""
-        is_dark = self._theme_name == "dark"
+        is_dark = is_dark_theme(self._theme_name)
         if not entity.visible:
             fg = QColor("#44445a" if is_dark else "#aaaacc")
         elif entity.locked:
@@ -446,7 +445,7 @@ class HierarchyPanel(QWidget):
         uid  = item.data(COL_NAME, Qt.ItemDataRole.UserRole) if item else None
 
         menu = QMenu(self)
-        is_dark = self._theme_name == "dark"
+        is_dark = is_dark_theme(self._theme_name)
         menu.setStyleSheet(
             f"QMenu {{ background: {'#1e1e28' if is_dark else '#f0f0f4'}; "
             f"color: {'#ccccdd' if is_dark else '#222233'}; "

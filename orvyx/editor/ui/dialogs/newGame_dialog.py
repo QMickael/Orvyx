@@ -6,11 +6,9 @@ from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QLineEdit, QPushButton, QComboBox, QSpinBox,
     QFileDialog, QCheckBox, QGroupBox, QGridLayout,
-    QListWidget, QListWidgetItem, QAbstractItemView,
-    QSizePolicy, QFrame
+    QListWidget, QListWidgetItem, QAbstractItemView
 )
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap, QIcon
 
 
 _LANGUAGES = [

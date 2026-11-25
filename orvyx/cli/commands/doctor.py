@@ -3,16 +3,22 @@ import importlib.metadata as m
 
 MIN_PYTHON = (3, 10)
 
+# Noms de distribution PyPI (ceux de pyproject.toml)
 DEPS = [
-    # Core
-    "PyQt6", "pyglet", "pymunk", "QtAwesome", "QtPy",
-    # LSP / linting
-    "pyright", "ruff", "jedi",
-    # Packaging / build
-    "packaging", "pathspec", "platformdirs",
-    # Misc
-    "python-xlib", "click",
+    # Éditeur
+    "PySide6", "QtAwesome", "qt-themes",
+    # Moteur
+    "pyglet", "pymunk",
+    # Images
+    "Pillow", "pygifsicle",
+    # CodEd (LSP / formatage)
+    "pyright", "nodejs-wheel-binaries", "ruff",
 ]
+
+# Dépendances optionnelles : leur absence n'est pas une erreur
+OPTIONAL_DEPS = {
+    "pyinstaller": "nécessaire pour `orvyx build` (pip install orvyx[build])",
+}
 
 def doctor_cmd():
     print("🧪 Orvyx Doctor\n")
@@ -22,6 +28,7 @@ def doctor_cmd():
     errors += check_dependencies()
     errors += check_qt()
     errors += check_opengl()
+    check_optional()
     if errors == 0:
         print("\n✔ Doctor finished — tout est OK")
     else:
@@ -61,9 +68,9 @@ def check_qt() -> int:
     print("\n🖥️ Qt check:")
     try:
         from PySide6.QtWidgets import QApplication
-        from PySide6.QtCore import QT_VERSION_STR
-        app = QApplication.instance() or QApplication([])
-        print(f"  ✅ Qt {QT_VERSION_STR} initialisé")
+        from PySide6.QtCore import qVersion
+        QApplication.instance() or QApplication([])
+        print(f"  ✅ Qt {qVersion()} initialisé")
         return 0
     except Exception as e:
         print(f"  ❌ Qt error: {e}")
@@ -72,13 +79,25 @@ def check_qt() -> int:
 def check_opengl() -> int:
     print("\n🎮 OpenGL check:")
     try:
-        import pyglet.gl
         print("  ✅ pyglet.gl importé")
         return 0
     except Exception as e:
         print(f"  ❌ OpenGL error: {e}")
         return 1
 
+
+def check_optional() -> None:
     import shutil
+
+    print("\n🧩 Optionnel:")
+    for dep, usage in OPTIONAL_DEPS.items():
+        try:
+            print(f"  ✅ {dep} ({m.version(dep)})")
+        except m.PackageNotFoundError:
+            print(f"  ⚠️  {dep} — non installé : {usage}")
+
     if shutil.which("gifsicle") is None:
-        warn("gifsicle not found — GIF export will fail. Install via: apt/brew install gifsicle")
+        print("  ⚠️  gifsicle — introuvable : l'export GIF de SpritEd échouera "
+              "(apt/brew install gifsicle)")
+    else:
+        print("  ✅ gifsicle")

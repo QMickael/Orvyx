@@ -1,5 +1,4 @@
 import pyglet
-import sys
 
 window = pyglet.window.Window(width=400, height=300, caption="Pyglet Preview")
 

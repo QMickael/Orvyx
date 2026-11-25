@@ -1,7 +1,7 @@
 # ui/dialogs/settings_dialog.py
 from PySide6.QtWidgets import (QWidget, QDialog, QHBoxLayout, QVBoxLayout,
                               QListWidget, QStackedWidget, QDialogButtonBox,
-                              QLabel, QFormLayout, QComboBox, QCheckBox,
+                              QLabel, QFormLayout, QCheckBox,
                               QFileDialog, QLineEdit, QPushButton, QSpinBox,
                               QColorDialog, QFontComboBox)
 
@@ -11,7 +11,6 @@ from PySide6.QtGui import QColor, QFont
 import qtawesome as qta
 from orvyx.editor.backend.config import load_config, save_config
 from orvyx.editor.ui.theme import ThemedComboBox, icon_color, THEME_DISPLAY_NAMES
-from orvyx.editor.i18n.i18n import I18n
 
 
 class OrvyxSettingsDialog(QDialog):

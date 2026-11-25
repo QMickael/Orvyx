@@ -15,7 +15,6 @@ Format de sérialisation natif Orvyx (.osprite) :
 from __future__ import annotations
 
 import base64
-import copy
 import io
 import json
 from dataclasses import dataclass, field

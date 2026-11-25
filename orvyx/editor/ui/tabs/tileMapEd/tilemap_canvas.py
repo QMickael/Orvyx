@@ -13,20 +13,19 @@ Canvas interactif de TileMapEd.
 """
 from __future__ import annotations
 
-import math
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QWidget, QApplication
+from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import (
-    QPainter, QColor, QFont, QPen, QBrush, QPixmap,
-    QMouseEvent, QWheelEvent, QKeyEvent, QCursor,
+    QPainter, QColor, QFont, QPen, QPixmap,
+    QMouseEvent, QWheelEvent, QKeyEvent,
 )
 from PySide6.QtCore import (
-    Qt, QRect, QPoint, QPointF, QRectF, Signal, QSize,
+    Qt, QRect, QPoint, QPointF, QRectF, Signal,
 )
 
 if TYPE_CHECKING:
-    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument, TileLayer, TilesetRef
+    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument
 
 # ── constantes ────────────────────────────────────────────────────────────────
 TOOL_PENCIL    = "pencil"
@@ -219,7 +218,7 @@ class TilemapCanvas(QWidget):
     # ── thème ────────────────────────────────────────────────────────────
 
     def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_editor_theme
+        from orvyx.editor.ui.theme import get_editor_theme, is_dark_theme
         et = get_editor_theme(theme_name)
         app_t = et["app"]
         editor_t = et["editor"]
@@ -229,7 +228,7 @@ class TilemapCanvas(QWidget):
         self._no_doc_fg    = QColor(app_t["fg_dim"])
         self._accent_color = QColor(app_t["accent"])
 
-        is_dark = theme_name == "dark"
+        is_dark = is_dark_theme(theme_name)
         if is_dark:
             self._checker_a = QColor(40, 40, 46)
             self._checker_b = QColor(30, 30, 36)

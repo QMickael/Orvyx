@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import qtawesome as qta
 import re
-import subprocess
 import sys
 import json
 import shiboken6
@@ -14,8 +13,8 @@ from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QMenuBar, QMessageBox, QPlainTextEdit,
     QSplitter, QTreeView, QScrollArea, QLabel, QPushButton,
     QFileDialog, QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
-    QStyleOptionViewItem, QTextEdit, QToolBar, QVBoxLayout, QCompleter,
-    QToolTip, QLineEdit, QCheckBox, QMenu, QInputDialog
+    QStyleOptionViewItem, QTextEdit, QVBoxLayout, QCompleter,
+    QToolTip, QLineEdit, QMenu, QInputDialog
 )
 from PySide6.QtGui import (
     QAction, QFont, QWheelEvent,
@@ -24,10 +23,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtCore import (
     Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
-    QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint,
-    QFile
+    QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
 )
-from orvyx.editor.i18n.i18n import I18n
 from orvyx.editor.ui.tabs.codEd.outline_panel import OutlinePanel
 from orvyx.editor.ui.tabs.codEd.lsp_client import LspClient
 from orvyx.editor.ui.theme import icon_color, get_editor_theme
@@ -1232,7 +1229,7 @@ class CodeEditorTab(QWidget):
         self.format_btn.setFixedSize(26, 26)
         self.format_btn.setObjectName("icon_btn")
 
-        corner = QWidget()
+        corner = QWidget(self.menu_bar)  # parent requis : PySide6 ne prend pas la propriété
         corner_lo = QHBoxLayout(corner)
         corner_lo.setContentsMargins(0, 0, 4, 0)
         corner_lo.setSpacing(2)
@@ -2593,7 +2590,6 @@ class FindReplaceBar(QWidget):
             return None
  
     def _run_search(self) -> None:
-        import re
         self._matches = []
         pattern = self._build_pattern()
         if pattern is None or not self._editor:
@@ -2602,7 +2598,6 @@ class FindReplaceBar(QWidget):
         self._matches = [m.start() for m in pattern.finditer(text)]
  
     def _match_length_at(self, pos: int, pattern: "re.Pattern") -> int:
-        import re
         text = self._editor.toPlainText()
         m    = pattern.match(text, pos)
         return (m.end() - m.start()) if m else -1
@@ -2623,7 +2618,6 @@ class FindReplaceBar(QWidget):
         if pattern and self._matches:
             text  = self._editor.toPlainText()
             doc   = self._editor.document()
-            import re
             for m in pattern.finditer(text):
                 fmt = QTextCharFormat()
                 fmt.setBackground(self._MATCH_BG)
@@ -2655,7 +2649,6 @@ class FindReplaceBar(QWidget):
         # Mettre à jour le highlight courant (orange) sans re-parcourir tout
         sels  = list(self._editor._diag_selections)
         doc   = self._editor.document()
-        import re
         text  = self._editor.toPlainText()
  
         for i, m in enumerate(pattern.finditer(text)):

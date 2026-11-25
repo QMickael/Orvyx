@@ -29,10 +29,9 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit, QPushButton, QCheckBox,
     QDoubleSpinBox, QSpinBox, QScrollArea, QFrame,
     QToolButton, QColorDialog, QFileDialog, QMenu,
-    QSizePolicy,
 )
-from PySide6.QtGui import QColor, QKeySequence
-from PySide6.QtCore import Qt, QSize, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtCore import Qt, Signal
 
 from orvyx.editor.ui.tabs.scenEd.scene_document import (
     EntityData, ComponentData,

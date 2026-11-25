@@ -13,17 +13,17 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
     QPushButton, QLabel, QFrame, QSlider, QSizePolicy,
-    QInputDialog, QMenu, QAbstractItemView,
+    QInputDialog, QMenu,
 )
-from PySide6.QtGui import QColor, QPainter, QFont, QMouseEvent
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtCore import (
-    Qt, QSize, Signal, QPoint, QMimeData,
+    Qt, Signal, QPoint,
 )
 
 from orvyx.editor.ui.theme import get_editor_theme
 
 if TYPE_CHECKING:
-    from tilemap_document import TilemapDocument, AnyLayer, TileLayer, ObjectLayer, ImageLayer
+    from tilemap_document import TilemapDocument, AnyLayer
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -53,8 +53,9 @@ class LayerItem(QWidget):
         "image":  "#fab387",
     }
 
-    def __init__(self, layer_idx: int, layer: "AnyLayer", parent=None):
+    def __init__(self, layer_idx: int, layer: "AnyLayer", i18n, parent=None):
         super().__init__(parent)
+        self.i18n      = i18n
         self.layer_idx = layer_idx
         self._layer    = layer
         self._active   = False
@@ -342,7 +343,6 @@ class LayersPanel(QWidget):
 
     def _rebuild(self) -> None:
         # Retirer tous les items existants
-        item = LayerItem(idx, layer, self.i18n, self._container)
         for item in self._items:
             self._vlo.removeWidget(item)
             item.deleteLater()

@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QRadioButton, QButtonGroup, QSpinBox,
     QDialogButtonBox, QFrame, QWidget,
 )
-from PySide6.QtCore import Qt
 
 
 class SpritesheetExportDialog(QDialog):

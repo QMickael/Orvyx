@@ -22,15 +22,15 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QWidget, QSizePolicy
 from PySide6.QtGui import (
     QPainter, QPen, QBrush, QColor, QFont,
-    QCursor, QTransform,
+    QTransform,
 )
 from PySide6.QtCore import (
-    Qt, QPoint, QPointF, QRectF, QSizeF,
-    Signal, QTimer,
+    Qt, QPointF, QRectF, QSizeF,
+    Signal,
 )
 
 from orvyx.editor.ui.tabs.scenEd.scene_document import (
-    SceneDocument, EntityData, ComponentData,
+    SceneDocument, EntityData,
 )
 
 if TYPE_CHECKING:
@@ -197,9 +197,9 @@ class SceneCanvasWidget(QWidget):
                          QPointF(self.width() / 2, self.height() / 2))
 
     def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_editor_theme
+        from orvyx.editor.ui.theme import get_editor_theme, is_dark_theme
         self._theme_name = theme_name
-        is_dark = theme_name == "dark"
+        is_dark = is_dark_theme(theme_name)
         ct = get_editor_theme(theme_name)["canvas"]
         at = get_editor_theme(theme_name)["app"]
 

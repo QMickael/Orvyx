@@ -22,17 +22,15 @@ import qtawesome as qta
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
-    QPushButton, QLabel, QMenuBar, QMenu, QToolBar,
-    QFileDialog, QInputDialog, QMessageBox, QDialog,
-    QFormLayout, QSpinBox, QDialogButtonBox, QCheckBox,
-    QComboBox, QFrame, QSizePolicy, QColorDialog,
+    QPushButton, QLabel, QMenuBar, QFileDialog, QMessageBox, QDialog,
+    QFormLayout, QSpinBox, QDialogButtonBox, QFrame,
 )
 from PySide6.QtGui import QAction, QKeySequence, QColor, QShortcut
-from PySide6.QtCore import Qt, QSize, Signal, QRect
+from PySide6.QtCore import Qt, QSize
 
 from orvyx.editor.ui.theme import icon_color, get_editor_theme, get_chrome_colors
 from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import (
-    TilemapDocument, TilesetRef, TileLayer, ObjectLayer, ImageLayer,
+    TilemapDocument,
 )
 from orvyx.editor.ui.tabs.tileMapEd.tilemap_canvas import (
     TilemapCanvas,
@@ -296,7 +294,7 @@ class TilemapEditorTab(QWidget):
         self._grid_btn.setChecked(True)
         self._grid_btn.clicked.connect(self._on_toggle_grid)
 
-        corner = QWidget()
+        corner = QWidget(self.menu_bar)  # parent requis : PySide6 ne prend pas la propriété
         clo = QHBoxLayout(corner)
         clo.setContentsMargins(0, 0, 4, 0)
         clo.setSpacing(2)

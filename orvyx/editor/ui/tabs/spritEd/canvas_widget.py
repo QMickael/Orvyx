@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QWidget, QSizePolicy
 from PySide6.QtGui import (
-    QPainter, QColor, QPen, QImage, QTransform, QBrush, QPixmap,
+    QPainter, QColor, QPen, QImage, QPixmap,
 )
 from PySide6.QtCore import Qt, QSize, QRect, Signal
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, blank_image, FMT, composite_qimage
-from orvyx.editor.ui.tabs.spritEd.tools import BaseTool, DrawContext
+from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, FMT, composite_qimage
+from orvyx.editor.ui.tabs.spritEd.tools import BaseTool
 
 
 # ── Constants ─────────────────────────────────────────────────────────────────

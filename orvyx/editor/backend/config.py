@@ -5,7 +5,7 @@ CONFIG_PATH = Path.home() / ".config" / "orvyx" / "settings.json"
 
 DEFAULTS = {
     "language": "en",
-    "theme": "dark",
+    "theme": "dracula",
     "ui_font_size": "normal",
 }
 

@@ -12,7 +12,6 @@ from pathlib import Path
 
 from orvyx.editor.backend.constants import APP_VERSION
 from orvyx.editor.ui.theme import icon_color, text_color
-from orvyx.editor.i18n.i18n import I18n
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 

@@ -1,10 +1,10 @@
 import qtawesome as qta
 
-from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget, QHBoxLayout, QPushButton, \
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
                             QVBoxLayout, QStackedWidget, QFileDialog
-from PySide6.QtGui import QAction, QGuiApplication, QIcon
-from PySide6.QtCore import Qt, QSize, QRect, QPoint, QTimer
+from PySide6.QtGui import QAction, QGuiApplication
+from PySide6.QtCore import Qt, QSize, QTimer
 
 from orvyx.editor.backend.constants import APP_NAME, APP_VERSION
 from orvyx.editor.backend.project_manager import ProjectManager
@@ -21,7 +21,6 @@ from orvyx.editor.ui.tabs.codEd.code_editor_tab import CodeEditorTab
 
 from orvyx.editor.ui.theme import icon_color
 
-from orvyx.editor.i18n.i18n import I18n
 
 class MainWindow(QMainWindow):
     def __init__(self, app):

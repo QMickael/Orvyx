@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QSizePolicy,
+    QSizePolicy,
 )
 from PySide6.QtGui import QPainter, QColor, QImage
 from PySide6.QtCore import Qt, QTimer, Slot

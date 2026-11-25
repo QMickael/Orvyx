@@ -15,7 +15,7 @@ import qtawesome as qta
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout,
-    QPushButton, QTreeView, QLabel, QFileDialog, QSizePolicy
+    QPushButton, QTreeView, QLabel, QSizePolicy
 )
 from PySide6.QtGui import QFileSystemModel
 from PySide6.QtCore import Qt, QModelIndex, Signal, QDir

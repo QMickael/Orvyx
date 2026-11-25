@@ -6,15 +6,12 @@ from __future__ import annotations
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFileDialog, QMessageBox,
-    QSpinBox, QSplitter, QFrame, QSizePolicy,
-    QToolButton, QButtonGroup, QColorDialog, QScrollArea
+    QSpinBox, QSplitter, QFrame, QToolButton, QButtonGroup, QColorDialog
 )
-from PySide6.QtGui import QColor, QImage, QPainter, QKeySequence, QShortcut
-from PySide6.QtCore import Qt, QSize, Signal
+from PySide6.QtGui import QColor, QImage, QKeySequence, QShortcut
+from PySide6.QtCore import Qt, Signal
 
-from orvyx.editor.backend.config import load_config
 from orvyx.editor.ui.theme import get_sprited_theme, get_chrome_colors, get_editor_theme
-from orvyx.editor.i18n.i18n import I18n
 
 from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, FMT
 from orvyx.editor.ui.tabs.spritEd.canvas_widget import CanvasWidget

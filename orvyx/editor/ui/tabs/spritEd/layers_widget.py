@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QScrollArea, QSizePolicy, QFrame, QSlider
+    QLabel, QScrollArea, QSizePolicy, QSlider
 )
-from PySide6.QtGui import QPainter, QColor, QPixmap, QImage
-from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtGui import QPixmap
+from PySide6.QtCore import Qt, Signal
 
 from orvyx.editor.ui.theme import get_chrome_colors, get_editor_theme
 

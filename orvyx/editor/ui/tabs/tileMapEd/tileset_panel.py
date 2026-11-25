@@ -13,20 +13,19 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
-    QPushButton, QLabel, QTabBar, QTabWidget, QSizePolicy,
-    QFileDialog, QInputDialog, QMessageBox, QFrame,
+    QPushButton, QLabel, QTabWidget, QFileDialog, QInputDialog, QMessageBox, QFrame,
 )
 from PySide6.QtGui import (
-    QPainter, QPixmap, QColor, QPen, QBrush, QMouseEvent,
+    QPainter, QPixmap, QColor, QPen, QMouseEvent,
 )
 from PySide6.QtCore import (
-    Qt, QRect, QSize, Signal, QPoint,
+    Qt, QRect, Signal, QPoint,
 )
 
-from orvyx.editor.ui.theme import get_editor_theme, icon_color
+from orvyx.editor.ui.theme import get_editor_theme
 
 if TYPE_CHECKING:
-    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument, AnyLayer, TileLayer, ObjectLayer, ImageLayer
+    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument, TilesetRef
 
 
 # ══════════════════════════════════════════════════════════════════════════════

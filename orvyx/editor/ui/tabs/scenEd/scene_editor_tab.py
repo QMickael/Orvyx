@@ -27,18 +27,16 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
     QToolButton, QLabel, QFrame, QSizePolicy,
     QButtonGroup, QFileDialog, QMessageBox,
-    QComboBox,
 )
-from PySide6.QtGui import QKeySequence, QShortcut, QColor
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtCore import Qt, QSize, Signal
 
 from orvyx.editor.ui.theme import icon_color
 from orvyx.editor.ui.tabs.scenEd.scene_document import (
-    SceneDocument, EntityData, ComponentData,
-    ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES,
+    SceneDocument, EntityData,
 )
 
-from orvyx.editor.ui.theme import icon_color, get_chrome_colors
+from orvyx.editor.ui.theme import get_chrome_colors
 
 from orvyx.editor.ui.tabs.scenEd.hierarchy_panel import HierarchyPanel
 from orvyx.editor.ui.tabs.scenEd.inspector_panel import InspectorPanel
@@ -619,7 +617,6 @@ class SceneEditorTab(QWidget):
             return
         pm = self.app.project_manager
         if pm.is_open:
-            from pathlib import Path
             path = pm.root / "scenes" / f"{self._doc.name}.scene"
             self._save_scene(str(path))
         else:
