@@ -1,5 +1,5 @@
 """
-orvyx/editor/ui/dialogs/newGame_dialog.py
+orvyx/editor/ui/dialogs/new_game_dialog.py
 """
 
 from PySide6.QtWidgets import (

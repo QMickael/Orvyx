@@ -1,5 +1,5 @@
 """
-orvyx/editor/ui/tabs/scenEd/scene_canvas.py
+orvyx/editor/ui/tabs/scene_editor/scene_canvas.py
 
 Canvas de SceneEd — rendu 2D de la scène avec QPainter.
 
@@ -29,7 +29,7 @@ from PySide6.QtCore import (
     Signal,
 )
 
-from orvyx.editor.ui.tabs.scenEd.scene_document import (
+from orvyx.editor.ui.tabs.scene_editor.scene_document import (
     SceneDocument, EntityData,
 )
 

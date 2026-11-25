@@ -1,5 +1,5 @@
 """
-orvyx/editor/ui/tabs/scenEd/hierarchy_panel.py
+orvyx/editor/ui/tabs/scene_editor/hierarchy_panel.py
 
 Panneau Hiérarchie de SceneEd.
 Affiche l'arbre des entités de la scène courante.
@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QKeySequence, QShortcut, QColor
 from PySide6.QtCore import Qt, QSize, Signal
 
-from orvyx.editor.ui.tabs.scenEd.scene_document import (
+from orvyx.editor.ui.tabs.scene_editor.scene_document import (
     SceneDocument, EntityData,
 )
 from orvyx.editor.ui.theme import get_editor_theme, icon_color, is_dark_theme

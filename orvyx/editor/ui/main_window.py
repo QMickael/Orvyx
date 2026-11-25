@@ -12,12 +12,12 @@ from orvyx.editor.backend.play_controller import PlayController
 
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
-from orvyx.editor.ui.dialogs.newGame_dialog import NewGameDialog
+from orvyx.editor.ui.dialogs.new_game_dialog import NewGameDialog
 
-from orvyx.editor.ui.tabs.scenEd.scene_editor_tab import SceneEditorTab
-from orvyx.editor.ui.tabs.tileMapEd.tilemap_editor_tab import TilemapEditorTab
-from orvyx.editor.ui.tabs.spritEd.sprite_editor_tab import SpriteEditorTab
-from orvyx.editor.ui.tabs.codEd.code_editor_tab import CodeEditorTab
+from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
+from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
+from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
+from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
 
 from orvyx.editor.ui.theme import icon_color
 

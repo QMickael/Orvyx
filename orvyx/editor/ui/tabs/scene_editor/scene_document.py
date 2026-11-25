@@ -1,5 +1,5 @@
 """
-orvyx/editor/ui/tabs/scenEd/scene_document.py
+orvyx/editor/ui/tabs/scene_editor/scene_document.py
 
 Modèle de données pur pour une scène Orvyx.
 Zéro dépendance Qt / Pyglet — utilisable par l'éditeur ET le runtime.

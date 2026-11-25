@@ -23,7 +23,7 @@ from PySide6.QtCore import (
 from orvyx.editor.ui.theme import get_editor_theme
 
 if TYPE_CHECKING:
-    from tilemap_document import TilemapDocument, AnyLayer
+    from orvyx.core.tilemap import TilemapDocument, AnyLayer
 
 
 # ══════════════════════════════════════════════════════════════════════════════

@@ -1,5 +1,5 @@
 """
-orvyx/editor/ui/tabs/scenEd/scene_editor_tab.py
+orvyx/editor/ui/tabs/scene_editor/scene_editor_tab.py
 
 Onglet SceneEd — éditeur de scène visuel d'Orvyx.
 
@@ -32,15 +32,15 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtCore import Qt, QSize, Signal
 
 from orvyx.editor.ui.theme import icon_color
-from orvyx.editor.ui.tabs.scenEd.scene_document import (
+from orvyx.editor.ui.tabs.scene_editor.scene_document import (
     SceneDocument, EntityData,
 )
 
 from orvyx.editor.ui.theme import get_chrome_colors
 
-from orvyx.editor.ui.tabs.scenEd.hierarchy_panel import HierarchyPanel
-from orvyx.editor.ui.tabs.scenEd.inspector_panel import InspectorPanel
-from orvyx.editor.ui.tabs.scenEd.scene_canvas import SceneCanvasWidget
+from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import HierarchyPanel
+from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
+from orvyx.editor.ui.tabs.scene_editor.scene_canvas import SceneCanvasWidget
 
 
 # ══════════════════════════════════════════════════════════════════════════════

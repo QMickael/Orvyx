@@ -1,6 +1,6 @@
 import pytest
 
-from orvyx.editor.ui.tabs.scenEd.scene_document import SceneDocument
+from orvyx.editor.ui.tabs.scene_editor.scene_document import SceneDocument
 
 
 @pytest.mark.parametrize("template", ["Empty", "Platformer", "Top-down", "RPG"])

@@ -29,16 +29,16 @@ from PySide6.QtGui import QAction, QKeySequence, QColor, QShortcut
 from PySide6.QtCore import Qt, QSize
 
 from orvyx.editor.ui.theme import icon_color, get_editor_theme, get_chrome_colors
-from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import (
+from orvyx.core.tilemap import (
     TilemapDocument,
 )
-from orvyx.editor.ui.tabs.tileMapEd.tilemap_canvas import (
+from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
     TilemapCanvas,
     TOOL_PENCIL, TOOL_ERASER, TOOL_FILL,
     TOOL_SELECT, TOOL_EYEDROP, TOOL_STAMP,
 )
-from orvyx.editor.ui.tabs.tileMapEd.tileset_panel import TilesetPanel
-from orvyx.editor.ui.tabs.tileMapEd.layers_panel  import LayersPanel
+from orvyx.editor.ui.tabs.tilemap_editor.tileset_panel import TilesetPanel
+from orvyx.editor.ui.tabs.tilemap_editor.layers_panel  import LayersPanel
 
 TOOL_I18N_KEYS = {
     TOOL_PENCIL:  "tilemapEd.toolbar.pencil",

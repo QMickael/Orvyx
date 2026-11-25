@@ -25,8 +25,8 @@ from PySide6.QtCore import (
     Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
     QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
 )
-from orvyx.editor.ui.tabs.codEd.outline_panel import OutlinePanel
-from orvyx.editor.ui.tabs.codEd.lsp_client import LspClient
+from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
+from orvyx.editor.ui.tabs.code_editor.lsp_client import LspClient
 from orvyx.editor.ui.theme import icon_color, get_editor_theme
 
 

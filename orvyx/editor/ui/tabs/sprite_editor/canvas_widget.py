@@ -14,8 +14,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtCore import Qt, QSize, QRect, Signal
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, FMT, composite_qimage
-from orvyx.editor.ui.tabs.spritEd.tools import BaseTool
+from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, FMT, composite_qimage
+from orvyx.editor.ui.tabs.sprite_editor.tools import BaseTool
 
 
 # ── Constants ─────────────────────────────────────────────────────────────────

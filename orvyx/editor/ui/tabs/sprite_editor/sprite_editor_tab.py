@@ -13,13 +13,13 @@ from PySide6.QtCore import Qt, Signal
 
 from orvyx.editor.ui.theme import get_sprited_theme, get_chrome_colors, get_editor_theme
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, FMT
-from orvyx.editor.ui.tabs.spritEd.canvas_widget import CanvasWidget
-from orvyx.editor.ui.tabs.spritEd.layers_widget import LayersPanel
-from orvyx.editor.ui.tabs.spritEd.tools import DrawContext, ToolId, make_tool
-from orvyx.editor.ui.tabs.spritEd.favorite_colors import load_favorites, save_favorites
-from orvyx.editor.ui.tabs.spritEd.preview_window import PreviewWindow
-from orvyx.editor.ui.tabs.spritEd.timeline_widget import TimelineWidget
+from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, FMT
+from orvyx.editor.ui.tabs.sprite_editor.canvas_widget import CanvasWidget
+from orvyx.editor.ui.tabs.sprite_editor.layers_widget import LayersPanel
+from orvyx.editor.ui.tabs.sprite_editor.tools import DrawContext, ToolId, make_tool
+from orvyx.editor.ui.tabs.sprite_editor.favorite_colors import load_favorites, save_favorites
+from orvyx.editor.ui.tabs.sprite_editor.preview_window import PreviewWindow
+from orvyx.editor.ui.tabs.sprite_editor.timeline_widget import TimelineWidget
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

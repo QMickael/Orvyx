@@ -14,10 +14,10 @@ from pathlib import Path
 import qtawesome as qta
 
 from PySide6.QtWidgets import (
+    QFileSystemModel,
     QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QTreeView, QLabel, QSizePolicy
 )
-from PySide6.QtGui import QFileSystemModel
 from PySide6.QtCore import Qt, QModelIndex, Signal, QDir
 
 from orvyx.editor.ui.theme import icon_color

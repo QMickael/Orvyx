@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt, Signal
 
 from orvyx.editor.ui.theme import get_chrome_colors, get_editor_theme
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, pil_to_qimage
+from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, pil_to_qimage
 
 
 # ── LayerItem ─────────────────────────────────────────────────────────────────

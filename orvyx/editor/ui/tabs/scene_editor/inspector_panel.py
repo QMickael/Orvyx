@@ -1,5 +1,5 @@
 """
-orvyx/editor/ui/tabs/scenEd/inspector_panel.py
+orvyx/editor/ui/tabs/scene_editor/inspector_panel.py
 
 Panneau Inspecteur de ScenEd.
 Affiche et édite les composants de l'entité sélectionnée.
@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt, Signal
 
-from orvyx.editor.ui.tabs.scenEd.scene_document import (
+from orvyx.editor.ui.tabs.scene_editor.scene_document import (
     EntityData, ComponentData,
     ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES,
 )

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPainter, QColor, QImage
 from PySide6.QtCore import Qt, QTimer, Slot
 
-from orvyx.editor.ui.tabs.spritEd.sprite_data import SpriteDocument, composite_qimage
+from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, composite_qimage
 
 
 # ── Checker canvas ────────────────────────────────────────────────────────────

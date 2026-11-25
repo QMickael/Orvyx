@@ -25,7 +25,7 @@ from PySide6.QtCore import (
 from orvyx.editor.ui.theme import get_editor_theme
 
 if TYPE_CHECKING:
-    from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilemapDocument, TilesetRef
+    from orvyx.core.tilemap import TilemapDocument, TilesetRef
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -400,7 +400,7 @@ class TilesetPanel(QWidget):
 
         name = Path(path).stem
 
-        from orvyx.editor.ui.tabs.tileMapEd.tilemap_document import TilesetRef
+        from orvyx.core.tilemap import TilesetRef
         ts = TilesetRef(
             first_gid    = 1,
             name         = name,
