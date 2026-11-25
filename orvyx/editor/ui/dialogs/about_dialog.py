@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QTextBrowser
 )
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QTextCursor
 
 from pathlib import Path
 
@@ -175,7 +175,7 @@ class AboutDialog(QDialog):
 
         content = self.load_file("LICENSE.md")
         text.setMarkdown(content)
-        text.moveCursor(text.textCursor().Start)
+        text.moveCursor(QTextCursor.MoveOperation.Start)
 
         layout.addWidget(text)
         page.setLayout(layout)
@@ -187,7 +187,7 @@ class AboutDialog(QDialog):
 
         text = QTextEdit()
         text.setReadOnly(True)
-        text.moveCursor(text.textCursor().Start)
+        text.moveCursor(QTextCursor.MoveOperation.Start)
 
         content = self.load_file("CHANGELOG.md")
         text.setMarkdown(content)
