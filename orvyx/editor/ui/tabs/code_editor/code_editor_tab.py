@@ -25,6 +25,7 @@ from PySide6.QtCore import (
     Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
     QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
 )
+from orvyx.editor.backend.paths import CODED_SESSION_FILE
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
 from orvyx.editor.ui.tabs.code_editor.lsp_client import LspClient
@@ -1159,7 +1160,7 @@ class StatusBar(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class CodeEditorTab(BaseEditorTab):
-    _SESSION_FILE = Path.home() / ".config" / "orvyx" / "coded_session.json"
+    _SESSION_FILE = CODED_SESSION_FILE
 
     def __init__(self, app):
         super().__init__(app)

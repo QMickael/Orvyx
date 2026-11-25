@@ -1,7 +1,8 @@
 import json
-from pathlib import Path
 
-CONFIG_PATH = Path.home() / ".config" / "orvyx" / "user_colors.json"
+from orvyx.editor.backend.paths import FAVORITE_COLORS_FILE
+
+CONFIG_PATH = FAVORITE_COLORS_FILE
 MAX_COLORS = 10
 
 

@@ -1,7 +1,8 @@
 import json
-from pathlib import Path
 
-CONFIG_PATH = Path.home() / ".config" / "orvyx" / "settings.json"
+from orvyx.editor.backend.paths import SETTINGS_FILE
+
+CONFIG_PATH = SETTINGS_FILE
 
 DEFAULTS = {
     "language": "en",

@@ -6,7 +6,7 @@ MIN_PYTHON = (3, 10)
 # Noms de distribution PyPI (ceux de pyproject.toml)
 DEPS = [
     # Éditeur
-    "PySide6", "QtAwesome", "qt-themes",
+    "PySide6", "QtAwesome", "qt-themes", "platformdirs",
     # Moteur
     "pyglet", "pymunk",
     # Images
