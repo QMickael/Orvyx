@@ -19,6 +19,15 @@ le même contexte, ajouter une désambiguïsation : `translate("CodEd", "Save", 
 Dans `orvyx/core` (sans Qt), utiliser la fonction `QT_TRANSLATE_NOOP` locale de
 `orvyx/core/scene.py` : elle renvoie le texte, et `lupdate` la reconnaît par son nom.
 
+Les composants du Design System (`OrvyxToolBar`, `OrvyxStatusBar`,
+`OrvyxDockWidget`) reçoivent le texte source et le traduisent eux-mêmes, y compris
+au changement de langue : passer `QT_TRANSLATE_NOOP("TileMapEd", "Save")`.
+
+**Pièges de `lupdate`** : il ne reconnaît `translate` et `QT_TRANSLATE_NOOP` que sous
+ces noms exacts (pas d'alias du type `N = QT_TRANSLATE_NOOP`), et seulement avec un
+contexte et un texte **littéraux** (pas de variable `CTX`). Sinon le texte est
+ignoré silencieusement.
+
 ## Mettre à jour après avoir modifié des textes
 
 Depuis la racine du dépôt :

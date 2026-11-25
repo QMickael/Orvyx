@@ -34,6 +34,8 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QColor, QFont, QIcon
 from PySide6.QtWidgets import QApplication
 
+from orvyx.editor.ui.common.metrics import SPACING
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  THÈMES DISPONIBLES
 # ══════════════════════════════════════════════════════════════════════════════
@@ -254,8 +256,6 @@ def to_css(spec: ColorSpec) -> str:
 #: Taille de la police d'interface (pt) selon le réglage « Taille du texte ».
 UI_FONT_SIZES: dict[str, int] = {"normal": 10, "big": 13, "very_big": 16}
 
-#: Espacements standard (px) : marges, écarts entre widgets.
-SPACING: dict[str, int] = {"none": 0, "xs": 2, "sm": 4, "md": 8, "lg": 12, "xl": 16}
 
 FONT_ROLES = ("ui", "ui.small", "ui.bold", "title", "code")
 
