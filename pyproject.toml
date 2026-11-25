@@ -33,8 +33,10 @@ dependencies = [
     # Images (SpritEd)
     "Pillow>=10.0",
     "pygifsicle>=1.0",
-    # CodEd : autocomplétion (LSP) et formatage
-    "pyright>=1.1.409",
+    # CodEd : autocomplétion (LSP) et formatage.
+    # [nodejs] embarque Node.js : sans lui, pyright tente de le télécharger
+    # au premier lancement et le LSP échoue silencieusement.
+    "pyright[nodejs]>=1.1.409",
     "ruff>=0.15.12",
 ]
 

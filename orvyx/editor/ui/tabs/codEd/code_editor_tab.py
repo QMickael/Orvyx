@@ -3,6 +3,7 @@ from __future__ import annotations
 import qtawesome as qta
 import re
 import subprocess
+import sys
 import json
 import shiboken6
 
@@ -1555,7 +1556,8 @@ class CodeEditorTab(QWidget):
         self._ruff_process.finished.connect(
             lambda *_: self._on_ruff_finished(tab)
         )
-        self._ruff_process.start("ruff", ["format", tab.path])
+        # Via l'interpréteur courant, pour ne pas dépendre du PATH
+        self._ruff_process.start(sys.executable, ["-m", "ruff", "format", tab.path])
 
     def _on_ruff_finished(self, tab):
         if self._ruff_process.exitStatus() != QProcess.ExitStatus.NormalExit:

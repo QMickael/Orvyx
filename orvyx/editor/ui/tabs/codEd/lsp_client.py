@@ -10,9 +10,10 @@ Usage :
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QProcess, QByteArray, Signal
+from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QByteArray, Signal
 
 
 class LspClient(QObject):
@@ -49,6 +50,14 @@ class LspClient(QObject):
         self._process.readyReadStandardOutput.connect(self._on_stdout)
         self._process.readyReadStandardError.connect(self._on_stderr)
         self._process.errorOccurred.connect(self._on_process_error)
+        self._process.finished.connect(self._on_process_finished)
+        self._stderr_tail = b""
+        self._stopping = False
+
+        # Évite la requête réseau de pyright-python vérifiant les mises à jour
+        env = QProcessEnvironment.systemEnvironment()
+        env.insert("PYRIGHT_PYTHON_IGNORE_WARNINGS", "1")
+        self._process.setProcessEnvironment(env)
 
         self._active_requests: set[int] = set()
 
@@ -56,7 +65,9 @@ class LspClient(QObject):
 
     def start(self) -> bool:
         """Démarre pyright-langserver et envoie initialize."""
-        self._process.start("pyright-langserver", ["--stdio"])
+        # Lancé via l'interpréteur courant (python -m) et non via le PATH :
+        # fonctionne aussi quand le venv / pipx n'est pas dans le PATH.
+        self._process.start(sys.executable, ["-m", "pyright.langserver", "--stdio"])
         if not self._process.waitForStarted(5_000):
             self.server_error.emit(
                 "Impossible de démarrer pyright-langserver. "
@@ -96,6 +107,7 @@ class LspClient(QObject):
         if self._process.state() == QProcess.ProcessState.NotRunning:
             return
 
+        self._stopping = True
         try:
             self._send_request("shutdown", {})
             self._process.waitForBytesWritten(1000)
@@ -275,8 +287,19 @@ class LspClient(QObject):
                 )
 
     def _on_stderr(self):
-        # pyright peut écrire des logs sur stderr — on les ignore silencieusement
-        self._process.readAllStandardError()
+        # pyright écrit des logs sur stderr : on garde seulement la fin,
+        # pour pouvoir l'afficher si le serveur meurt.
+        data = bytes(self._process.readAllStandardError())
+        self._stderr_tail = (self._stderr_tail + data)[-2000:]
+
+    def _on_process_finished(self, exit_code: int, _status) -> None:
+        """Le serveur s'est arrêté : si c'était avant l'initialisation,
+        c'est un échec de démarrage (ex. Node.js introuvable)."""
+        if self._ready or self._stopping:
+            return
+        lines = self._stderr_tail.decode("utf-8", "replace").strip().splitlines()
+        detail = lines[-1] if lines else f"code de sortie {exit_code}"
+        self.server_error.emit(f"pyright s'est arrêté : {detail}")
 
     def _on_process_error(self, error):
         self.server_error.emit(f"QProcess error: {error}")
@@ -285,7 +308,7 @@ class LspClient(QObject):
 
     @staticmethod
     def _to_uri(path: str) -> str:
-        return Path(path).as_uri()
+        return Path(path).resolve().as_uri()
 
     @staticmethod
     def uri_to_path(uri: str) -> str:
