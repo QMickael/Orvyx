@@ -69,3 +69,6 @@ orvyx = [
     "editor/i18n/*.json",
     "cli/templates/*.tpl",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
