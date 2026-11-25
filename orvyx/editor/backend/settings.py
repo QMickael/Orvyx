@@ -106,24 +106,24 @@ def _build_schema() -> dict[str, Setting]:
         "ui.font_size":  Setting("normal", choices=_font_sizes(), doc="Taille du texte"),
 
         # ── Projets ───────────────────────────────────────────────────────
-        "project.dir":           Setting("", doc="Dossier des projets (non utilisé)"),
-        "project.autosave":      Setting(True, doc="Sauvegarde automatique (non utilisé)"),
+        "project.dir":           Setting("", doc="Dossier des projets (lanceur, ticket 2.4)"),
+        # Pas encore implémentés : conservés, mais absents du dialogue des réglages
+        "project.autosave":      Setting(True, doc="Sauvegarde automatique (à venir)"),
         "project.autosave_min":  Setting(5, minimum=1, maximum=60,
-                                         doc="Intervalle de sauvegarde, minutes (non utilisé)"),
+                                         doc="Intervalle de sauvegarde, minutes (à venir)"),
 
         # ── TileMapEd ─────────────────────────────────────────────────────
-        "tilemap.tile_size":     Setting(32, choices=(16, 32, 64),
-                                         doc="Taille des tuiles d'une nouvelle carte (non utilisé)"),
-        "tilemap.show_grid":     Setting(True, doc="Afficher la grille (non utilisé)"),
-        "tilemap.grid_color":    Setting("#444444", doc="Couleur de la grille (non utilisé)"),
+        "tilemap.tile_size":     Setting(16, choices=(16, 32, 64),
+                                         doc="Taille des tuiles d'une nouvelle carte"),
+        "tilemap.show_grid":     Setting(True, doc="Afficher la grille (Sprint 3)"),
+        "tilemap.grid_color":    Setting("#444444", doc="Couleur de la grille (Sprint 3)"),
 
         # ── CodEd ─────────────────────────────────────────────────────────
         "coded.font":             Setting("Monospace", doc="Police de l'éditeur de code"),
         "coded.font_size":        Setting(11, minimum=6, maximum=48, doc="Taille (pt)"),
-        "coded.tab_size":         Setting(4, minimum=1, maximum=8,
-                                          doc="Espaces par tabulation (non utilisé)"),
-        "coded.line_numbers":     Setting(True, doc="Numéros de ligne (non utilisé)"),
-        "coded.syntax_highlight": Setting(True, doc="Coloration syntaxique (non utilisé)"),
+        "coded.tab_size":         Setting(4, minimum=1, maximum=8, doc="Espaces par tabulation"),
+        "coded.line_numbers":     Setting(True, doc="Numéros de ligne"),
+        "coded.syntax_highlight": Setting(True, doc="Coloration syntaxique"),
     }
 
 

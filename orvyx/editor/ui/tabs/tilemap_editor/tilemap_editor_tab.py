@@ -56,7 +56,8 @@ TOOL_I18N_KEYS = {
 # ══════════════════════════════════════════════════════════════════════════════
 
 class NewMapDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, tile_size: int = 16):
+        """``tile_size`` : taille de tuile pré-remplie (réglage « Tile Size »)."""
         super().__init__(parent)
         self.setWindowTitle(translate("TileMapEd", "New map"))
         self.setModal(True)
@@ -68,8 +69,8 @@ class NewMapDialog(QDialog):
 
         self._width   = QSpinBox(); self._width.setRange(1, 1000);  self._width.setValue(20)
         self._height  = QSpinBox(); self._height.setRange(1, 1000); self._height.setValue(15)
-        self._tw      = QSpinBox(); self._tw.setRange(1, 256);      self._tw.setValue(16)
-        self._th      = QSpinBox(); self._th.setRange(1, 256);      self._th.setValue(16)
+        self._tw      = QSpinBox(); self._tw.setRange(1, 256);      self._tw.setValue(tile_size)
+        self._th      = QSpinBox(); self._th.setRange(1, 256);      self._th.setValue(tile_size)
 
         form.addRow(translate("TileMapEd", "Width (tiles):"), self._width)
         form.addRow(translate("TileMapEd", "Height (tiles):"), self._height)
@@ -733,7 +734,7 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_new_map(self) -> None:
-        dlg = NewMapDialog(self)
+        dlg = NewMapDialog(self, tile_size=self.app.settings.get("tilemap.tile_size"))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         data = dlg.get_data()

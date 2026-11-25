@@ -252,3 +252,93 @@ def test_dialogue_annuler_ne_change_rien(app, fichier):
     dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("nord"))
     dlg.reject()
     assert app.current_theme == "dracula" and fichier.read_text() == avant
+
+
+# ── Réglages branchés : CodEd, TileMapEd ──────────────────────────────────────
+
+def _taper_tab(editor):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtCore import QEvent
+    editor.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Tab, Qt.KeyboardModifier.NoModifier))
+
+
+def test_coded_taille_de_tabulation(app):
+    from PySide6.QtGui import QTextCursor
+    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    app.settings.set("coded.tab_size", 2)
+    ed = CodeEditor(app)
+    _taper_tab(ed)
+    assert ed.toPlainText() == "  "
+    app.settings.set("coded.tab_size", 3)                        # à chaud
+    _taper_tab(ed)
+    assert ed.toPlainText() == "     "
+    assert ed.tabStopDistance() == ed.fontMetrics().horizontalAdvance(" ") * 3
+    # Indentation / désindentation d'un bloc
+    ed.setPlainText("a\nb")
+    c = ed.textCursor()
+    c.select(QTextCursor.SelectionType.Document)
+    ed.setTextCursor(c)
+    _taper_tab(ed)
+    assert ed.toPlainText() == "   a\n   b"
+    ed._indent_lines(ed.textCursor(), False)
+    assert ed.toPlainText() == "a\nb"
+
+
+def test_coded_numeros_de_ligne(app):
+    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    ed = CodeEditor(app)
+    assert ed.line_number_area_width() > 0 and not ed._gutter.isHidden()
+    app.settings.set("coded.line_numbers", False)
+    assert ed.line_number_area_width() == 0 and ed._gutter.isHidden()
+    assert ed.viewportMargins().left() == 0
+    app.settings.set("coded.line_numbers", True)
+    assert ed.line_number_area_width() > 0 and not ed._gutter.isHidden()
+
+
+def test_coded_coloration_syntaxique(app):
+    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    ed = CodeEditor(app)
+    ed.enable_python_highlight()
+    assert ed._highlighter is not None
+    app.settings.set("coded.syntax_highlight", False)
+    assert ed._highlighter is None
+    app.settings.set("coded.syntax_highlight", True)
+    assert ed._highlighter is not None
+    ed.disable_highlight()                                       # fichier non Python
+    assert ed._highlighter is None
+    app.settings.set("coded.syntax_highlight", False)
+    app.settings.set("coded.syntax_highlight", True)
+    assert ed._highlighter is None                               # reste non coloré
+
+
+def test_coded_coloration_desactivee_des_l_ouverture(app):
+    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    app.settings.set("coded.syntax_highlight", False)
+    ed = CodeEditor(app)
+    ed.enable_python_highlight()
+    assert ed._highlighter is None
+    app.settings.set("coded.syntax_highlight", True)
+
+
+def test_tilemap_nouvelle_carte_preremplie_avec_la_taille_de_tuile(app):
+    from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import NewMapDialog
+    assert app.settings.get("tilemap.tile_size") == 32            # fichier de l'utilisateur
+    data = NewMapDialog(tile_size=app.settings.get("tilemap.tile_size")).get_data()
+    assert (data["tile_width"], data["tile_height"]) == (32, 32)
+    assert NewMapDialog().get_data()["tile_width"] == 16
+
+
+def test_taille_de_tuile_par_defaut_inchangee(fichier):
+    assert SettingsManager(fichier).get("tilemap.tile_size") == 16
+
+
+def test_sauvegarde_auto_masquee_mais_conservee(app, fichier):
+    from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
+    app.settings.update({"project.autosave": False, "project.autosave_min": 12})
+    dlg = OrvyxSettingsDialog(app)
+    assert not hasattr(dlg, "autosave_check")
+    assert "project.autosave" not in dlg.values()
+    dlg._on_save()
+    data = json.loads(fichier.read_text())
+    assert (data["project.autosave"], data["project.autosave_min"]) == (False, 12)

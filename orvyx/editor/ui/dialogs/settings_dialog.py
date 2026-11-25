@@ -76,8 +76,6 @@ class OrvyxSettingsDialog(QDialog):
             "ui.theme":               self.theme_combo.currentData(),
             "ui.font_size":           self.ui_font_size_combo.currentData(),
             "project.dir":            self.project_dir_input.text(),
-            "project.autosave":       self.autosave_check.isChecked(),
-            "project.autosave_min":   self.autosave_interval.value(),
             "tilemap.tile_size":      self.tile_size_combo.currentData(),
             "tilemap.show_grid":      self.grid_check.isChecked(),
             "tilemap.grid_color":     self.grid_color,
@@ -172,31 +170,18 @@ class OrvyxSettingsDialog(QDialog):
         dir_layout.addWidget(browse_btn)
         form.addRow(QLabel(translate("Settings", "Project Directory")), dir_widget)
 
-        # --- Auto-save ---
-        self.autosave_check = QCheckBox()
-        self.autosave_check.setChecked(s.get("project.autosave"))
-        form.addRow(QLabel(translate("Settings", "Auto Save")), self.autosave_check)
-
-        # --- Intervalle auto-save ---
-        self.autosave_interval = QSpinBox()
-        self.autosave_interval.setRange(1, 60)
-        self.autosave_interval.setSuffix(" min")
-        self.autosave_interval.setValue(s.get("project.autosave_min"))
-        self.autosave_interval.setEnabled(s.get("project.autosave"))
-        form.addRow(QLabel(translate("Settings", "Interval")), self.autosave_interval)
-
-        self.autosave_check.toggled.connect(self._on_autosave_toggled)
+        # Sauvegarde automatique (project.autosave / autosave_min) : masquée
+        # tant que la fonctionnalité n'existe pas ; les valeurs restent conservées.
 
         layout.addLayout(form)
         return panel
 
     def _browse_project_dir(self):
-        path = QFileDialog.getExistingDirectory(self, "Choisir un répertoire")
+        path = QFileDialog.getExistingDirectory(
+            self, translate("Settings", "Choose a directory"), self.project_dir_input.text())
         if path:
             self.project_dir_input.setText(path)
 
-    def _on_autosave_toggled(self, checked: bool):
-        self.autosave_interval.setEnabled(checked)
 
 
 
