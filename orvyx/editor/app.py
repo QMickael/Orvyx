@@ -20,7 +20,7 @@ class _AppSignals(QObject):
 
 class OrvyxApp:
     def __init__(self, argv):
-        self.qt_app = QApplication(argv)
+        self.qt_app = QApplication.instance() or QApplication(argv)
         icon = QIcon(str(icon_path))
         self.qt_app.setWindowIcon(icon)
         self.qt_app.setApplicationName("orvyx")

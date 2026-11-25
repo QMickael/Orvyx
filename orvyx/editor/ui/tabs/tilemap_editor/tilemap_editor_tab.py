@@ -14,6 +14,7 @@ Architecture :
   └──────────────────────────────────────────────────────┘
 """
 from __future__ import annotations
+from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 import json
 from pathlib import Path
@@ -42,12 +43,12 @@ from orvyx.editor.ui.tabs.tilemap_editor.tileset_panel import TilesetPanel
 from orvyx.editor.ui.tabs.tilemap_editor.layers_panel  import LayersPanel
 
 TOOL_I18N_KEYS = {
-    TOOL_PENCIL:  "tilemapEd.toolbar.pencil",
-    TOOL_ERASER:  "tilemapEd.toolbar.eraser",
-    TOOL_FILL:    "tilemapEd.toolbar.fill",
-    TOOL_SELECT:  "tilemapEd.toolbar.select",
-    TOOL_EYEDROP: "tilemapEd.toolbar.eyedrop",
-    TOOL_STAMP:   "tilemapEd.toolbar.stamp",
+    TOOL_PENCIL:  QT_TRANSLATE_NOOP("TileMapEd", "Pencil  B"),
+    TOOL_ERASER:  QT_TRANSLATE_NOOP("TileMapEd", "Eraser  E"),
+    TOOL_FILL:    QT_TRANSLATE_NOOP("TileMapEd", "Fill  F"),
+    TOOL_SELECT:  QT_TRANSLATE_NOOP("TileMapEd", "Select  S"),
+    TOOL_EYEDROP: QT_TRANSLATE_NOOP("TileMapEd", "Eyedropper  I"),
+    TOOL_STAMP:   QT_TRANSLATE_NOOP("TileMapEd", "Stamp  T"),
 }
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -58,7 +59,7 @@ class NewMapDialog(QDialog):
     def __init__(self, i18n, parent=None):
         super().__init__(parent)
         self.i18n = i18n
-        self.setWindowTitle(self.i18n.t("tilemapEd.dialog.newMap.title"))
+        self.setWindowTitle(translate("TileMapEd", "New map"))
         self.setModal(True)
         self.setMinimumWidth(320)
 
@@ -71,10 +72,10 @@ class NewMapDialog(QDialog):
         self._tw      = QSpinBox(); self._tw.setRange(1, 256);      self._tw.setValue(16)
         self._th      = QSpinBox(); self._th.setRange(1, 256);      self._th.setValue(16)
 
-        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.width"), self._width)
-        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.height"), self._height)
-        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.tileWidth"), self._tw)
-        form.addRow(self.i18n.t("tilemapEd.dialog.newMap.tileHeight"), self._th)
+        form.addRow(translate("TileMapEd", "Width (tiles):"), self._width)
+        form.addRow(translate("TileMapEd", "Height (tiles):"), self._height)
+        form.addRow(translate("TileMapEd", "Tile width (px):"), self._tw)
+        form.addRow(translate("TileMapEd", "Tile height (px):"), self._th)
         lo.addLayout(form)
 
         btns = QDialogButtonBox(
@@ -112,7 +113,7 @@ class NewMapDialog(QDialog):
 class ResizeMapDialog(QDialog):
     def __init__(self, current_w: int, current_h: int, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(self.i18n.t("tilemapEd.dialog.resizeMap.title"))
+        self.setWindowTitle(translate("TileMapEd", "Resize map"))
         self.setModal(True)
         self.setMinimumWidth(300)
 
@@ -123,8 +124,8 @@ class ResizeMapDialog(QDialog):
         self._width  = QSpinBox(); self._width.setRange(1, 1000);  self._width.setValue(current_w)
         self._height = QSpinBox(); self._height.setRange(1, 1000); self._height.setValue(current_h)
 
-        form.addRow(self.i18n.t("tilemapEd.dialog.resizeMap.width"), self._width)
-        form.addRow(self.i18n.t("tilemapEd.dialog.resizeMap.height"), self._height)
+        form.addRow(translate("TileMapEd", "New width (tiles):"), self._width)
+        form.addRow(translate("TileMapEd", "New height (tiles):"), self._height)
         lo.addLayout(form)
 
         btns = QDialogButtonBox(
@@ -184,7 +185,7 @@ class TilemapStatusBar(QWidget):
         self._gid    = _lbl("GID: —")
         self._zoom   = _lbl("100 %", hi=True)
         self._tool   = _lbl("Crayon")
-        self._layer  = _lbl(self.i18n.t("tilemapEd.status.layerDefault"))
+        self._layer  = _lbl(translate("TileMapEd", "Layer 1"))
         self._size   = _lbl("")
 
         lo.addWidget(self._coord)
@@ -222,13 +223,13 @@ class TilemapStatusBar(QWidget):
         self._coord.setText(f"({tx}, {ty})")
 
     def update_gid(self, gid: int):
-        self._gid.setText(self.i18n.t("tilemapEd.status.gidPrefix") + str(gid))
+        self._gid.setText(translate("TileMapEd", "GID: ") + str(gid))
 
     def update_zoom(self, z: float):
         self._zoom.setText(f"{int(z * 100)} %")
 
     def update_tool(self, tool: str):
-        self._tool.setText(self.i18n.t(TOOL_I18N_KEYS.get(tool, tool)))
+        self._tool.setText(translate("TileMapEd", TOOL_I18N_KEYS.get(tool, tool)))
 
     def update_layer(self, name: str):
         self._layer.setText(name)
@@ -269,7 +270,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._undo_btn.setIcon(qta.icon("fa5s.undo", color=color))
         self._undo_btn.setFixedSize(26, 26)
         self._undo_btn.setObjectName("icon_btn")
-        self._undo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.undo"))
+        self._undo_btn.setToolTip(translate("TileMapEd", "Undo  Ctrl+Z"))
         self._undo_btn.setEnabled(False)
         self._undo_btn.clicked.connect(self._on_undo)
 
@@ -277,7 +278,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._redo_btn.setIcon(qta.icon("fa5s.redo", color=color))
         self._redo_btn.setFixedSize(26, 26)
         self._redo_btn.setObjectName("icon_btn")
-        self._redo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.redo"))
+        self._redo_btn.setToolTip(translate("TileMapEd", "Redo  Ctrl+Y"))
         self._redo_btn.setEnabled(False)
         self._redo_btn.clicked.connect(self._on_redo)
 
@@ -285,7 +286,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._grid_btn.setIcon(qta.icon("fa5s.th", color=color))
         self._grid_btn.setFixedSize(26, 26)
         self._grid_btn.setObjectName("icon_btn")
-        self._grid_btn.setToolTip(self.i18n.t("tilemapEd.menubar.toggleGrid"))
+        self._grid_btn.setToolTip(translate("TileMapEd", "Show / hide grid  G"))
         self._grid_btn.setCheckable(True)
         self._grid_btn.setChecked(True)
         self._grid_btn.clicked.connect(self._on_toggle_grid)
@@ -373,41 +374,41 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _build_menu(self):
-        fm = self.menu_bar.addMenu(self.i18n.t("tilemapEd.menu.file"))
+        fm = self.menu_bar.addMenu(translate("TileMapEd", "File"))
         for label, slot, sc in [
-            (self.i18n.t("tilemapEd.menu.file.new"),    self._on_new_map, "Ctrl+N"),
-            (self.i18n.t("tilemapEd.menu.file.open"),   self._on_open,    "Ctrl+O"),
-            (self.i18n.t("tilemapEd.menu.file.save"),   self._on_save,    "Ctrl+S"),
-            (self.i18n.t("tilemapEd.menu.file.saveAs"), self._on_save_as, "Ctrl+Shift+S"),
+            (translate("TileMapEd", "New map…"),    self._on_new_map, "Ctrl+N"),
+            (translate("TileMapEd", "Open…"),   self._on_open,    "Ctrl+O"),
+            (translate("TileMapEd", "Save"),   self._on_save,    "Ctrl+S"),
+            (translate("TileMapEd", "Save as…"), self._on_save_as, "Ctrl+Shift+S"),
         ]:
             a = QAction(label, self)
             a.setShortcut(sc)
             a.triggered.connect(slot)
             fm.addAction(a)
         fm.addSeparator()
-        exp = fm.addMenu(self.i18n.t("tilemapEd.menu.file.export"))
+        exp = fm.addMenu(translate("TileMapEd", "Export", "tilemapEd.menu.file.export"))
         for label, slot in [
-            (self.i18n.t("tilemapEd.menu.file.exportPng"),  self._on_export_png),
-            (self.i18n.t("tilemapEd.menu.file.exportJson"), self._on_export_json),
+            (translate("TileMapEd", "Export PNG…"),  self._on_export_png),
+            (translate("TileMapEd", "Export JSON…"), self._on_export_json),
         ]:
             a = QAction(label, self)
             a.triggered.connect(slot)
             exp.addAction(a)
 
-        mm = self.menu_bar.addMenu(self.i18n.t("tilemapEd.menu.map"))
+        mm = self.menu_bar.addMenu(translate("TileMapEd", "Map"))
         for label, slot in [
-            (self.i18n.t("tilemapEd.menu.map.resize"),     self._on_resize_map),
-            (self.i18n.t("tilemapEd.menu.map.properties"), self._on_map_properties),
+            (translate("TileMapEd", "Resize…"),     self._on_resize_map),
+            (translate("TileMapEd", "Properties…"), self._on_map_properties),
         ]:
             a = QAction(label, self)
             a.triggered.connect(slot)
             mm.addAction(a)
 
-        vm = self.menu_bar.addMenu(self.i18n.t("tilemapEd.menu.view"))
+        vm = self.menu_bar.addMenu(translate("TileMapEd", "View"))
         for label, slot, sc in [
-            (self.i18n.t("tilemapEd.menu.view.zoomIn"),  lambda: self._canvas.zoom_in(),  "Ctrl+="),
-            (self.i18n.t("tilemapEd.menu.view.zoomOut"), lambda: self._canvas.zoom_out(), "Ctrl+-"),
-            (self.i18n.t("tilemapEd.menu.view.zoomFit"), lambda: self._canvas.zoom_fit(), "Ctrl+0"),
+            (translate("TileMapEd", "Zoom in"),  lambda: self._canvas.zoom_in(),  "Ctrl+="),
+            (translate("TileMapEd", "Zoom out"), lambda: self._canvas.zoom_out(), "Ctrl+-"),
+            (translate("TileMapEd", "Fit"), lambda: self._canvas.zoom_fit(), "Ctrl+0"),
         ]:
             a = QAction(label, self)
             a.setShortcut(sc)
@@ -438,7 +439,7 @@ class TilemapEditorTab(BaseEditorTab):
             btn.setIconSize(QSize(16, 16))
             btn.setFixedSize(28, 28)
             btn.setObjectName("icon_btn")
-            btn.setToolTip(self.i18n.t(TOOL_I18N_KEYS[tool_id]))
+            btn.setToolTip(translate("TileMapEd", TOOL_I18N_KEYS[tool_id]))
             btn.setCheckable(True)
             btn.clicked.connect(lambda checked, t=tool_id: self._select_tool(t))
             tlo.addWidget(btn)
@@ -452,16 +453,16 @@ class TilemapEditorTab(BaseEditorTab):
 
         # Zoom
         for icon_n, key, slot in [
-            ("fa5s.search-plus",  "tilemapEd.toolbar.zoomIn",  lambda: self._canvas.zoom_in()),
-            ("fa5s.search-minus", "tilemapEd.toolbar.zoomOut", lambda: self._canvas.zoom_out()),
-            ("fa5s.expand-alt",   "tilemapEd.toolbar.zoomFit", lambda: self._canvas.zoom_fit()),
+            ("fa5s.search-plus",  QT_TRANSLATE_NOOP("TileMapEd", "Zoom in  Ctrl+="),  lambda: self._canvas.zoom_in()),
+            ("fa5s.search-minus", QT_TRANSLATE_NOOP("TileMapEd", "Zoom out  Ctrl+-"), lambda: self._canvas.zoom_out()),
+            ("fa5s.expand-alt",   QT_TRANSLATE_NOOP("TileMapEd", "Fit  Ctrl+0"), lambda: self._canvas.zoom_fit()),
         ]:
             b = QPushButton()
             b.setIcon(qta.icon(icon_n, color=color))
             b.setIconSize(QSize(16, 16))
             b.setFixedSize(28, 28)
             b.setObjectName("icon_btn")
-            b.setToolTip(self.i18n.t(key))
+            b.setToolTip(translate("TileMapEd", key))
             b.clicked.connect(slot)
             tlo.addWidget(b)
             self._zoom_btns.append((b, key))
@@ -553,15 +554,15 @@ class TilemapEditorTab(BaseEditorTab):
         self.menu_bar.clear()
         self._build_menu()
 
-        self._undo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.undo"))
-        self._redo_btn.setToolTip(self.i18n.t("tilemapEd.menubar.redo"))
-        self._grid_btn.setToolTip(self.i18n.t("tilemapEd.menubar.toggleGrid"))
+        self._undo_btn.setToolTip(translate("TileMapEd", "Undo  Ctrl+Z"))
+        self._redo_btn.setToolTip(translate("TileMapEd", "Redo  Ctrl+Y"))
+        self._grid_btn.setToolTip(translate("TileMapEd", "Show / hide grid  G"))
 
         for tool_id, btn in self._tool_btns.items():
-            btn.setToolTip(self.i18n.t(TOOL_I18N_KEYS[tool_id]))
+            btn.setToolTip(translate("TileMapEd", TOOL_I18N_KEYS[tool_id]))
 
         for btn, key in self._zoom_btns:
-            btn.setToolTip(self.i18n.t(key))
+            btn.setToolTip(translate("TileMapEd", key))
 
         self._status.update_tool(self._current_tool)
 
@@ -686,8 +687,8 @@ class TilemapEditorTab(BaseEditorTab):
 
     def _on_open(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, self.i18n.t("tilemapEd.dialog.open.title"), "",
-            self.i18n.t("tilemapEd.dialog.open.filter")
+            self, translate("TileMapEd", "Open a map"), "",
+            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)")
         )
         if not path:
             return
@@ -695,8 +696,8 @@ class TilemapEditorTab(BaseEditorTab):
             doc = TilemapDocument.load(path)
             self._load_doc(doc)
         except Exception as e:
-            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
-                                self.i18n.t("tilemapEd.error.open").format(error=e))
+            QMessageBox.critical(self, translate("TileMapEd", "Error"),
+                                translate("TileMapEd", "Could not open:\n{error}").format(error=e))
 
     def _on_save(self) -> None:
         if self._doc is None:
@@ -708,15 +709,15 @@ class TilemapEditorTab(BaseEditorTab):
         try:
             self._doc.save()
         except Exception as e:
-            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
-                                self.i18n.t("tilemapEd.error.save").format(error=e))
+            QMessageBox.critical(self, translate("TileMapEd", "Error"),
+                                translate("TileMapEd", "Could not save:\n{error}").format(error=e))
 
     def _on_save_as(self) -> None:
         if self._doc is None:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, self.i18n.t("tilemapEd.dialog.saveAs.title"), "",
-            self.i18n.t("tilemapEd.dialog.saveAs.filter")
+            self, translate("TileMapEd", "Save as…"), "",
+            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)")
         )
         if not path:
             return
@@ -725,8 +726,8 @@ class TilemapEditorTab(BaseEditorTab):
         try:
             self._doc.save(path)
         except Exception as e:
-            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
-                                self.i18n.t("tilemapEd.error.save").format(error=e))
+            QMessageBox.critical(self, translate("TileMapEd", "Error"),
+                                translate("TileMapEd", "Could not save:\n{error}").format(error=e))
 
 
     # ══════════════════════════════════════════════════════════════════════
@@ -761,22 +762,22 @@ class TilemapEditorTab(BaseEditorTab):
 
     def _on_map_properties(self) -> None:
         if self._doc is None:
-            QMessageBox.information(self, self.i18n.t("tilemapEd.properties.none.title"),
-                                    self.i18n.t("tilemapEd.properties.none.text"))
+            QMessageBox.information(self, translate("TileMapEd", "Properties"),
+                                    translate("TileMapEd", "No map open."))
             return
         doc = self._doc
         info = "\n".join([
-            self.i18n.t("tilemapEd.properties.dimensions").format(w=doc.width, h=doc.height),
-            self.i18n.t("tilemapEd.properties.tileSize").format(w=doc.tile_width, h=doc.tile_height),
-            self.i18n.t("tilemapEd.properties.pixelSize").format(w=doc.pixel_width, h=doc.pixel_height),
-            self.i18n.t("tilemapEd.properties.layers").format(count=len(doc.layers)),
-            self.i18n.t("tilemapEd.properties.tilesets").format(count=len(doc.tilesets)),
-            self.i18n.t("tilemapEd.properties.orientation").format(orientation=doc.orientation),
-            self.i18n.t("tilemapEd.properties.file").format(
-                path=doc.path or self.i18n.t("tilemapEd.properties.notSaved")
+            translate("TileMapEd", "Dimensions: {w} × {h} tiles").format(w=doc.width, h=doc.height),
+            translate("TileMapEd", "Tile size: {w} × {h} px").format(w=doc.tile_width, h=doc.tile_height),
+            translate("TileMapEd", "Pixel size: {w} × {h} px").format(w=doc.pixel_width, h=doc.pixel_height),
+            translate("TileMapEd", "Layers: {count}").format(count=len(doc.layers)),
+            translate("TileMapEd", "Tilesets: {count}").format(count=len(doc.tilesets)),
+            translate("TileMapEd", "Orientation: {orientation}").format(orientation=doc.orientation),
+            translate("TileMapEd", "File: {path}").format(
+                path=doc.path or translate("TileMapEd", "(not saved)")
             ),
         ])
-        QMessageBox.information(self, self.i18n.t("tilemapEd.properties.title"), info)
+        QMessageBox.information(self, translate("TileMapEd", "Map properties"), info)
 
 
     # ══════════════════════════════════════════════════════════════════════
@@ -786,7 +787,7 @@ class TilemapEditorTab(BaseEditorTab):
         if self._doc is None:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, self.i18n.t("tilemapEd.dialog.exportJson.title"), "", "JSON (*.json *.tmj)"
+            self, translate("TileMapEd", "Export JSON"), "", "JSON (*.json *.tmj)"
         )
         if not path:
             return
@@ -795,18 +796,18 @@ class TilemapEditorTab(BaseEditorTab):
                 json.dumps(self._doc.to_tiled_dict(), indent=2, ensure_ascii=False),
                 encoding="utf-8"
             )
-            QMessageBox.information(self, self.i18n.t("tilemapEd.export.title"),
-                                    self.i18n.t("tilemapEd.export.success").format(path=path))
+            QMessageBox.information(self, translate("TileMapEd", "Export"),
+                                    translate("TileMapEd", "Exported:\n{path}").format(path=path))
         except Exception as e:
-            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"), str(e))
+            QMessageBox.critical(self, translate("TileMapEd", "Error"), str(e))
 
     def _on_export_png(self) -> None:
         if self._doc is None:
             return
         from PySide6.QtGui import QPixmap
         path, _ = QFileDialog.getSaveFileName(
-            self, self.i18n.t("tilemapEd.dialog.exportPng.title"), "",
-            self.i18n.t("tilemapEd.dialog.exportPng.filter")
+            self, translate("TileMapEd", "Export PNG"), "",
+            translate("TileMapEd", "PNG images (*.png)")
         )
         if not path:
             return
@@ -824,8 +825,8 @@ class TilemapEditorTab(BaseEditorTab):
         self._canvas._zoom, self._canvas._ox, self._canvas._oy = old_zoom, old_ox, old_oy
         painter.end()
         if pm.save(path, "PNG"):
-            QMessageBox.information(self, self.i18n.t("tilemapEd.export.title"),
-                                    self.i18n.t("tilemapEd.export.success").format(path=path))
+            QMessageBox.information(self, translate("TileMapEd", "Export"),
+                                    translate("TileMapEd", "Exported:\n{path}").format(path=path))
         else:
-            QMessageBox.critical(self, self.i18n.t("tilemapEd.error.title"),
-                                self.i18n.t("tilemapEd.error.png"))
+            QMessageBox.critical(self, translate("TileMapEd", "Error"),
+                                translate("TileMapEd", "Could not write PNG."))

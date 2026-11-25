@@ -1,3 +1,4 @@
+from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 import qtawesome as qta
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
@@ -23,8 +24,13 @@ from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
 from orvyx.editor.ui.theme import icon_color
 
 
-# Clés i18n des onglets, dans l'ordre d'affichage
-TAB_I18N_KEYS = ("tab.scenEd", "tab.tilemapEd", "tab.spritEd", "tab.codEd")
+# Titres des onglets (textes source à traduire), dans l'ordre d'affichage
+TAB_TITLES = (
+    QT_TRANSLATE_NOOP("MainWindow", "ScenEd"),
+    QT_TRANSLATE_NOOP("MainWindow", "TileMapEd"),
+    QT_TRANSLATE_NOOP("MainWindow", "SpritEd"),
+    QT_TRANSLATE_NOOP("MainWindow", "CodEd"),
+)
 
 
 class MainWindow(QMainWindow):
@@ -83,14 +89,14 @@ class MainWindow(QMainWindow):
         self.menuBar().update()
 
         # Onglets
-        for i, key in enumerate(TAB_I18N_KEYS):
-            self.tab_bar.setTabText(i, self.i18n.t(key))
+        for i, text in enumerate(TAB_TITLES):
+            self.tab_bar.setTabText(i, translate("MainWindow", text))
 
         # Les onglets se retraduisent eux-mêmes (BaseEditorTab.retranslate)
 
     def _retranslate_actions(self):
-        for key, action in self.actions.items():
-            action.setText(self.i18n.t(key))
+        for action in self.actions.values():
+            action.setText(translate("MainWindow", action.data()))
 
 
     def _on_font_size_changed(self, size_key: str):
@@ -101,34 +107,36 @@ class MainWindow(QMainWindow):
         menu_bar = self.menuBar()
 
         # 🎮 Game
-        game_menu = menu_bar.addMenu(self.i18n.t("menu.game"))
-        game_menu.addAction(self.actions["menu.game.new"])
-        game_menu.addAction(self.actions["menu.game.import"])
+        game_menu = menu_bar.addMenu(translate("MainWindow", "Game"))
+        game_menu.addAction(self.actions["game.new"])
+        game_menu.addAction(self.actions["game.import"])
         game_menu.addSeparator()
-        game_menu.addAction(self.actions["menu.game.save"])
-        game_menu.addAction(self.actions["menu.game.compile"])
+        game_menu.addAction(self.actions["game.save"])
+        game_menu.addAction(self.actions["game.compile"])
         game_menu.addSeparator()
-        game_menu.addAction(self.actions["menu.game.settings"])
+        game_menu.addAction(self.actions["game.settings"])
         game_menu.addSeparator()
-        game_menu.addAction(self.actions["menu.game.close"])
-        game_menu.addAction(self.actions["menu.game.quit"])
+        game_menu.addAction(self.actions["game.close"])
+        game_menu.addAction(self.actions["game.quit"])
 
         # ⚙️ Settings
-        settings_menu = menu_bar.addMenu(self.i18n.t("menu.settings"))
-        settings_menu.addAction(self.actions["menu.settings.open"])
+        settings_menu = menu_bar.addMenu(translate("MainWindow", "Settings"))
+        settings_menu.addAction(self.actions["settings.open"])
 
         # ❓ Help
-        help_menu = menu_bar.addMenu(self.i18n.t("menu.help"))
-        help_menu.addAction(self.actions["menu.help.doc"])
-        help_menu.addAction(self.actions["menu.help.tuto"])
+        help_menu = menu_bar.addMenu(translate("MainWindow", "Help"))
+        help_menu.addAction(self.actions["help.doc"])
+        help_menu.addAction(self.actions["help.tuto"])
         help_menu.addSeparator()
-        help_menu.addAction(self.actions["menu.help.about"])
+        help_menu.addAction(self.actions["help.about"])
 
     def create_actions(self):
         self.actions = {}
 
-        def add_action(key, handler=None, shortcut=None, enabled=True):
-            action = QAction(self.i18n.t(key), self)
+        def add_action(name, text, handler=None, shortcut=None, enabled=True):
+            """`name` : identifiant de l'action ; `text` : texte source (anglais) à traduire."""
+            action = QAction(translate("MainWindow", text), self)
+            action.setData(text)
 
             if handler:
                 action.triggered.connect(handler)
@@ -138,24 +146,24 @@ class MainWindow(QMainWindow):
 
             action.setEnabled(enabled)
 
-            self.actions[key] = action
+            self.actions[name] = action
 
         # 🎮 Game
-        add_action("menu.game.new", self.open_new_game_dialog)
-        add_action("menu.game.import", self._on_open_project)
-        add_action("menu.game.compile")
-        add_action("menu.game.settings")
-        add_action("menu.game.save", self._on_save)
-        add_action("menu.game.close", self._on_close_project)
-        add_action("menu.game.quit", self.close, "Ctrl+Q")
+        add_action("game.new", QT_TRANSLATE_NOOP("MainWindow", "New Game"), self.open_new_game_dialog)
+        add_action("game.import", QT_TRANSLATE_NOOP("MainWindow", "Import Game"), self._on_open_project)
+        add_action("game.compile", QT_TRANSLATE_NOOP("MainWindow", "Build Game"))
+        add_action("game.settings", QT_TRANSLATE_NOOP("MainWindow", "Game Settings"))
+        add_action("game.save", QT_TRANSLATE_NOOP("MainWindow", "Save Game"), self._on_save)
+        add_action("game.close", QT_TRANSLATE_NOOP("MainWindow", "Close Game"), self._on_close_project)
+        add_action("game.quit", QT_TRANSLATE_NOOP("MainWindow", "Quit"), self.close, "Ctrl+Q")
 
         # 🧰 Settings
-        add_action("menu.settings.open", self._on_settings)
+        add_action("settings.open", QT_TRANSLATE_NOOP("MainWindow", "Preferences"), self._on_settings)
 
         # ❓ Help
-        add_action("menu.help.about", self._on_about)
-        add_action("menu.help.doc")
-        add_action("menu.help.tuto")
+        add_action("help.about", QT_TRANSLATE_NOOP("MainWindow", "About"), self._on_about)
+        add_action("help.doc", QT_TRANSLATE_NOOP("MainWindow", "Documentation"))
+        add_action("help.tuto", QT_TRANSLATE_NOOP("MainWindow", "Tutorials"))
 
 
     def open_new_game_dialog(self):
@@ -180,15 +188,15 @@ class MainWindow(QMainWindow):
                 )
  
     def _on_open_project(self):
-        folder = QFileDialog.getExistingDirectory(self, self.i18n.t("project.open.dialog"))
+        folder = QFileDialog.getExistingDirectory(self, translate("MainWindow", "Select project folder"))
         if folder:
             ok = self.app.project_manager.open(folder)
             if not ok:
                 from PySide6.QtWidgets import QMessageBox
                 QMessageBox.warning(
                     self,
-                    self.i18n.t("project.open.error.title"),
-                    self.i18n.t("project.open.error.msg"),
+                    translate("MainWindow", "Error"),
+                    translate("MainWindow", "No .orvyx file found in this folder."),
                 )
 
 
@@ -277,8 +285,8 @@ class MainWindow(QMainWindow):
 
         tabs = [self.scene_editor_tab, self.tilemap_editor_tab,
                 self.sprite_editor_tab, self.code_editor_tab]
-        for widget, key in zip(tabs, TAB_I18N_KEYS, strict=True):
-            self.tab_bar.addTab(self.i18n.t(key))
+        for widget, text in zip(tabs, TAB_TITLES, strict=True):
+            self.tab_bar.addTab(translate("MainWindow", text))
             self.stack.addWidget(widget)
 
         main_layout.addWidget(left_panel)
@@ -304,7 +312,7 @@ class MainWindow(QMainWindow):
         save_btn.setStyleSheet("text-align: center")
         save_btn.setIcon(qta.icon("fa5s.save", color=color))
         save_btn.setIconSize(QSize(20, 20))
-        save_btn.setToolTip(self.i18n.t("toolbar.save.tooltip"))
+        save_btn.setToolTip(translate("MainWindow", "Save your game (Ctrl+S)"))
         #save_btn.setFixedWidth(142)
         save_btn.clicked.connect(self._on_save)
 
@@ -312,7 +320,7 @@ class MainWindow(QMainWindow):
         self.run_btn.setStyleSheet("text-align: center")
         self.run_btn.setIcon(qta.icon("fa5s.play", color=color))
         self.run_btn.setIconSize(QSize(20, 20))
-        self.run_btn.setToolTip(self.i18n.t("toolbar.run.tooltip"))
+        self.run_btn.setToolTip(translate("MainWindow", "Run your game"))
         #run_btn.setFixedWidth(142)
         self.run_btn.clicked.connect(self._on_run)
 

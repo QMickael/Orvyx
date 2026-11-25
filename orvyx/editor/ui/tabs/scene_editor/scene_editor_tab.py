@@ -19,6 +19,7 @@ Dépendances internes :
 """
 
 from __future__ import annotations
+from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 import shiboken6
 import qtawesome as qta
@@ -119,8 +120,8 @@ class SceneEditorTab(BaseEditorTab):
     #  i18n
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _t(self, key: str, **kw) -> str:
-        s = self.i18n.t(key)
+    def _t(self, source: str, **kw) -> str:
+        s = translate("SceneEd", source)
         return s.format(**kw) if kw else s
 
 
@@ -201,11 +202,11 @@ class SceneEditorTab(BaseEditorTab):
 
         # ── Fichier scène ────────────────────────────────────────────────────
         self._btn_new   = _tbtn(icon_name="fa5s.file",        color=color,
-                                tip=self._t("sceneed.toolbar.new"))
+                                tip=translate("SceneEd", "New scene"))
         self._btn_open  = _tbtn(icon_name="fa5s.folder-open", color=color,
-                                tip=self._t("sceneed.toolbar.open"))
+                                tip=translate("SceneEd", "Open scene"))
         self._btn_save  = _tbtn(icon_name="fa5s.save",        color=color,
-                                tip=self._t("sceneed.toolbar.save"))
+                                tip=translate("SceneEd", "Save scene"))
         self._btn_new.clicked.connect(self._on_new_scene)
         self._btn_open.clicked.connect(self._on_open_scene)
         self._btn_save.clicked.connect(self._on_save_scene)
@@ -216,9 +217,9 @@ class SceneEditorTab(BaseEditorTab):
 
         # ── Undo / Redo ──────────────────────────────────────────────────────
         self._btn_undo = _tbtn(icon_name="fa5s.undo", color=color,
-                               tip=self._t("sceneed.toolbar.undo"))
+                               tip=translate("SceneEd", "Undo"))
         self._btn_redo = _tbtn(icon_name="fa5s.redo", color=color,
-                               tip=self._t("sceneed.toolbar.redo"))
+                               tip=translate("SceneEd", "Redo"))
         self._btn_undo.clicked.connect(self._on_undo)
         self._btn_redo.clicked.connect(self._on_redo)
         self._btn_undo.setEnabled(False)
@@ -229,10 +230,10 @@ class SceneEditorTab(BaseEditorTab):
 
         # ── Outils canvas ────────────────────────────────────────────────────
         tool_defs = [
-            ("select", "fa5s.mouse-pointer", "sceneed.toolbar.tool_select"),
-            ("move",   "fa5s.arrows-alt",    "sceneed.toolbar.tool_move"),
-            ("pan",    "fa5s.hand-paper",    "sceneed.toolbar.tool_pan"),
-            ("zoom",   "fa5s.search",        "sceneed.toolbar.tool_zoom"),
+            ("select", "fa5s.mouse-pointer", QT_TRANSLATE_NOOP("SceneEd", "Select (Q)")),
+            ("move",   "fa5s.arrows-alt",    QT_TRANSLATE_NOOP("SceneEd", "Move (W)")),
+            ("pan",    "fa5s.hand-paper",    QT_TRANSLATE_NOOP("SceneEd", "Pan (H)")),
+            ("zoom",   "fa5s.search",        QT_TRANSLATE_NOOP("SceneEd", "Zoom (Z)")),
         ]
         self._tool_btns: dict[str, QToolButton] = {}
         self._tool_group = QButtonGroup(self)
@@ -251,11 +252,11 @@ class SceneEditorTab(BaseEditorTab):
 
         # ── Entité ───────────────────────────────────────────────────────────
         self._btn_add_entity    = _tbtn(icon_name="fa5s.plus-circle",  color=color,
-                                        tip=self._t("sceneed.toolbar.add_entity"))
+                                        tip=translate("SceneEd", "Add entity (Ctrl+A)"))
         self._btn_delete_entity = _tbtn(icon_name="fa5s.trash",        color=color,
-                                        tip=self._t("sceneed.toolbar.delete_entity"))
+                                        tip=translate("SceneEd", "Delete entity (Del)"))
         self._btn_duplicate_entity = _tbtn(icon_name="fa5s.copy",      color=color,
-                                           tip=self._t("sceneed.toolbar.duplicate_entity"))
+                                           tip=translate("SceneEd", "Duplicate entity (Ctrl+D)"))
         self._btn_add_entity.clicked.connect(self._on_add_entity)
         self._btn_delete_entity.clicked.connect(self._on_delete_entity)
         self._btn_duplicate_entity.clicked.connect(self._on_duplicate_entity)
@@ -268,16 +269,16 @@ class SceneEditorTab(BaseEditorTab):
 
         # ── Affichage canvas ─────────────────────────────────────────────────
         self._btn_grid    = _tbtn(icon_name="fa5s.th",              color=color,
-                                  tip=self._t("sceneed.toolbar.grid"),
+                                  tip=translate("SceneEd", "Toggle grid"),
                                   checkable=True)
         self._btn_snap    = _tbtn(icon_name="fa5s.magnet",          color=color,
-                                  tip=self._t("sceneed.toolbar.snap"),
+                                  tip=translate("SceneEd", "Toggle snap to grid"),
                                   checkable=True)
         self._btn_colliders = _tbtn(icon_name="fa5s.vector-square", color=color,
-                                    tip=self._t("sceneed.toolbar.show_colliders"),
+                                    tip=translate("SceneEd", "Show colliders"),
                                     checkable=True)
         self._btn_cameras   = _tbtn(icon_name="fa5s.video",         color=color,
-                                    tip=self._t("sceneed.toolbar.show_cameras"),
+                                    tip=translate("SceneEd", "Show cameras"),
                                     checkable=True)
 
         self._btn_grid.setChecked(True)
@@ -297,9 +298,9 @@ class SceneEditorTab(BaseEditorTab):
 
         # ── Zoom rapide ──────────────────────────────────────────────────────
         self._btn_zoom_fit = _tbtn(icon_name="fa5s.compress-arrows-alt", color=color,
-                                   tip=self._t("sceneed.toolbar.zoom_fit"))
+                                   tip=translate("SceneEd", "Fit scene in view"))
         self._btn_zoom_rst = _tbtn(text="1:1",
-                                   tip=self._t("sceneed.toolbar.zoom_reset"))
+                                   tip=translate("SceneEd", "Reset zoom (1:1)"))
         self._btn_zoom_fit.clicked.connect(self._on_zoom_fit)
         self._btn_zoom_rst.clicked.connect(self._on_zoom_reset)
         lay.addWidget(self._btn_zoom_fit)
@@ -308,7 +309,7 @@ class SceneEditorTab(BaseEditorTab):
         lay.addStretch()
 
         # ── Indicateur scène courante ────────────────────────────────────────
-        self._lbl_scene = QLabel(self._t("sceneed.no_scene"))
+        self._lbl_scene = QLabel(translate("SceneEd", "No scene loaded"))
         self._lbl_scene.setStyleSheet("color: #555566; font-size: 10px;")
         lay.addWidget(self._lbl_scene)
 
@@ -455,24 +456,24 @@ class SceneEditorTab(BaseEditorTab):
             return
         # Tooltips toolbar
         tips = {
-            self._btn_new:              "sceneed.toolbar.new",
-            self._btn_open:             "sceneed.toolbar.open",
-            self._btn_save:             "sceneed.toolbar.save",
-            self._btn_undo:             "sceneed.toolbar.undo",
-            self._btn_redo:             "sceneed.toolbar.redo",
-            self._btn_add_entity:       "sceneed.toolbar.add_entity",
-            self._btn_delete_entity:    "sceneed.toolbar.delete_entity",
-            self._btn_duplicate_entity: "sceneed.toolbar.duplicate_entity",
-            self._btn_grid:             "sceneed.toolbar.grid",
-            self._btn_snap:             "sceneed.toolbar.snap",
-            self._btn_colliders:        "sceneed.toolbar.show_colliders",
-            self._btn_cameras:          "sceneed.toolbar.show_cameras",
-            self._btn_zoom_fit:         "sceneed.toolbar.zoom_fit",
-            self._btn_zoom_rst:         "sceneed.toolbar.zoom_reset",
-            self._tool_btns["select"]:  "sceneed.toolbar.tool_select",
-            self._tool_btns["move"]:    "sceneed.toolbar.tool_move",
-            self._tool_btns["pan"]:     "sceneed.toolbar.tool_pan",
-            self._tool_btns["zoom"]:    "sceneed.toolbar.tool_zoom",
+            self._btn_new:              QT_TRANSLATE_NOOP("SceneEd", "New scene"),
+            self._btn_open:             QT_TRANSLATE_NOOP("SceneEd", "Open scene"),
+            self._btn_save:             QT_TRANSLATE_NOOP("SceneEd", "Save scene"),
+            self._btn_undo:             QT_TRANSLATE_NOOP("SceneEd", "Undo"),
+            self._btn_redo:             QT_TRANSLATE_NOOP("SceneEd", "Redo"),
+            self._btn_add_entity:       QT_TRANSLATE_NOOP("SceneEd", "Add entity (Ctrl+A)"),
+            self._btn_delete_entity:    QT_TRANSLATE_NOOP("SceneEd", "Delete entity (Del)"),
+            self._btn_duplicate_entity: QT_TRANSLATE_NOOP("SceneEd", "Duplicate entity (Ctrl+D)"),
+            self._btn_grid:             QT_TRANSLATE_NOOP("SceneEd", "Toggle grid"),
+            self._btn_snap:             QT_TRANSLATE_NOOP("SceneEd", "Toggle snap to grid"),
+            self._btn_colliders:        QT_TRANSLATE_NOOP("SceneEd", "Show colliders"),
+            self._btn_cameras:          QT_TRANSLATE_NOOP("SceneEd", "Show cameras"),
+            self._btn_zoom_fit:         QT_TRANSLATE_NOOP("SceneEd", "Fit scene in view"),
+            self._btn_zoom_rst:         QT_TRANSLATE_NOOP("SceneEd", "Reset zoom (1:1)"),
+            self._tool_btns["select"]:  QT_TRANSLATE_NOOP("SceneEd", "Select (Q)"),
+            self._tool_btns["move"]:    QT_TRANSLATE_NOOP("SceneEd", "Move (W)"),
+            self._tool_btns["pan"]:     QT_TRANSLATE_NOOP("SceneEd", "Pan (H)"),
+            self._tool_btns["zoom"]:    QT_TRANSLATE_NOOP("SceneEd", "Zoom (Z)"),
         }
         for btn, key in tips.items():
             btn.setToolTip(self._t(key))
@@ -555,8 +556,8 @@ class SceneEditorTab(BaseEditorTab):
         except Exception as e:
             QMessageBox.warning(
                 self,
-                self._t("sceneed.error.load_title"),
-                self._t("sceneed.error.load_msg") + f"\n{e}",
+                translate("SceneEd", "Load error"),
+                translate("SceneEd", "Could not load scene:") + f"\n{e}",
             )
             return
         self._selected_uid = None
@@ -573,8 +574,8 @@ class SceneEditorTab(BaseEditorTab):
         except Exception as e:
             QMessageBox.warning(
                 self,
-                self._t("sceneed.error.save_title"),
-                self._t("sceneed.error.save_msg") + f"\n{e}",
+                translate("SceneEd", "Save error"),
+                translate("SceneEd", "Could not save scene:") + f"\n{e}",
             )
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -585,8 +586,8 @@ class SceneEditorTab(BaseEditorTab):
         if not self.app.project_manager.is_open:
             QMessageBox.information(
                 self,
-                self._t("sceneed.error.no_project_title"),
-                self._t("sceneed.error.no_project_msg"),
+                translate("SceneEd", "No project open"),
+                translate("SceneEd", "Open or create a game project before creating a scene."),
             )
             return
         self._new_scene()
@@ -595,13 +596,13 @@ class SceneEditorTab(BaseEditorTab):
         if not self.app.project_manager.is_open:
             QMessageBox.information(
                 self,
-                self._t("sceneed.error.no_project_title"),
-                self._t("sceneed.error.no_project_msg"),
+                translate("SceneEd", "No project open"),
+                translate("SceneEd", "Open or create a game project before creating a scene."),
             )
             return
         path, _ = QFileDialog.getOpenFileName(
             self,
-            self._t("sceneed.dialog.open"),
+            translate("SceneEd", "Open scene"),
             "",
             "Scene (*.scene *.json)",
         )
@@ -618,7 +619,7 @@ class SceneEditorTab(BaseEditorTab):
         else:
             path, _ = QFileDialog.getSaveFileName(
                 self,
-                self._t("sceneed.dialog.save"),
+                translate("SceneEd", "Save scene"),
                 f"{self._doc.name}.scene",
                 "Scene (*.scene *.json)",
             )
@@ -777,7 +778,7 @@ class SceneEditorTab(BaseEditorTab):
         if self._doc:
             text = f"{self._doc.name}  ({self._doc.width}×{self._doc.height})"
         else:
-            text = self._t("sceneed.no_scene")
+            text = translate("SceneEd", "No scene loaded")
         self._lbl_scene.setText(text)
 
     # ──────────────────────────────────────────────────────────────────────────

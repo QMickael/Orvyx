@@ -1,3 +1,4 @@
+from orvyx.editor.i18n import translate
 import qtawesome as qta
 from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QVBoxLayout,
@@ -6,7 +7,7 @@ from PySide6.QtWidgets import (
     QTextBrowser
 )
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QTextCursor
 
 from pathlib import Path
 
@@ -22,7 +23,7 @@ class AboutDialog(QDialog):
         self.i18n = app.i18n
         self.app.signals.theme_changed.connect(self._on_theme_changed)
 
-        self.setWindowTitle(self.i18n.t("about_dialog.title"))
+        self.setWindowTitle(translate("About", "About"))
         self.setFixedSize(700, 400)
 
         # Layout principal
@@ -31,11 +32,11 @@ class AboutDialog(QDialog):
         # Sidebar (menu gauche)
         self.menu = QListWidget()
         self.menu.addItems([
-            self.i18n.t("about_dialog.general"),
-            self.i18n.t("about_dialog.license"),
-            self.i18n.t("about_dialog.credits"),
-            self.i18n.t("about_dialog.command"),
-            self.i18n.t("about_dialog.update")
+            translate("About", "General"),
+            translate("About", "License"),
+            translate("About", "Credits"),
+            translate("About", "Command Line"),
+            translate("About", "Update")
         ])
         self.menu.setFixedWidth(180)
         self.menu.setSpacing(8)
@@ -175,7 +176,7 @@ class AboutDialog(QDialog):
 
         content = self.load_file("LICENSE.md")
         text.setMarkdown(content)
-        text.moveCursor(text.textCursor().Start)
+        text.moveCursor(QTextCursor.MoveOperation.Start)
 
         layout.addWidget(text)
         page.setLayout(layout)
@@ -187,7 +188,7 @@ class AboutDialog(QDialog):
 
         text = QTextEdit()
         text.setReadOnly(True)
-        text.moveCursor(text.textCursor().Start)
+        text.moveCursor(QTextCursor.MoveOperation.Start)
 
         content = self.load_file("CHANGELOG.md")
         text.setMarkdown(content)

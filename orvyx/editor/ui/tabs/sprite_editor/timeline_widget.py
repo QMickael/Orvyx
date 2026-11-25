@@ -2,6 +2,7 @@
 timeline_widget.py — Frame timeline strip for SpritEd.
 """
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QScrollArea,
@@ -114,7 +115,7 @@ class _FrameThumb(QWidget):
     def contextMenuEvent(self, event):
         from PySide6.QtWidgets import QMenu
         menu = QMenu(self)
-        label = self._i18n.t("sprited.duplicate_frame") if self._i18n else "Duplicate"
+        label = translate("SpritEd", "Duplicate frame")
         dup = menu.addAction(label)
         action = menu.exec(event.globalPos())
         if action == dup:
@@ -203,7 +204,7 @@ class TimelineWidget(QWidget):
         """)
 
         self._lbl_header.setText(
-            self._i18n.t("sprited.timeline_title") if self._i18n else "FRAMES"
+            translate("SpritEd", "FRAMES")
         )
         self._lbl_header.setStyleSheet(
             f"font-size: 9px; letter-spacing: 2px; color: {ap['fg_dim']};"
@@ -213,8 +214,8 @@ class TimelineWidget(QWidget):
         self._btn_del.setStyleSheet(btn_style)
 
         if self._i18n:
-            self._btn_add.setToolTip(self._i18n.t("sprited.add_frame"))
-            self._btn_del.setToolTip(self._i18n.t("sprited.remove_frame"))
+            self._btn_add.setToolTip(translate("SpritEd", "Add frame"))
+            self._btn_del.setToolTip(translate("SpritEd", "Delete frame"))
 
         for thumb in self._thumbs:
             thumb.apply_theme(theme_name)

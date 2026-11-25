@@ -21,6 +21,7 @@ Fonctionnalités :
 """
 
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 import qtawesome as qta
 
@@ -189,8 +190,9 @@ class _ComponentSection(QWidget):
         self._setup_ui()
         self.apply_theme(theme_name)
 
-    def _t(self, key: str) -> str:
-        return self.i18n.t(key)
+    def _t(self, source: str) -> str:
+        """Traduit un libellé de composant (marqué QT_TRANSLATE_NOOP("Components", ...))."""
+        return translate("Components", source)
 
     # ------------------------------------------------------------------
     def _setup_ui(self):
@@ -368,7 +370,7 @@ class _ComponentSection(QWidget):
         if self._btn_remove:
             self._btn_remove.setIcon(qta.icon("fa5s.times", color="#cc4444"))
             self._btn_remove.setStyleSheet(btn_style)
-            self._btn_remove.setToolTip(self.i18n.t("sceneed.inspector.remove_comp"))
+            self._btn_remove.setToolTip(translate("SceneEd", "Remove component"))
 
         spin_style = (
             f"QDoubleSpinBox, QSpinBox, QLineEdit {{"
@@ -456,8 +458,6 @@ class InspectorPanel(QWidget):
         self._setup_ui()
         self.apply_theme(theme_name)
 
-    def _t(self, key: str) -> str:
-        return self.i18n.t(key)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Construction UI
@@ -499,7 +499,7 @@ class InspectorPanel(QWidget):
         # Ligne 1 : nom
         name_row = QHBoxLayout()
         name_row.setSpacing(4)
-        self._lbl_name_label = QLabel(self._t("sceneed.inspector.name"))
+        self._lbl_name_label = QLabel(translate("SceneEd", "Name"))
         self._lbl_name_label.setFixedWidth(40)
         self._edit_name = QLineEdit()
         self._edit_name.setFixedHeight(22)
@@ -509,8 +509,8 @@ class InspectorPanel(QWidget):
         name_row.addWidget(self._edit_name, 1)
 
         # Visible / Locked
-        self._chk_visible = QCheckBox(self._t("sceneed.inspector.visible"))
-        self._chk_locked  = QCheckBox(self._t("sceneed.inspector.locked"))
+        self._chk_visible = QCheckBox(translate("SceneEd", "Visible"))
+        self._chk_locked  = QCheckBox(translate("SceneEd", "Locked"))
         self._chk_visible.toggled.connect(self._on_visible_changed)
         self._chk_locked.toggled.connect(self._on_locked_changed)
         flags_row = QHBoxLayout()
@@ -530,7 +530,7 @@ class InspectorPanel(QWidget):
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(8, 4, 8, 4)
 
-        self._btn_add_comp = QPushButton(self._t("sceneed.inspector.add_component"))
+        self._btn_add_comp = QPushButton(translate("SceneEd", "Add Component"))
         self._btn_add_comp.setFixedHeight(26)
         self._btn_add_comp.clicked.connect(self._show_add_comp_menu)
         self._btn_add_comp.setEnabled(False)
@@ -631,7 +631,7 @@ class InspectorPanel(QWidget):
             self._multi_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self._multi_lbl.setStyleSheet("color: #44445a; font-size: 11px;")
             self._content_layout.insertWidget(0, self._multi_lbl)
-        self._multi_lbl.setText(self._t("sceneed.inspector.multi_selected").format(count=count))
+        self._multi_lbl.setText(translate("SceneEd", "{count} entities selected").format(count=count))
         self._multi_lbl.setVisible(True)
 
     def refresh(self, entity: EntityData | None = None) -> None:
@@ -667,7 +667,7 @@ class InspectorPanel(QWidget):
 
     def _show_empty_state(self) -> None:
         if not hasattr(self, "_empty_lbl"):
-            self._empty_lbl = QLabel(self._t("sceneed.inspector.empty"))
+            self._empty_lbl = QLabel(translate("SceneEd", "No entity selected\nSelect an entity in the hierarchy or canvas"))
             self._empty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self._empty_lbl.setStyleSheet("color: #44445a; font-size: 11px;")
             self._content_layout.insertWidget(0, self._empty_lbl)
@@ -780,13 +780,13 @@ class InspectorPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def refresh_i18n(self) -> None:
-        self._lbl_name_label.setText(self._t("sceneed.inspector.name"))
-        self._chk_visible.setText(self._t("sceneed.inspector.visible"))
-        self._chk_locked.setText(self._t("sceneed.inspector.locked"))
-        self._btn_add_comp.setText(self._t("sceneed.inspector.add_component"))
+        self._lbl_name_label.setText(translate("SceneEd", "Name"))
+        self._chk_visible.setText(translate("SceneEd", "Visible"))
+        self._chk_locked.setText(translate("SceneEd", "Locked"))
+        self._btn_add_comp.setText(translate("SceneEd", "Add Component"))
         if hasattr(self, "_empty_lbl"):
-            self._empty_lbl.setText(self._t("sceneed.inspector.empty"))
+            self._empty_lbl.setText(translate("SceneEd", "No entity selected\nSelect an entity in the hierarchy or canvas"))
         if hasattr(self, "_multi_lbl") and self._multi_lbl.isVisible():
             self._multi_lbl.setText(
-                self._t("sceneed.inspector.multi_selected").format(count=self._multi_count)
+                translate("SceneEd", "{count} entities selected").format(count=self._multi_count)
             )

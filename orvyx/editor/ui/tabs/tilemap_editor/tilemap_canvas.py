@@ -12,6 +12,7 @@ Canvas interactif de TileMapEd.
 • Signal tile_hovered(x, y), tile_painted(layer_idx, x, y, gid)
 """
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 from typing import TYPE_CHECKING
 
@@ -309,7 +310,7 @@ class TilemapCanvas(QWidget):
         painter.drawText(
             self.rect(),
             Qt.AlignmentFlag.AlignCenter,
-            self.i18n.t("tilemapEd.canvas.noMap"),
+            translate("TileMapEd", "No map open\nFile → New map"),
         )
 
 

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 import ast
 
@@ -245,19 +246,19 @@ class OutlinePanel(QWidget):
         h_lo.setContentsMargins(8, 0, 4, 0)
         h_lo.setSpacing(2)
 
-        self._title_label = QLabel(self.i18n.t("codEd.outline.title"))
+        self._title_label = QLabel(translate("CodEd", "File structure"))
         self._title_label.setStyleSheet("font-size: 11px; font-weight: 600;")
 
         self._shrink_btn = QPushButton()
         self._shrink_btn.setFixedSize(22, 22)
         self._shrink_btn.setObjectName("icon_btn")
-        self._shrink_btn.setToolTip(self.i18n.t("codEd.outline.shrink"))
+        self._shrink_btn.setToolTip(translate("CodEd", "Shrink panel"))
         self._shrink_btn.clicked.connect(self.shrink_requested.emit)
 
         self._close_btn = QPushButton()
         self._close_btn.setFixedSize(22, 22)
         self._close_btn.setObjectName("icon_btn")
-        self._close_btn.setToolTip(self.i18n.t("codEd.outline.close"))
+        self._close_btn.setToolTip(translate("CodEd", "Close panel"))
         self._close_btn.clicked.connect(self.close_requested.emit)
 
         h_lo.addWidget(self._title_label)
@@ -301,6 +302,6 @@ class OutlinePanel(QWidget):
         self._close_btn.setIcon(qta.icon("fa5s.times", color=color))
 
     def retranslate(self) -> None:
-        self._title_label.setText(self.i18n.t("codEd.outline.title"))
-        self._shrink_btn.setToolTip(self.i18n.t("codEd.outline.shrink"))
-        self._close_btn.setToolTip(self.i18n.t("codEd.outline.close"))
+        self._title_label.setText(translate("CodEd", "File structure"))
+        self._shrink_btn.setToolTip(translate("CodEd", "Shrink panel"))
+        self._close_btn.setToolTip(translate("CodEd", "Close panel"))

@@ -36,6 +36,12 @@ from typing import Any, ClassVar
 from orvyx.core.undo import SnapshotUndo
 
 
+def QT_TRANSLATE_NOOP(context: str, text: str) -> str:
+    """Marqueur pour pyside6-lupdate (orvyx.core ne dépend pas de Qt) :
+    renvoie le texte source, traduit plus tard par l'éditeur."""
+    return text
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  ComponentData
 # ══════════════════════════════════════════════════════════════════════════════
@@ -87,94 +93,94 @@ class ComponentData:
 # ── Composants built-in ───────────────────────────────────────────────────────
 
 ComponentData.register_builtin("Transform", [
-    {"key": "x",        "label": "comp.transform.x",        "type": "float",  "default": 0.0},
-    {"key": "y",        "label": "comp.transform.y",        "type": "float",  "default": 0.0},
-    {"key": "rotation", "label": "comp.transform.rotation", "type": "float",  "default": 0.0,
+    {"key": "x",        "label": QT_TRANSLATE_NOOP("Components", "X"),        "type": "float",  "default": 0.0},
+    {"key": "y",        "label": QT_TRANSLATE_NOOP("Components", "Y"),        "type": "float",  "default": 0.0},
+    {"key": "rotation", "label": QT_TRANSLATE_NOOP("Components", "Rotation"), "type": "float",  "default": 0.0,
      "min": -360.0, "max": 360.0, "step": 0.5},
-    {"key": "scale_x",  "label": "comp.transform.scale_x",  "type": "float",  "default": 1.0,
+    {"key": "scale_x",  "label": QT_TRANSLATE_NOOP("Components", "Scale X"),  "type": "float",  "default": 1.0,
      "min": 0.01, "step": 0.01},
-    {"key": "scale_y",  "label": "comp.transform.scale_y",  "type": "float",  "default": 1.0,
+    {"key": "scale_y",  "label": QT_TRANSLATE_NOOP("Components", "Scale Y"),  "type": "float",  "default": 1.0,
      "min": 0.01, "step": 0.01},
 ])
 
 ComponentData.register_builtin("Sprite", [
-    {"key": "asset",   "label": "comp.sprite.asset",   "type": "asset",  "default": "",
+    {"key": "asset",   "label": QT_TRANSLATE_NOOP("Components", "Asset"),   "type": "asset",  "default": "",
      "accept": "*.osprite *.png"},
-    {"key": "visible", "label": "comp.sprite.visible", "type": "bool",   "default": True},
-    {"key": "opacity", "label": "comp.sprite.opacity", "type": "float",  "default": 1.0,
+    {"key": "visible", "label": QT_TRANSLATE_NOOP("Components", "Visible"), "type": "bool",   "default": True},
+    {"key": "opacity", "label": QT_TRANSLATE_NOOP("Components", "Opacity"), "type": "float",  "default": 1.0,
      "min": 0.0, "max": 1.0, "step": 0.01},
-    {"key": "tint",    "label": "comp.sprite.tint",    "type": "color",  "default": "#ffffff"},
+    {"key": "tint",    "label": QT_TRANSLATE_NOOP("Components", "Tint"),    "type": "color",  "default": "#ffffff"},
 ])
 
 ComponentData.register_builtin("RigidBody", [
-    {"key": "mass",         "label": "comp.rigidbody.mass",         "type": "float", "default": 1.0,
+    {"key": "mass",         "label": QT_TRANSLATE_NOOP("Components", "Mass"),         "type": "float", "default": 1.0,
      "min": 0.001, "step": 0.1},
-    {"key": "friction",     "label": "comp.rigidbody.friction",     "type": "float", "default": 0.5,
+    {"key": "friction",     "label": QT_TRANSLATE_NOOP("Components", "Friction"),     "type": "float", "default": 0.5,
      "min": 0.0, "max": 1.0, "step": 0.01},
-    {"key": "restitution",  "label": "comp.rigidbody.restitution",  "type": "float", "default": 0.0,
+    {"key": "restitution",  "label": QT_TRANSLATE_NOOP("Components", "Restitution"),  "type": "float", "default": 0.0,
      "min": 0.0, "max": 1.0, "step": 0.01},
-    {"key": "is_static",    "label": "comp.rigidbody.is_static",    "type": "bool",  "default": False},
-    {"key": "gravity_scale","label": "comp.rigidbody.gravity_scale","type": "float", "default": 1.0,
+    {"key": "is_static",    "label": QT_TRANSLATE_NOOP("Components", "Is static"),    "type": "bool",  "default": False},
+    {"key": "gravity_scale","label": QT_TRANSLATE_NOOP("Components", "Gravity scale"),"type": "float", "default": 1.0,
      "step": 0.1},
 ])
 
 ComponentData.register_builtin("BoxCollider", [
-    {"key": "width",    "label": "comp.boxcollider.width",    "type": "float", "default": 32.0,
+    {"key": "width",    "label": QT_TRANSLATE_NOOP("Components", "Width"),    "type": "float", "default": 32.0,
      "min": 1.0},
-    {"key": "height",   "label": "comp.boxcollider.height",   "type": "float", "default": 32.0,
+    {"key": "height",   "label": QT_TRANSLATE_NOOP("Components", "Height"),   "type": "float", "default": 32.0,
      "min": 1.0},
-    {"key": "offset_x", "label": "comp.boxcollider.offset_x", "type": "float", "default": 0.0},
-    {"key": "offset_y", "label": "comp.boxcollider.offset_y", "type": "float", "default": 0.0},
-    {"key": "is_sensor","label": "comp.boxcollider.is_sensor","type": "bool",  "default": False},
+    {"key": "offset_x", "label": QT_TRANSLATE_NOOP("Components", "Offset X"), "type": "float", "default": 0.0},
+    {"key": "offset_y", "label": QT_TRANSLATE_NOOP("Components", "Offset Y"), "type": "float", "default": 0.0},
+    {"key": "is_sensor","label": QT_TRANSLATE_NOOP("Components", "Is sensor"),"type": "bool",  "default": False},
 ])
 
 ComponentData.register_builtin("CircleCollider", [
-    {"key": "radius",   "label": "comp.circlecollider.radius",   "type": "float", "default": 16.0,
+    {"key": "radius",   "label": QT_TRANSLATE_NOOP("Components", "Radius"),   "type": "float", "default": 16.0,
      "min": 1.0},
-    {"key": "offset_x", "label": "comp.circlecollider.offset_x", "type": "float", "default": 0.0},
-    {"key": "offset_y", "label": "comp.circlecollider.offset_y", "type": "float", "default": 0.0},
-    {"key": "is_sensor","label": "comp.circlecollider.is_sensor","type": "bool",  "default": False},
+    {"key": "offset_x", "label": QT_TRANSLATE_NOOP("Components", "Offset X"), "type": "float", "default": 0.0},
+    {"key": "offset_y", "label": QT_TRANSLATE_NOOP("Components", "Offset Y"), "type": "float", "default": 0.0},
+    {"key": "is_sensor","label": QT_TRANSLATE_NOOP("Components", "Is sensor"),"type": "bool",  "default": False},
 ])
 
 ComponentData.register_builtin("Camera", [
-    {"key": "zoom",      "label": "comp.camera.zoom",      "type": "float", "default": 1.0,
+    {"key": "zoom",      "label": QT_TRANSLATE_NOOP("Components", "Zoom"),      "type": "float", "default": 1.0,
      "min": 0.1, "max": 10.0, "step": 0.1},
-    {"key": "is_main",   "label": "comp.camera.is_main",   "type": "bool",  "default": False},
-    {"key": "bg_color",  "label": "comp.camera.bg_color",  "type": "color", "default": "#1a1a2e"},
+    {"key": "is_main",   "label": QT_TRANSLATE_NOOP("Components", "Main camera"),   "type": "bool",  "default": False},
+    {"key": "bg_color",  "label": QT_TRANSLATE_NOOP("Components", "Background color"),  "type": "color", "default": "#1a1a2e"},
 ])
 
 ComponentData.register_builtin("Script", [
-    {"key": "path",      "label": "comp.script.path",      "type": "asset", "default": "",
+    {"key": "path",      "label": QT_TRANSLATE_NOOP("Components", "Script path"),      "type": "asset", "default": "",
      "accept": "*.py"},
 ])
 
 ComponentData.register_builtin("AudioSource", [
-    {"key": "asset",    "label": "comp.audiosource.asset",    "type": "asset",  "default": "",
+    {"key": "asset",    "label": QT_TRANSLATE_NOOP("Components", "Audio file"),    "type": "asset",  "default": "",
      "accept": "*.wav *.ogg *.mp3"},
-    {"key": "volume",   "label": "comp.audiosource.volume",   "type": "float",  "default": 1.0,
+    {"key": "volume",   "label": QT_TRANSLATE_NOOP("Components", "Volume"),   "type": "float",  "default": 1.0,
      "min": 0.0, "max": 1.0, "step": 0.01},
-    {"key": "loop",     "label": "comp.audiosource.loop",     "type": "bool",   "default": False},
-    {"key": "autoplay", "label": "comp.audiosource.autoplay", "type": "bool",   "default": False},
+    {"key": "loop",     "label": QT_TRANSLATE_NOOP("Components", "Loop"),     "type": "bool",   "default": False},
+    {"key": "autoplay", "label": QT_TRANSLATE_NOOP("Components", "Autoplay"), "type": "bool",   "default": False},
 ])
 
 ComponentData.register_builtin("TilemapRenderer", [
-    {"key": "asset",    "label": "comp.tilemaprenderer.asset",    "type": "asset", "default": "",
+    {"key": "asset",    "label": QT_TRANSLATE_NOOP("Components", "Tilemap file"),    "type": "asset", "default": "",
      "accept": "*.omap"},
-    {"key": "layer",    "label": "comp.tilemaprenderer.layer",    "type": "str",   "default": "world"},
-    {"key": "visible",  "label": "comp.tilemaprenderer.visible",  "type": "bool",  "default": True},
+    {"key": "layer",    "label": QT_TRANSLATE_NOOP("Components", "Layer"),    "type": "str",   "default": "world"},
+    {"key": "visible",  "label": QT_TRANSLATE_NOOP("Components", "Visible"),  "type": "bool",  "default": True},
 ])
 
 # Noms affichables pour les composants (clés i18n)
 COMPONENT_DISPLAY_NAMES: dict[str, str] = {
-    "Transform":       "comp.transform.name",
-    "Sprite":          "comp.sprite.name",
-    "RigidBody":       "comp.rigidbody.name",
-    "BoxCollider":     "comp.boxcollider.name",
-    "CircleCollider":  "comp.circlecollider.name",
-    "Camera":          "comp.camera.name",
-    "Script":          "comp.script.name",
-    "AudioSource":     "comp.audiosource.name",
-    "TilemapRenderer": "comp.tilemaprenderer.name",
+    "Transform":       QT_TRANSLATE_NOOP("Components", "Transform"),
+    "Sprite":          QT_TRANSLATE_NOOP("Components", "Sprite"),
+    "RigidBody":       QT_TRANSLATE_NOOP("Components", "Rigid Body"),
+    "BoxCollider":     QT_TRANSLATE_NOOP("Components", "Box Collider"),
+    "CircleCollider":  QT_TRANSLATE_NOOP("Components", "Circle Collider"),
+    "Camera":          QT_TRANSLATE_NOOP("Components", "Camera"),
+    "Script":          QT_TRANSLATE_NOOP("Components", "Script"),
+    "AudioSource":     QT_TRANSLATE_NOOP("Components", "Audio Source"),
+    "TilemapRenderer": QT_TRANSLATE_NOOP("Components", "Tilemap Renderer"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 import qtawesome as qta
 import re
@@ -818,13 +819,13 @@ class EditorTab:
         self.editor.document().setModified(False)
 
         ext = ("." + path.rsplit(".", 1)[-1].lower()) if "." in path else ""
-        self.language: str = self._LANG.get(ext, self.i18n.t("codEd.text"))
+        self.language: str = self._LANG.get(ext, translate("CodEd", "Text"))
         if self.language == "Python":
             self.editor.enable_python_highlight()
 
     @property
     def title(self) -> str:
-        return self.path.split("/")[-1] if self.path else self.i18n.t("codEd.untitled")
+        return self.path.split("/")[-1] if self.path else translate("CodEd", "Untitled")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1193,7 +1194,7 @@ class CodeEditorTab(BaseEditorTab):
 
         self._undo_btn = QPushButton()
         self._undo_btn.setIcon(qta.icon("fa5s.undo", color=color))
-        self._undo_btn.setToolTip(self.i18n.t("codEd.menu.edit.undo") + "  Ctrl+Z")
+        self._undo_btn.setToolTip(translate("CodEd", "Undo") + "  Ctrl+Z")
         self._undo_btn.setFixedSize(26, 26)
         self._undo_btn.setObjectName("icon_btn")
         self._undo_btn.setEnabled(False)
@@ -1201,7 +1202,7 @@ class CodeEditorTab(BaseEditorTab):
 
         self._redo_btn = QPushButton()
         self._redo_btn.setIcon(qta.icon("fa5s.redo", color=color))
-        self._redo_btn.setToolTip(self.i18n.t("codEd.menu.edit.redo") + "  Ctrl+Y")
+        self._redo_btn.setToolTip(translate("CodEd", "Redo") + "  Ctrl+Y")
         self._redo_btn.setFixedSize(26, 26)
         self._redo_btn.setObjectName("icon_btn")
         self._redo_btn.setEnabled(False)
@@ -1210,7 +1211,7 @@ class CodeEditorTab(BaseEditorTab):
         self._outline_btn = QPushButton()
         self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
         self._outline_btn.setToolTip(
-            self.i18n.t("codEd.menu.edit.outline") + "  Ctrl+Shift+O"
+            translate("CodEd", "Toggle Outline") + "  Ctrl+Shift+O"
         )
         self._outline_btn.setFixedSize(26, 26)
         self._outline_btn.setObjectName("icon_btn")
@@ -1220,7 +1221,7 @@ class CodeEditorTab(BaseEditorTab):
 
         self.format_btn = QPushButton()
         self.format_btn.setIcon(qta.icon("fa5s.broom", color=color))
-        self.format_btn.setToolTip(self.i18n.t("codEd.menu.edit.format") + "   Ctrl+Shift+F")
+        self.format_btn.setToolTip(translate("CodEd", "Format file") + "   Ctrl+Shift+F")
         self.format_btn.clicked.connect(self.format_file_with_ruff)
         self.format_btn.setFixedSize(26, 26)
         self.format_btn.setObjectName("icon_btn")
@@ -1336,7 +1337,7 @@ class CodeEditorTab(BaseEditorTab):
 
         
         # Placeholder
-        self._placeholder = QLabel(self.i18n.t("codEd.label.clickToOpenFile"))
+        self._placeholder = QLabel(translate("CodEd", "Click on a file in the explorer to open it."))
         self._placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._placeholder.setStyleSheet(
             f"color:{get_editor_theme(app.current_theme)['placeholder_fg']};"
@@ -1595,14 +1596,14 @@ class CodeEditorTab(BaseEditorTab):
     # ──────────────────────────────────────────────────────────────────
 
     def _build_menu(self):
-        fm = self.menu_bar.addMenu(self.i18n.t("codEd.menu.file"))
+        fm = self.menu_bar.addMenu(translate("CodEd", "File"))
         for label, slot, sc in [
-            (self.i18n.t("codEd.menu.file.new"),        self._on_new,           "Ctrl+N"),
-            (self.i18n.t("codEd.menu.file.openFile"),   self._on_open_file,     "Ctrl+O"),
-            (self.i18n.t("codEd.menu.file.openFolder"), self._on_open_folder,   "Ctrl+Shift+O"),
-            (self.i18n.t("codEd.menu.file.closeFolder"), self._on_close_folder,  None),
-            (self.i18n.t("codEd.menu.file.save"),       self._on_save,          "Ctrl+S"),
-            (self.i18n.t("codEd.menu.file.closeTab"),   self._on_close_current, "Ctrl+W"),
+            (translate("CodEd", "New"),        self._on_new,           "Ctrl+N"),
+            (translate("CodEd", "Open file"),   self._on_open_file,     "Ctrl+O"),
+            (translate("CodEd", "Open folder"), self._on_open_folder,   "Ctrl+Shift+O"),
+            (translate("CodEd", "Close folder"), self._on_close_folder,  None),
+            (translate("CodEd", "Save", "codEd.menu.file.save"),       self._on_save,          "Ctrl+S"),
+            (translate("CodEd", "Close tab"),   self._on_close_current, "Ctrl+W"),
         ]:
             a = QAction(label, self)
             if sc:
@@ -1610,10 +1611,10 @@ class CodeEditorTab(BaseEditorTab):
             a.triggered.connect(slot)
             fm.addAction(a)
 
-        em = self.menu_bar.addMenu(self.i18n.t("codEd.menu.edit"))
+        em = self.menu_bar.addMenu(translate("CodEd", "Edit"))
         for label, slot, sc in [
-            (self.i18n.t("codEd.menu.edit.format"), self.format_file_with_ruff, "Ctrl+Shift+F"),
-            (self.i18n.t("codEd.menu.edit.find"), self._on_find, "Ctrl+F"),
+            (translate("CodEd", "Format file"), self.format_file_with_ruff, "Ctrl+Shift+F"),
+            (translate("CodEd", "Find / Replace"), self._on_find, "Ctrl+F"),
         ]:
             b = QAction(label, self)
             b.setShortcut(sc)
@@ -1731,14 +1732,14 @@ class CodeEditorTab(BaseEditorTab):
         if tab.editor.document().isModified():
             name = tab.title
             msg  = QMessageBox(self)
-            msg.setWindowTitle(self.i18n.t("codEd.dialog.unsaved.title"))
-            msg.setText(self.i18n.t("codEd.dialog.unsaved.text").format(name=name))
+            msg.setWindowTitle(translate("CodEd", "Unsaved modifications"))
+            msg.setText(translate("CodEd", "« {name} » content unsaved modifications.").format(name=name))
             msg.setIcon(QMessageBox.Icon.Warning)
-            save_btn    = msg.addButton(self.i18n.t("codEd.dialog.unsaved.save"),
+            save_btn    = msg.addButton(translate("CodEd", "Save"),
                                         QMessageBox.ButtonRole.AcceptRole)
-            msg.addButton(self.i18n.t("codEd.dialog.unsaved.discard"),
+            msg.addButton(translate("CodEd", "Discard"),
                           QMessageBox.ButtonRole.DestructiveRole)
-            cancel_btn  = msg.addButton(self.i18n.t("codEd.dialog.unsaved.cancel"),
+            cancel_btn  = msg.addButton(translate("CodEd", "Cancel"),
                                         QMessageBox.ButtonRole.RejectRole)
             msg.setDefaultButton(save_btn)
             msg.exec()
@@ -1874,13 +1875,13 @@ class CodeEditorTab(BaseEditorTab):
         self.stack.addWidget(tab.editor)
         self._tabs.append(tab)
         self._path_to_tab[key] = tab
-        self.tab_bar.add_tab(self.i18n.t("codEd.untitled"))
+        self.tab_bar.add_tab(translate("CodEd", "Untitled"))
         self._activate_tab(len(self._tabs) - 1)
         self._sync()
 
     def _on_open_file(self):
         file, _ = QFileDialog.getOpenFileName(
-            self, self.i18n.t("codEd.menu.file.openFile"))
+            self, translate("CodEd", "Open file"))
         if file:
             self._open_file(file)
 
@@ -1892,7 +1893,7 @@ class CodeEditorTab(BaseEditorTab):
             return
         tab = self._tabs[idx]
         if tab.path.startswith("__new__"):
-            path, _ = QFileDialog.getSaveFileName(self, self.i18n.t("codEd.saveAs"))
+            path, _ = QFileDialog.getSaveFileName(self, translate("CodEd", "Save as"))
             if not path:
                 return
             self._path_to_tab.pop(tab.path)
@@ -1920,7 +1921,7 @@ class CodeEditorTab(BaseEditorTab):
 
     def _on_open_folder(self):
         folder = QFileDialog.getExistingDirectory(
-            self, self.i18n.t("codEd.menu.file.openFolder"))
+            self, translate("CodEd", "Open folder"))
         if folder:
             self.set_root(folder)
 
@@ -1998,19 +1999,19 @@ class CodeEditorTab(BaseEditorTab):
         """)
 
         # ── Actions ───────────────────────────────────────────────────
-        act_new_file   = menu.addAction("📄  " + self.i18n.t("codEd.tree.menu.newFile"))
-        act_new_folder = menu.addAction("📁  " + self.i18n.t("codEd.tree.menu.newFolder"))
+        act_new_file   = menu.addAction("📄  " + translate("CodEd", "New file"))
+        act_new_folder = menu.addAction("📁  " + translate("CodEd", "New folder"))
         menu.addSeparator()
 
-        act_rename = menu.addAction("✏️  " + self.i18n.t("codEd.tree.menu.rename"))
+        act_rename = menu.addAction("✏️  " + translate("CodEd", "Rename"))
         act_rename.setEnabled(index.isValid())
 
-        act_delete = menu.addAction("🗑  " + self.i18n.t("codEd.tree.menu.delete"))
+        act_delete = menu.addAction("🗑  " + translate("CodEd", "Delete"))
         act_delete.setEnabled(index.isValid())
 
         if target_file:
             menu.addSeparator()
-            act_copy_path = menu.addAction("📋  " + self.i18n.t("codEd.tree.menu.copyPath"))
+            act_copy_path = menu.addAction("📋  " + translate("CodEd", "Copy path"))
         else:
             act_copy_path = None
  
@@ -2039,8 +2040,8 @@ class CodeEditorTab(BaseEditorTab):
         """Crée un nouveau fichier dans dir_path après saisie du nom."""
         name, ok = QInputDialog.getText(
             self,
-            self.i18n.t("codEd.tree.newFile.title")   if hasattr(self.i18n, "t") else "Nouveau fichier",
-            self.i18n.t("codEd.tree.newFile.prompt")  if hasattr(self.i18n, "t") else "Nom du fichier :",
+            translate("CodEd", "New file")   if hasattr(self.i18n, "t") else "Nouveau fichier",
+            translate("CodEd", "File name:")  if hasattr(self.i18n, "t") else "Nom du fichier :",
         )
         if not ok or not name.strip():
             return
@@ -2051,8 +2052,8 @@ class CodeEditorTab(BaseEditorTab):
         if Path(full_path).exists():
             QMessageBox.warning(
                 self,
-                self.i18n.t("codEd.tree.error.title")   if hasattr(self.i18n, "t") else "Erreur",
-                self.i18n.t("codEd.tree.error.exists")  if hasattr(self.i18n, "t") else f"« {name} » existe déjà.",
+                translate("CodEd", "Error")   if hasattr(self.i18n, "t") else "Erreur",
+                translate("CodEd", "\"{name}\" already exists.")  if hasattr(self.i18n, "t") else f"« {name} » existe déjà.",
             )
             return
  
@@ -2070,8 +2071,8 @@ class CodeEditorTab(BaseEditorTab):
         """Crée un sous-dossier dans dir_path après saisie du nom."""
         name, ok = QInputDialog.getText(
             self,
-            self.i18n.t("codEd.tree.newFolder.title")  if hasattr(self.i18n, "t") else "Nouveau dossier",
-            self.i18n.t("codEd.tree.newFolder.prompt") if hasattr(self.i18n, "t") else "Nom du dossier :",
+            translate("CodEd", "New folder")  if hasattr(self.i18n, "t") else "Nouveau dossier",
+            translate("CodEd", "Folder name:") if hasattr(self.i18n, "t") else "Nom du dossier :",
         )
         if not ok or not name.strip():
             return
@@ -2099,8 +2100,8 @@ class CodeEditorTab(BaseEditorTab):
         old_name = Path(path).name
         new_name, ok = QInputDialog.getText(
             self,
-            self.i18n.t("codEd.tree.rename.title")  if hasattr(self.i18n, "t") else "Renommer",
-            self.i18n.t("codEd.tree.rename.prompt") if hasattr(self.i18n, "t") else "Nouveau nom :",
+            translate("CodEd", "Rename")  if hasattr(self.i18n, "t") else "Renommer",
+            translate("CodEd", "New name:") if hasattr(self.i18n, "t") else "Nouveau nom :",
             text=old_name,
         )
         if not ok or not new_name.strip() or new_name.strip() == old_name:
@@ -2139,8 +2140,8 @@ class CodeEditorTab(BaseEditorTab):
  
         reply = QMessageBox.question(
             self,
-            self.i18n.t("codEd.tree.delete.title")  if hasattr(self.i18n, "t") else "Confirmer la suppression",
-            (self.i18n.t("codEd.tree.delete.text")  if hasattr(self.i18n, "t")
+            translate("CodEd", "Confirm deletion")  if hasattr(self.i18n, "t") else "Confirmer la suppression",
+            (translate("CodEd", "Delete {kind} \"{name}\"?")  if hasattr(self.i18n, "t")
              else f"Supprimer {kind} « {name} » ?"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,

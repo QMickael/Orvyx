@@ -8,6 +8,7 @@ Panneau latéral gauche du hub principal :
 """
 
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 from pathlib import Path
 
@@ -68,7 +69,7 @@ class ProjectPanel(QWidget):
         layout.setSpacing(4)
 
         # Titre
-        self._title = QLabel(self.app.i18n.t("project.title"))
+        self._title = QLabel(translate("MainWindow", "Project"))
         self._title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._title.setStyleSheet("font-weight: bold; padding: 2px;")
         layout.addWidget(self._title)
@@ -78,14 +79,14 @@ class ProjectPanel(QWidget):
         btn_layout.setSpacing(4)
 
         self._btn_new = QPushButton()
-        self._btn_new.setToolTip(self.app.i18n.t("project.new.tooltip"))
+        self._btn_new.setToolTip(translate("MainWindow", "New project"))
         self._btn_new.setIcon(
             qta.icon("fa5s.plus", color=icon_color(self.app.current_theme))
         )
         self._btn_new.clicked.connect(self.request_new_project)
 
         self._btn_open = QPushButton()
-        self._btn_open.setToolTip(self.app.i18n.t("project.open.tooltip"))
+        self._btn_open.setToolTip(translate("MainWindow", "Open project"))
         self._btn_open.setIcon(
             qta.icon("fa5s.folder-open", color=icon_color(self.app.current_theme))
         )
@@ -96,7 +97,7 @@ class ProjectPanel(QWidget):
         layout.addLayout(btn_layout)
 
         # Placeholder "aucun projet"
-        self._placeholder = QLabel(self.app.i18n.t("project.no_project"))
+        self._placeholder = QLabel(translate("MainWindow", "No project open.\nCreate or open one to get started."))
         self._placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._placeholder.setWordWrap(True)
         self._placeholder.setStyleSheet("color: gray; font-style: italic;")
@@ -140,7 +141,7 @@ class ProjectPanel(QWidget):
     def _on_project_closed(self):
         self._tree.hide()
         self._placeholder.show()
-        self._title.setText(self.app.i18n.t("project.title"))
+        self._title.setText(translate("MainWindow", "Project"))
 
     # ------------------------------------------------------------------ #
     # Double-clic sur un fichier                                           #
@@ -163,7 +164,7 @@ class ProjectPanel(QWidget):
         self._btn_open.setIcon(qta.icon("fa5s.folder-open", color=color))
 
     def refresh_i18n(self):
-        self._title.setText(self.app.i18n.t("project.title"))
-        self._btn_new.setToolTip(self.app.i18n.t("project.new.tooltip"))
-        self._btn_open.setToolTip(self.app.i18n.t("project.open.tooltip"))
-        self._placeholder.setText(self.app.i18n.t("project.no_project"))
+        self._title.setText(translate("MainWindow", "Project"))
+        self._btn_new.setToolTip(translate("MainWindow", "New project"))
+        self._btn_open.setToolTip(translate("MainWindow", "Open project"))
+        self._placeholder.setText(translate("MainWindow", "No project open.\nCreate or open one to get started."))

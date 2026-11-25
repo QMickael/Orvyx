@@ -14,6 +14,7 @@ Fonctionnalités :
 """
 
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 import qtawesome as qta
 
@@ -82,8 +83,6 @@ class HierarchyPanel(QWidget):
     #  i18n
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _t(self, key: str) -> str:
-        return self.i18n.t(key)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Construction UI
@@ -106,7 +105,7 @@ class HierarchyPanel(QWidget):
         lay.setContentsMargins(8, 0, 4, 0)
         lay.setSpacing(4)
 
-        lbl = QLabel(self._t("sceneed.hierarchy.title"))
+        lbl = QLabel(translate("SceneEd", "Hierarchy"))
         self._lbl_title = lbl
         lay.addWidget(lbl)
         lay.addStretch()
@@ -117,7 +116,7 @@ class HierarchyPanel(QWidget):
         self._btn_add.setIcon(qta.icon("fa5s.plus", color=color))
         self._btn_add.setIconSize(QSize(12, 12))
         self._btn_add.setFixedSize(22, 22)
-        self._btn_add.setToolTip(self._t("sceneed.toolbar.add_entity"))
+        self._btn_add.setToolTip(translate("SceneEd", "Add entity (Ctrl+A)"))
         self._btn_add.clicked.connect(self.add_entity_requested.emit)
         lay.addWidget(self._btn_add)
 
@@ -131,7 +130,7 @@ class HierarchyPanel(QWidget):
         lay.setSpacing(0)
 
         self._search = QLineEdit()
-        self._search.setPlaceholderText(self._t("sceneed.hierarchy.search"))
+        self._search.setPlaceholderText(translate("SceneEd", "Search entities…"))
         self._search.setClearButtonEnabled(True)
         self._search.setFixedHeight(24)
         self._search.textChanged.connect(self._on_filter_changed)
@@ -455,14 +454,14 @@ class HierarchyPanel(QWidget):
 
         act_add = menu.addAction(
             qta.icon("fa5s.plus", color=icon_color(self._theme_name)),
-            self._t("sceneed.hierarchy.ctx.add")
+            translate("SceneEd", "Add entity")
         )
         act_add.triggered.connect(self.add_entity_requested.emit)
 
         if uid:
             act_add_child = menu.addAction(
                 qta.icon("fa5s.plus-circle", color=icon_color(self._theme_name)),
-                self._t("sceneed.hierarchy.ctx.add_child")
+                translate("SceneEd", "Add child entity")
             )
             act_add_child.triggered.connect(
                 lambda: self._on_add_child(uid)
@@ -471,13 +470,13 @@ class HierarchyPanel(QWidget):
 
             act_rename = menu.addAction(
                 qta.icon("fa5s.pen", color=icon_color(self._theme_name)),
-                self._t("sceneed.hierarchy.ctx.rename")
+                translate("SceneEd", "Rename")
             )
             act_rename.triggered.connect(lambda: self._tree.editItem(item, COL_NAME))
 
             act_dup = menu.addAction(
                 qta.icon("fa5s.copy", color=icon_color(self._theme_name)),
-                self._t("sceneed.hierarchy.ctx.duplicate")
+                translate("SceneEd", "Duplicate")
             )
             act_dup.triggered.connect(lambda: self.duplicate_entity_requested.emit(uid))
 
@@ -485,7 +484,7 @@ class HierarchyPanel(QWidget):
 
             act_del = menu.addAction(
                 qta.icon("fa5s.trash", color="#cc4444"),
-                self._t("sceneed.hierarchy.ctx.delete")
+                translate("SceneEd", "Delete")
             )
             act_del.triggered.connect(lambda: self.remove_entity_requested.emit(uid))
 
@@ -531,6 +530,6 @@ class HierarchyPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def refresh_i18n(self) -> None:
-        self._lbl_title.setText(self._t("sceneed.hierarchy.title"))
-        self._search.setPlaceholderText(self._t("sceneed.hierarchy.search"))
-        self._btn_add.setToolTip(self._t("sceneed.toolbar.add_entity"))
+        self._lbl_title.setText(translate("SceneEd", "Hierarchy"))
+        self._search.setPlaceholderText(translate("SceneEd", "Search entities…"))
+        self._btn_add.setToolTip(translate("SceneEd", "Add entity (Ctrl+A)"))

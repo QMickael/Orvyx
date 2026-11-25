@@ -7,6 +7,7 @@ Panneau de sélection du tileset dans TileMapEd.
 • TilesetPanel  — conteneur avec onglets tilesets + boutons import/suppr
 """
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -111,7 +112,7 @@ class TilesetView(QWidget):
             painter.fillRect(self.rect(), QColor("#1e1e2e"))
             painter.setPen(QColor("#555565"))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                             self.i18n.t("tilemapEd.tileset.noTileset"))
+                             translate("TileMapEd", "No tileset\nloaded"))
             return
 
         tw = self._ts.tile_width  * self._zoom
@@ -254,19 +255,19 @@ class TilesetPanel(QWidget):
         hlo = QHBoxLayout(header)
         hlo.setContentsMargins(6, 2, 6, 2)
         hlo.setSpacing(4)
-        self._title_lbl = QLabel(self.i18n.t("tilemapEd.tileset.title"))
+        self._title_lbl = QLabel(translate("TileMapEd", "Tilesets"))
         self._title_lbl.setStyleSheet("color:#abb2bf;font-size:11px;font-weight:600;")
         hlo.addWidget(self._title_lbl)
         hlo.addStretch()
 
         self._btn_add = QPushButton("+")
         self._btn_add.setFixedSize(22, 22)
-        self._btn_add.setToolTip(self.i18n.t("tilemapEd.tileset.add"))
+        self._btn_add.setToolTip(translate("TileMapEd", "Add a tileset (PNG)"))
         self._btn_add.clicked.connect(self._on_add_tileset)
 
         self._btn_del = QPushButton("−")
         self._btn_del.setFixedSize(22, 22)
-        self._btn_del.setToolTip(self.i18n.t("tilemapEd.tileset.delete"))
+        self._btn_del.setToolTip(translate("TileMapEd", "Delete active tileset"))
         self._btn_del.clicked.connect(self._on_del_tileset)
 
         hlo.addWidget(self._btn_add)
@@ -318,9 +319,9 @@ class TilesetPanel(QWidget):
     # ── thème ─────────────────────────────────────────────────────────────
 
     def _on_language_changed(self, lang: str) -> None:
-        self._title_lbl.setText(self.i18n.t("tilemapEd.tileset.title"))
-        self._btn_add.setToolTip(self.i18n.t("tilemapEd.tileset.add"))
-        self._btn_del.setToolTip(self.i18n.t("tilemapEd.tileset.delete"))
+        self._title_lbl.setText(translate("TileMapEd", "Tilesets"))
+        self._btn_add.setToolTip(translate("TileMapEd", "Add a tileset (PNG)"))
+        self._btn_del.setToolTip(translate("TileMapEd", "Delete active tileset"))
         for view in self._views:
             view.update()  # redessine "Aucun tileset chargé" si pertinent
 
@@ -356,7 +357,7 @@ class TilesetPanel(QWidget):
         scroll.setWidgetResizable(False)
         scroll.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
-        self._tabs.addTab(scroll, ts.name or self.i18n.t("tilemapEd.tileset.defaultName"))
+        self._tabs.addTab(scroll, ts.name or translate("TileMapEd", "Tileset"))
         self._views.append(view)
         return view
 
@@ -369,8 +370,8 @@ class TilesetPanel(QWidget):
         if self._doc is None:
             return
         path, _ = QFileDialog.getOpenFileName(
-            self, self.i18n.t("tilemapEd.tileset.dialog.import.title"), "",
-            self.i18n.t("tilemapEd.tileset.dialog.import.filter")
+            self, translate("TileMapEd", "Import a PNG tileset"), "",
+            translate("TileMapEd", "Images (*.png *.jpg *.bmp *.gif)")
         )
         if not path:
             return
@@ -378,21 +379,21 @@ class TilesetPanel(QWidget):
         pm = QPixmap(path)
         if pm.isNull():
             QMessageBox.warning(self,
-                self.i18n.t("tilemapEd.tileset.dialog.loadError.title"),
-                self.i18n.t("tilemapEd.tileset.dialog.loadError.text"))
+                translate("TileMapEd", "Error"),
+                translate("TileMapEd", "Could not load the image."))
             return
 
         # Taille de tuile
         tw, ok = QInputDialog.getInt(
-            self, self.i18n.t("tilemapEd.tileset.dialog.tileSize.title"),
-            self.i18n.t("tilemapEd.tileset.dialog.tileSize.width"),
+            self, translate("TileMapEd", "Tile size"),
+            translate("TileMapEd", "Tile width (px):"),
             self._doc.tile_width, 1, 512, 1
         )
         if not ok:
             return
         th, ok = QInputDialog.getInt(
-            self, self.i18n.t("tilemapEd.tileset.dialog.tileSize.title"),
-            self.i18n.t("tilemapEd.tileset.dialog.tileSize.height"),
+            self, translate("TileMapEd", "Tile size"),
+            translate("TileMapEd", "Tile height (px):"),
             self._doc.tile_height, 1, 512, 1
         )
         if not ok:
@@ -425,8 +426,8 @@ class TilesetPanel(QWidget):
             return
         name = self._doc.tilesets[idx].name if idx < len(self._doc.tilesets) else "?"
         ret  = QMessageBox.question(
-            self, self.i18n.t("tilemapEd.tileset.dialog.delete.title"),
-            self.i18n.t("tilemapEd.tileset.dialog.delete.text").format(name=name),
+            self, translate("TileMapEd", "Delete tileset"),
+            translate("TileMapEd", "Delete « {name} »? Tiles from this source will be lost.").format(name=name),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if ret != QMessageBox.StandardButton.Yes:

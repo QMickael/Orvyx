@@ -1,5 +1,6 @@
 # orvyx/editor/sprited/export_dialog.py
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QRadioButton, QButtonGroup, QSpinBox,
@@ -14,7 +15,7 @@ class SpritesheetExportDialog(QDialog):
         super().__init__(parent)
         self._i18n = i18n
         self._frame_count = frame_count
-        self.setWindowTitle(i18n("sprited.export.spritesheet_title"))
+        self.setWindowTitle(translate("SpritEd", "Export Spritesheet"))
         self.setModal(True)
         self.setFixedWidth(320)
         self._build_ui()
@@ -25,11 +26,11 @@ class SpritesheetExportDialog(QDialog):
         lay.setSpacing(12)
 
         # --- Layout choice ---
-        lay.addWidget(QLabel(self._i18n("sprited.export.layout_label")))
+        lay.addWidget(QLabel(translate("SpritEd", "Layout")))
 
         self._rg = QButtonGroup(self)
-        self._rb_horizontal = QRadioButton(self._i18n("sprited.export.layout_horizontal"))
-        self._rb_grid = QRadioButton(self._i18n("sprited.export.layout_grid"))
+        self._rb_horizontal = QRadioButton(translate("SpritEd", "Horizontal (1 row)"))
+        self._rb_grid = QRadioButton(translate("SpritEd", "Grid (N × M)"))
         self._rb_horizontal.setChecked(True)
         self._rg.addButton(self._rb_horizontal)
         self._rg.addButton(self._rb_grid)
@@ -45,7 +46,7 @@ class SpritesheetExportDialog(QDialog):
         self._cols_widget = QWidget()
         cols_lay = QHBoxLayout(self._cols_widget)
         cols_lay.setContentsMargins(0, 0, 0, 0)
-        cols_lay.addWidget(QLabel(self._i18n("sprited.export.columns_label")))
+        cols_lay.addWidget(QLabel(translate("SpritEd", "Columns:")))
         self._cols_spin = QSpinBox()
         self._cols_spin.setRange(1, max(1, self._frame_count))
         import math
