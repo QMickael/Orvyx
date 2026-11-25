@@ -1,2 +1,0 @@
-[console_scripts]
-orvyx = orvyx.cli.main:main
