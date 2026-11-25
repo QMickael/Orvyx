@@ -1,0 +1,248 @@
+"""
+orvyx/editor/backend/settings.py
+════════════════════════════════
+Réglages de l'éditeur : un schéma typé, un fichier JSON, un signal.
+
+    settings = app.settings
+    settings.get("coded.font_size")              # 11
+    settings.set("ui.theme", "nord")             # validé, enregistré, signal émis
+    settings.update({"ui.language": "fr", "ui.font_size": "big"})   # une écriture
+    settings.changed.connect(lambda key, value: ...)
+
+Chaque réglage est déclaré une seule fois dans :data:`SCHEMA` (clé, valeur
+par défaut, contraintes). Une clé inconnue lève ``KeyError`` ; une valeur
+invalide lève ``ValueError`` à l'écriture, et est remplacée par la valeur par
+défaut à la lecture du fichier (fichier édité à la main, ancienne version…).
+
+Fichier : ``settings.json`` dans le dossier de configuration utilisateur
+(voir ``paths.py``). Les clés inconnues du fichier sont conservées telles
+quelles, et les anciens noms (avant la version 2) sont migrés.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+from PySide6.QtCore import QObject, Signal
+
+from orvyx.editor.backend import paths
+
+log = logging.getLogger(__name__)
+
+FORMAT_VERSION = 2
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  SCHÉMA
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+@dataclass(frozen=True)
+class Setting:
+    """Déclaration d'un réglage.
+
+    Args:
+        default: valeur par défaut ; son type est le type attendu.
+        choices: valeurs autorisées (liste fermée), ou ``None``.
+        minimum / maximum: bornes pour un entier.
+        normalize: transformation appliquée avant validation (ex. ancien nom
+            de thème → nom actuel).
+        doc: description courte.
+    """
+    default: Any
+    choices: tuple | None = None
+    minimum: int | None = None
+    maximum: int | None = None
+    normalize: Callable[[Any], Any] | None = None
+    doc: str = ""
+
+    def validate(self, key: str, value: Any) -> Any:
+        """Renvoie la valeur validée (normalisée) ou lève ``ValueError``."""
+        if self.normalize is not None:
+            value = self.normalize(value)
+        expected = type(self.default)
+        # bool est un int en Python : on refuse True pour un entier et 1 pour un bool
+        if type(value) is not expected and not (expected is float and type(value) is int):
+            raise ValueError(f"{key} : {expected.__name__} attendu, reçu {value!r}")
+        if self.choices is not None and value not in self.choices:
+            raise ValueError(f"{key} : {value!r} n'est pas parmi {self.choices}")
+        if self.minimum is not None and value < self.minimum:
+            raise ValueError(f"{key} : {value!r} < {self.minimum}")
+        if self.maximum is not None and value > self.maximum:
+            raise ValueError(f"{key} : {value!r} > {self.maximum}")
+        return value
+
+
+def _theme_names() -> tuple[str, ...]:
+    from orvyx.editor.ui.common.theme_manager import THEME_DISPLAY_NAMES
+    return tuple(THEME_DISPLAY_NAMES)
+
+
+def _normalize_theme(name: Any) -> Any:
+    from orvyx.editor.ui.common.theme_manager import normalize_theme_name
+    return normalize_theme_name(name) if isinstance(name, str) else name
+
+
+def _languages() -> tuple[str, ...]:
+    from orvyx.editor.i18n.language import LANGUAGES
+    return tuple(LANGUAGES)
+
+
+def _font_sizes() -> tuple[str, ...]:
+    from orvyx.editor.ui.common.fonts import UI_FONT_SIZES
+    return tuple(UI_FONT_SIZES)
+
+
+def _build_schema() -> dict[str, Setting]:
+    return {
+        # ── Interface ─────────────────────────────────────────────────────
+        "ui.language":   Setting("en", choices=_languages(), doc="Langue de l'interface"),
+        "ui.theme":      Setting("dracula", choices=_theme_names(), normalize=_normalize_theme,
+                                 doc="Thème qt_themes"),
+        "ui.font_size":  Setting("normal", choices=_font_sizes(), doc="Taille du texte"),
+
+        # ── Projets ───────────────────────────────────────────────────────
+        "project.dir":           Setting("", doc="Dossier des projets (non utilisé)"),
+        "project.autosave":      Setting(True, doc="Sauvegarde automatique (non utilisé)"),
+        "project.autosave_min":  Setting(5, minimum=1, maximum=60,
+                                         doc="Intervalle de sauvegarde, minutes (non utilisé)"),
+
+        # ── TileMapEd ─────────────────────────────────────────────────────
+        "tilemap.tile_size":     Setting(32, choices=(16, 32, 64),
+                                         doc="Taille des tuiles d'une nouvelle carte (non utilisé)"),
+        "tilemap.show_grid":     Setting(True, doc="Afficher la grille (non utilisé)"),
+        "tilemap.grid_color":    Setting("#444444", doc="Couleur de la grille (non utilisé)"),
+
+        # ── CodEd ─────────────────────────────────────────────────────────
+        "coded.font":             Setting("Monospace", doc="Police de l'éditeur de code"),
+        "coded.font_size":        Setting(11, minimum=6, maximum=48, doc="Taille (pt)"),
+        "coded.tab_size":         Setting(4, minimum=1, maximum=8,
+                                          doc="Espaces par tabulation (non utilisé)"),
+        "coded.line_numbers":     Setting(True, doc="Numéros de ligne (non utilisé)"),
+        "coded.syntax_highlight": Setting(True, doc="Coloration syntaxique (non utilisé)"),
+    }
+
+
+#: Ancien nom de clé (format 1, avant le SettingsManager) → nom actuel.
+LEGACY_KEYS: dict[str, str] = {
+    "language":               "ui.language",
+    "theme":                  "ui.theme",
+    "ui_font_size":           "ui.font_size",
+    "project_dir":            "project.dir",
+    "autosave":               "project.autosave",
+    "autosave_interval":      "project.autosave_min",
+    "tile_size":              "tilemap.tile_size",
+    "show_grid":              "tilemap.show_grid",
+    "grid_color":             "tilemap.grid_color",
+    "codEd_font":             "coded.font",
+    "codEd_font_size":        "coded.font_size",
+    "codEd_tab_size":         "coded.tab_size",
+    "codEd_line_numbers":     "coded.line_numbers",
+    "codEd_syntax_highlight": "coded.syntax_highlight",
+}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  MANAGER
+# ══════════════════════════════════════════════════════════════════════════════
+
+class SettingsManager(QObject):
+    """Réglages validés, persistés, observables.
+
+    Args:
+        path: fichier JSON ; par défaut ``paths.SETTINGS_FILE`` (lu à la
+            création, pour que les tests puissent le rediriger).
+
+    Signal ``changed(key, value)`` : émis pour chaque réglage dont la valeur
+    change réellement.
+    """
+
+    changed = Signal(str, object)
+
+    def __init__(self, path: Path | str | None = None, parent: QObject | None = None):
+        super().__init__(parent)
+        self.path = Path(path) if path is not None else paths.SETTINGS_FILE
+        self.schema = _build_schema()
+        self._values: dict[str, Any] = {k: s.default for k, s in self.schema.items()}
+        self._extra: dict[str, Any] = {}       # clés inconnues du fichier, conservées
+        self.load()
+
+    # ── Lecture / écriture des valeurs ────────────────────────────────────
+
+    def get(self, key: str) -> Any:
+        return self._values[key]                # KeyError si clé inconnue
+
+    def default(self, key: str) -> Any:
+        return self.schema[key].default
+
+    def keys(self) -> list[str]:
+        return list(self.schema)
+
+    def as_dict(self) -> dict[str, Any]:
+        return dict(self._values)
+
+    def set(self, key: str, value: Any, *, save: bool = True) -> None:
+        """Valide et change un réglage ; enregistre et émet ``changed`` si la valeur change."""
+        self.update({key: value}, save=save)
+
+    def update(self, values: dict[str, Any], *, save: bool = True) -> list[str]:
+        """Change plusieurs réglages d'un coup (une seule écriture du fichier).
+
+        Tout est validé **avant** de modifier quoi que ce soit : une valeur
+        invalide lève ``ValueError`` et aucun réglage n'est changé.
+        Renvoie les clés effectivement modifiées.
+        """
+        validated = {key: self.schema[key].validate(key, value) for key, value in values.items()}
+        modified = [k for k, v in validated.items() if self._values[k] != v]
+        for key in modified:
+            self._values[key] = validated[key]
+        if modified and save:
+            self.save()
+        for key in modified:
+            self.changed.emit(key, self._values[key])
+        return modified
+
+    def reset(self, key: str) -> None:
+        self.set(key, self.schema[key].default)
+
+    # ── Fichier ───────────────────────────────────────────────────────────
+
+    def load(self) -> None:
+        """(Re)lit le fichier. Valeurs absentes ou invalides → valeur par défaut."""
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return
+        except (OSError, json.JSONDecodeError) as e:
+            log.warning("Réglages illisibles (%s) : valeurs par défaut", e)
+            return
+        if not isinstance(raw, dict):
+            return
+        raw.pop("version", None)
+        self._extra = {}
+        for name, value in raw.items():
+            key = LEGACY_KEYS.get(name, name)
+            if key not in self.schema:
+                self._extra[name] = value
+                continue
+            try:
+                self._values[key] = self.schema[key].validate(key, value)
+            except ValueError as e:
+                log.warning("Réglage ignoré : %s", e)
+
+    def save(self) -> None:
+        """Écrit le fichier de façon atomique (fichier temporaire puis renommage)."""
+        data = {"version": FORMAT_VERSION, **self._extra, **self._values}
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".settings-", suffix=".json", dir=self.path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            os.replace(tmp, self.path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise

@@ -12,7 +12,7 @@ pytest.importorskip("PySide6")
 from PySide6.QtWidgets import QApplication, QDialogButtonBox  # noqa: E402
 
 from orvyx.editor.i18n import translate  # noqa: E402
-from orvyx.editor.i18n.i18n import LANGUAGES, TRANSLATIONS_DIR, I18n  # noqa: E402
+from orvyx.editor.i18n.language import LANGUAGES, TRANSLATIONS_DIR, LanguageManager  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 LANGUES_TRADUITES = [lang for lang in LANGUAGES if lang != "en"]
@@ -64,7 +64,7 @@ def test_le_qm_est_a_jour(lang, tmp_path):
 @pytest.fixture
 def i18n():
     QApplication.instance() or QApplication([])
-    gestionnaire = I18n("en")
+    gestionnaire = LanguageManager("en")
     yield gestionnaire
     gestionnaire.set_language("en")     # les traducteurs sont globaux à l'application
 

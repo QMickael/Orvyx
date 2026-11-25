@@ -1,0 +1,254 @@
+"""SettingsManager, LanguageManager, dialogue des réglages (Sprint 2, ticket 2.1)."""
+import json
+
+import pytest
+
+pytest.importorskip("PySide6")
+
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from orvyx.editor.backend.settings import FORMAT_VERSION, LEGACY_KEYS, SettingsManager  # noqa: E402
+
+# Fichier réel d'un utilisateur, au format d'avant le SettingsManager
+FICHIER_V1 = {
+    "language": "fr", "theme": "dracula", "ui_font_size": "normal", "project_dir": "",
+    "autosave": True, "autosave_interval": 5, "tile_size": 32, "show_grid": True,
+    "grid_color": "#444444", "codEd_font": "DejaVu Sans Mono", "codEd_font_size": 13,
+    "codEd_tab_size": 4, "codEd_line_numbers": True, "codEd_syntax_highlight": True,
+}
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def fichier(tmp_path):
+    return tmp_path / "settings.json"
+
+
+def _ecrire(path, data):
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+# ── Valeurs par défaut, lecture, écriture ─────────────────────────────────────
+
+def test_valeurs_par_defaut_sans_fichier(fichier):
+    s = SettingsManager(fichier)
+    assert s.get("ui.language") == "en"
+    assert s.get("ui.theme") == "dracula"
+    assert s.get("coded.font_size") == 11          # une seule valeur par défaut (11, pas 13)
+    assert not fichier.exists()                    # lire ne crée pas le fichier
+
+
+def test_set_enregistre_et_relit(fichier):
+    s = SettingsManager(fichier)
+    s.set("ui.theme", "nord")
+    data = json.loads(fichier.read_text())
+    assert data["ui.theme"] == "nord" and data["version"] == FORMAT_VERSION
+    assert SettingsManager(fichier).get("ui.theme") == "nord"
+
+
+def test_cle_inconnue(fichier):
+    s = SettingsManager(fichier)
+    with pytest.raises(KeyError):
+        s.get("ui.themme")
+    with pytest.raises(KeyError):
+        s.set("ui.themme", "nord")
+
+
+@pytest.mark.parametrize("cle, valeur", [
+    ("ui.language", "xx"),                 # hors liste
+    ("ui.theme", 3),                       # mauvais type
+    ("coded.font_size", "12"),             # chaîne au lieu d'entier
+    ("coded.font_size", True),             # bool n'est pas un entier ici
+    ("coded.font_size", 200),              # hors bornes
+    ("tilemap.tile_size", 48),             # hors liste
+    ("coded.line_numbers", 1),             # entier au lieu de bool
+])
+def test_valeurs_invalides_refusees(fichier, cle, valeur):
+    s = SettingsManager(fichier)
+    avant = s.get(cle)
+    with pytest.raises(ValueError):
+        s.set(cle, valeur)
+    assert s.get(cle) == avant
+
+
+def test_ancien_nom_de_theme_normalise(fichier):
+    s = SettingsManager(fichier)
+    s.set("ui.theme", "light")
+    assert s.get("ui.theme") == "github_light"
+
+
+def test_update_tout_ou_rien(fichier):
+    s = SettingsManager(fichier)
+    with pytest.raises(ValueError):
+        s.update({"ui.theme": "nord", "coded.font_size": -1})
+    assert s.get("ui.theme") == "dracula"          # rien n'a changé
+    assert not fichier.exists()
+
+
+def test_update_une_seule_ecriture(fichier, monkeypatch):
+    s = SettingsManager(fichier)
+    ecritures = []
+    monkeypatch.setattr(s, "save", lambda: ecritures.append(1))
+    modifies = s.update({"ui.theme": "nord", "ui.language": "fr", "coded.font_size": 11})
+    assert modifies == ["ui.theme", "ui.language"]  # font_size inchangé
+    assert ecritures == [1]
+
+
+def test_signal_seulement_si_la_valeur_change(fichier, qapp):
+    s = SettingsManager(fichier)
+    recus = []
+    s.changed.connect(lambda k, v: recus.append((k, v)))
+    s.set("ui.theme", "dracula")                    # inchangé
+    s.set("ui.theme", "nord")
+    s.update({"ui.theme": "nord", "coded.font": "Courier"})
+    assert recus == [("ui.theme", "nord"), ("coded.font", "Courier")]
+
+
+def test_reset(fichier):
+    s = SettingsManager(fichier)
+    s.set("coded.tab_size", 2)
+    s.reset("coded.tab_size")
+    assert s.get("coded.tab_size") == 4
+
+
+# ── Fichier : migration, robustesse ───────────────────────────────────────────
+
+def test_migration_du_format_1(fichier):
+    _ecrire(fichier, FICHIER_V1)
+    s = SettingsManager(fichier)
+    assert s.get("ui.language") == "fr"
+    assert s.get("coded.font") == "DejaVu Sans Mono"
+    assert s.get("coded.font_size") == 13
+    assert s.get("project.autosave_min") == 5
+    s.save()
+    data = json.loads(fichier.read_text())
+    assert not set(LEGACY_KEYS) & set(data)         # plus d'anciens noms
+    assert data["coded.font_size"] == 13
+
+
+def test_toutes_les_anciennes_cles_ont_une_destination():
+    s = SettingsManager("/nonexistent/settings.json")
+    assert set(LEGACY_KEYS.values()) <= set(s.keys())
+    assert set(LEGACY_KEYS) == set(FICHIER_V1)
+
+
+def test_cles_inconnues_conservees(fichier):
+    _ecrire(fichier, {"ui.theme": "nord", "plugin.truc": [1, 2]})
+    s = SettingsManager(fichier)
+    s.set("ui.language", "fr")
+    data = json.loads(fichier.read_text())
+    assert data["plugin.truc"] == [1, 2] and data["ui.theme"] == "nord"
+
+
+def test_valeur_invalide_dans_le_fichier_remplacee_par_defaut(fichier):
+    _ecrire(fichier, {"ui.language": "klingon", "coded.font_size": "grand", "ui.theme": "nord"})
+    s = SettingsManager(fichier)
+    assert s.get("ui.language") == "en"
+    assert s.get("coded.font_size") == 11
+    assert s.get("ui.theme") == "nord"
+
+
+@pytest.mark.parametrize("contenu", ["{pas du json", "[1, 2]", ""])
+def test_fichier_corrompu(fichier, contenu):
+    fichier.write_text(contenu)
+    s = SettingsManager(fichier)
+    assert s.get("ui.theme") == "dracula"
+
+
+def test_ecriture_atomique_sans_fichier_temporaire(fichier):
+    s = SettingsManager(fichier)
+    s.set("ui.theme", "nord")
+    assert [p.name for p in fichier.parent.iterdir()] == ["settings.json"]
+
+
+def test_ecriture_echouee_garde_l_ancien_fichier(fichier, monkeypatch):
+    s = SettingsManager(fichier)
+    s.set("ui.theme", "nord")
+    def plante(*a, **k):
+        raise OSError("disque plein")
+    monkeypatch.setattr(json, "dump", plante)
+    with pytest.raises(OSError):
+        s.set("ui.theme", "monokai")
+    assert json.loads(fichier.read_text())["ui.theme"] == "nord"
+    assert [p.name for p in fichier.parent.iterdir()] == ["settings.json"]
+
+
+# ── Application : un réglage modifié est appliqué ─────────────────────────────
+
+@pytest.fixture
+def app(qapp, fichier, monkeypatch):
+    from orvyx.editor.app import OrvyxApp
+    from orvyx.editor.backend import paths
+    monkeypatch.setattr(paths, "SETTINGS_FILE", fichier)
+    _ecrire(fichier, FICHIER_V1)
+    a = OrvyxApp([])
+    yield a
+    a.language.set_language("en")
+    a.theme.set_theme("dracula")
+    a.theme.set_code_font("Monospace", 11)
+
+
+def test_app_demarre_avec_les_reglages_du_fichier(app):
+    assert app.language.language == "fr"
+    assert app.theme.get_font("code").pointSize() == 13
+
+
+def test_app_applique_les_reglages_modifies(app):
+    recus = []
+    app.signals.theme_changed.connect(recus.append)
+    app.signals.language_changed.connect(recus.append)
+    app.settings.update({"ui.theme": "nord", "ui.language": "en", "coded.font_size": 20})
+    assert app.current_theme == "nord"
+    assert app.language.language == "en"
+    assert app.theme.get_font("code").pointSize() == 20
+    assert recus == ["nord", "en"]
+
+
+def test_raccourcis_de_l_app_enregistrent(app, fichier):
+    app.set_theme("light")
+    app.set_language("en")
+    app.set_ui_font_size("big")
+    data = json.loads(fichier.read_text())
+    assert (data["ui.theme"], data["ui.language"], data["ui.font_size"]) == \
+        ("github_light", "en", "big")
+    assert app.theme.get_font("ui").pointSize() == 13
+    app.set_ui_font_size("normal")
+
+
+# ── Dialogue des réglages ─────────────────────────────────────────────────────
+
+def test_dialogue_affiche_les_reglages(app):
+    from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
+    dlg = OrvyxSettingsDialog(app)
+    valeurs = dlg.values()
+    for cle, valeur in valeurs.items():
+        if cle != "coded.font":                     # QFontComboBox peut substituer la famille
+            assert valeur == app.settings.get(cle), cle
+    assert dlg.font_size_spin.suffix() == " pt"
+
+
+def test_dialogue_enregistrer(app, fichier):
+    from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
+    dlg = OrvyxSettingsDialog(app)
+    dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("nord"))
+    dlg.lang_combo.setCurrentIndex(dlg.lang_combo.findData("en"))
+    dlg.font_size_spin.setValue(17)
+    dlg.tab_size_spin.setValue(2)
+    dlg._on_save()
+    assert app.current_theme == "nord" and app.language.language == "en"
+    assert app.theme.get_font("code").pointSize() == 17
+    data = json.loads(fichier.read_text())
+    assert data["coded.tab_size"] == 2 and data["ui.theme"] == "nord"
+
+
+def test_dialogue_annuler_ne_change_rien(app, fichier):
+    from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
+    avant = fichier.read_text()
+    dlg = OrvyxSettingsDialog(app)
+    dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("nord"))
+    dlg.reject()
+    assert app.current_theme == "dracula" and fichier.read_text() == avant

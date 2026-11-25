@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP  # noqa: E402
-from orvyx.editor.i18n.i18n import LANGUAGES, I18n  # noqa: E402
+from orvyx.editor.i18n.language import LANGUAGES, LanguageManager  # noqa: E402
 from orvyx.editor.ui.common import (  # noqa: E402
     Metrics, OrvyxDockWidget, OrvyxStatusBar, OrvyxToolBar, Spacing, ThemeManager,
 )
@@ -65,7 +65,7 @@ class _DemoCanvas(QWidget):
 
 
 class DemoWindow(QMainWindow):
-    def __init__(self, i18n: I18n | None = None):
+    def __init__(self, i18n: LanguageManager | None = None):
         super().__init__()
         self.setWindowTitle("Orvyx — Design System")
         self.resize(1000, 640)
@@ -137,7 +137,7 @@ class DemoWindow(QMainWindow):
 
 def main(argv: list[str] | None = None) -> int:
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
-    i18n = I18n("fr")
+    i18n = LanguageManager("fr")
     ThemeManager.instance().set_theme("dracula")
     window = DemoWindow(i18n)
     window.show()

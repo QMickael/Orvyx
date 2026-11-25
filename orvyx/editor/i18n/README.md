@@ -52,7 +52,7 @@ Le test `tests/test_i18n.py` échoue si un texte du code n'est pas traduit ou si
 
 1. Lancer l'étape 1 avec `-target-language de -ts orvyx/editor/i18n/orvyx_de.ts`.
 2. Traduire, compiler en `orvyx_de.qm`.
-3. Ajouter `"de": "Deutsch"` dans `LANGUAGES` (`orvyx/editor/i18n/i18n.py`).
+3. Ajouter `"de": "Deutsch"` dans `LANGUAGES` (`orvyx/editor/i18n/language.py`).
 
 Les textes de Qt lui-même (boutons standard, menus contextuels) sont traduits
 automatiquement grâce aux fichiers `qtbase_<langue>.qm` fournis par PySide6.

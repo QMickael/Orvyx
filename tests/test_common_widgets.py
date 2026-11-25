@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMainWindow  # noqa: E402
 
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP  # noqa: E402
-from orvyx.editor.i18n.i18n import I18n  # noqa: E402
+from orvyx.editor.i18n.language import LanguageManager  # noqa: E402
 from orvyx.editor.ui.common import (  # noqa: E402
     Metrics, OrvyxDockWidget, OrvyxStatusBar, OrvyxToolBar, Spacing, ThemeManager,
 )
@@ -23,7 +23,7 @@ def qapp():
 
 @pytest.fixture
 def i18n(qapp):
-    tr = I18n("en")
+    tr = LanguageManager("en")
     yield tr
     tr.set_language("en")
 

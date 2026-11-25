@@ -5,21 +5,15 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtWidgets import QMessageBox  # noqa: E402
 
-from orvyx.editor.backend import config  # noqa: E402
 from orvyx.editor.ui.tabs.base import BaseEditorTab  # noqa: E402
 from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab  # noqa: E402
 
 
 @pytest.fixture(scope="module")
-def app(tmp_path_factory):
+def app():
+    # Configuration utilisateur isolée par tests/conftest.py
     from orvyx.editor.app import OrvyxApp
-    # Ne jamais lire / écrire la vraie configuration de l'utilisateur
-    tmp = tmp_path_factory.mktemp("config")
-    mp = pytest.MonkeyPatch()
-    mp.setattr(config, "CONFIG_PATH", tmp / "settings.json")
-    mp.setattr(CodeEditorTab, "_SESSION_FILE", tmp / "coded_session.json")
-    yield OrvyxApp([])
-    mp.undo()
+    return OrvyxApp([])
 
 
 @pytest.fixture
@@ -112,13 +106,13 @@ def test_coded_dialogues_arborescence_suivent_la_langue(app, window, tmp_path, m
     try:
         for lang, attendu in [("en", ('Delete the file "x.py"?', '"x.py" already exists.')),
                               ("fr", ("Supprimer le fichier « x.py » ?", "« x.py » existe déjà."))]:
-            app.i18n.set_language(lang)
+            app.set_language(lang)
             vus.clear()
             tab._tree_delete(str(tmp_path / "x.py"))
             tab._tree_new_file(str(tmp_path))
             assert [v[1] for v in vus] == list(attendu)
     finally:
-        app.i18n.set_language("fr")
+        app.set_language("fr")
 
 
 def test_changement_de_theme_relaye_aux_editeurs(app, window, monkeypatch):

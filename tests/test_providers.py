@@ -119,12 +119,14 @@ def test_icones_uniquement_via_icon_provider(path):
 # ── CodEd applique la police des réglages ─────────────────────────────────────
 
 def test_coded_suit_la_police_des_reglages(qapp, tmp_path, monkeypatch):
+    import json
     from orvyx.editor.app import OrvyxApp
-    from orvyx.editor.backend import config
+    from orvyx.editor.backend import paths
     from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
-    monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "settings.json")
-    config.save_config({**config.load_config(),
-                        "codEd_font": "DejaVu Sans Mono", "codEd_font_size": 15})
+    fichier = tmp_path / "settings.json"
+    monkeypatch.setattr(paths, "SETTINGS_FILE", fichier)
+    # ancien format de fichier (avant SettingsManager) : migré à la lecture
+    fichier.write_text(json.dumps({"codEd_font": "DejaVu Sans Mono", "codEd_font_size": 15}))
     app = OrvyxApp([])
     editor = CodeEditor(app)
     assert (editor.font().family(), editor.font().pointSize()) == ("DejaVu Sans Mono", 15)
@@ -132,4 +134,5 @@ def test_coded_suit_la_police_des_reglages(qapp, tmp_path, monkeypatch):
     app.set_code_font("DejaVu Sans Mono", 24)                    # bouton Enregistrer des réglages
     assert editor.font().pointSize() == 24
     assert editor.line_number_area_width() > marge               # gouttière recalculée
-    app.set_code_font(None, None)
+    assert json.loads(fichier.read_text())["coded.font_size"] == 24
+    app.set_code_font("Monospace", 11)
