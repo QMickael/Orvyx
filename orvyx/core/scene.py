@@ -33,6 +33,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
+from orvyx.core.undo import SnapshotUndo
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  ComponentData
@@ -363,8 +365,7 @@ class SceneDocument:
     `height`     : hauteur logique de la scène (px)
     `bg_color`   : couleur de fond (#rrggbb)
     `entities`   : liste des entités racines
-    `_undo_stack`: historique pour undo/redo
-    `_redo_stack`: pile redo
+    `_history`   : historique undo/redo (snapshots des entités)
     """
     name:     str             = "main"
     width:    int             = 1280
@@ -372,10 +373,19 @@ class SceneDocument:
     bg_color: str             = "#1a1a2e"
     entities: list[EntityData] = field(default_factory=list)
 
-    _undo_stack: list[list[dict]] = field(default_factory=list, repr=False)
-    _redo_stack: list[list[dict]] = field(default_factory=list, repr=False)
+    _history: SnapshotUndo = field(init=False, repr=False, compare=False)
 
     MAX_UNDO = 64
+
+    def __post_init__(self) -> None:
+        self._history = SnapshotUndo(
+            capture=lambda: [e.to_dict() for e in self.entities],
+            restore=self._restore_entities,
+            limit=self.MAX_UNDO,
+        )
+
+    def _restore_entities(self, snapshot: list[dict]) -> None:
+        self.entities = [EntityData.from_dict(d) for d in snapshot]
 
     # ------------------------------------------------------------------
     # Factories
@@ -500,35 +510,22 @@ class SceneDocument:
     # ------------------------------------------------------------------
 
     def push_undo(self) -> None:
-        snapshot = [e.to_dict() for e in self.entities]
-        self._undo_stack.append(snapshot)
-        if len(self._undo_stack) > self.MAX_UNDO:
-            self._undo_stack.pop(0)
-        self._redo_stack.clear()
+        """Appeler AVANT toute modification des entités."""
+        self._history.checkpoint()
 
     def undo(self) -> bool:
-        if not self._undo_stack:
-            return False
-        self._redo_stack.append([e.to_dict() for e in self.entities])
-        snapshot = self._undo_stack.pop()
-        self.entities = [EntityData.from_dict(d) for d in snapshot]
-        return True
+        return self._history.undo()
 
     def redo(self) -> bool:
-        if not self._redo_stack:
-            return False
-        self._undo_stack.append([e.to_dict() for e in self.entities])
-        snapshot = self._redo_stack.pop()
-        self.entities = [EntityData.from_dict(d) for d in snapshot]
-        return True
+        return self._history.redo()
 
     @property
     def can_undo(self) -> bool:
-        return bool(self._undo_stack)
+        return self._history.can_undo
 
     @property
     def can_redo(self) -> bool:
-        return bool(self._redo_stack)
+        return self._history.can_redo
 
     # ------------------------------------------------------------------
     # Sérialisation JSON  (.scene)

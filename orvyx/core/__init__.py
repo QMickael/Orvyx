@@ -4,6 +4,7 @@ orvyx.core
 Modèles de données partagés entre l'éditeur (OrvyxEd) et l'engine (Pyglet/Pymunk).
 Zéro dépendance Qt / Pyglet (stdlib, plus Pillow pour les sprites).
 """
+from .undo import SnapshotUndo, UndoCommand, UndoStack
 from .scene import SceneDocument, EntityData, ComponentData
 from .tilemap import (
     TilemapDocument,
@@ -12,8 +13,6 @@ from .tilemap import (
     ImageLayer,
     TilesetRef,
     TilemapObject,
-    UndoStack,
-    UndoCommand,
     AnyLayer,
 )
 
@@ -29,5 +28,6 @@ __all__ = [
     "TilemapObject",
     "UndoStack",
     "UndoCommand",
+    "SnapshotUndo",
     "AnyLayer",
 ]

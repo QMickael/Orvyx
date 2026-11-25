@@ -22,6 +22,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from orvyx.core.undo import SnapshotUndo
+
 # ── Constantes ────────────────────────────────────────────────────────────────
 
 ORVYX_FORMAT_VERSION = "1.0"
@@ -117,8 +119,11 @@ class SpriteDocument:
         self._frame_count = frame_count
         self._path: Path | None = None
 
-        self._undo: list[list[LayerData]] = []
-        self._redo: list[list[LayerData]] = []
+        self._history: SnapshotUndo[list[LayerData]] = SnapshotUndo(
+            capture=lambda: [layer.clone() for layer in self.layers],
+            restore=self._restore_layers,
+            limit=MAX_UNDO,
+        )
         self._dirty = False
 
     # ── Factory ───────────────────────────────────────────────────────────────
@@ -250,30 +255,22 @@ class SpriteDocument:
         self._push_undo()
 
     def _push_undo(self) -> None:
-        snapshot = [l.clone() for l in self.layers]
-        self._undo.append(snapshot)
-        if len(self._undo) > MAX_UNDO:
-            self._undo.pop(0)
-        self._redo.clear()
+        self._history.checkpoint()
+
+    def _restore_layers(self, snapshot: list[LayerData]) -> None:
+        # Copie : le snapshot reste intact pour un éventuel redo
+        self.layers = [layer.clone() for layer in snapshot]
 
     def undo(self) -> bool:
-        if not self._undo:
-            return False
-        self._redo.append([l.clone() for l in self.layers])
-        self.layers = self._undo.pop()
-        return True
+        return self._history.undo()
 
     def redo(self) -> bool:
-        if not self._redo:
-            return False
-        self._undo.append([l.clone() for l in self.layers])
-        self.layers = self._redo.pop()
-        return True
+        return self._history.redo()
 
     @property
-    def can_undo(self) -> bool: return bool(self._undo)
+    def can_undo(self) -> bool: return self._history.can_undo
     @property
-    def can_redo(self) -> bool: return bool(self._redo)
+    def can_redo(self) -> bool: return self._history.can_redo
 
     # ── Spritesheet ───────────────────────────────────────────────────────────
 

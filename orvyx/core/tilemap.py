@@ -14,8 +14,7 @@ Classes publiques :
   ImageLayer       — couche image de fond
   TilesetRef       — référence à un tileset (embedded)
   TilemapObject    — objet dans une ObjectLayer
-  UndoStack        — pile d'annulation légère
-  UndoCommand      — commande réversible minimale
+  (UndoStack / UndoCommand : voir orvyx.core.undo)
 """
 from __future__ import annotations
 
@@ -24,6 +23,8 @@ import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from orvyx.core.undo import UndoCommand, UndoStack  # noqa: F401  (réexportés)
 
 # Version du format natif Orvyx — à incrémenter si le schéma change
 ORVYX_FORMAT_VERSION = "1.0"
@@ -425,60 +426,7 @@ class TilesetRef:
 #  UNDO STACK
 # ══════════════════════════════════════════════════════════════════════════════
 
-class UndoCommand:
-    """Commande réversible minimale."""
-    def __init__(self, text: str, undo_fn, redo_fn):
-        self.text  = text
-        self._undo = undo_fn
-        self._redo = redo_fn
-
-    def undo(self): self._undo()
-    def redo(self): self._redo()
-
-
-class UndoStack:
-    MAX = 100
-
-    def __init__(self):
-        self._stack: list[UndoCommand] = []
-        self._index = -1
-
-    def push(self, cmd: UndoCommand) -> None:
-        del self._stack[self._index + 1:]
-        self._stack.append(cmd)
-        if len(self._stack) > self.MAX:
-            self._stack.pop(0)
-        else:
-            self._index += 1
-
-    def undo(self) -> str | None:
-        if self._index < 0:
-            return None
-        cmd = self._stack[self._index]
-        cmd.undo()
-        self._index -= 1
-        return cmd.text
-
-    def redo(self) -> str | None:
-        if self._index + 1 >= len(self._stack):
-            return None
-        self._index += 1
-        cmd = self._stack[self._index]
-        cmd.redo()
-        return cmd.text
-
-    @property
-    def can_undo(self) -> bool: return self._index >= 0
-    @property
-    def can_redo(self) -> bool: return self._index + 1 < len(self._stack)
-    @property
-    def undo_text(self) -> str: return self._stack[self._index].text if self.can_undo else ""
-    @property
-    def redo_text(self) -> str: return self._stack[self._index + 1].text if self.can_redo else ""
-
-    def clear(self) -> None:
-        self._stack.clear()
-        self._index = -1
+# UndoStack et UndoCommand sont définis dans orvyx.core.undo (importés plus haut).
 
 
 # ══════════════════════════════════════════════════════════════════════════════
