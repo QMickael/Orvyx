@@ -28,11 +28,10 @@ class _FrameThumb(QWidget):
     clicked = Signal(int)
     duplicate_frame_requested = Signal(int)
 
-    def __init__(self, idx: int, i18n=None, theme_name: str = "dark", parent=None):
+    def __init__(self, idx: int, theme_name: str = "dark", parent=None):
         super().__init__(parent)
         self._idx    = idx
         self._active = False
-        self._i18n = i18n
         self._theme_name = theme_name
         self.setFixedSize(ITEM_W, ITEM_H)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -172,15 +171,13 @@ class TimelineWidget(QWidget):
     duplicate_frame_requested = Signal(int)
     frame_moved = Signal(int, int)  # from_idx, to_idx
 
-    def __init__(self, i18n=None, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(ITEM_H + 28)
         self._doc:        SpriteDocument | None = None
         self._active_idx: int = 0
         self._thumbs:     list[_FrameThumb] = []
-        self._i18n       = i18n
         self._theme_name = "dark"
-        self._i18n = i18n
         self._build_ui()
         self.apply_theme("dark")
 
@@ -213,9 +210,8 @@ class TimelineWidget(QWidget):
         self._btn_add.setStyleSheet(btn_style)
         self._btn_del.setStyleSheet(btn_style)
 
-        if self._i18n:
-            self._btn_add.setToolTip(translate("SpritEd", "Add frame"))
-            self._btn_del.setToolTip(translate("SpritEd", "Delete frame"))
+        self._btn_add.setToolTip(translate("SpritEd", "Add frame"))
+        self._btn_del.setToolTip(translate("SpritEd", "Delete frame"))
 
         for thumb in self._thumbs:
             thumb.apply_theme(theme_name)
@@ -291,7 +287,7 @@ class TimelineWidget(QWidget):
             return
 
         for i in range(self._doc.frame_count):
-            thumb = _FrameThumb(i, i18n=self._i18n, theme_name=self._theme_name)
+            thumb = _FrameThumb(i, theme_name=self._theme_name)
             thumb.set_active(i == self._active_idx)
             thumb.set_thumbnail(composite_qimage(self._doc, i))
             thumb.clicked.connect(self._on_thumb_clicked)

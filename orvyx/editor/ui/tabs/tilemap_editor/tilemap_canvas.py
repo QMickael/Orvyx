@@ -91,9 +91,8 @@ class TilemapCanvas(QWidget):
     tile_picked   = Signal(int)                # GID récupéré par eyedropper
     undo_redo_changed = Signal()               # après undo/redo
 
-    def __init__(self, i18n, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.i18n = i18n
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)

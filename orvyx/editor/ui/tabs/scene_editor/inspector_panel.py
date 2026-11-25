@@ -178,10 +178,9 @@ class _ComponentSection(QWidget):
     remove_requested = Signal(str)   # type_id
     prop_changed     = Signal(str, str, object)  # type_id, key, value
 
-    def __init__(self, comp: ComponentData, i18n,
+    def __init__(self, comp: ComponentData,
                  theme_name: str = "dark", parent=None):
         super().__init__(parent)
-        self.i18n        = i18n
         self._theme_name = theme_name
         self._comp       = comp
         self._expanded   = True
@@ -448,9 +447,8 @@ class InspectorPanel(QWidget):
     entity_visible_changed= Signal(str, bool)
     entity_locked_changed = Signal(str, bool)
 
-    def __init__(self, i18n, theme_name: str = "dark", parent=None) -> None:
+    def __init__(self, theme_name: str = "dark", parent=None) -> None:
         super().__init__(parent)
-        self.i18n        = i18n
         self._theme_name = theme_name
         self._entity: EntityData | None = None
         self._sections: list[_ComponentSection] = []
@@ -649,7 +647,7 @@ class InspectorPanel(QWidget):
 
     def _add_section(self, comp: ComponentData) -> None:
         section = _ComponentSection(
-            comp, self.i18n, self._theme_name
+            comp, self._theme_name
         )
         section.remove_requested.connect(self._on_remove_comp)
         section.prop_changed.connect(self._on_prop_changed)

@@ -79,3 +79,43 @@ def test_fermeture_avec_enregistrement(window, tmp_path, monkeypatch):
     window.show()
     assert window.close() is True
     assert "# modif" in fichier.read_text(encoding="utf-8")
+
+
+def _tab(window, cls):
+    return next(t for t in window.editor_tabs if isinstance(t, cls))
+
+
+def test_tilemap_nouvelle_carte_puis_redimensionner(window, monkeypatch):
+    """Régression : ResizeMapDialog recevait un argument en trop (TypeError)."""
+    from PySide6.QtWidgets import QDialog
+    from orvyx.editor.ui.tabs.tilemap_editor import tilemap_editor_tab as tm
+    tab = _tab(window, tm.TilemapEditorTab)
+    monkeypatch.setattr(tm.NewMapDialog, "exec", lambda self: QDialog.DialogCode.Accepted)
+    tab._on_new_map()
+    w, h = tab._doc.width, tab._doc.height
+    monkeypatch.setattr(tm.ResizeMapDialog, "exec", lambda self: QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(tm.ResizeMapDialog, "get_data", lambda self: (w + 2, h + 1))
+    tab._on_resize_map()
+    assert (tab._doc.width, tab._doc.height) == (w + 2, h + 1)
+
+
+def test_coded_dialogues_arborescence_suivent_la_langue(app, window, tmp_path, monkeypatch):
+    """Régression : les gardes hasattr(i18n, "t") figeaient ces textes en français."""
+    from PySide6.QtWidgets import QInputDialog
+    tab = _tab(window, CodeEditorTab)
+    (tmp_path / "x.py").touch()
+    vus = []
+    monkeypatch.setattr(QMessageBox, "question",
+                        lambda *a, **k: vus.append(a[1:3]) or QMessageBox.StandardButton.No)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: vus.append(a[1:3]))
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("x.py", True))
+    try:
+        for lang, attendu in [("en", ('Delete the file "x.py"?', '"x.py" already exists.')),
+                              ("fr", ("Supprimer le fichier « x.py » ?", "« x.py » existe déjà."))]:
+            app.i18n.set_language(lang)
+            vus.clear()
+            tab._tree_delete(str(tmp_path / "x.py"))
+            tab._tree_new_file(str(tmp_path))
+            assert [v[1] for v in vus] == list(attendu)
+    finally:
+        app.i18n.set_language("fr")

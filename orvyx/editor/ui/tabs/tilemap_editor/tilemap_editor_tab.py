@@ -56,9 +56,8 @@ TOOL_I18N_KEYS = {
 # ══════════════════════════════════════════════════════════════════════════════
 
 class NewMapDialog(QDialog):
-    def __init__(self, i18n, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.i18n = i18n
         self.setWindowTitle(translate("TileMapEd", "New map"))
         self.setModal(True)
         self.setMinimumWidth(320)
@@ -159,9 +158,8 @@ class ResizeMapDialog(QDialog):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TilemapStatusBar(QWidget):
-    def __init__(self, i18n, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.i18n = i18n
         self._theme_name = "dark"
         self.setFixedHeight(24)
         self.setObjectName("tm_status")
@@ -251,7 +249,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._doc:         TilemapDocument | None = None
         self._current_gid: int  = 1
         self._current_tool: str = TOOL_PENCIL
-        self._status = TilemapStatusBar(self.i18n)
+        self._status = TilemapStatusBar()
 
         lo = QVBoxLayout(self)
         lo.setContentsMargins(0, 0, 0, 0)
@@ -329,7 +327,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._layers_panel.layer_selected.connect(self._on_layer_selected)
         self._layers_panel.layers_changed.connect(self._on_layers_changed)
 
-        self._canvas = TilemapCanvas(self.i18n)
+        self._canvas = TilemapCanvas()
         self._canvas.setMinimumSize(300, 200)
         self._canvas.tile_hovered.connect(self._on_tile_hovered)
         self._canvas.tile_painted.connect(self._on_tile_painted)
@@ -351,7 +349,7 @@ class TilemapEditorTab(BaseEditorTab):
         lo.addWidget(self._splitter, 1)
 
         # ── Status bar ────────────────────────────────────────────────────
-        self._status = TilemapStatusBar(self.i18n)
+        self._status = TilemapStatusBar()
         lo.addWidget(self._status)
 
 
@@ -735,7 +733,7 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_new_map(self) -> None:
-        dlg = NewMapDialog(self.i18n, self)
+        dlg = NewMapDialog(self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         data = dlg.get_data()
@@ -750,7 +748,7 @@ class TilemapEditorTab(BaseEditorTab):
     def _on_resize_map(self) -> None:
         if self._doc is None:
             return
-        dlg = ResizeMapDialog(self.i18n, self._doc.width, self._doc.height, self)
+        dlg = ResizeMapDialog(self._doc.width, self._doc.height, self)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         new_w, new_h = dlg.get_data()

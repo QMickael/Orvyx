@@ -19,7 +19,6 @@ class OrvyxSettingsDialog(QDialog):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
-        self.i18n = app.i18n
 
         self.setWindowTitle(translate("Settings", "Settings"))
         self.setMinimumSize(600, 400)

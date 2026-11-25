@@ -54,9 +54,8 @@ class LayerItem(QWidget):
         "image":  "#fab387",
     }
 
-    def __init__(self, layer_idx: int, layer: "AnyLayer", i18n, parent=None):
+    def __init__(self, layer_idx: int, layer: "AnyLayer", parent=None):
         super().__init__(parent)
-        self.i18n      = i18n
         self.layer_idx = layer_idx
         self._layer    = layer
         self._active   = False
@@ -233,7 +232,6 @@ class LayersPanel(QWidget):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app  = app
-        self.i18n = app.i18n
         self._doc: "TilemapDocument | None" = None
         self._active_idx = 0
         self._items: list[LayerItem] = []
@@ -355,7 +353,7 @@ class LayersPanel(QWidget):
         # Les couches sont affichées du haut vers le bas (index 0 = sommet visuel)
         # On les affiche en ordre inversé : couche 0 en haut de liste
         for idx, layer in enumerate(self._doc.layers):
-            item = LayerItem(idx, layer, self.i18n, self._container)
+            item = LayerItem(idx, layer, self._container)
             item.visibility_toggled.connect(lambda i: self.layers_changed.emit())
             item.lock_toggled.connect(lambda i: self.layers_changed.emit())
             item.opacity_changed.connect(lambda i, v: self.layers_changed.emit())

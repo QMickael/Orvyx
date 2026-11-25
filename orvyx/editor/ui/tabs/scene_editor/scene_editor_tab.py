@@ -159,18 +159,18 @@ class SceneEditorTab(BaseEditorTab):
         self._splitter.setHandleWidth(2)
 
         # --- Hiérarchie
-        self._hierarchy = HierarchyPanel(self.i18n, self._theme_name)
+        self._hierarchy = HierarchyPanel(self._theme_name)
         self._hierarchy.setMinimumWidth(160)
         self._hierarchy.setMaximumWidth(320)
 
         # --- Canvas
-        self._canvas = SceneCanvasWidget(self.i18n)
+        self._canvas = SceneCanvasWidget()
         self._canvas.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
 
         # --- Inspector
-        self._inspector = InspectorPanel(self.i18n, self._theme_name)
+        self._inspector = InspectorPanel(self._theme_name)
         self._inspector.setMinimumWidth(200)
         self._inspector.setMaximumWidth(380)
 

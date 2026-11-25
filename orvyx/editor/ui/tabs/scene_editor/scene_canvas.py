@@ -71,9 +71,8 @@ class SceneCanvasWidget(QWidget):
     entity_moved    = Signal(str, float, float)
     coords_changed  = Signal(float, float)
 
-    def __init__(self, i18n, parent=None) -> None:
+    def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.i18n = i18n
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
