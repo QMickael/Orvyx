@@ -14,12 +14,17 @@ from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
 from orvyx.editor.ui.dialogs.new_game_dialog import NewGameDialog
 
+from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
 from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
 
 from orvyx.editor.ui.theme import icon_color
+
+
+# Clés i18n des onglets, dans l'ordre d'affichage
+TAB_I18N_KEYS = ("tab.scenEd", "tab.tilemapEd", "tab.spritEd", "tab.codEd")
 
 
 class MainWindow(QMainWindow):
@@ -78,14 +83,10 @@ class MainWindow(QMainWindow):
         self.menuBar().update()
 
         # Onglets
-        for i, key in enumerate(["tab.main", "tab.tilemapEd", "tab.spritEd", "tab.codEd"]):
+        for i, key in enumerate(TAB_I18N_KEYS):
             self.tab_bar.setTabText(i, self.i18n.t(key))
 
-        if hasattr(self, 'main_tab'):
-           self.main_tab.project_panel.refresh_i18n()
-
-        if hasattr(self.code_editor_tab, "outline"):
-            self.code_editor_tab.outline.retranslate()
+        # Les onglets se retraduisent eux-mêmes (BaseEditorTab.retranslate)
 
     def _retranslate_actions(self):
         for key, action in self.actions.items():
@@ -237,10 +238,6 @@ class MainWindow(QMainWindow):
     #### -----------------------------------------------
 
     def _on_quit(self):
-        # Récupère le MainTab depuis le stack
-        main_tab = self.stack.widget(0)
-        if hasattr(main_tab, 'cleanup'):
-            main_tab.cleanup()
         self.play_controller.stop()
 
     def create_tooltabs(self):
@@ -276,14 +273,12 @@ class MainWindow(QMainWindow):
         self.code_editor_tab = CodeEditorTab(self.app)
         self.sprite_editor_tab = SpriteEditorTab(self.app)
 
-        tabs_data = [
-            (self.scene_editor_tab,          self.i18n.t("tab.scenEd")),
-            (TilemapEditorTab(self.app), self.i18n.t("tab.tilemapEd")),
-            (self.sprite_editor_tab,  self.i18n.t("tab.spritEd")),
-            (self.code_editor_tab,    self.i18n.t("tab.codEd")),
-        ]
-        for widget, label in tabs_data:
-            self.tab_bar.addTab(label)
+        self.tilemap_editor_tab = TilemapEditorTab(self.app)
+
+        tabs = [self.scene_editor_tab, self.tilemap_editor_tab,
+                self.sprite_editor_tab, self.code_editor_tab]
+        for widget, key in zip(tabs, TAB_I18N_KEYS, strict=True):
+            self.tab_bar.addTab(self.i18n.t(key))
             self.stack.addWidget(widget)
 
         main_layout.addWidget(left_panel)
@@ -324,10 +319,20 @@ class MainWindow(QMainWindow):
         self.btn_layout.addWidget(save_btn)
         self.btn_layout.addWidget(self.run_btn)
 
-    # sauvegarde session si fermeture 
+    @property
+    def editor_tabs(self) -> list[BaseEditorTab]:
+        """Les 4 sous-éditeurs, dans l'ordre des onglets."""
+        return [self.stack.widget(i) for i in range(self.stack.count())]
+
     def closeEvent(self, event) -> None:
-        self.code_editor_tab.save_session()   # adapte le nom à ton attribut
-        self.code_editor_tab.shutdown()
+        # Chaque éditeur peut annuler la fermeture (fichier non enregistré…)
+        for tab in self.editor_tabs:
+            if not tab.can_close():
+                event.ignore()
+                return
+        for tab in self.editor_tabs:
+            tab.save_session()
+            tab.shutdown()
         super().closeEvent(event)
 
     

@@ -38,6 +38,7 @@ from orvyx.core.scene import (
 
 from orvyx.editor.ui.theme import get_chrome_colors
 
+from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import HierarchyPanel
 from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
 from orvyx.editor.ui.tabs.scene_editor.scene_canvas import SceneCanvasWidget
@@ -84,7 +85,7 @@ class _PlaceholderPanel(QWidget):
 #  SceneEditorTab
 # ══════════════════════════════════════════════════════════════════════════════
 
-class SceneEditorTab(QWidget):
+class SceneEditorTab(BaseEditorTab):
     """
     Tab principal de SceneEd.
 
@@ -96,9 +97,7 @@ class SceneEditorTab(QWidget):
     entity_selected = Signal(object)
 
     def __init__(self, app) -> None:
-        super().__init__()
-        self.app   = app
-        self.i18n  = app.i18n
+        super().__init__(app)
 
         self._theme_name  = app.current_theme
         self._doc:   SceneDocument | None = None
@@ -108,9 +107,6 @@ class SceneEditorTab(QWidget):
         # Outils canvas disponibles
         self._current_tool: str = "select"   # "select" | "move" | "pan" | "zoom"
 
-        # Connexion aux signaux globaux
-        app.signals.theme_changed.connect(self.apply_theme)
-        app.signals.language_changed.connect(self._on_language_changed)
         # Écoute l'ouverture ou la fermeture d'un projet
         app.project_manager.project_opened.connect(self._on_project_opened)
         app.project_manager.project_closed.connect(self._on_project_closed)
@@ -454,7 +450,7 @@ class SceneEditorTab(QWidget):
     #  i18n refresh
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _on_language_changed(self, lang: str) -> None:
+    def retranslate(self, lang: str) -> None:
         if not shiboken6.isValid(self):
             return
         # Tooltips toolbar

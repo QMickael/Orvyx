@@ -37,6 +37,7 @@ from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
     TOOL_PENCIL, TOOL_ERASER, TOOL_FILL,
     TOOL_SELECT, TOOL_EYEDROP, TOOL_STAMP,
 )
+from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.tilemap_editor.tileset_panel import TilesetPanel
 from orvyx.editor.ui.tabs.tilemap_editor.layers_panel  import LayersPanel
 
@@ -240,13 +241,11 @@ class TilemapStatusBar(QWidget):
 #  WIDGET PRINCIPAL
 # ══════════════════════════════════════════════════════════════════════════════
 
-class TilemapEditorTab(QWidget):
+class TilemapEditorTab(BaseEditorTab):
     """Widget racine de TileMapEd, instancié dans MainWindow."""
 
     def __init__(self, app):
-        super().__init__()
-        self.app  = app
-        self.i18n = app.i18n
+        super().__init__(app)
 
         self._doc:         TilemapDocument | None = None
         self._current_gid: int  = 1
@@ -257,9 +256,6 @@ class TilemapEditorTab(QWidget):
         lo.setContentsMargins(0, 0, 0, 0)
         lo.setSpacing(0)
 
-        # Signaux app
-        app.signals.theme_changed.connect(self._on_theme_changed)
-        app.signals.language_changed.connect(self._on_language_changed)
 
         # ── Menu bar ──────────────────────────────────────────────────────
         self.menu_bar = QMenuBar()
@@ -370,7 +366,7 @@ class TilemapEditorTab(QWidget):
         self._splitter.setSizes([200, 600, 260])
 
         # Appliquer le thème courant
-        self._on_theme_changed(app.current_theme)
+        self.apply_theme(app.current_theme)
 
     # ══════════════════════════════════════════════════════════════════════
     #  CONSTRUCTION UI
@@ -503,7 +499,7 @@ class TilemapEditorTab(QWidget):
     #  THÈME
     # ══════════════════════════════════════════════════════════════════════
 
-    def _on_theme_changed(self, theme_name: str) -> None:
+    def apply_theme(self, theme_name: str) -> None:
         color = icon_color(theme_name)
 
         for tool_id, btn in self._tool_btns.items():
@@ -553,7 +549,7 @@ class TilemapEditorTab(QWidget):
     # ══════════════════════════════════════════════════════════════════════
     #  LANGUE
     # ══════════════════════════════════════════════════════════════════════
-    def _on_language_changed(self, lang: str) -> None:
+    def retranslate(self, lang: str) -> None:
         self.menu_bar.clear()
         self._build_menu()
 

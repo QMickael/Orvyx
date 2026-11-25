@@ -13,6 +13,7 @@ from PySide6.QtCore import Qt, Signal
 
 from orvyx.editor.ui.theme import get_sprited_theme, get_chrome_colors, get_editor_theme
 
+from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, FMT
 from orvyx.editor.ui.tabs.sprite_editor.canvas_widget import CanvasWidget
 from orvyx.editor.ui.tabs.sprite_editor.layers_widget import LayersPanel
@@ -34,18 +35,15 @@ def _color_btn(color: QColor, size: int = 22) -> QPushButton:
 
 # ── SpriteEditorTab ───────────────────────────────────────────────────────────
 
-class SpriteEditorTab(QWidget):
+class SpriteEditorTab(BaseEditorTab):
     """Main SpritEd widget, embeddable as a tab in Orvyx MainWindow."""
 
     def __init__(self, app):
-        super().__init__()
-        self.app = app
-        self.i18n        = app.i18n
+        super().__init__(app)
         self._separators = []
         self._theme_name = app.current_theme
         self._theme      = get_sprited_theme(app.current_theme)
 
-        app.signals.theme_changed.connect(self.apply_theme)
 
         self._current_path: str | None = None
         self._tile_w: int = 8

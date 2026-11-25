@@ -25,6 +25,7 @@ from PySide6.QtCore import (
     Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
     QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
 )
+from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
 from orvyx.editor.ui.tabs.code_editor.lsp_client import LspClient
 from orvyx.editor.ui.theme import icon_color, get_editor_theme
@@ -1157,20 +1158,14 @@ class StatusBar(QWidget):
 #  WIDGET PRINCIPAL
 # ══════════════════════════════════════════════════════════════════════════════
 
-class CodeEditorTab(QWidget):
+class CodeEditorTab(BaseEditorTab):
     _SESSION_FILE = Path.home() / ".config" / "orvyx" / "coded_session.json"
 
     def __init__(self, app):
-        super().__init__()
+        super().__init__(app)
         lo = QVBoxLayout(self)
         lo.setContentsMargins(0, 0, 0, 0)
         lo.setSpacing(0)
-
-        self.app  = app
-        self.i18n = app.i18n
-
-        app.signals.language_changed.connect(self._rebuild_menu)
-        app.signals.theme_changed.connect(self._on_theme_changed)
 
         # État interne
         self._tabs         : list[EditorTab]       = []
@@ -1357,6 +1352,23 @@ class CodeEditorTab(QWidget):
                 self._lsp.stop()
         except Exception:
             pass
+
+    # ── Interface BaseEditorTab ───────────────────────────────────────────
+
+    def apply_theme(self, theme_name: str) -> None:
+        self._on_theme_changed(theme_name)
+
+    def retranslate(self, lang: str) -> None:
+        self._rebuild_menu()
+        self.outline.retranslate()
+
+    def can_close(self) -> bool:
+        """Propose d'enregistrer chaque fichier modifié. Les onglets restent
+        ouverts, pour que la session les retrouve au prochain lancement."""
+        for i in range(len(self._tabs)):
+            if not self._confirm_unsaved(i):
+                return False
+        return True
 
     def shutdown(self):
         self.save_session()
@@ -1707,8 +1719,14 @@ class CodeEditorTab(QWidget):
     def _close_tab(self, idx: int):
         if not (0 <= idx < len(self._tabs)):
             return
-        tab = self._tabs[idx]
+        if not self._confirm_unsaved(idx):
+            return
+        self._close_tab_now(idx)
 
+    def _confirm_unsaved(self, idx: int) -> bool:
+        """Si l'onglet ``idx`` est modifié, propose Enregistrer / Ignorer / Annuler.
+        Renvoie ``False`` si l'utilisateur annule (ou si l'enregistrement échoue)."""
+        tab = self._tabs[idx]
         if tab.editor.document().isModified():
             name = tab.title
             msg  = QMessageBox(self)
@@ -1717,22 +1735,23 @@ class CodeEditorTab(QWidget):
             msg.setIcon(QMessageBox.Icon.Warning)
             save_btn    = msg.addButton(self.i18n.t("codEd.dialog.unsaved.save"),
                                         QMessageBox.ButtonRole.AcceptRole)
-            discard_btn = msg.addButton(self.i18n.t("codEd.dialog.unsaved.discard"),
-                                        QMessageBox.ButtonRole.DestructiveRole)
+            msg.addButton(self.i18n.t("codEd.dialog.unsaved.discard"),
+                          QMessageBox.ButtonRole.DestructiveRole)
             cancel_btn  = msg.addButton(self.i18n.t("codEd.dialog.unsaved.cancel"),
                                         QMessageBox.ButtonRole.RejectRole)
             msg.setDefaultButton(save_btn)
             msg.exec()
             clicked = msg.clickedButton()
             if clicked is cancel_btn:
-                return
+                return False
             if clicked is save_btn:
                 self._activate_tab(idx)
                 self._on_save()
-                if self._tabs[idx].editor.document().isModified():
-                    return
+                return not self._tabs[idx].editor.document().isModified()
+        return True
 
-        # Notifier le serveur LSP
+    def _close_tab_now(self, idx: int) -> None:
+        tab = self._tabs[idx]
         if self._lsp and not tab.path.startswith("__new__") and tab.path.endswith(".py"):
             self._lsp.did_close(tab.path)
         tab.editor.detach_lsp()
@@ -2186,19 +2205,6 @@ class CodeEditorTab(QWidget):
         if 0 <= active < len(self._tabs):
             self._activate_tab(active)
 
-    def closeEvent(self, event) -> None:
-        for i in range(len(self._tabs) - 1, -1, -1):
-            if self._tabs[i].modified:
-                self._activate_tab(i)
-                self._close_tab(i)
-                if i < len(self._tabs) and self._tabs[i].editor.document().isModified():
-                    event.ignore()
-                    return
-        self.save_session()
-        # Arrêter le LSP proprement
-        if self._lsp:
-            self._lsp.stop()
-        super().closeEvent(event)
 
     # ──────────────────────────────────────────────────────────────────
     #  Undo / Redo
