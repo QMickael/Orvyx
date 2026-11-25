@@ -8,12 +8,12 @@ cochée) : la même action peut figurer dans un menu et dans la barre, et
 servira de base au futur ``CommandManager``.
 
     tb = OrvyxToolBar("TileMapEd")                      # contexte de traduction
-    tb.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "fa5s.save", self._save,
+    tb.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "file.save", self._save,
                   shortcut="Ctrl+S")
     tb.add_separator()
     tools = tb.add_group([
-        ("tool.pencil", QT_TRANSLATE_NOOP("TileMapEd", "Pencil"), "fa5s.pencil-alt", "B"),
-        ("tool.eraser", QT_TRANSLATE_NOOP("TileMapEd", "Eraser"), "fa5s.eraser",     "E"),
+        ("tool.pencil", QT_TRANSLATE_NOOP("TileMapEd", "Pencil"), "tool.pencil", "B"),
+        ("tool.eraser", QT_TRANSLATE_NOOP("TileMapEd", "Eraser"), "tool.eraser",     "E"),
     ])
     tools.triggered.connect(lambda a: self._set_tool(a.data()))
     tb.add_stretch()
@@ -72,7 +72,7 @@ class OrvyxToolBar(ThemedMixin, QToolBar):
         Args:
             action_id: identifiant unique dans la barre (voir :meth:`action`).
             text: texte source (anglais), traduit dans ``tr_context``.
-            icon: nom qtawesome (``"fa5s.save"``), recoloré à chaque changement de thème.
+            icon: nom d'icône (``"file.save"``, voir ``icons.ICONS``), recoloré à chaque changement de thème.
             slot: appelé sur ``triggered`` (reçoit ``checked`` si l'action est cochable).
             shortcut: raccourci (``"Ctrl+S"``), ajouté à l'infobulle.
             tooltip: infobulle source ; par défaut le texte.

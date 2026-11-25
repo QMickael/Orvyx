@@ -80,19 +80,19 @@ class DemoWindow(QMainWindow):
 
         # ── Barre d'outils ────────────────────────────────────────────────
         self.toolbar = OrvyxToolBar(CTX)
-        self.toolbar.add_action("map.new", QT_TRANSLATE_NOOP("TileMapEd", "New map"), "fa5s.file", shortcut="Ctrl+N")
-        self.toolbar.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "fa5s.save", shortcut="Ctrl+S")
+        self.toolbar.add_action("map.new", QT_TRANSLATE_NOOP("TileMapEd", "New map"), "file.new", shortcut="Ctrl+N")
+        self.toolbar.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "file.save", shortcut="Ctrl+S")
         self.toolbar.add_separator()
         tools = self.toolbar.add_group([
-            ("tool.pencil", QT_TRANSLATE_NOOP("TileMapEd", "Pencil"),     "fa5s.pencil-alt", "B"),
-            ("tool.eraser", QT_TRANSLATE_NOOP("TileMapEd", "Eraser"),     "fa5s.eraser",     "E"),
-            ("tool.fill",   QT_TRANSLATE_NOOP("TileMapEd", "Fill"),       "fa5s.fill-drip",  "G"),
-            ("tool.picker", QT_TRANSLATE_NOOP("TileMapEd", "Eyedropper"), "fa5s.eye-dropper", "I"),
+            ("tool.pencil", QT_TRANSLATE_NOOP("TileMapEd", "Pencil"),     "tool.pencil", "B"),
+            ("tool.eraser", QT_TRANSLATE_NOOP("TileMapEd", "Eraser"),     "tool.eraser",     "E"),
+            ("tool.fill",   QT_TRANSLATE_NOOP("TileMapEd", "Fill"),       "tool.fill",  "G"),
+            ("tool.picker", QT_TRANSLATE_NOOP("TileMapEd", "Eyedropper"), "tool.picker", "I"),
         ])
         tools.triggered.connect(lambda a: self.status.set_field("tool", a.text()))
         self.status.set_field("tool", self.toolbar.action("tool.pencil").text())
         self.toolbar.add_separator()
-        self.toolbar.add_action("view.grid", QT_TRANSLATE_NOOP("TileMapEd", "Show grid"), "fa5s.th",
+        self.toolbar.add_action("view.grid", QT_TRANSLATE_NOOP("TileMapEd", "Show grid"), "view.grid",
                                 checkable=True, checked=True, icon_role="accent")
         self.toolbar.add_stretch()
 
@@ -119,9 +119,9 @@ class DemoWindow(QMainWindow):
 
         # ── Panneaux ──────────────────────────────────────────────────────
         self.layers = OrvyxDockWidget("layers", QT_TRANSLATE_NOOP("TileMapEd", "Layers"), self, tr_context=CTX)
-        self.layers.add_title_action("layer.add", QT_TRANSLATE_NOOP("TileMapEd", "Add layer"), "fa5s.plus",
+        self.layers.add_title_action("layer.add", QT_TRANSLATE_NOOP("TileMapEd", "Add layer"), "list.add",
                                      lambda: self.status.show_message(QT_TRANSLATE_NOOP("TileMapEd", "Add layer"), 2000))
-        self.layers.add_title_action("layer.remove", QT_TRANSLATE_NOOP("TileMapEd", "Delete layer"), "fa5s.minus")
+        self.layers.add_title_action("layer.remove", QT_TRANSLATE_NOOP("TileMapEd", "Delete layer"), "list.remove")
         layer_list = QListWidget()
         layer_list.addItems(["Layer 1", "Layer 2", "Objects"])
         self.layers.setWidget(layer_list)

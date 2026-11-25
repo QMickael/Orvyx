@@ -45,6 +45,10 @@ class OrvyxApp:
         self.theme.set_theme(theme)   # émet theme_changed (relayé par app.signals)
 
     # ── Police ────────────────────────────────────────────────────────────
+    def set_code_font(self, family: str, size: int):
+        """Police de CodEd (appliquée à chaud aux éditeurs ouverts)."""
+        self.theme.set_code_font(family, size)
+
     def set_ui_font_size(self, size_key: str):
         self.theme.set_ui_font_size(size_key)
         self.signals.font_size_changed.emit(size_key)

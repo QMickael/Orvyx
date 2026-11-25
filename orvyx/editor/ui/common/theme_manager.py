@@ -17,7 +17,7 @@ Usage ::
     tm.get_color("canvas.bg")          # QColor
     tm.get_css("accent.soft")          # "rgba(189,147,249,0.2)" → feuilles de style
     tm.get_font("code")                # QFont monospace
-    tm.get_icon("fa5s.play", "accent") # QIcon qtawesome coloré
+    tm.get_icon("run", "accent")       # QIcon (voir icons.ICONS)
     tm.get_spacing("md")               # 8 (px)
     tm.theme_changed.connect(widget.apply_theme)
 
@@ -34,6 +34,8 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QColor, QFont, QIcon
 from PySide6.QtWidgets import QApplication
 
+from orvyx.editor.ui.common.fonts import FONT_ROLES, UI_FONT_SIZES, FontProvider  # noqa: F401
+from orvyx.editor.ui.common.icons import IconProvider
 from orvyx.editor.ui.common.metrics import SPACING
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -250,17 +252,6 @@ def to_css(spec: ColorSpec) -> str:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  POLICES ET ESPACEMENTS
-# ══════════════════════════════════════════════════════════════════════════════
-
-#: Taille de la police d'interface (pt) selon le réglage « Taille du texte ».
-UI_FONT_SIZES: dict[str, int] = {"normal": 10, "big": 13, "very_big": 16}
-
-
-FONT_ROLES = ("ui", "ui.small", "ui.bold", "title", "code")
-
-
-# ══════════════════════════════════════════════════════════════════════════════
 #  THEME MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -284,12 +275,14 @@ class ThemeManager(QObject):
 
     Un rôle inconnu lève ``KeyError`` : une faute de frappe se voit tout de suite.
 
-    **Polices** — :meth:`get_font` avec un rôle de :data:`FONT_ROLES` :
-    ``"ui"``, ``"ui.small"``, ``"ui.bold"``, ``"title"``, ``"code"``.
-    :meth:`set_ui_font_size` et :meth:`set_code_font` les modifient et émettent
-    :attr:`fonts_changed`.
+    **Polices** — :attr:`fonts` (:class:`FontProvider`) ; raccourci :meth:`get_font`
+    avec un rôle de ``FONT_ROLES`` : ``"ui"``, ``"ui.small"``, ``"ui.bold"``,
+    ``"title"``, ``"code"``. :meth:`set_ui_font_size` et :meth:`set_code_font`
+    les modifient et émettent :attr:`fonts_changed`.
 
-    **Icônes** — :meth:`get_icon` : icône qtawesome colorée par un rôle.
+    **Icônes** — :attr:`icons` (:class:`IconProvider`) ; raccourci :meth:`get_icon`
+    avec un nom sémantique de ``ICONS`` (``"file.save"``) ou qtawesome, coloré
+    par un rôle.
 
     **Espacements** — :meth:`get_spacing` avec une clé de :data:`SPACING`.
 
@@ -307,9 +300,9 @@ class ThemeManager(QObject):
     def __init__(self, theme_name: str = DEFAULT_THEME):
         super().__init__()
         self._name = normalize_theme_name(theme_name)
-        self._ui_font_size = UI_FONT_SIZES["normal"]
-        self._code_family = "Monospace"
-        self._code_size = 11
+        self.fonts = FontProvider(self)
+        self.fonts.changed.connect(self.fonts_changed)
+        self.icons = IconProvider(self.get_css)
 
     @classmethod
     def instance(cls) -> ThemeManager:
@@ -364,47 +357,23 @@ class ThemeManager(QObject):
 
     def get_font(self, role: str = "ui") -> QFont:
         """Police d'un rôle (une copie : la modifier ne change rien ailleurs)."""
-        if role == "code":
-            f = QFont(self._code_family, self._code_size)
-            f.setStyleHint(QFont.StyleHint.TypeWriter)
-            return f
-        if role not in FONT_ROLES:
-            raise KeyError(role)
-        f = QFont(QApplication.font()) if QApplication.instance() else QFont()
-        f.setPointSize(self._ui_font_size)
-        if role == "ui.small":
-            f.setPointSize(max(7, self._ui_font_size - 2))
-        elif role == "ui.bold":
-            f.setBold(True)
-        elif role == "title":
-            f.setPointSize(self._ui_font_size + 3)
-            f.setBold(True)
-        return f
+        return self.fonts.get(role)
 
     def set_ui_font_size(self, size_key: str) -> int:
         """Règle la police d'interface (``"normal"``, ``"big"``, ``"very_big"``)
         et l'applique à l'application. Renvoie la taille en points."""
-        self._ui_font_size = UI_FONT_SIZES.get(size_key, UI_FONT_SIZES["normal"])
-        app = QApplication.instance()
-        if app is not None:
-            font = app.font()
-            font.setPointSize(self._ui_font_size)
-            app.setFont(font)
-        self.fonts_changed.emit()
-        return self._ui_font_size
+        return self.fonts.set_ui_size(size_key)
 
-    def set_code_font(self, family: str, size: int) -> None:
+    def set_code_font(self, family: str | None, size: int | None) -> None:
         """Police de l'éditeur de code (réglages CodEd)."""
-        self._code_family, self._code_size = family, size
-        self.fonts_changed.emit()
+        self.fonts.set_code_font(family, size)
 
     # ── Icônes ────────────────────────────────────────────────────────────
 
     def get_icon(self, name: str, role: str = "text", **options) -> QIcon:
-        """Icône qtawesome (ex. ``"fa5s.play"``) colorée par un rôle.
+        """Icône ``name`` (``"file.save"`` ou ``"fa5s.play"``) colorée par un rôle.
         ``options`` est transmis à ``qta.icon`` (``scale_factor``, ``rotated``…)."""
-        import qtawesome as qta
-        return qta.icon(name, color=self.get_css(role), **options)
+        return self.icons.get(name, role, **options)
 
     # ── Espacements ───────────────────────────────────────────────────────
 

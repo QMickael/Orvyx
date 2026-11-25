@@ -5,7 +5,7 @@ Panneau ancrable commun (calques, tilesets, inspecteur…) : un en-tête avec
 titre et petites actions, puis le contenu.
 
     dock = OrvyxDockWidget("layers", QT_TRANSLATE_NOOP("TileMapEd", "Layers"), tr_context="TileMapEd")
-    dock.add_title_action("layer.add", QT_TRANSLATE_NOOP("TileMapEd", "Add layer"), "fa5s.plus",
+    dock.add_title_action("layer.add", QT_TRANSLATE_NOOP("TileMapEd", "Add layer"), "list.add",
                           self._add_layer)
     dock.setWidget(layer_list)
     main_window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)

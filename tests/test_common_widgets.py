@@ -54,7 +54,7 @@ def test_spacing_et_metrics():
 def test_toolbar_actions(theme, i18n):
     appels = []
     tb = OrvyxToolBar(CTX)
-    save = tb.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "fa5s.save",
+    save = tb.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "file.save",
                          lambda: appels.append("save"), shortcut="Ctrl+S")
     assert tb.action("map.save") is save and save.data() == "map.save"
     assert save.text() == "Save" and save.toolTip() == "Save (Ctrl+S)"
@@ -71,8 +71,8 @@ def test_toolbar_actions(theme, i18n):
 def test_toolbar_groupe_exclusif(theme, i18n):
     tb = OrvyxToolBar(CTX)
     group = tb.add_group([
-        ("tool.pencil", QT_TRANSLATE_NOOP("TileMapEd", "Pencil"), "fa5s.pencil-alt", "B"),
-        ("tool.eraser", QT_TRANSLATE_NOOP("TileMapEd", "Eraser"), "fa5s.eraser", "E"),
+        ("tool.pencil", QT_TRANSLATE_NOOP("TileMapEd", "Pencil"), "tool.pencil", "B"),
+        ("tool.eraser", QT_TRANSLATE_NOOP("TileMapEd", "Eraser"), "tool.eraser", "E"),
     ])
     assert group.checkedAction() is tb.action("tool.pencil")
     tb.action("tool.eraser").trigger()
@@ -90,7 +90,7 @@ def test_toolbar_groupe_coche_choisie(theme, i18n):
 
 def test_toolbar_se_retraduit_au_changement_de_langue(theme, i18n):
     tb = OrvyxToolBar(CTX)
-    tb.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "fa5s.save",
+    tb.add_action("map.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "file.save",
                   shortcut="Ctrl+S")
     tb.add_action("brut", "Untranslated", "fa5s.square", tooltip="Raw tip")
     i18n.set_language("fr")
@@ -105,7 +105,7 @@ def test_toolbar_se_retraduit_au_changement_de_langue(theme, i18n):
 
 def test_toolbar_sans_contexte_ne_traduit_pas(theme, i18n):
     tb = OrvyxToolBar()
-    tb.add_action("save", "Save", "fa5s.save")
+    tb.add_action("save", "Save", "file.save")
     i18n.set_language("fr")
     _process()
     assert tb.action("save").text() == "Save"
@@ -113,7 +113,7 @@ def test_toolbar_sans_contexte_ne_traduit_pas(theme, i18n):
 
 def test_toolbar_se_restyle_au_changement_de_theme(theme):
     tb = OrvyxToolBar(CTX)
-    act = tb.add_action("save", "Save", "fa5s.save")
+    act = tb.add_action("save", "Save", "file.save")
     icone_avant, style_avant = act.icon().cacheKey(), tb.styleSheet()
     assert theme.get_css("surface") in style_avant
     theme.set_theme("github_light")
@@ -153,7 +153,7 @@ def test_dock_titre_actions_et_traduction(theme, i18n):
     appels = []
     dock = OrvyxDockWidget("layers", QT_TRANSLATE_NOOP("TileMapEd", "Layers"), tr_context=CTX)
     act = dock.add_title_action("layer.add", QT_TRANSLATE_NOOP("TileMapEd", "Add layer"),
-                                "fa5s.plus", lambda: appels.append(1))
+                                "list.add", lambda: appels.append(1))
     assert dock.objectName() == dock.dock_id == "layers"
     assert dock.windowTitle() == "Layers" and dock.title_label().text() == "LAYERS"
     assert act.toolTip() == "Add layer" and not act.icon().isNull()
