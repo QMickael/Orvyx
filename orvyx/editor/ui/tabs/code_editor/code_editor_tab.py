@@ -70,7 +70,6 @@ class PythonHighlighter(QSyntaxHighlighter):
     def __init__(self, document, app):
         super().__init__(document)
         self.app  = app
-        self.i18n = app.i18n
         self._C: dict[str, str] = get_editor_theme(app.current_theme)["syntax"]
         self._rules: list[tuple[re.Pattern, str]] = [
             (re.compile(r"@[\w\.]+"),                                    "decorator"),
@@ -808,7 +807,6 @@ class EditorTab:
 
     def __init__(self, app, path: str, content: str):
         self.app = app
-        self.i18n = app.i18n
         self.path     : str  = path
         self.modified : bool = False
         self.encoding : str  = "UTF-8"
@@ -2040,8 +2038,8 @@ class CodeEditorTab(BaseEditorTab):
         """Crée un nouveau fichier dans dir_path après saisie du nom."""
         name, ok = QInputDialog.getText(
             self,
-            translate("CodEd", "New file")   if hasattr(self.i18n, "t") else "Nouveau fichier",
-            translate("CodEd", "File name:")  if hasattr(self.i18n, "t") else "Nom du fichier :",
+            translate("CodEd", "New file"),
+            translate("CodEd", "File name:"),
         )
         if not ok or not name.strip():
             return
@@ -2052,15 +2050,15 @@ class CodeEditorTab(BaseEditorTab):
         if Path(full_path).exists():
             QMessageBox.warning(
                 self,
-                translate("CodEd", "Error")   if hasattr(self.i18n, "t") else "Erreur",
-                translate("CodEd", "\"{name}\" already exists.")  if hasattr(self.i18n, "t") else f"« {name} » existe déjà.",
+                translate("CodEd", "Error"),
+                translate("CodEd", "\"{name}\" already exists.").format(name=name),
             )
             return
  
         try:
             Path(full_path).touch()
         except OSError as e:
-            QMessageBox.critical(self, "Erreur", str(e))
+            QMessageBox.critical(self, translate("CodEd", "Error"), str(e))
             return
  
         # Révéler dans l'arborescence et ouvrir
@@ -2071,8 +2069,8 @@ class CodeEditorTab(BaseEditorTab):
         """Crée un sous-dossier dans dir_path après saisie du nom."""
         name, ok = QInputDialog.getText(
             self,
-            translate("CodEd", "New folder")  if hasattr(self.i18n, "t") else "Nouveau dossier",
-            translate("CodEd", "Folder name:") if hasattr(self.i18n, "t") else "Nom du dossier :",
+            translate("CodEd", "New folder"),
+            translate("CodEd", "Folder name:"),
         )
         if not ok or not name.strip():
             return
@@ -2081,13 +2079,14 @@ class CodeEditorTab(BaseEditorTab):
         full_path = Path(dir_path) / name
  
         if full_path.exists():
-            QMessageBox.warning(self, "Erreur", f"« {name} » existe déjà.")
+            QMessageBox.warning(self, translate("CodEd", "Error"),
+                                translate("CodEd", "\"{name}\" already exists.").format(name=name))
             return
  
         try:
             full_path.mkdir(parents=False)
         except OSError as e:
-            QMessageBox.critical(self, "Erreur", str(e))
+            QMessageBox.critical(self, translate("CodEd", "Error"), str(e))
             return
  
         # Révéler et développer le nouveau dossier
@@ -2100,8 +2099,8 @@ class CodeEditorTab(BaseEditorTab):
         old_name = Path(path).name
         new_name, ok = QInputDialog.getText(
             self,
-            translate("CodEd", "Rename")  if hasattr(self.i18n, "t") else "Renommer",
-            translate("CodEd", "New name:") if hasattr(self.i18n, "t") else "Nouveau nom :",
+            translate("CodEd", "Rename"),
+            translate("CodEd", "New name:"),
             text=old_name,
         )
         if not ok or not new_name.strip() or new_name.strip() == old_name:
@@ -2110,7 +2109,8 @@ class CodeEditorTab(BaseEditorTab):
         new_path  = str(Path(path).parent / new_name)
  
         if Path(new_path).exists():
-            QMessageBox.warning(self, "Erreur", f"« {new_name} » existe déjà.")
+            QMessageBox.warning(self, translate("CodEd", "Error"),
+                                translate("CodEd", "\"{name}\" already exists.").format(name=new_name))
             return
  
         # Si le fichier est ouvert, fermer l'onglet d'abord
@@ -2125,7 +2125,7 @@ class CodeEditorTab(BaseEditorTab):
         try:
             Path(path).rename(new_path)
         except OSError as e:
-            QMessageBox.critical(self, "Erreur", str(e))
+            QMessageBox.critical(self, translate("CodEd", "Error"), str(e))
             return
  
         # Si c'était un fichier, le rouvrir sous le nouveau nom
@@ -2136,13 +2136,13 @@ class CodeEditorTab(BaseEditorTab):
         """Supprime un fichier ou dossier (avec confirmation)."""
         is_dir  = Path(path).is_dir()
         name    = Path(path).name
-        kind    = "le dossier" if is_dir else "le fichier"
+        kind    = (translate("CodEd", "the folder") if is_dir
+                   else translate("CodEd", "the file"))
  
         reply = QMessageBox.question(
             self,
-            translate("CodEd", "Confirm deletion")  if hasattr(self.i18n, "t") else "Confirmer la suppression",
-            (translate("CodEd", "Delete {kind} \"{name}\"?")  if hasattr(self.i18n, "t")
-             else f"Supprimer {kind} « {name} » ?"),
+            translate("CodEd", "Confirm deletion"),
+            translate("CodEd", "Delete {kind} \"{name}\"?").format(kind=kind, name=name),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -2170,7 +2170,7 @@ class CodeEditorTab(BaseEditorTab):
             else:
                 Path(path).unlink()
         except OSError as e:
-            QMessageBox.critical(self, "Erreur", str(e))
+            QMessageBox.critical(self, translate("CodEd", "Error"), str(e))
  
 
     # ──────────────────────────────────────────────────────────────────

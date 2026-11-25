@@ -233,7 +233,6 @@ class OutlinePanel(QWidget):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app  = app
-        self.i18n = app.i18n
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

@@ -67,7 +67,7 @@ class SpriteEditorTab(BaseEditorTab):
         self._sync_document()
 
         # ── Favorite colors ───────────────────────────────────────────────────
-        self.favorite_colors = FavoriteColorsWidget(i18n=self.i18n)
+        self.favorite_colors = FavoriteColorsWidget()
         self.favorite_colors.color_selected.connect(self._apply_color_to_active_tool)
         self._right_layout.addWidget(self.favorite_colors, 0)
 
@@ -167,7 +167,7 @@ class SpriteEditorTab(BaseEditorTab):
         self._canvas = CanvasWidget()
         self._canvas.coords_changed.connect(self._on_coords)
 
-        self._layers = LayersPanel(i18n=self.i18n)
+        self._layers = LayersPanel()
         self._layers.apply_theme(self._theme_name)
         self._layers.layer_selected.connect(self._on_layer_selected)
         self._layers.layer_visibility_changed.connect(self._on_layer_vis)
@@ -196,7 +196,7 @@ class SpriteEditorTab(BaseEditorTab):
 
         root.addWidget(splitter, 1)
         root.addWidget(self._build_separator())
-        self._timeline = TimelineWidget(i18n=self.i18n)
+        self._timeline = TimelineWidget()
         self._timeline.apply_theme(self._theme_name)
         self._timeline.frame_selected.connect(self._on_frame_selected)
         self._timeline.add_frame_requested.connect(self._add_frame)
@@ -821,7 +821,7 @@ class SpriteEditorTab(BaseEditorTab):
         from .exporter import export_spritesheet
         from .export_dialog import SpritesheetExportDialog
 
-        dlg = SpritesheetExportDialog(self._doc.frame_count, self._t, parent=self)
+        dlg = SpritesheetExportDialog(self._doc.frame_count, parent=self)
         if dlg.exec() != dlg.DialogCode.Accepted:
             return
 
@@ -870,9 +870,8 @@ class FavoriteColorsWidget(QWidget):
     color_selected = Signal(str)
     MAX_COLORS = 10
 
-    def __init__(self, i18n=None, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self._i18n = i18n
         self._colors: list[str | None] = self._load()
         self._build_ui()
 

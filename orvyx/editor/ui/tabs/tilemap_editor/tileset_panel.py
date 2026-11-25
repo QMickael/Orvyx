@@ -41,9 +41,8 @@ class TilesetView(QWidget):
     tile_selected  = Signal(int)              # GID unique
     stamp_selected = Signal(list)             # list[list[int]]
 
-    def __init__(self, i18n, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.i18n = i18n
         self.setMouseTracking(True)
         self._ts:      "TilesetRef | None" = None
         self._pixmap:  QPixmap | None      = None
@@ -239,7 +238,6 @@ class TilesetPanel(QWidget):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app  = app
-        self.i18n = app.i18n
         self._doc: "TilemapDocument | None" = None
         self._views: list[TilesetView] = []
 
@@ -347,7 +345,7 @@ class TilesetPanel(QWidget):
 
     def _add_tab_for_tileset(self, ts: "TilesetRef",
                               base: Path | None = None) -> TilesetView:
-        view = TilesetView(self.i18n)
+        view = TilesetView()
         view.set_tileset(ts, base)
         view.tile_selected.connect(self.tile_selected.emit)
         view.stamp_selected.connect(self.stamp_selected.emit)

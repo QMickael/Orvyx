@@ -38,7 +38,6 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.app = app
         
-        self.i18n = app.i18n
 
         app.project_manager = ProjectManager(app)
         self.play_controller = PlayController(app.project_manager)

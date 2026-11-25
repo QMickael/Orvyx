@@ -22,7 +22,6 @@ class BaseEditorTab(QWidget):
     def __init__(self, app, parent: QWidget | None = None):
         super().__init__(parent)
         self.app  = app
-        self.i18n = app.i18n
         app.signals.theme_changed.connect(self.apply_theme)
         app.signals.language_changed.connect(self.retranslate)
 

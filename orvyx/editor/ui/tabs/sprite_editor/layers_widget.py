@@ -28,13 +28,12 @@ class LayerItem(QWidget):
     THUMB_W, THUMB_H = 28, 28
 
     def __init__(self, layer_idx: int, name: str,
-             visible: bool, opacity: float = 1.0, i18n=None,
+             visible: bool, opacity: float = 1.0,
              theme_name: str = "dark", parent=None):
         super().__init__(parent)
         self._idx        = layer_idx
         self._active     = False
         self._thumb      : QPixmap | None = None
-        self._i18n       = i18n
         self._theme_name = theme_name
 
         self.setFixedHeight(40)
@@ -210,14 +209,13 @@ class LayersPanel(QWidget):
     layer_opacity_changed = Signal(int, float)  # idx, opacity 0.0-1.0
     duplicate_layer_requested = Signal(int)
 
-    def __init__(self, i18n=None, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(168)
         self._doc:         SpriteDocument | None = None
         self._frame_idx:   int = 0
         self._active_idx:  int = 0
         self._items:       list[LayerItem] = []
-        self._i18n = i18n
         self._theme_name  = "dark"
 
         self._build_ui()
@@ -301,7 +299,7 @@ class LayersPanel(QWidget):
             return
 
         for i, layer in enumerate(self._doc.layers):
-            item = LayerItem(i, layer.name, layer.visible, layer.opacity, i18n=self._i18n,
+            item = LayerItem(i, layer.name, layer.visible, layer.opacity,
                              theme_name=getattr(self, "_theme_name", "dark"))
             item.set_active(i == self._active_idx)
             # thumbnail

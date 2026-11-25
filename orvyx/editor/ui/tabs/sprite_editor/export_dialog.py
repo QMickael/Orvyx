@@ -11,9 +11,8 @@ from PySide6.QtWidgets import (
 class SpritesheetExportDialog(QDialog):
     """Dialog de configuration avant export spritesheet."""
 
-    def __init__(self, frame_count: int, i18n, parent=None):
+    def __init__(self, frame_count: int, parent=None):
         super().__init__(parent)
-        self._i18n = i18n
         self._frame_count = frame_count
         self.setWindowTitle(translate("SpritEd", "Export Spritesheet"))
         self.setModal(True)

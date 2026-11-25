@@ -20,7 +20,6 @@ class AboutDialog(QDialog):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
-        self.i18n = app.i18n
         self.app.signals.theme_changed.connect(self._on_theme_changed)
 
         self.setWindowTitle(translate("About", "About"))

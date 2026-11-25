@@ -66,9 +66,8 @@ class HierarchyPanel(QWidget):
     duplicate_entity_requested= Signal(str)
     reparent_requested        = Signal(str, object)  # uid, parent_uid | None
 
-    def __init__(self, i18n, theme_name: str = "dark", parent=None) -> None:
+    def __init__(self, theme_name: str = "dark", parent=None) -> None:
         super().__init__(parent)
-        self.i18n        = i18n
         self._theme_name = theme_name
         self._doc:  SceneDocument | None = None
         self._selected_uid: str | None   = None
