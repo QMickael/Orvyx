@@ -2,6 +2,7 @@
 sprite_editor_tab.py — Main SpritEd tab for the Orvyx editor.
 """
 from __future__ import annotations
+from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -149,8 +150,8 @@ class SpriteEditorTab(BaseEditorTab):
 
     # ── i18n ──────────────────────────────────────────────────────────────────
 
-    def _t(self, key: str, **kw) -> str:
-        s = self.i18n.t(key)
+    def _t(self, source: str, **kw) -> str:
+        s = translate("SpritEd", source)
         return s.format(**kw) if kw else s
 
     # ── UI construction ───────────────────────────────────────────────────────
@@ -218,9 +219,9 @@ class SpriteEditorTab(BaseEditorTab):
         lay.setContentsMargins(6, 3, 6, 3)
         lay.setSpacing(4)
 
-        self._btn_new  = self._tbtn("✦", self._t("sprited.btn_new"))
-        self._btn_open = self._tbtn("📂", self._t("sprited.btn_open"))
-        self._btn_save = self._tbtn("💾", self._t("sprited.btn_save"))
+        self._btn_new  = self._tbtn("✦", translate("SpritEd", "New sprite  (Ctrl+N)"))
+        self._btn_open = self._tbtn("📂", translate("SpritEd", "Open PNG…  (Ctrl+O)"))
+        self._btn_save = self._tbtn("💾", translate("SpritEd", "Save PNG…  (Ctrl+S)"))
         self._btn_new.clicked.connect(self._new_sprite)
         self._btn_open.clicked.connect(self._open_sprite)
         self._btn_save.clicked.connect(self._save_sprite)
@@ -230,14 +231,14 @@ class SpriteEditorTab(BaseEditorTab):
         lay.addWidget(self._vsep())
 
         tool_defs = [
-            (ToolId.PENCIL,     "✏️",  "sprited.tool_pencil"),
-            (ToolId.ERASER,     "⌫",   "sprited.tool_eraser"),
-            (ToolId.FILL,       "🪣",  "sprited.tool_fill"),
-            (ToolId.EYEDROPPER, "🔍",  "sprited.tool_eyedropper"),
-            (ToolId.LINE,       "╱",   "sprited.tool_line"),
-            (ToolId.RECT,       "▭",   "sprited.tool_rect"),
-            (ToolId.CIRCLE,     "○",   "sprited.tool_circle"),
-            (ToolId.SELECT,     "⬚",   "sprited.tool_select"),
+            (ToolId.PENCIL,     "✏️",  QT_TRANSLATE_NOOP("SpritEd", "Pencil  (P)")),
+            (ToolId.ERASER,     "⌫",   QT_TRANSLATE_NOOP("SpritEd", "Eraser  (E)")),
+            (ToolId.FILL,       "🪣",  QT_TRANSLATE_NOOP("SpritEd", "Fill  (F)")),
+            (ToolId.EYEDROPPER, "🔍",  QT_TRANSLATE_NOOP("SpritEd", "Eyedropper  (I)")),
+            (ToolId.LINE,       "╱",   QT_TRANSLATE_NOOP("SpritEd", "Line  (L)")),
+            (ToolId.RECT,       "▭",   QT_TRANSLATE_NOOP("SpritEd", "Rectangle  (R)")),
+            (ToolId.CIRCLE,     "○",   QT_TRANSLATE_NOOP("SpritEd", "Circle  (C)")),
+            (ToolId.SELECT,     "⬚",   QT_TRANSLATE_NOOP("SpritEd", "Selection (S)")),
         ]
         self._tool_btns: dict[ToolId, QToolButton] = {}
         for tid, icon, tip in tool_defs:
@@ -251,38 +252,38 @@ class SpriteEditorTab(BaseEditorTab):
             lay.addWidget(btn)
         lay.addWidget(self._vsep())
 
-        lay.addWidget(QLabel(self._t("sprited.label_fg")))
+        lay.addWidget(QLabel(translate("SpritEd", "FG:")))
         self._fg_btn = _color_btn(self._ctx.fg_color)
-        self._fg_btn.setToolTip(self._t("sprited.fg_color"))
+        self._fg_btn.setToolTip(translate("SpritEd", "Foreground color"))
         self._fg_btn.clicked.connect(self._pick_fg)
         lay.addWidget(self._fg_btn)
 
-        lay.addWidget(QLabel(self._t("sprited.label_bg")))
+        lay.addWidget(QLabel(translate("SpritEd", "BG:")))
         self._bg_btn = _color_btn(self._ctx.bg_color)
-        self._bg_btn.setToolTip(self._t("sprited.bg_color"))
+        self._bg_btn.setToolTip(translate("SpritEd", "Background color (right-click)"))
         self._bg_btn.clicked.connect(self._pick_bg)
         lay.addWidget(self._bg_btn)
         lay.addWidget(self._vsep())
 
-        lay.addWidget(QLabel(self._t("sprited.label_w")))
+        lay.addWidget(QLabel(translate("SpritEd", "W:")))
         self._spin_w = QSpinBox()
         self._spin_w.setRange(1, 1024)
         self._spin_w.setValue(16)
         self._spin_w.setFixedWidth(54)
-        self._spin_w.setToolTip(self._t("sprited.canvas_width"))
+        self._spin_w.setToolTip(translate("SpritEd", "Canvas width"))
         lay.addWidget(self._spin_w)
 
-        lay.addWidget(QLabel(self._t("sprited.label_h")))
+        lay.addWidget(QLabel(translate("SpritEd", "H:")))
         self._spin_h = QSpinBox()
         self._spin_h.setRange(1, 1024)
         self._spin_h.setValue(16)
         self._spin_h.setFixedWidth(54)
-        self._spin_h.setToolTip(self._t("sprited.canvas_height"))
+        self._spin_h.setToolTip(translate("SpritEd", "Canvas height"))
         lay.addWidget(self._spin_h)
         lay.addWidget(self._vsep())
 
-        self._btn_undo = self._tbtn("↩", self._t("sprited.undo"))
-        self._btn_redo = self._tbtn("↪", self._t("sprited.redo"))
+        self._btn_undo = self._tbtn("↩", translate("SpritEd", "Undo"))
+        self._btn_redo = self._tbtn("↪", translate("SpritEd", "Redo"))
         self._btn_undo.setEnabled(False)
         self._btn_redo.setEnabled(False)
         self._btn_undo.clicked.connect(self._undo)
@@ -291,10 +292,10 @@ class SpriteEditorTab(BaseEditorTab):
         lay.addWidget(self._btn_redo)
         lay.addWidget(self._vsep())
 
-        self._btn_zoom_out = self._tbtn("−",   self._t("sprited.zoom_out"))
-        self._btn_zoom_in  = self._tbtn("+",   self._t("sprited.zoom_in"))
-        self._btn_zoom_rst = self._tbtn("1:1", self._t("sprited.zoom_reset"))
-        self._btn_zoom_fit = self._tbtn("⊡",  self._t("sprited.zoom_fit"))
+        self._btn_zoom_out = self._tbtn("−",   translate("SpritEd", "Zoom out  (Ctrl+−)"))
+        self._btn_zoom_in  = self._tbtn("+",   translate("SpritEd", "Zoom in  (Ctrl+=)"))
+        self._btn_zoom_rst = self._tbtn("1:1", translate("SpritEd", "Reset zoom"))
+        self._btn_zoom_fit = self._tbtn("⊡",  translate("SpritEd", "Fit to view"))
         self._btn_zoom_out.clicked.connect(self._zoom_out)
         self._btn_zoom_in.clicked.connect(self._zoom_in)
         self._btn_zoom_rst.clicked.connect(self._zoom_reset)
@@ -304,58 +305,58 @@ class SpriteEditorTab(BaseEditorTab):
             lay.addWidget(b)
 
         lay.addWidget(self._vsep())
-        lay.addWidget(QLabel(self._t("sprited.label_fps")))
+        lay.addWidget(QLabel(translate("SpritEd", "FPS")))
         self._spin_fps = QSpinBox()
         self._spin_fps.setRange(1, 60)
         self._spin_fps.setValue(self._doc.frame_rate)
         self._spin_fps.setFixedWidth(48)
-        self._spin_fps.setToolTip(self._t("sprited.fps_tooltip"))
+        self._spin_fps.setToolTip(translate("SpritEd", "Animation frame rate"))
         self._spin_fps.valueChanged.connect(self._on_fps_changed)
         lay.addWidget(self._spin_fps)
 
         lay.addWidget(self._vsep())
-        lay.addWidget(QLabel(self._t("sprited.label_brush")))
+        lay.addWidget(QLabel(translate("SpritEd", "Brush")))
         self._spin_brush = QSpinBox()
         self._spin_brush.setRange(1, 32)
         self._spin_brush.setValue(1)
         self._spin_brush.setFixedWidth(44)
-        self._spin_brush.setToolTip(self._t("sprited.brush_tooltip"))
+        self._spin_brush.setToolTip(translate("SpritEd", "Brush size in pixels"))
         self._spin_brush.valueChanged.connect(self._on_brush_changed)
         lay.addWidget(self._spin_brush)
 
         lay.addWidget(self._vsep())
-        self._btn_sym_h = self._tbtn("⇆", self._t("sprited.sym_h"))
+        self._btn_sym_h = self._tbtn("⇆", translate("SpritEd", "Horizontal symmetry"))
         self._btn_sym_h.setCheckable(True)
         self._btn_sym_h.clicked.connect(self._on_sym_h)
-        self._btn_sym_v = self._tbtn("⇅", self._t("sprited.sym_v"))
+        self._btn_sym_v = self._tbtn("⇅", translate("SpritEd", "Vertical symmetry"))
         self._btn_sym_v.setCheckable(True)
         self._btn_sym_v.clicked.connect(self._on_sym_v)
         lay.addWidget(self._btn_sym_h)
         lay.addWidget(self._btn_sym_v)
 
-        self._btn_dither = self._tbtn("⠿", self._t("sprited.dithering"))
+        self._btn_dither = self._tbtn("⠿", translate("SpritEd", "Dithering"))
         self._btn_dither.setCheckable(True)
         self._btn_dither.clicked.connect(self._on_dithering)
         lay.addWidget(self._btn_dither)
 
-        self._btn_preview = self._tbtn("▶", self._t("sprited.preview"))
+        self._btn_preview = self._tbtn("▶", translate("SpritEd", "Preview"))
         self._btn_preview.setCheckable(True)
         self._btn_preview.clicked.connect(self._toggle_preview)
         lay.addWidget(self._btn_preview)
 
-        self._btn_onion = self._tbtn("⊙", self._t("sprited.onion_skin"))
+        self._btn_onion = self._tbtn("⊙", translate("SpritEd", "Onion skin"))
         self._btn_onion.setCheckable(True)
         self._btn_onion.clicked.connect(self._toggle_onion_skin)
         lay.addWidget(self._btn_onion)
 
-        self._btn_flip_h = self._tbtn("↔", self._t("sprited.flip_h"))
-        self._btn_flip_v = self._tbtn("↕", self._t("sprited.flip_v"))
+        self._btn_flip_h = self._tbtn("↔", translate("SpritEd", "Flip horizontal (H)"))
+        self._btn_flip_v = self._tbtn("↕", translate("SpritEd", "Flip vertical (V)"))
         self._btn_flip_h.clicked.connect(self._flip_horizontal)
         self._btn_flip_v.clicked.connect(self._flip_vertical)
         lay.addWidget(self._btn_flip_h)
         lay.addWidget(self._btn_flip_v)
 
-        self._btn_tile_grid = self._tbtn("⊞", self._t("sprited.tile_grid"))
+        self._btn_tile_grid = self._tbtn("⊞", translate("SpritEd", "Tileset grid"))
         self._btn_tile_grid.setCheckable(True)
         self._btn_tile_grid.setChecked(False)
         self._btn_tile_grid.clicked.connect(self._toggle_tile_grid)
@@ -363,9 +364,9 @@ class SpriteEditorTab(BaseEditorTab):
 
         lay.addWidget(self._vsep())
 
-        self._btn_export_gif = self._tbtn("⬇GIF", self._t("sprited.toolbar.export_gif"))
+        self._btn_export_gif = self._tbtn("⬇GIF", translate("SpritEd", "Export GIF"))
         self._btn_export_gif.clicked.connect(self._on_export_gif)
-        self._btn_export_sheet = self._tbtn("⬇PNG", self._t("sprited.toolbar.export_sheet"))
+        self._btn_export_sheet = self._tbtn("⬇PNG", translate("SpritEd", "Export Spritesheet", "sprited.toolbar.export_sheet"))
         self._btn_export_sheet.clicked.connect(self._on_export_spritesheet)
         lay.addWidget(self._btn_export_gif)
         lay.addWidget(self._btn_export_sheet)
@@ -469,10 +470,9 @@ class SpriteEditorTab(BaseEditorTab):
 
 
     def _update_doc_label(self):
-        name = self._current_path.split("/")[-1] if self._current_path else self._t("sprited.untitled")
+        name = self._current_path.split("/")[-1] if self._current_path else translate("SpritEd", "untitled")
         self._lbl_doc.setText(
-            self._t("sprited.doc_info",
-                    name=name, w=self._doc.width,
+            translate("SpritEd", "{name}  {w}×{h}  {frames} frame(s)").format(name=name, w=self._doc.width,
                     h=self._doc.height, frames=self._doc.frame_count)
         )
 
@@ -504,14 +504,14 @@ class SpriteEditorTab(BaseEditorTab):
     # ── Color pickers ─────────────────────────────────────────────────────────
 
     def _pick_fg(self):
-        c = QColorDialog.getColor(self._ctx.fg_color, self, self._t("sprited.pick_fg_title"),
+        c = QColorDialog.getColor(self._ctx.fg_color, self, translate("SpritEd", "Foreground color"),
                                   QColorDialog.ColorDialogOption.ShowAlphaChannel)
         if c.isValid():
             self._ctx.fg_color = c
             self._refresh_swatch(self._fg_btn, c)
 
     def _pick_bg(self):
-        c = QColorDialog.getColor(self._ctx.bg_color, self, self._t("sprited.pick_bg_title"),
+        c = QColorDialog.getColor(self._ctx.bg_color, self, translate("SpritEd", "Background color"),
                                   QColorDialog.ColorDialogOption.ShowAlphaChannel)
         if c.isValid():
             self._ctx.bg_color = c
@@ -650,12 +650,12 @@ class SpriteEditorTab(BaseEditorTab):
 
     def _open_sprite(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, self._t("sprited.open_title"), "", self._t("sprited.open_filter"))
+            self, translate("SpritEd", "Open sprite"), "", translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"))
         if not path:
             return
         img = QImage(path)
         if img.isNull():
-            QMessageBox.warning(self, self._t("sprited.title"), self._t("sprited.err_load"))
+            QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
             return
         img = img.convertToFormat(FMT)
         from .sprite_data import LayerData, qimage_to_pil
@@ -671,15 +671,15 @@ class SpriteEditorTab(BaseEditorTab):
 
     def _save_sprite(self):
         path, _ = QFileDialog.getSaveFileName(
-            self, self._t("sprited.save_title"),
+            self, translate("SpritEd", "Save sprite"),
             self._current_path or "sprite.png",
-            self._t("sprited.save_filter"))
+            translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"))
         if not path:
             return
         try:
             self._doc.composite(self._ctx.frame_idx).save(path)
         except Exception:
-            QMessageBox.warning(self, "SpritEd", self._t("sprited.err_save"))
+            QMessageBox.warning(self, "SpritEd", translate("SpritEd", "Could not save image."))
             return
         self._current_path = path
         self._update_doc_label()
@@ -739,12 +739,12 @@ class SpriteEditorTab(BaseEditorTab):
     def _open_tile_grid_dialog(self):
         from PySide6.QtWidgets import QDialog, QFormLayout, QDialogButtonBox
         dlg = QDialog(self)
-        dlg.setWindowTitle(self._t("sprited.tile_grid_title"))
+        dlg.setWindowTitle(translate("SpritEd", "Configure grid"))
         form = QFormLayout(dlg)
         spin_w = QSpinBox(); spin_w.setRange(1, 512); spin_w.setValue(self._tile_w)
         spin_h = QSpinBox(); spin_h.setRange(1, 512); spin_h.setValue(self._tile_h)
-        form.addRow(self._t("sprited.tile_grid_w"), spin_w)
-        form.addRow(self._t("sprited.tile_grid_h"), spin_h)
+        form.addRow(translate("SpritEd", "Tile width (px)"), spin_w)
+        form.addRow(translate("SpritEd", "Tile height (px)"), spin_h)
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok |
                                 QDialogButtonBox.StandardButton.Cancel)
         btns.accepted.connect(dlg.accept)
@@ -801,7 +801,7 @@ class SpriteEditorTab(BaseEditorTab):
         from .exporter import export_gif
 
         path, _ = QFileDialog.getSaveFileName(
-            self, self._t("sprited.export.save_gif"),
+            self, translate("SpritEd", "Save animated GIF"),
             "", "GIF (*.gif)"
         )
         if not path:
@@ -809,11 +809,11 @@ class SpriteEditorTab(BaseEditorTab):
         try:
             export_gif(self._doc, path)
             QMessageBox.information(
-                self, self._t("sprited.export.success_title"),
-                self._t("sprited.export.gif_saved").format(path=path)
+                self, translate("SpritEd", "Export successful"),
+                translate("SpritEd", "GIF saved: {path}").format(path=path)
             )
         except Exception as e:
-            QMessageBox.critical(self, self._t("sprited.export.error_title"), str(e))
+            QMessageBox.critical(self, translate("SpritEd", "Export error"), str(e))
 
 
     def _on_export_spritesheet(self):
@@ -826,7 +826,7 @@ class SpriteEditorTab(BaseEditorTab):
             return
 
         path, _ = QFileDialog.getSaveFileName(
-            self, self._t("sprited.export.save_sheet"),
+            self, translate("SpritEd", "Save spritesheet"),
             "", "PNG (*.png)"
         )
         if not path:
@@ -838,13 +838,13 @@ class SpriteEditorTab(BaseEditorTab):
                 columns=dlg.columns,
             )
             QMessageBox.information(
-                self, self._t("sprited.export.success_title"),
-                self._t("sprited.export.sheet_saved").format(
+                self, translate("SpritEd", "Export successful"),
+                translate("SpritEd", "Spritesheet saved: {path}\n({cols} col × {rows} row)").format(
                     path=path, cols=cols, rows=rows
                 )
             )
         except Exception as e:
-            QMessageBox.critical(self, self._t("sprited.export.error_title"), str(e))
+            QMessageBox.critical(self, translate("SpritEd", "Export error"), str(e))
 
 
 # ── _ColorSlotButton ──────────────────────────────────────────────────────────
@@ -876,10 +876,6 @@ class FavoriteColorsWidget(QWidget):
         self._colors: list[str | None] = self._load()
         self._build_ui()
 
-    def _t(self, key: str) -> str:
-        if self._i18n:
-            return self._i18n.t(key)
-        return key.split(".")[-1].replace("_", " ").title()
 
     def _load(self) -> list[str | None]:
         colors = load_favorites()
@@ -889,7 +885,7 @@ class FavoriteColorsWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
-        label = QLabel(self._t("sprited.favorite_colors"))
+        label = QLabel(translate("SpritEd", "Favorite colors"))
         label.setStyleSheet("font-size:10px;")
         layout.addWidget(label)
         self._btns: list[_ColorSlotButton] = []
@@ -916,7 +912,7 @@ class FavoriteColorsWidget(QWidget):
                 btn.setToolTip(color)
             else:
                 btn.setStyleSheet("background:#2a2a30; border:1px solid #444; border-radius:3px;")
-                btn.setToolTip(self._t("sprited.add_favorite_color"))
+                btn.setToolTip(translate("SpritEd", "Add color to favorites"))
 
     def _on_select(self, idx: int):
         color = self._colors[idx]

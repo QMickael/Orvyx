@@ -15,6 +15,7 @@ Fonctionnalités :
 """
 
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 import math
 from typing import TYPE_CHECKING
@@ -1002,5 +1003,5 @@ class SceneCanvasWidget(QWidget):
         painter.drawText(
             self.rect(),
             Qt.AlignmentFlag.AlignCenter,
-            self.i18n.t("sceneed.no_scene_canvas"),
+            translate("SceneEd", "No scene loaded\nCreate or open a project to get started"),
         )

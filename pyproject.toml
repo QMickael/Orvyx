@@ -70,7 +70,7 @@ include = ["orvyx*"]
 [tool.setuptools.package-data]
 orvyx = [
     "editor/assets/**/*",
-    "editor/i18n/*.json",
+    "editor/i18n/*.qm",
     "cli/templates/*.tpl",
 ]
 

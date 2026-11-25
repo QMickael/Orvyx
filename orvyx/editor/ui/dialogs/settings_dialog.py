@@ -1,4 +1,5 @@
 # ui/dialogs/settings_dialog.py
+from orvyx.editor.i18n import translate
 from PySide6.QtWidgets import (QWidget, QDialog, QHBoxLayout, QVBoxLayout,
                               QListWidget, QStackedWidget, QDialogButtonBox,
                               QLabel, QFormLayout, QCheckBox,
@@ -10,6 +11,7 @@ from PySide6.QtGui import QColor, QFont
 
 import qtawesome as qta
 from orvyx.editor.backend.config import load_config, save_config
+from orvyx.editor.i18n.i18n import LANGUAGES
 from orvyx.editor.ui.theme import ThemedComboBox, icon_color, THEME_DISPLAY_NAMES
 
 
@@ -19,7 +21,7 @@ class OrvyxSettingsDialog(QDialog):
         self.app = app
         self.i18n = app.i18n
 
-        self.setWindowTitle(self.i18n.t("settings_dialog.title"))
+        self.setWindowTitle(translate("Settings", "Settings"))
         self.setMinimumSize(600, 400)
 
         # --- Layout principal ---
@@ -30,11 +32,11 @@ class OrvyxSettingsDialog(QDialog):
         self.category_list = QListWidget()
         self.category_list.setFixedWidth(140)
         self.category_list.setSpacing(8)
-        self.category_list.addItems([self.i18n.t("settings_dialog.tab.interface"), 
-                                    self.i18n.t("settings_dialog.tab.scenEd"), 
-                                    self.i18n.t("settings_dialog.tab.tilemapEd"), 
-                                    self.i18n.t("settings_dialog.tab.spritEd"), 
-                                    self.i18n.t("settings_dialog.tab.codEd")])
+        self.category_list.addItems([translate("Settings", "Interface"), 
+                                    translate("Settings", "ScenEd"), 
+                                    translate("Settings", "TileMapEd"), 
+                                    translate("Settings", "SpritEd"), 
+                                    translate("Settings", "CodEd", "settings_dialog.tab.codEd")])
         self.category_list.currentRowChanged.connect(self._on_category_changed)
 
         # --- Panneaux (droite) ---
@@ -54,9 +56,9 @@ class OrvyxSettingsDialog(QDialog):
                                    QDialogButtonBox.StandardButton.Cancel)
 
         buttons.button(QDialogButtonBox.StandardButton.Save).setText(
-            self.i18n.t("settings_dialog.button.save"))
+            translate("Settings", "Save"))
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(
-            self.i18n.t("settings_dialog.button.cancel"))
+            translate("Settings", "Cancel"))
 
         buttons.accepted.connect(self._on_save)
         buttons.rejected.connect(self.reject)
@@ -101,7 +103,7 @@ class OrvyxSettingsDialog(QDialog):
         layout = QVBoxLayout(panel)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
-        title = QLabel(self.i18n.t("settings_dialog.interface"))
+        title = QLabel(translate("Settings", "Interface"))
         title.setStyleSheet("font-size: 14px; font-weight: bold; margin-bottom: 8px;")
         layout.addWidget(title)
 
@@ -112,10 +114,11 @@ class OrvyxSettingsDialog(QDialog):
 
         # --- Langue ---
         self.lang_combo = ThemedComboBox()
-        self.lang_combo.addItem("English", userData="en")
-        self.lang_combo.addItem("Français", userData="fr")
-        self.lang_combo.setCurrentIndex(0 if config["language"] == "en" else 1)
-        form.addRow(QLabel(self.i18n.t("settings_dialog.interface.label.lang")), self.lang_combo)
+        for code, nom in LANGUAGES.items():
+            self.lang_combo.addItem(nom, userData=code)
+        idx = self.lang_combo.findData(config["language"])
+        self.lang_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        form.addRow(QLabel(translate("Settings", "Language")), self.lang_combo)
 
         # --- Thème ---
         self.theme_combo = ThemedComboBox()
@@ -124,16 +127,16 @@ class OrvyxSettingsDialog(QDialog):
         current_theme = config.get("theme", "dracula")
         idx = self.theme_combo.findData(current_theme)
         self.theme_combo.setCurrentIndex(idx if idx >= 0 else 0)
-        form.addRow(QLabel(self.i18n.t("settings_dialog.interface.label.theme")), self.theme_combo)
+        form.addRow(QLabel(translate("Settings", "Theme")), self.theme_combo)
 
         # --- Taille de police interface ---
         self.ui_font_size_combo = ThemedComboBox()
-        self.ui_font_size_combo.addItem(self.i18n.t("settings_dialog.interface.combo.item.normal"),    userData="normal")
-        self.ui_font_size_combo.addItem(self.i18n.t("settings_dialog.interface.combo.item.big"),       userData="big")
-        self.ui_font_size_combo.addItem(self.i18n.t("settings_dialog.interface.combo.item.vbig"),  userData="very_big")
+        self.ui_font_size_combo.addItem(translate("Settings", "Normal"),    userData="normal")
+        self.ui_font_size_combo.addItem(translate("Settings", "Large"),       userData="big")
+        self.ui_font_size_combo.addItem(translate("Settings", "Very Large"),  userData="very_big")
         sizes = ["normal", "big", "very_big"]
         self.ui_font_size_combo.setCurrentIndex(sizes.index(config.get("ui_font_size", "normal")))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.interface.label.font_size")), self.ui_font_size_combo)
+        form.addRow(QLabel(translate("Settings", "Font Size")), self.ui_font_size_combo)
         
         layout.addLayout(form)
         return panel
@@ -144,7 +147,7 @@ class OrvyxSettingsDialog(QDialog):
         layout = QVBoxLayout(panel)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
-        title = QLabel(self.i18n.t("settings_dialog.main"))
+        title = QLabel(translate("Settings", "ScenEd"))
         title.setStyleSheet("font-size: 14px; font-weight: bold; margin-bottom: 8px;")
         layout.addWidget(title)
 
@@ -169,12 +172,12 @@ class OrvyxSettingsDialog(QDialog):
 
         dir_layout.addWidget(self.project_dir_input)
         dir_layout.addWidget(browse_btn)
-        form.addRow(QLabel(self.i18n.t("settings_dialog.main.project_dir")), dir_widget)
+        form.addRow(QLabel(translate("Settings", "Project Directory")), dir_widget)
 
         # --- Auto-save ---
         self.autosave_check = QCheckBox()
         self.autosave_check.setChecked(config.get("autosave", True))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.main.autosave")), self.autosave_check)
+        form.addRow(QLabel(translate("Settings", "Auto Save")), self.autosave_check)
 
         # --- Intervalle auto-save ---
         self.autosave_interval = QSpinBox()
@@ -182,7 +185,7 @@ class OrvyxSettingsDialog(QDialog):
         self.autosave_interval.setSuffix(" min")
         self.autosave_interval.setValue(config.get("autosave_interval", 5))
         self.autosave_interval.setEnabled(config.get("autosave", True))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.main.autosave_interval")), self.autosave_interval)
+        form.addRow(QLabel(translate("Settings", "Interval")), self.autosave_interval)
 
         self.autosave_check.toggled.connect(self._on_autosave_toggled)
 
@@ -205,7 +208,7 @@ class OrvyxSettingsDialog(QDialog):
         layout = QVBoxLayout(panel)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
-        title = QLabel(self.i18n.t("settings_dialog.tilemapEd"))
+        title = QLabel(translate("Settings", "TileMapEd", "settings_dialog.tilemapEd"))
         title.setStyleSheet("font-size: 14px; font-weight: bold; margin-bottom: 8px;")
         layout.addWidget(title)
 
@@ -220,13 +223,13 @@ class OrvyxSettingsDialog(QDialog):
         self.tile_size_combo.addItem("64x64", userData=64)
         sizes = [16, 32, 64]
         self.tile_size_combo.setCurrentIndex(sizes.index(config.get("tile_size", 32)))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.tilemapEd.tile_size")), self.tile_size_combo)
+        form.addRow(QLabel(translate("Settings", "Tile Size")), self.tile_size_combo)
 
         # --- Affichage grille ---
         self.grid_check = QCheckBox()
         self.grid_check.setChecked(config.get("show_grid", True))
         self.grid_check.toggled.connect(self._on_grid_toggled)
-        form.addRow(QLabel(self.i18n.t("settings_dialog.tilemapEd.show_grid")), self.grid_check)
+        form.addRow(QLabel(translate("Settings", "Show Grid")), self.grid_check)
 
         # --- Couleur grille ---
         self.grid_color_btn = QPushButton()
@@ -235,7 +238,7 @@ class OrvyxSettingsDialog(QDialog):
         self._update_grid_color_btn()
         self.grid_color_btn.setEnabled(config.get("show_grid", True))
         self.grid_color_btn.clicked.connect(self._pick_grid_color)
-        form.addRow(QLabel(self.i18n.t("settings_dialog.tilemapEd.grid_color")), self.grid_color_btn)
+        form.addRow(QLabel(translate("Settings", "Grid Color")), self.grid_color_btn)
 
         layout.addLayout(form)
         return panel
@@ -268,7 +271,7 @@ class OrvyxSettingsDialog(QDialog):
         layout = QVBoxLayout(panel)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
-        title = QLabel(self.i18n.t("settings_dialog.codEd"))
+        title = QLabel(translate("Settings", "CodEd"))
         title.setStyleSheet("font-size: 14px; font-weight: bold; margin-bottom: 8px;")
         layout.addWidget(title)
 
@@ -279,31 +282,31 @@ class OrvyxSettingsDialog(QDialog):
         # --- Police ---
         self.font_combo = QFontComboBox()
         self.font_combo.setCurrentFont(QFont(config.get("codEd_font", "Monospace")))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.codEd.font")), self.font_combo)
+        form.addRow(QLabel(translate("Settings", "Font")), self.font_combo)
 
         # --- Taille police ---
         self.font_size_spin = QSpinBox()
         self.font_size_spin.setRange(8, 32)
         self.font_size_spin.setSuffix(" px")
         self.font_size_spin.setValue(config.get("codEd_font_size", 13))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.codEd.font_size")), self.font_size_spin)
+        form.addRow(QLabel(translate("Settings", "Font Size")), self.font_size_spin)
 
         # --- Taille tabulation ---
         self.tab_size_spin = QSpinBox()
         self.tab_size_spin.setRange(2, 8)
         self.tab_size_spin.setSuffix(" spaces")
         self.tab_size_spin.setValue(config.get("codEd_tab_size", 4))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.codEd.tab_size")), self.tab_size_spin)
+        form.addRow(QLabel(translate("Settings", "Tab Size")), self.tab_size_spin)
 
         # --- Numéros de ligne ---
         self.line_numbers_check = QCheckBox()
         self.line_numbers_check.setChecked(config.get("codEd_line_numbers", True))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.codEd.line_numbers")), self.line_numbers_check)
+        form.addRow(QLabel(translate("Settings", "Line Numbers")), self.line_numbers_check)
 
         # --- Coloration syntaxique ---
         self.syntax_check = QCheckBox()
         self.syntax_check.setChecked(config.get("codEd_syntax_highlight", True))
-        form.addRow(QLabel(self.i18n.t("settings_dialog.codEd.syntax_highlight")), self.syntax_check)
+        form.addRow(QLabel(translate("Settings", "Syntax Highlighting")), self.syntax_check)
 
         layout.addLayout(form)
         return panel

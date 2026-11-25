@@ -2,6 +2,7 @@
 layers_widget.py — Layers panel for SpritEd.
 """
 from __future__ import annotations
+from orvyx.editor.i18n import translate
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
@@ -175,7 +176,7 @@ class LayerItem(QWidget):
     def _show_context_menu(self, pos):
         from PySide6.QtWidgets import QMenu
         menu = QMenu(self)
-        label = self._i18n.t("sprited.duplicate_layer") if self._i18n else "Duplicate"
+        label = translate("SpritEd", "Duplicate layer")
         dup = menu.addAction(label)
         action = menu.exec(self.mapToGlobal(pos))
         if action == dup:
@@ -221,8 +222,6 @@ class LayersPanel(QWidget):
 
         self._build_ui()
 
-    def _t(self, key: str) -> str:
-        return self._i18n.t(key) if self._i18n else key.split(".")[-1]
 
     def _build_ui(self):
         root = QVBoxLayout(self)
@@ -238,19 +237,19 @@ class LayersPanel(QWidget):
         h_lay = QHBoxLayout(header)
         h_lay.setContentsMargins(8, 0, 6, 0)
 
-        lbl = self._t("sprited.layers_title") if self._i18n else "LAYERS"
+        lbl = translate("SpritEd", "LAYERS")
         self._lbl_header = QLabel(lbl)
 
         self._btn_add = QPushButton("+")
         self._btn_add.setFixedSize(18, 18)
         self._btn_add.setFlat(True)
-        self._btn_add.setToolTip(self._i18n.t("sprited.add_layer") if self._i18n else "New layer")
+        self._btn_add.setToolTip(translate("SpritEd", "New layer"))
         self._btn_add.clicked.connect(self.add_layer_requested)
 
         self._btn_del = QPushButton("−")
         self._btn_del.setFixedSize(18, 18)
         self._btn_del.setFlat(True)
-        self._btn_del.setToolTip(self._i18n.t("sprited.remove_layer") if self._i18n else "Delete layer")
+        self._btn_del.setToolTip(translate("SpritEd", "Delete layer"))
         self._btn_del.clicked.connect(self.remove_layer_requested)
 
         h_lay.addWidget(self._lbl_header)
