@@ -1,5 +1,7 @@
 import argparse
 
+from orvyx.cli.commands.init import CLI_TEMPLATES
+
 def create_parser():
     parser = argparse.ArgumentParser(prog="orvyx")
     sub = parser.add_subparsers(dest="cmd")
@@ -7,7 +9,7 @@ def create_parser():
     # INIT
     p_init = sub.add_parser("init")
     p_init.add_argument("name")
-    p_init.add_argument("--template", default="blank", choices=["blank", "platformer", "shooter"])
+    p_init.add_argument("--template", default="empty", choices=list(CLI_TEMPLATES))
 
     # RUN
     p_run = sub.add_parser("run")

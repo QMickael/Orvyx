@@ -15,6 +15,11 @@ def build_cmd(project_path: str = ".") -> None:
         print(f"Erreur : {main_py} introuvable")
         return
 
+    import importlib.util
+    if importlib.util.find_spec("PyInstaller") is None:
+        print("Erreur : PyInstaller n'est pas installé. Installez-le avec : pip install orvyx[build]")
+        return
+
     safe_name = root.name.replace(" ", "_")
     sep = ";" if sys.platform.startswith("win") else ":"
 

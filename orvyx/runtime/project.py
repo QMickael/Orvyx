@@ -1,6 +1,6 @@
-import json
 from pathlib import Path
 
+from orvyx.core.project import find_project_file, read_project
 from orvyx.runtime.paths import get_base_path, is_frozen
 
 
@@ -11,28 +11,14 @@ class Project:
 
     @classmethod
     def load(cls, path: str) -> "Project":
-        base = get_base_path()
+        # En mode bundlé (PyInstaller), on ignore `path` (souvent ".") et on
+        # lit directement depuis le dossier de décompression.
+        source = get_base_path() if is_frozen() else Path(path)
+        p = find_project_file(source)
+        if p is None:
+            raise FileNotFoundError(f"Aucun projet .orvyx trouvé dans {source}")
 
-        if is_frozen():
-            # En mode bundlé, on ignore `path` (souvent ".") et on lit
-            # directement depuis le dossier de décompression.
-            candidates = list(base.glob("*.orvyx"))
-            if not candidates:
-                raise FileNotFoundError(f"Aucun .orvyx trouvé dans {base}")
-            p = candidates[0]
-        else:
-            p = Path(path)
-            if p.is_dir():
-                candidates = list(p.glob("*.orvyx"))
-                if not candidates:
-                    raise FileNotFoundError(f"Aucun .orvyx trouvé dans {p}")
-                p = candidates[0]
-
-        if not p.exists():
-            raise FileNotFoundError(f".orvyx introuvable : {p}")
-
-        with p.open("r", encoding="utf-8") as f:
-            data = json.load(f)
+        data = read_project(p)
 
         return cls(root=p.parent, data=data)
 

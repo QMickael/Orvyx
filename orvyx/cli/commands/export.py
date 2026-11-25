@@ -1,9 +1,9 @@
-from pathlib import Path
+import sys
 
-def export_cmd(project: str, platform: str):
-    print(f"📦 Exporting {project} for {platform}")
-    export_dir = Path(project) / "export"
-    export_dir.mkdir(exist_ok=True)
-    file = export_dir / f"{project}_{platform}.zip"
-    file.write_text("fake_export_package")
-    print(f"✔ Exported to {file}")
+
+def export_cmd(project: str, platform: str) -> None:
+    # Pas encore implémenté : voir la roadmap (v0.0.0.3 — Build & export).
+    # Pour un exécutable natif de la plateforme courante : `orvyx build`.
+    print(f"❌ `orvyx export` n'est pas encore implémenté (projet : {project}, plateforme : {platform}).")
+    print("   Pour un exécutable de la plateforme courante : orvyx build " + project)
+    sys.exit(1)

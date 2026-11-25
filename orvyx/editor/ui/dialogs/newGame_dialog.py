@@ -1,4 +1,4 @@
-f"""
+"""
 orvyx/editor/ui/dialogs/newGame_dialog.py
 """
 
@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (
     QListWidget, QListWidgetItem, QAbstractItemView
 )
 from PySide6.QtCore import Qt
+
+from orvyx.core.project import TEMPLATES
 
 
 _LANGUAGES = [
@@ -22,7 +24,7 @@ _LANGUAGES = [
 
 _FPS_OPTIONS = ["30", "60", "120"]
 
-_TEMPLATES = ["Empty", "Platformer", "Top-down", "RPG"]
+_TEMPLATES = list(TEMPLATES)
 
 # Templates qui activent la gravité par défaut
 _GRAVITY_TEMPLATES = {"Platformer", "RPG"}

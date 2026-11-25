@@ -13,7 +13,7 @@ def main():
     args = parser.parse_args()
     match args.cmd:
         case "init":
-            init_cmd(args.name, getattr(args, "template", "blank"))
+            init_cmd(args.name, args.template)
         case "run":
             run_cmd(args.project)
         case "build":

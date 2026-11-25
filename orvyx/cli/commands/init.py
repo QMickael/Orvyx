@@ -1,21 +1,17 @@
-from pathlib import Path
+import sys
 
-TEMPLATES = {
-    "blank": [],
-    "platformer": ["scenes/level1.json", "assets/player.png"],
-    "shooter": ["scenes/stage1.json", "assets/ship.png"],
-}
+from orvyx.core.project import TEMPLATES, create_project
 
-def init_cmd(name: str, template: str = "blank"):
-    project_dir = Path(name)
-    project_dir.mkdir(exist_ok=True)
-    (project_dir / "project.orvyx").write_text(
-        f"name = \"{name}\"\nversion = \"0.1\"\ntemplate = \"{template}\"\n"
-    )
-    (project_dir / "scenes").mkdir(exist_ok=True)
-    (project_dir / "assets").mkdir(exist_ok=True)
-    for rel_path in TEMPLATES.get(template, []):
-        f = project_dir / rel_path
-        f.parent.mkdir(exist_ok=True)
-        f.touch()
-    print(f"✔ Project '{name}' créé (template: {template})")
+# Nom en ligne de commande → nom de template du projet
+CLI_TEMPLATES = {t.lower(): t for t in TEMPLATES}   # empty, platformer, top-down, rpg
+CLI_TEMPLATES["blank"] = "Empty"                     # ancien nom, conservé
+
+
+def init_cmd(name: str, template: str = "empty", location: str = ".") -> None:
+    try:
+        root, _ = create_project(name, location, template=CLI_TEMPLATES[template])
+    except OSError as e:
+        print(f"❌ Impossible de créer le projet : {e}")
+        sys.exit(1)
+    print(f"✔ Projet '{name}' créé dans {root} (template : {CLI_TEMPLATES[template]})")
+    print(f"  Lancer le jeu : orvyx run {root}")
