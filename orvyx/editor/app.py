@@ -2,12 +2,9 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QIcon
-import qt_themes
 from orvyx.editor.backend.config import load_config
 from orvyx.editor.i18n.i18n import I18n
-from orvyx.editor.ui.theme import normalize_theme_name
-
-FONT_SIZES = {"normal": 10, "big": 13, "very_big": 16}
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 base_dir  = Path(__file__).resolve().parent
 icon_path = base_dir / "assets" / "icons" / "orvyx_256.png"
@@ -28,27 +25,28 @@ class OrvyxApp:
         self.signals = _AppSignals()
 
         config = load_config()
-        self.current_theme = normalize_theme_name(config.get("theme", "dracula"))
-        self._apply_qt_theme(self.current_theme)
+        # Apparence : ThemeManager est la source de vérité ; ses signaux sont
+        # relayés par app.signals, que les éditeurs écoutent déjà.
+        self.theme = ThemeManager.instance()
+        self.theme.set_theme(config.get("theme", "dracula"))
+        self.theme.set_code_font(config.get("codEd_font", "Monospace"),
+                                 config.get("codEd_font_size", 11))
+        self.theme.theme_changed.connect(self.signals.theme_changed)
         self.set_ui_font_size(config.get("ui_font_size", "normal"))
         self.i18n = I18n(config["language"])
 
     # ── Thème ─────────────────────────────────────────────────────────────
-    def _apply_qt_theme(self, theme: str):
-        qt_themes.set_theme(normalize_theme_name(theme))
+    @property
+    def current_theme(self) -> str:
+        """Nom qt_themes du thème courant (raccourci vers ``self.theme.name``)."""
+        return self.theme.name
 
     def set_theme(self, theme: str):
-        theme = normalize_theme_name(theme)
-        self.current_theme = theme
-        self._apply_qt_theme(theme)
-        self.signals.theme_changed.emit(theme)
+        self.theme.set_theme(theme)   # émet theme_changed (relayé par app.signals)
 
     # ── Police ────────────────────────────────────────────────────────────
     def set_ui_font_size(self, size_key: str):
-        size = FONT_SIZES.get(size_key, 10)
-        font = self.qt_app.font()
-        font.setPointSize(size)
-        self.qt_app.setFont(font)
+        self.theme.set_ui_font_size(size_key)
         self.signals.font_size_changed.emit(size_key)
 
     # ── Langue ────────────────────────────────────────────────────────────

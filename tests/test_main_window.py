@@ -119,3 +119,21 @@ def test_coded_dialogues_arborescence_suivent_la_langue(app, window, tmp_path, m
             assert [v[1] for v in vus] == list(attendu)
     finally:
         app.i18n.set_language("fr")
+
+
+def test_changement_de_theme_relaye_aux_editeurs(app, window, monkeypatch):
+    """app.set_theme passe par ThemeManager, qui prévient les 4 éditeurs."""
+    recus = []
+    for tab in window.editor_tabs:
+        monkeypatch.setattr(tab, "apply_theme", lambda name, t=tab: recus.append((t, name)))
+    # Les slots sont connectés à la création : on reconnecte vers les espions.
+    for tab in window.editor_tabs:
+        app.signals.theme_changed.connect(tab.apply_theme)
+    try:
+        app.set_theme("light")
+        assert app.current_theme == app.theme.name == "github_light"
+        assert {t for t, n in recus if n == "github_light"} == set(window.editor_tabs)
+    finally:
+        for tab in window.editor_tabs:
+            app.signals.theme_changed.disconnect(tab.apply_theme)
+        app.set_theme("dracula")
