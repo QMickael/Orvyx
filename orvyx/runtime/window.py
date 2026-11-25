@@ -2,7 +2,7 @@ import pyglet
 import pymunk
 
 from orvyx.runtime.project import Project
-from orvyx.runtime.scene import Scene
+from orvyx.core.scene import SceneDocument
 
 
 class App(pyglet.window.Window):
@@ -26,12 +26,11 @@ class App(pyglet.window.Window):
             self.space.gravity = (0, 0)
 
         # Scène
-        self.scene = Scene.load(project.scene_path())
+        self.scene = SceneDocument.load(project.scene_path())
 
         print(f"[Orvyx] Projet : {project.data['name']}")
         print(f"[Orvyx] Scène  : {self.scene.name}")
-        print(f"[Orvyx] Layers : {[l['name'] for l in self.scene.visible_layers()]}")
-        print(f"[Orvyx] Entités: {[e['name'] for e in self.scene.entities]}")
+        print(f"[Orvyx] Entités: {[e.name for e in self.scene.all_entities()]}")
 
     def on_draw(self):
         self.clear()

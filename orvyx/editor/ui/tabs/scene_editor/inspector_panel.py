@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt, Signal
 
-from orvyx.editor.ui.tabs.scene_editor.scene_document import (
+from orvyx.core.scene import (
     EntityData, ComponentData,
     ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES,
 )

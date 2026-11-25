@@ -1,7 +1,7 @@
 """
-orvyx/editor/ui/tabs/scene_editor/scene_document.py
+orvyx/core/scene.py
 
-Modèle de données pur pour une scène Orvyx.
+Modèle de données pur pour une scène Orvyx (format de fichier ``.scene``).
 Zéro dépendance Qt / Pyglet — utilisable par l'éditeur ET le runtime.
 
 Hiérarchie :
@@ -318,6 +318,8 @@ class EntityData:
 
     @classmethod
     def from_dict(cls, d: dict) -> "EntityData":
+        if "components" not in d:
+            return cls._from_legacy_dict(d)
         e = cls(
             uid      = d.get("uid", uuid.uuid4().hex),
             name     = d.get("name", "Entity"),
@@ -327,6 +329,16 @@ class EntityData:
         )
         e.components = [ComponentData.from_dict(c) for c in d.get("components", [])]
         e.children   = [EntityData.from_dict(ch) for ch in d.get("children", [])]
+        return e
+
+    @classmethod
+    def _from_legacy_dict(cls, d: dict) -> "EntityData":
+        """Ancien format (scenes/main.json des projets créés avant l'unification du format de scène, nov. 2026) :
+        ``{"name", "type", "x", "y", "layer"}`` à plat, sans composants.
+        La position devient un Transform ; ``type`` et ``layer`` deviennent des tags."""
+        e = cls.create(d.get("name", "Entity"),
+                       x=float(d.get("x", 0.0)), y=float(d.get("y", 0.0)))
+        e.tags = [f"{key}:{d[key]}" for key in ("type", "layer") if d.get(key)]
         return e
 
     def clone(self) -> "EntityData":

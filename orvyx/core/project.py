@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from orvyx.core.scene import SceneDocument
+
 PROJECT_EXTENSION = ".orvyx"
 
 # Templates de projet, dans l'ordre d'affichage
@@ -24,7 +26,7 @@ PROJECT_FOLDERS = (
     "scripts",
 )
 
-MAIN_SCENE = "scenes/main.json"
+MAIN_SCENE = "scenes/main.scene"
 
 _MAIN_PY_TEMPLATE = Path(__file__).resolve().parent.parent / "cli" / "templates" / "main.py.tpl"
 
@@ -89,8 +91,8 @@ def create_project(name: str, location: str | Path, *,
     for folder in PROJECT_FOLDERS:
         (root / folder).mkdir(parents=True, exist_ok=True)
 
-    with (root / MAIN_SCENE).open("w", encoding="utf-8") as f:
-        json.dump(make_scene(template, width, height), f, indent=2, ensure_ascii=False)
+    SceneDocument.from_template(template, name="main", width=width, height=height) \
+        .save(root / MAIN_SCENE)
 
     (root / "main.py").write_text(_MAIN_PY_TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -124,43 +126,3 @@ def create_project(name: str, location: str | Path, *,
     return root, data
 
 
-# ── Templates de scène ────────────────────────────────────────────────────────
-
-def _entity(name: str, type_: str, x: int, y: int, layer: str) -> dict:
-    return {"name": name, "type": type_, "x": x, "y": y, "layer": layer}
-
-
-def make_scene(template: str, width: int, height: int) -> dict:
-    """Scène JSON minimale correspondant au template de projet."""
-    cx, cy = width // 2, height // 2
-    scene: dict = {"name": "main", "template": template, "layers": [], "entities": []}
-
-    if template == "Platformer":
-        scene["layers"] = [
-            {"name": "background", "type": "tile",   "visible": True},
-            {"name": "world",      "type": "tile",   "visible": True},
-            {"name": "entities",   "type": "entity", "visible": True},
-        ]
-        scene["entities"] = [_entity("Player", "player", cx, cy, "entities")]
-
-    elif template == "Top-down":
-        scene["layers"] = [
-            {"name": "floor",    "type": "tile",   "visible": True},
-            {"name": "objects",  "type": "tile",   "visible": True},
-            {"name": "entities", "type": "entity", "visible": True},
-        ]
-        scene["entities"] = [_entity("Player", "player", cx, cy, "entities")]
-
-    elif template == "RPG":
-        scene["layers"] = [
-            {"name": "floor",    "type": "tile",   "visible": True},
-            {"name": "decor",    "type": "tile",   "visible": True},
-            {"name": "entities", "type": "entity", "visible": True},
-            {"name": "npcs",     "type": "entity", "visible": True},
-        ]
-        scene["entities"] = [
-            _entity("Player", "player", cx, cy, "entities"),
-            _entity("NPC_01", "npc", cx + 100, cy, "npcs"),
-        ]
-
-    return scene

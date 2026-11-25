@@ -29,7 +29,7 @@ from PySide6.QtCore import (
     Signal,
 )
 
-from orvyx.editor.ui.tabs.scene_editor.scene_document import (
+from orvyx.core.scene import (
     SceneDocument, EntityData,
 )
 

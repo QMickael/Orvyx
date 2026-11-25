@@ -32,7 +32,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtCore import Qt, QSize, Signal
 
 from orvyx.editor.ui.theme import icon_color
-from orvyx.editor.ui.tabs.scene_editor.scene_document import (
+from orvyx.core.scene import (
     SceneDocument, EntityData,
 )
 

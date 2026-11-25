@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QKeySequence, QShortcut, QColor
 from PySide6.QtCore import Qt, QSize, Signal
 
-from orvyx.editor.ui.tabs.scene_editor.scene_document import (
+from orvyx.core.scene import (
     SceneDocument, EntityData,
 )
 from orvyx.editor.ui.theme import get_editor_theme, icon_color, is_dark_theme

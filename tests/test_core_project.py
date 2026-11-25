@@ -4,7 +4,7 @@ import pytest
 
 from orvyx.core import project as core_project
 from orvyx.runtime.project import Project
-from orvyx.runtime.scene import Scene
+from orvyx.core.scene import SceneDocument
 
 
 @pytest.mark.parametrize("template", core_project.TEMPLATES)
@@ -30,12 +30,17 @@ def test_create_project_template_inconnu(tmp_path):
         core_project.create_project("Jeu", tmp_path, template="Shooter")
 
 
-def test_make_scene_entites_centrees():
-    scene = core_project.make_scene("RPG", 1000, 500)
-    noms = [e["name"] for e in scene["entities"]]
-    assert noms == ["Player", "NPC_01"]
-    assert (scene["entities"][0]["x"], scene["entities"][0]["y"]) == (500, 250)
-    assert core_project.make_scene("Empty", 10, 10)["entities"] == []
+def test_scene_principale_au_format_sceneed(tmp_path):
+    """La scène créée avec le projet doit être lisible telle quelle par SceneEd."""
+    root, _ = core_project.create_project("Jeu", tmp_path, template="RPG",
+                                          width=1000, height=500)
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+
+    assert (scene.width, scene.height) == (1000, 500)
+    noms = [e.name for e in scene.entities]
+    assert noms == ["Player", "NPC_01", "Camera"]
+    joueur = scene.entities[0]
+    assert (joueur.x, joueur.y) == (500, 250)
 
 
 def test_find_project_file(tmp_path):
@@ -56,9 +61,10 @@ def test_runtime_charge_un_projet_cree(tmp_path):
     assert (projet.width, projet.height, projet.fps) == (640, 480, 30)
     assert projet.title == "Jeu"
 
-    scene = Scene.load(projet.scene_path())
+    scene = SceneDocument.load(projet.scene_path())
     assert scene.name == "main"
-    assert [layer["name"] for layer in scene.visible_layers()] == ["background", "world", "entities"]
+    assert [e.name for e in scene.entities] == ["Player", "Camera"]
+    assert scene.entities[0].has_component("RigidBody")
 
 
 def test_runtime_projet_introuvable(tmp_path):
