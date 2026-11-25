@@ -1388,6 +1388,7 @@ Créez ou ouvrez un projet pour commencer</translation>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="251"/>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="326"/>
+        <location filename="../ui/common/demo.py" line="121"/>
         <source>Layers</source>
         <translation>Couches</translation>
     </message>
@@ -1406,6 +1407,8 @@ Créez ou ouvrez un projet pour commencer</translation>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="271"/>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="329"/>
+        <location filename="../ui/common/demo.py" line="122"/>
+        <location filename="../ui/common/demo.py" line="123"/>
         <source>Add layer</source>
         <translation>Ajouter une couche</translation>
     </message>
@@ -1484,6 +1487,7 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="61"/>
+        <location filename="../ui/common/demo.py" line="83"/>
         <source>New map</source>
         <translation>Nouvelle carte</translation>
     </message>
@@ -1569,6 +1573,7 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="379"/>
+        <location filename="../ui/common/demo.py" line="84"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
@@ -1622,6 +1627,7 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="407"/>
+        <location filename="../ui/common/demo.py" line="78"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
@@ -1779,6 +1785,7 @@ chargé</translation>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="256"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="320"/>
+        <location filename="../ui/common/demo.py" line="130"/>
         <source>Tilesets</source>
         <translation>Tilesets</translation>
     </message>
@@ -1829,6 +1836,36 @@ chargé</translation>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="428"/>
         <source>Delete « {name} »? Tiles from this source will be lost.</source>
         <translation>Supprimer « {name} » ? Les tuiles de cette source seront perdues.</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/demo.py" line="87"/>
+        <source>Pencil</source>
+        <translation>Crayon</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/demo.py" line="88"/>
+        <source>Eraser</source>
+        <translation>Gomme</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/demo.py" line="89"/>
+        <source>Fill</source>
+        <translation>Remplissage</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/demo.py" line="90"/>
+        <source>Eyedropper</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/demo.py" line="95"/>
+        <source>Show grid</source>
+        <translation>Afficher la grille</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/demo.py" line="124"/>
+        <source>Delete layer</source>
+        <translation>Supprimer la couche</translation>
     </message>
 </context>
 </TS>

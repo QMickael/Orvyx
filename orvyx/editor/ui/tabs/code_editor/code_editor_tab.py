@@ -190,7 +190,9 @@ class CodeEditor(QPlainTextEdit):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
-        self.setFont(QFont("Monospace", 11))
+        # Police des réglages CodEd, suivie à chaud (ThemeManager → FontProvider)
+        self.setFont(app.theme.get_font("code"))
+        app.theme.fonts_changed.connect(self._on_fonts_changed)
         self.setMouseTracking(True)
 
         self._load_colors(get_editor_theme(app.current_theme)["editor"])
@@ -399,6 +401,11 @@ class CodeEditor(QPlainTextEdit):
                 font-size: 14px;
             }}
         """)
+
+    def _on_fonts_changed(self) -> None:
+        self.setFont(self.app.theme.get_font("code"))
+        self._update_gutter_width(0)
+        self._gutter.update()
 
     # ── Gutter ────────────────────────────────────────────────────────────
 

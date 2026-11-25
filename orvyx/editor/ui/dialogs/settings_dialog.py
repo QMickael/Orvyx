@@ -94,6 +94,8 @@ class OrvyxSettingsDialog(QDialog):
         self.app.set_language(lang)
         self.app.set_theme(theme)
         self.app.set_ui_font_size(font_size)
+        self.app.set_code_font(self.font_combo.currentFont().family(),
+                               self.font_size_spin.value())
         self.accept()
 
 

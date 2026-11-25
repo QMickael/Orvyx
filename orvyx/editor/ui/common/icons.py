@@ -1,0 +1,121 @@
+"""
+orvyx/editor/ui/common/icons.py
+═══════════════════════════════
+Point d'entrée unique des icônes de l'éditeur.
+
+Une icône se demande par un **nom sémantique** (``"file.save"``,
+``"tool.pencil"``) et un **rôle de couleur** du ThemeManager. Le jeu
+d'icônes réel (qtawesome) n'apparaît qu'ici : changer une icône partout, ou
+de jeu d'icônes, se fait dans :data:`ICONS`.
+
+    icons = ThemeManager.instance().icons
+    icons.get("file.save")                 # couleur du rôle "text"
+    icons.get("run", "success")
+    icons.get("fa5s.anchor")               # nom qtawesome brut : toléré
+    icons.pixmap("tool.pencil", 16)
+
+Les icônes sont mises en cache par (nom, couleur, options).
+"""
+from __future__ import annotations
+
+from typing import Callable
+
+from PySide6.QtGui import QIcon, QPixmap
+
+#: Nom sémantique → nom qtawesome.
+ICONS: dict[str, str] = {
+    # Fichiers
+    "file.new":       "fa5s.file",
+    "file.open":      "fa5s.folder-open",
+    "file.save":      "fa5s.save",
+    "file.copy":      "fa5s.copy",
+    # Édition
+    "edit.undo":      "fa5s.undo",
+    "edit.redo":      "fa5s.redo",
+    "edit.delete":    "fa5s.trash",
+    "edit.clear":     "fa5s.broom",
+    # Listes, calques
+    "list.add":       "fa5s.plus",
+    "list.remove":    "fa5s.minus",
+    "item.visible":   "fa5s.eye",
+    "item.locked":    "fa5s.lock",
+    # Jeu
+    "run":            "fa5s.play",
+    "stop":           "fa5s.stop",
+    # Outils de dessin / scène
+    "tool.select":    "fa5s.mouse-pointer",
+    "tool.move":      "fa5s.arrows-alt",
+    "tool.pan":       "fa5s.hand-paper",
+    "tool.pencil":    "fa5s.pencil-alt",
+    "tool.eraser":    "fa5s.eraser",
+    "tool.fill":      "fa5s.fill-drip",
+    "tool.picker":    "fa5s.eye-dropper",
+    "tool.rect":      "fa5s.vector-square",
+    "tool.stamp":     "fa5s.stamp",
+    # Vue
+    "view.grid":      "fa5s.th",
+    "view.snap":      "fa5s.magnet",
+    "view.camera":    "fa5s.video",
+    "zoom.in":        "fa5s.search-plus",
+    "zoom.out":       "fa5s.search-minus",
+    "zoom.fit":       "fa5s.compress-arrows-alt",
+    "search":         "fa5s.search",
+    # Navigation
+    "nav.close":      "fa5s.times",
+    "nav.expand":     "fa5s.chevron-down",
+    "nav.collapse":   "fa5s.chevron-right",
+    "nav.prev":       "fa5s.chevron-left",
+    "nav.next":       "fa5s.chevron-right",
+    # Divers
+    "github":         "fa5b.github",
+}
+
+
+def resolve_icon_name(name: str) -> str:
+    """Nom sémantique → nom qtawesome. Un nom qtawesome (``"fa5s.x"``) passe tel quel.
+
+    ``KeyError`` pour un nom sémantique inconnu (faute de frappe).
+    """
+    if name in ICONS:
+        return ICONS[name]
+    if "." in name and name.split(".", 1)[0] in _QTA_PREFIXES:
+        return name
+    raise KeyError(f"icône inconnue : {name!r} (voir ICONS)")
+
+
+_QTA_PREFIXES = {"fa5s", "fa5r", "fa5b", "fa6s", "fa6r", "fa6b", "mdi", "mdi6",
+                 "ph", "ri", "msc", "ei"}
+
+
+class IconProvider:
+    """Fabrique d'icônes colorées par rôle.
+
+    Args:
+        css_color: fonction rôle → couleur CSS (fournie par le ThemeManager,
+            pour le thème courant).
+    """
+
+    def __init__(self, css_color: Callable[[str], str]):
+        self._css_color = css_color
+        self._cache: dict[tuple, QIcon] = {}
+
+    def get(self, name: str, role: str = "text", **options) -> QIcon:
+        """Icône ``name`` (sémantique ou qtawesome) dans la couleur du rôle ``role``.
+
+        ``options`` est transmis à ``qta.icon`` (``scale_factor``, ``rotated``…).
+        """
+        qta_name = resolve_icon_name(name)
+        color = self._css_color(role)
+        key = (qta_name, color, tuple(sorted(options.items())))
+        icon = self._cache.get(key)
+        if icon is None:
+            import qtawesome as qta
+            icon = self._cache[key] = qta.icon(qta_name, color=color, **options)
+        return icon
+
+    def pixmap(self, name: str, size: int, role: str = "text", **options) -> QPixmap:
+        """Même chose en ``QPixmap`` carré de ``size`` px (labels, peinture)."""
+        return self.get(name, role, **options).pixmap(size, size)
+
+    def clear_cache(self) -> None:
+        self._cache.clear()
