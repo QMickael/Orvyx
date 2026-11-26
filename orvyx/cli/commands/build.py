@@ -1,9 +1,20 @@
+"""``orvyx build`` : exécutable autonome du jeu (PyInstaller)."""
+
 import subprocess
 import sys
 from pathlib import Path
 
 
 def build_cmd(project_path: str = ".") -> None:
+    """Construit l'exécutable du projet dans ``dist/`` (et un ``.desktop`` sous Linux).
+
+    Les dossiers ``assets``, ``scenes``, ``scripts`` et le manifeste sont
+    embarqués. Sort avec le code 1 si ``main.py`` manque, si PyInstaller
+    n'est pas installé ou si la construction échoue.
+
+    Args:
+        project_path: dossier du projet (ou un fichier qu'il contient).
+    """
     root = Path(project_path)
     if root.is_file():
         root = root.parent

@@ -1,3 +1,5 @@
+"""``orvyx init`` : crée un projet (même format que l'éditeur)."""
+
 import sys
 
 from orvyx.core.project import TEMPLATES, create_project
@@ -8,6 +10,10 @@ CLI_TEMPLATES["blank"] = "Empty"                     # ancien nom, conservé
 
 
 def init_cmd(name: str, template: str = "empty", location: str = ".") -> None:
+    """Crée le projet ``name`` dans ``location`` à partir d'un modèle.
+
+    Sort avec le code 1 si la création échoue (dossier existant…).
+    """
     try:
         root, _ = create_project(name, location, template=CLI_TEMPLATES[template])
     except OSError as e:

@@ -1,3 +1,5 @@
+"""Point d'entrée de la commande ``orvyx`` (``python -m orvyx.cli.main`` pour l'éditeur)."""
+
 from orvyx.cli.parser import create_parser
 from orvyx.cli.commands.init import init_cmd
 from orvyx.cli.commands.run import run_cmd
@@ -9,6 +11,7 @@ from orvyx.cli.commands.version import version_cmd
 from orvyx.cli.commands.clean import clean_cmd
 
 def main():
+    """Lit les arguments et lance la sous-commande demandée (sans sous-commande : aide)."""
     parser = create_parser()
     args = parser.parse_args()
     match args.cmd:

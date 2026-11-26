@@ -1,3 +1,5 @@
+"""``orvyx doctor`` : diagnostic de l'installation (Python, dépendances, Qt…)."""
+
 import sys
 import importlib.metadata as m
 
@@ -21,6 +23,7 @@ OPTIONAL_DEPS = {
 }
 
 def doctor_cmd():
+    """Lance tous les contrôles et affiche le bilan ; code 1 en cas d'erreur."""
     print("🧪 Orvyx Doctor\n")
     errors = 0
     errors += check_python()
@@ -35,6 +38,7 @@ def doctor_cmd():
         print(f"\n⚠ Doctor finished — {errors} problème(s) détecté(s)")
 
 def check_python() -> int:
+    """Version de Python suffisante ? Renvoie le nombre d'erreurs (0 ou 1)."""
     version = sys.version.split()[0]
     major, minor = sys.version_info[:2]
     if (major, minor) < MIN_PYTHON:
@@ -44,6 +48,7 @@ def check_python() -> int:
     return 0
 
 def check_orvyx() -> int:
+    """Orvyx installé (métadonnées du paquet) ? Renvoie le nombre d'erreurs."""
     try:
         version = m.version("orvyx")
         print(f"📦 Orvyx: {version} ✅")
@@ -53,6 +58,7 @@ def check_orvyx() -> int:
         return 1
 
 def check_dependencies() -> int:
+    """Dépendances obligatoires présentes ? Renvoie le nombre d'erreurs."""
     print("\n📦 Dependencies:")
     errors = 0
     for dep in DEPS:
@@ -65,6 +71,7 @@ def check_dependencies() -> int:
     return errors
 
 def check_qt() -> int:
+    """Qt (PySide6) s'initialise-t-il ? Renvoie le nombre d'erreurs."""
     print("\n🖥️ Qt check:")
     try:
         from PySide6.QtWidgets import QApplication
@@ -77,6 +84,7 @@ def check_qt() -> int:
         return 1
 
 def check_opengl() -> int:
+    """Contrôle OpenGL, pas encore réel : n'importe pas ``pyglet.gl`` et réussit toujours."""
     print("\n🎮 OpenGL check:")
     try:
         print("  ✅ pyglet.gl importé")
@@ -87,6 +95,7 @@ def check_opengl() -> int:
 
 
 def check_optional() -> None:
+    """Liste les outils optionnels (PyInstaller, gifsicle) et à quoi ils servent."""
     import shutil
 
     print("\n🧩 Optionnel:")
@@ -97,7 +106,7 @@ def check_optional() -> None:
             print(f"  ⚠️  {dep} — non installé : {usage}")
 
     if shutil.which("gifsicle") is None:
-        print("  ⚠️  gifsicle — introuvable : l'export GIF de SpritEd échouera "
-              "(apt/brew install gifsicle)")
+        print("  ⚠️  gifsicle — introuvable : les GIF exportés par SpritEd ne seront pas "
+              "optimisés (apt/brew install gifsicle)")
     else:
         print("  ✅ gifsicle")

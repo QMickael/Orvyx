@@ -1,8 +1,13 @@
+"""Arguments de la commande ``orvyx`` et de ses sous-commandes."""
+
 import argparse
 
 from orvyx.cli.commands.init import CLI_TEMPLATES
 
 def create_parser():
+    """Analyseur des arguments : ``init``, ``run``, ``build``, ``export``, ``open``,
+    ``doctor``, ``version``, ``clean``.
+    """
     parser = argparse.ArgumentParser(prog="orvyx")
     sub = parser.add_subparsers(dest="cmd")
 
