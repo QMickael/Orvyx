@@ -1,87 +1,71 @@
 """
 orvyx/editor/ui/tabs/scene_editor/scene_editor_tab.py
 
-Onglet SceneEd — éditeur de scène visuel d'Orvyx.
+Onglet ScenEd — éditeur de scène visuel d'Orvyx.
 
-Layout trois zones :
-    ┌─────────────────────────────────────────────────┐
-    │  Toolbar                                        │
-    ├──────────────┬──────────────────┬───────────────┤
-    │  Hierarchy   │   Canvas         │   Inspector   │
-    │  (entités)   │   (vue scène)    │   (composants)│
-    └──────────────┴──────────────────┴───────────────┘
+Architecture (fenêtre interne, pour les panneaux ancrables) :
+  ┌──────────────────────────────────────────────────────────────┐
+  │ Menu bar : Scène, Édition, Vue                               │
+  │ OrvyxToolBar : scène │ outils │ entités │ annuler │ … │ zoom │
+  ├──────────────┬────────────────────────────┬──────────────────┤
+  │  Hiérarchie  │   SceneCanvasWidget        │   Inspecteur     │
+  │   (dock)     │   (vue de la scène)        │   (dock)         │
+  ├──────────────┴────────────────────────────┴──────────────────┤
+  │ OrvyxStatusBar : position, zoom, outil, scène                │
+  └──────────────────────────────────────────────────────────────┘
 
-Dépendances internes :
-    scene_document.py   — modèle de données pur
-    hierarchy_panel.py  — (Lot 2)
-    inspector_panel.py  — (Lot 2)
-    scene_canvas.py     — (Lot 2)
+Apparence : composants communs et rôles du ThemeManager (aucune couleur en
+dur) ; textes traduits dans le contexte « SceneEd ».
 """
 
 from __future__ import annotations
+
+import logging
 from pathlib import Path
 
-from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QMainWindow, QMenuBar, QMessageBox, QVBoxLayout
 
-import shiboken6
-import qtawesome as qta
-
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
-    QToolButton, QLabel, QFrame, QSizePolicy,
-    QButtonGroup, QMessageBox,
-)
-from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtCore import Qt, QSize, Signal
-
-from orvyx.editor.ui.theme import icon_color
-from orvyx.core.scene import (
-    SceneDocument, EntityData,
-)
-
-from orvyx.editor.ui.theme import get_chrome_colors
-
+from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
+from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import HierarchyPanel
 from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
 from orvyx.editor.ui.tabs.scene_editor.scene_canvas import SceneCanvasWidget
 
+log = logging.getLogger(__name__)
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  Helpers
-# ══════════════════════════════════════════════════════════════════════════════
+#: Outil → (texte source, icône, raccourci)
+TOOLS = {
+    "select": (QT_TRANSLATE_NOOP("SceneEd", "Select"), "tool.select", "Q"),
+    "move":   (QT_TRANSLATE_NOOP("SceneEd", "Move"),   "tool.move",   "W"),
+    "pan":    (QT_TRANSLATE_NOOP("SceneEd", "Pan"),    "tool.pan",    "H"),
+    "zoom":   (QT_TRANSLATE_NOOP("SceneEd", "Zoom"),   "tool.zoom",   "Z"),
+}
 
-
-def _tbtn(text: str = "", tip: str = "",
-          icon_name: str = "", color: str = "#cccccc",
-          checkable: bool = False) -> QToolButton:
-    btn = QToolButton()
-    if icon_name:
-        btn.setIcon(qta.icon(icon_name, color=color))
-        btn.setIconSize(QSize(16, 16))
-    else:
-        btn.setText(text)
-    btn.setToolTip(tip)
-    btn.setFixedSize(28, 28)
-    btn.setCheckable(checkable)
-    return btn
+#: Options d'affichage : action → (réglage du canevas, valeur par défaut)
+VIEW_OPTIONS = {
+    "view.grid":      ("set_grid",           True),
+    "view.snap":      ("set_snap",           False),
+    "view.colliders": ("set_show_colliders", True),
+    "view.cameras":   ("set_show_cameras",   True),
+}
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  Placeholder panels (remplacés en Lot 2)
-# ══════════════════════════════════════════════════════════════════════════════
+class SceneStatusBar(OrvyxStatusBar):
+    """Barre d'état commune, avec les champs de ScenEd."""
 
-class _PlaceholderPanel(QWidget):
-    """Panneau temporaire affiché tant que le vrai widget n'est pas implémenté."""
-
-    def __init__(self, label: str, parent=None):
-        super().__init__(parent)
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl = QLabel(label)
-        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl.setStyleSheet("color: #44445a; font-size: 11px;")
-        layout.addWidget(lbl)
+    def __init__(self, parent=None):
+        super().__init__("SceneEd", parent)
+        self.add_field("coords", "—", min_width=90,
+                       tooltip=QT_TRANSLATE_NOOP("SceneEd", "Position under the cursor"))
+        self.add_field("zoom", "", min_width=50, tooltip=QT_TRANSLATE_NOOP("SceneEd", "Zoom"))
+        self.add_field("tool", "")
+        self.add_field("scene", "", tooltip=QT_TRANSLATE_NOOP("SceneEd", "Scene"))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -89,13 +73,14 @@ class _PlaceholderPanel(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class SceneEditorTab(BaseEditorTab):
-    session_key = "scened"
     """
-    Tab principal de SceneEd.
+    Onglet principal de ScenEd.
 
-    Reçoit `app` (OrvyxApp) comme tous les autres tabs.
-    S'abonne aux signaux theme_changed et language_changed.
+    Reçoit ``app`` (OrvyxApp) comme les autres onglets ; barre d'outils,
+    barre d'état et panneaux suivent seuls le thème et la langue.
     """
+
+    session_key = "scened"
 
     # Signal émis quand la sélection change (uid ou None)
     entity_selected = Signal(object)
@@ -103,271 +88,268 @@ class SceneEditorTab(BaseEditorTab):
     def __init__(self, app) -> None:
         super().__init__(app)
 
-        self._theme_name  = app.current_theme
-        self._doc:   SceneDocument | None = None
+        self._doc: SceneDocument | None = None
         self._scene_path: str | None = None    # fichier de la scène, une fois chargée ou enregistrée
-        self._selected_uid: str | None    = None
-        self._selected_uids: list[str]    = []
-
-        # Outils canvas disponibles
-        self._current_tool: str = "select"   # "select" | "move" | "pan" | "zoom"
+        self._selected_uid: str | None = None
+        self._selected_uids: list[str] = []
+        self._current_tool: str = "select"
 
         # Écoute l'ouverture ou la fermeture d'un projet
         app.project_manager.project_opened.connect(self._on_project_opened)
         app.project_manager.project_closed.connect(self._on_project_closed)
 
         self._setup_ui()
-        self._setup_shortcuts()
+        self._set_tool("select")
+        for action_id, (_setter, default) in VIEW_OPTIONS.items():
+            self._set_view_option(action_id, default)
         self._refresh_toolbar_state()
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  i18n
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def _t(self, source: str, **kw) -> str:
-        s = translate("SceneEd", source)
-        return s.format(**kw) if kw else s
-
-
+        self._update_scene_label()
+        self.apply_theme()
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Construction UI
     # ──────────────────────────────────────────────────────────────────────────
-
-    def _vsep(self) -> QFrame:
-        c = get_chrome_colors(self._theme_name)
-        f = QFrame()
-        f.setFrameShape(QFrame.Shape.VLine)
-        f.setFixedWidth(1)
-        f.setStyleSheet(f"background: {c['border']};")
-        return f
-
-    def _hsep(self) -> QFrame:
-        c = get_chrome_colors(self._theme_name)
-        f = QFrame()
-        f.setFrameShape(QFrame.Shape.HLine)
-        f.setFixedHeight(1)
-        f.setStyleSheet(f"background: {c['border']};")
-        return f
 
     def _setup_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        root.addWidget(self._build_toolbar())
-        root.addWidget(self._hsep())
+        self.menu_bar = QMenuBar()
+        self.menu_bar.setNativeMenuBar(False)
+        root.addWidget(self.menu_bar)
 
-        # ── Splitter principal (Hierarchy | Canvas | Inspector) ──────────────
-        self._splitter = QSplitter(Qt.Orientation.Horizontal)
-        self._splitter.setHandleWidth(2)
+        self._window = QMainWindow()
+        self._window.setWindowFlags(Qt.WindowType.Widget)
+        self._window.setDockOptions(QMainWindow.DockOption.AnimatedDocks |
+                                    QMainWindow.DockOption.AllowTabbedDocks)
+        root.addWidget(self._window, 1)
 
-        # --- Hiérarchie
-        self._hierarchy = HierarchyPanel(self._theme_name)
-        self._hierarchy.setMinimumWidth(160)
-        self._hierarchy.setMaximumWidth(320)
-
-        # --- Canvas
         self._canvas = SceneCanvasWidget()
-        self._canvas.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
+        self._canvas.setMinimumSize(300, 200)
+        self._window.setCentralWidget(self._canvas)
 
-        # --- Inspector
-        self._inspector = InspectorPanel(self._theme_name)
-        self._inspector.setMinimumWidth(200)
-        self._inspector.setMaximumWidth(380)
+        self._toolbar = self._build_toolbar()
+        self._window.addToolBar(Qt.ToolBarArea.TopToolBarArea, self._toolbar)
 
-        self._splitter.addWidget(self._hierarchy)
-        self._splitter.addWidget(self._canvas)
-        self._splitter.addWidget(self._inspector)
-        self._splitter.setStretchFactor(0, 0)
-        self._splitter.setStretchFactor(1, 1)
-        self._splitter.setStretchFactor(2, 0)
-        self._splitter.setSizes([220, 800, 260])
+        self._hierarchy = HierarchyPanel(self._window)
+        self._hierarchy.setMinimumWidth(170)
+        self._window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self._hierarchy)
 
-        root.addWidget(self._splitter, 1)
-        root.addWidget(self._hsep())
-        root.addWidget(self._build_statusbar())
+        self._inspector = InspectorPanel(self._window)
+        self._inspector.setMinimumWidth(230)
+        self._window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector)
+        self._window.resizeDocks([self._hierarchy, self._inspector], [220, 280],
+                                 Qt.Orientation.Horizontal)
+
+        self._status = SceneStatusBar()
+        self._window.setStatusBar(self._status)
+        self._canvas.zoom_changed.connect(self._on_zoom_changed)
+        self._on_zoom_changed(self._canvas.zoom)
 
         self._connect_panel_signals()
+        self._build_menu()
 
-        self.apply_theme(self._theme_name)
+    def _build_toolbar(self) -> OrvyxToolBar:
+        """Barre d'outils commune ; ses actions servent aussi aux menus."""
+        tb = OrvyxToolBar("SceneEd", self._window)
+        tb.setObjectName("scene.toolbar")
 
-    def _build_toolbar(self) -> QWidget:
-        bar = QWidget()
-        self._toolbar = bar
-        bar.setFixedHeight(38)
-        lay = QHBoxLayout(bar)
-        lay.setContentsMargins(6, 3, 6, 3)
-        lay.setSpacing(4)
+        tb.add_action("file.new", QT_TRANSLATE_NOOP("SceneEd", "New scene"), "file.new",
+                      self._on_new_scene, shortcut="Ctrl+N")
+        tb.add_action("file.open", QT_TRANSLATE_NOOP("SceneEd", "Open scene…"), "file.open",
+                      self._on_open_scene, shortcut="Ctrl+O")
+        tb.add_action("file.save", QT_TRANSLATE_NOOP("SceneEd", "Save scene"), "file.save",
+                      self._on_save_scene, shortcut="Ctrl+S")
+        tb.add_separator()
 
-        color = icon_color(self._theme_name)
+        tools = tb.add_group([(f"tool.{tid}", text, icon, sc)
+                              for tid, (text, icon, sc) in TOOLS.items()])
+        tools.triggered.connect(lambda a: self._set_tool(a.data().removeprefix("tool.")))
+        tb.add_separator()
 
-        # ── Fichier scène ────────────────────────────────────────────────────
-        self._btn_new   = _tbtn(icon_name="fa5s.file",        color=color,
-                                tip=translate("SceneEd", "New scene"))
-        self._btn_open  = _tbtn(icon_name="fa5s.folder-open", color=color,
-                                tip=translate("SceneEd", "Open scene"))
-        self._btn_save  = _tbtn(icon_name="fa5s.save",        color=color,
-                                tip=translate("SceneEd", "Save scene"))
-        self._btn_new.clicked.connect(self._on_new_scene)
-        self._btn_open.clicked.connect(self._on_open_scene)
-        self._btn_save.clicked.connect(self._on_save_scene)
+        tb.add_action("entity.add", QT_TRANSLATE_NOOP("SceneEd", "Add entity"), "entity.add",
+                      self._on_add_entity, shortcut="Ctrl+A")
+        tb.add_action("entity.duplicate", QT_TRANSLATE_NOOP("SceneEd", "Duplicate entity"),
+                      "file.copy", self._on_duplicate_entity, shortcut="Ctrl+D")
+        tb.add_action("entity.delete", QT_TRANSLATE_NOOP("SceneEd", "Delete entity"),
+                      "edit.delete", self._on_delete_entity, shortcut="Delete")
+        tb.add_separator()
+        tb.add_action("edit.undo", QT_TRANSLATE_NOOP("SceneEd", "Undo"), "edit.undo",
+                      self._on_undo, shortcut="Ctrl+Z")
+        tb.add_action("edit.redo", QT_TRANSLATE_NOOP("SceneEd", "Redo"), "edit.redo",
+                      self._on_redo, shortcut="Ctrl+Y")
 
-        for btn in (self._btn_new, self._btn_open, self._btn_save):
-            lay.addWidget(btn)
-        lay.addWidget(self._vsep())
+        tb.add_stretch()
+        tb.add_action("view.grid", QT_TRANSLATE_NOOP("SceneEd", "Show / hide grid"), "view.grid",
+                      lambda on: self._set_view_option("view.grid", on), shortcut="G",
+                      checkable=True)
+        tb.add_action("view.snap", QT_TRANSLATE_NOOP("SceneEd", "Snap to grid"), "view.snap",
+                      lambda on: self._set_view_option("view.snap", on), checkable=True)
+        tb.add_action("view.colliders", QT_TRANSLATE_NOOP("SceneEd", "Show colliders"),
+                      "view.collider", lambda on: self._set_view_option("view.colliders", on),
+                      checkable=True)
+        tb.add_action("view.cameras", QT_TRANSLATE_NOOP("SceneEd", "Show cameras"), "view.camera",
+                      lambda on: self._set_view_option("view.cameras", on), checkable=True)
+        tb.add_separator()
+        tb.add_action("zoom.actual", QT_TRANSLATE_NOOP("SceneEd", "Actual size"), "zoom.actual",
+                      lambda: self._canvas.zoom_reset(), shortcut="Ctrl+1")
+        tb.add_action("zoom.fit", QT_TRANSLATE_NOOP("SceneEd", "Fit scene in view"), "zoom.fit",
+                      lambda: self._canvas.zoom_fit(), shortcut="Ctrl+0")
 
-        # ── Undo / Redo ──────────────────────────────────────────────────────
-        self._btn_undo = _tbtn(icon_name="fa5s.undo", color=color,
-                               tip=translate("SceneEd", "Undo"))
-        self._btn_redo = _tbtn(icon_name="fa5s.redo", color=color,
-                               tip=translate("SceneEd", "Redo"))
-        self._btn_undo.clicked.connect(self._on_undo)
-        self._btn_redo.clicked.connect(self._on_redo)
-        self._btn_undo.setEnabled(False)
-        self._btn_redo.setEnabled(False)
-        lay.addWidget(self._btn_undo)
-        lay.addWidget(self._btn_redo)
-        lay.addWidget(self._vsep())
+        # Raccourcis valables dans tout l'onglet, pas seulement dans la barre
+        for action_id in tb.action_ids():
+            self.addAction(tb.action(action_id))
+        return tb
 
-        # ── Outils canvas ────────────────────────────────────────────────────
-        tool_defs = [
-            ("select", "fa5s.mouse-pointer", QT_TRANSLATE_NOOP("SceneEd", "Select (Q)")),
-            ("move",   "fa5s.arrows-alt",    QT_TRANSLATE_NOOP("SceneEd", "Move (W)")),
-            ("pan",    "fa5s.hand-paper",    QT_TRANSLATE_NOOP("SceneEd", "Pan (H)")),
-            ("zoom",   "fa5s.search",        QT_TRANSLATE_NOOP("SceneEd", "Zoom (Z)")),
-        ]
-        self._tool_btns: dict[str, QToolButton] = {}
-        self._tool_group = QButtonGroup(self)
-        self._tool_group.setExclusive(True)
+    def _menu_action(self, text: str, slot, shortcut: str | None = None) -> QAction:
+        """Action de menu seule (absente de la barre d'outils)."""
+        a = QAction(translate("SceneEd", text), self)
+        if shortcut:
+            a.setShortcut(shortcut)
+            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        a.triggered.connect(slot)
+        self.addAction(a)
+        self._menu_actions.append(a)
+        return a
 
-        for tool_id, icon_name, tip_key in tool_defs:
-            btn = _tbtn(icon_name=icon_name, color=color,
-                        tip=self._t(tip_key), checkable=True)
-            btn.clicked.connect(lambda _, t=tool_id: self._set_tool(t))
-            self._tool_btns[tool_id] = btn
-            self._tool_group.addButton(btn)
-            lay.addWidget(btn)
+    def _build_menu(self) -> None:
+        # Actions propres aux menus : recréées à chaque traduction
+        for a in getattr(self, "_menu_actions", []):
+            self.removeAction(a)
+            a.deleteLater()
+        self._menu_actions: list[QAction] = []
+        tb, mb = self._toolbar, self.menu_bar
 
-        self._tool_btns["select"].setChecked(True)
-        lay.addWidget(self._vsep())
+        fm = mb.addMenu(translate("SceneEd", "Scene"))
+        for action_id in ("file.new", "file.open", "file.save"):
+            fm.addAction(tb.action(action_id))
 
-        # ── Entité ───────────────────────────────────────────────────────────
-        self._btn_add_entity    = _tbtn(icon_name="fa5s.plus-circle",  color=color,
-                                        tip=translate("SceneEd", "Add entity (Ctrl+A)"))
-        self._btn_delete_entity = _tbtn(icon_name="fa5s.trash",        color=color,
-                                        tip=translate("SceneEd", "Delete entity (Del)"))
-        self._btn_duplicate_entity = _tbtn(icon_name="fa5s.copy",      color=color,
-                                           tip=translate("SceneEd", "Duplicate entity (Ctrl+D)"))
-        self._btn_add_entity.clicked.connect(self._on_add_entity)
-        self._btn_delete_entity.clicked.connect(self._on_delete_entity)
-        self._btn_duplicate_entity.clicked.connect(self._on_duplicate_entity)
+        em = mb.addMenu(translate("SceneEd", "Edit"))
+        em.addAction(tb.action("edit.undo"))
+        em.addAction(tb.action("edit.redo"))
+        em.addSeparator()
+        em.addAction(tb.action("entity.add"))
+        self._act_add_child = self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Add child entity"),
+                                                self._on_add_child_to_selection)
+        em.addAction(self._act_add_child)
+        em.addAction(tb.action("entity.duplicate"))
+        em.addAction(tb.action("entity.delete"))
 
-        for btn in (self._btn_add_entity,
-                    self._btn_delete_entity,
-                    self._btn_duplicate_entity):
-            lay.addWidget(btn)
-        lay.addWidget(self._vsep())
-
-        # ── Affichage canvas ─────────────────────────────────────────────────
-        self._btn_grid    = _tbtn(icon_name="fa5s.th",              color=color,
-                                  tip=translate("SceneEd", "Toggle grid"),
-                                  checkable=True)
-        self._btn_snap    = _tbtn(icon_name="fa5s.magnet",          color=color,
-                                  tip=translate("SceneEd", "Toggle snap to grid"),
-                                  checkable=True)
-        self._btn_colliders = _tbtn(icon_name="fa5s.vector-square", color=color,
-                                    tip=translate("SceneEd", "Show colliders"),
-                                    checkable=True)
-        self._btn_cameras   = _tbtn(icon_name="fa5s.video",         color=color,
-                                    tip=translate("SceneEd", "Show cameras"),
-                                    checkable=True)
-
-        self._btn_grid.setChecked(True)
-        self._btn_snap.setChecked(False)
-        self._btn_colliders.setChecked(True)
-        self._btn_cameras.setChecked(True)
-
-        self._btn_grid.clicked.connect(self._on_toggle_grid)
-        self._btn_snap.clicked.connect(self._on_toggle_snap)
-        self._btn_colliders.clicked.connect(self._on_toggle_colliders)
-        self._btn_cameras.clicked.connect(self._on_toggle_cameras)
-
-        for btn in (self._btn_grid, self._btn_snap,
-                    self._btn_colliders, self._btn_cameras):
-            lay.addWidget(btn)
-        lay.addWidget(self._vsep())
-
-        # ── Zoom rapide ──────────────────────────────────────────────────────
-        self._btn_zoom_fit = _tbtn(icon_name="fa5s.compress-arrows-alt", color=color,
-                                   tip=translate("SceneEd", "Fit scene in view"))
-        self._btn_zoom_rst = _tbtn(text="1:1",
-                                   tip=translate("SceneEd", "Reset zoom (1:1)"))
-        self._btn_zoom_fit.clicked.connect(self._on_zoom_fit)
-        self._btn_zoom_rst.clicked.connect(self._on_zoom_reset)
-        lay.addWidget(self._btn_zoom_fit)
-        lay.addWidget(self._btn_zoom_rst)
-
-        lay.addStretch()
-
-        # ── Indicateur scène courante ────────────────────────────────────────
-        self._lbl_scene = QLabel(translate("SceneEd", "No scene loaded"))
-        self._lbl_scene.setStyleSheet("color: #555566; font-size: 10px;")
-        lay.addWidget(self._lbl_scene)
-
-        return bar
-
-    def _build_statusbar(self) -> QWidget:
-        bar = QWidget()
-        self._statusbar = bar
-        bar.setFixedHeight(22)
-        lay = QHBoxLayout(bar)
-        lay.setContentsMargins(8, 0, 8, 0)
-        lay.setSpacing(16)
-
-        self._lbl_coords = QLabel("—")
-        self._lbl_info   = QLabel("")
-        for lbl in (self._lbl_coords, self._lbl_info):
-            lbl.setStyleSheet("color: #555566; font-size: 10px;")
-        lay.addWidget(self._lbl_coords)
-        lay.addStretch()
-        lay.addWidget(self._lbl_info)
-
-        return bar
+        vm = mb.addMenu(translate("SceneEd", "View"))
+        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom in"),
+                                       lambda: self._canvas.zoom_in(), "Ctrl+="))
+        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom out"),
+                                       lambda: self._canvas.zoom_out(), "Ctrl+-"))
+        vm.addAction(tb.action("zoom.actual"))
+        vm.addAction(tb.action("zoom.fit"))
+        vm.addSeparator()
+        for action_id in VIEW_OPTIONS:
+            vm.addAction(tb.action(action_id))
+        vm.addSeparator()
+        for dock in (self._hierarchy, self._inspector):
+            vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
+        self._refresh_toolbar_state()
 
     def _connect_panel_signals(self) -> None:
-        # Hierarchy → tab
-        self._hierarchy.entity_selected.connect(self.on_entity_selected)
-        self._hierarchy.entity_renamed.connect(self._on_entity_renamed_external)
-        self._hierarchy.entity_visibility_toggled.connect(lambda uid: self._canvas.update())
-        self._hierarchy.entity_lock_toggled.connect(lambda uid: self._canvas.update())
-        self._hierarchy.add_entity_requested.connect(self._on_add_entity)
-        self._hierarchy.remove_entity_requested.connect(self._on_delete_entity_uid)
-        self._hierarchy.duplicate_entity_requested.connect(self._on_duplicate_entity_uid)
-        self._hierarchy.reparent_requested.connect(self._on_reparent_requested)
+        h, c, i = self._hierarchy, self._canvas, self._inspector
+        # Hiérarchie → onglet
+        h.selection_changed.connect(self.on_selection_changed)
+        h.entity_renamed.connect(self._on_hierarchy_entity_changed)
+        h.entity_visibility_toggled.connect(self._on_hierarchy_entity_changed)
+        h.entity_lock_toggled.connect(self._on_hierarchy_entity_changed)
+        h.add_entity_requested.connect(self._on_add_entity)
+        h.add_child_requested.connect(self._on_add_child)
+        h.remove_entity_requested.connect(self._on_delete_entity_uid)
+        h.duplicate_entity_requested.connect(self._on_duplicate_entity_uid)
+        h.reparent_requested.connect(self._on_reparent_requested)
 
-        # Canvas → tab
-        self._canvas.selection_changed.connect(self.on_selection_changed)
-        self._canvas.entity_moved.connect(self._on_entity_moved)
-        self._canvas.coords_changed.connect(self._on_canvas_coords_changed)
+        # Canevas → onglet
+        c.selection_changed.connect(self.on_selection_changed)
+        c.entity_moved.connect(self._on_entity_moved)
+        c.coords_changed.connect(self._on_canvas_coords_changed)
 
-        # Inspector → tab
-        self._inspector.prop_changed.connect(self._on_inspector_prop_changed)
-        self._inspector.component_added.connect(lambda uid, t: self._canvas.update())
-        self._inspector.component_removed.connect(lambda uid, t: self._canvas.update())
-        self._inspector.entity_name_changed.connect(self._on_entity_renamed_external)
-        self._inspector.entity_visible_changed.connect(lambda uid, v: self._canvas.update())
-        self._inspector.entity_locked_changed.connect(lambda uid, v: self._canvas.update())
+        # Inspecteur → onglet
+        i.prop_changed.connect(self._on_inspector_changed)
+        i.component_added.connect(self._on_inspector_changed)
+        i.component_removed.connect(self._on_inspector_changed)
+        i.entity_visible_changed.connect(self._on_inspector_entity_changed)
+        i.entity_locked_changed.connect(self._on_inspector_entity_changed)
+        i.entity_name_changed.connect(self._on_inspector_entity_changed)
 
-    def _on_entity_renamed_external(self, uid: str, new_name: str) -> None:
-        # Le nom est déjà modifié dans le doc par le panel émetteur ; on resynchronise l'autre panel
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Thème / langue
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Barre d'outils, barre d'état et panneaux suivent le ThemeManager
+        d'eux-mêmes ; restent le canevas et la barre de menus."""
+        t = self.app.theme
+        self._canvas.apply_theme()
+        self.menu_bar.setStyleSheet(f"""
+            QMenuBar {{ background: {t.get_css("surface")}; color: {t.get_css("text")}; }}
+            QMenuBar::item:selected {{ background: {t.get_css("surface.hover")}; }}
+        """)
+        self._window.setStyleSheet(f"""
+            QMainWindow::separator {{ background: {t.get_css("border")}; width: 1px; height: 1px; }}
+            QMainWindow::separator:hover {{ background: {t.get_css("accent")}; }}
+        """)
+
+    def retranslate(self, lang: str) -> None:
+        # Barre d'outils, barre d'état et panneaux se retraduisent seuls
+        self.menu_bar.clear()
+        self._build_menu()
+        self._update_scene_label()
+        self._status.set_field("tool", translate("SceneEd", TOOLS[self._current_tool][0]))
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Outils et affichage
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _set_tool(self, tool_id: str) -> None:
+        self._current_tool = tool_id
+        self._canvas.set_tool(tool_id)
+        self._toolbar.action(f"tool.{tool_id}").setChecked(True)
+        self._status.set_field("tool", translate("SceneEd", TOOLS[tool_id][0]))
+
+    def _set_view_option(self, action_id: str, on: bool) -> None:
+        setter, _default = VIEW_OPTIONS[action_id]
+        self._toolbar.action(action_id).setChecked(on)
+        getattr(self._canvas, setter)(on)
+
+    def view_options(self) -> dict[str, bool]:
+        return {a: self._toolbar.action(a).isChecked() for a in VIEW_OPTIONS}
+
+    def _on_zoom_changed(self, zoom: float) -> None:
+        self._status.set_field("zoom", f"{round(zoom * 100)} %")
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Retours des panneaux
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _on_hierarchy_entity_changed(self, uid: str, *_) -> None:
+        """Nom, visibilité ou verrou modifié dans la hiérarchie."""
+        self._canvas.update()
+        if uid in self._selected_uids and len(self._selected_uids) == 1 and self._doc:
+            self._inspector.set_entity(self._doc.find_entity(uid))
+        self._refresh_toolbar_state()
+
+    def _on_inspector_entity_changed(self, uid: str, *_) -> None:
+        """Nom, visibilité ou verrou modifié dans l'inspecteur."""
         self._hierarchy.refresh()
+        self._canvas.update()
+        self._refresh_toolbar_state()
 
-    def _on_reparent_requested(self, uid: str, parent_uid) -> None:
-        # SceneDocument n'a pas encore de méthode de reparentage — à faire au prochain lot
-        pass
+    def _on_inspector_changed(self, *_) -> None:
+        self._canvas.update()
+        self._refresh_toolbar_state()
+
+    def _on_reparent_requested(self, uid: str, parent_uid, index: int) -> None:
+        if self._doc is not None and self._doc.reparent_entity(uid, parent_uid, index):
+            self._refresh_panels()
+        else:
+            self._hierarchy.refresh()           # déplacement refusé : l'arbre revient
+        self._refresh_toolbar_state()
 
     def _on_entity_moved(self, uid: str, x: float, y: float) -> None:
         self._refresh_toolbar_state()
@@ -382,129 +364,23 @@ class SceneEditorTab(BaseEditorTab):
         else:
             self.set_status_coords(x, y)
 
-    def _on_inspector_prop_changed(self, uid: str, type_id: str, key: str, value) -> None:
-        self._canvas.update()
-        self._refresh_toolbar_state()
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  Thème
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def apply_theme(self, theme_name: str) -> None:
-        self._theme_name = theme_name
-        self._apply_toolbar_style()
-        self._update_statusbar_style()
-        self._hierarchy.apply_theme(theme_name)
-        self._canvas.apply_theme(theme_name)
-        self._inspector.apply_theme(theme_name)
-
-    def _apply_toolbar_style(self) -> None:
-        color = icon_color(self._theme_name)
-        c     = get_chrome_colors(self._theme_name)
-
-        self._toolbar.setStyleSheet(
-            f"QWidget {{ background: {c['bg']}; border-bottom: 1px solid {c['border']}; }}"
-        )
-        btn_style = (
-            f"QToolButton {{ background: transparent; border: none; "
-            f"border-radius: 4px; color: {c['fg']}; font-size: 12px; }}"
-            f"QToolButton:hover {{ background: {c['border']}; }}"
-            f"QToolButton:pressed {{ background: {c['btn_bg']}; }}"
-            f"QToolButton:checked {{ background: {c['btn_bg']}; "
-            f"border: 1px solid {c['accent']}; }}"
-        )
-
-        all_icon_btns = {
-            self._btn_new:              "fa5s.file",
-            self._btn_open:             "fa5s.folder-open",
-            self._btn_save:             "fa5s.save",
-            self._btn_undo:             "fa5s.undo",
-            self._btn_redo:             "fa5s.redo",
-            self._btn_add_entity:       "fa5s.plus-circle",
-            self._btn_delete_entity:    "fa5s.trash",
-            self._btn_duplicate_entity: "fa5s.copy",
-            self._btn_grid:             "fa5s.th",
-            self._btn_snap:             "fa5s.magnet",
-            self._btn_colliders:        "fa5s.vector-square",
-            self._btn_cameras:          "fa5s.video",
-            self._btn_zoom_fit:         "fa5s.compress-arrows-alt",
-            **{self._tool_btns["select"]: "fa5s.mouse-pointer",
-            self._tool_btns["move"]:   "fa5s.arrows-alt",
-            self._tool_btns["pan"]:    "fa5s.hand-paper",
-            self._tool_btns["zoom"]:   "fa5s.search"},
-        }
-        for btn, icon_name in all_icon_btns.items():
-            btn.setIcon(qta.icon(icon_name, color=color))
-            btn.setStyleSheet(btn_style)
-
-        self._btn_zoom_rst.setStyleSheet(btn_style)
-        self._lbl_scene.setStyleSheet(
-            f"color: {c['fg']}; font-size: 10px; background: transparent;"
-        )
-        self._splitter.setStyleSheet(
-            f"QSplitter::handle {{ background: {c['border']}; }}"
-        )
-
-    def _update_statusbar_style(self) -> None:
-        c = get_chrome_colors(self._theme_name)
-        self._statusbar.setStyleSheet(f"background: {c['bg']};")
-        for lbl in (self._lbl_coords, self._lbl_info):
-            lbl.setStyleSheet(f"color: {c['fg']}; font-size: 10px;")
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  i18n refresh
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def retranslate(self, lang: str) -> None:
-        if not shiboken6.isValid(self):
-            return
-        # Tooltips toolbar
-        tips = {
-            self._btn_new:              QT_TRANSLATE_NOOP("SceneEd", "New scene"),
-            self._btn_open:             QT_TRANSLATE_NOOP("SceneEd", "Open scene"),
-            self._btn_save:             QT_TRANSLATE_NOOP("SceneEd", "Save scene"),
-            self._btn_undo:             QT_TRANSLATE_NOOP("SceneEd", "Undo"),
-            self._btn_redo:             QT_TRANSLATE_NOOP("SceneEd", "Redo"),
-            self._btn_add_entity:       QT_TRANSLATE_NOOP("SceneEd", "Add entity (Ctrl+A)"),
-            self._btn_delete_entity:    QT_TRANSLATE_NOOP("SceneEd", "Delete entity (Del)"),
-            self._btn_duplicate_entity: QT_TRANSLATE_NOOP("SceneEd", "Duplicate entity (Ctrl+D)"),
-            self._btn_grid:             QT_TRANSLATE_NOOP("SceneEd", "Toggle grid"),
-            self._btn_snap:             QT_TRANSLATE_NOOP("SceneEd", "Toggle snap to grid"),
-            self._btn_colliders:        QT_TRANSLATE_NOOP("SceneEd", "Show colliders"),
-            self._btn_cameras:          QT_TRANSLATE_NOOP("SceneEd", "Show cameras"),
-            self._btn_zoom_fit:         QT_TRANSLATE_NOOP("SceneEd", "Fit scene in view"),
-            self._btn_zoom_rst:         QT_TRANSLATE_NOOP("SceneEd", "Reset zoom (1:1)"),
-            self._tool_btns["select"]:  QT_TRANSLATE_NOOP("SceneEd", "Select (Q)"),
-            self._tool_btns["move"]:    QT_TRANSLATE_NOOP("SceneEd", "Move (W)"),
-            self._tool_btns["pan"]:     QT_TRANSLATE_NOOP("SceneEd", "Pan (H)"),
-            self._tool_btns["zoom"]:    QT_TRANSLATE_NOOP("SceneEd", "Zoom (Z)"),
-        }
-        for btn, key in tips.items():
-            btn.setToolTip(self._t(key))
-
-        self._update_scene_label()
-        self._hierarchy.refresh_i18n()
-        self._inspector.refresh_i18n()
-        self._update_scene_label()
-
     # ──────────────────────────────────────────────────────────────────────────
     #  Projet
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_project_opened(self, root_path: str) -> None:
         """Charge la première scène du projet, ou en crée une persistée si aucune n'existe."""
-        from pathlib import Path
-        pm   = self.app.project_manager
+        pm = self.app.project_manager
         data = pm.data
         scenes = data.get("scenes", [])
 
-        self._refresh_toolbar_state()   # active _btn_new maintenant qu'un projet est ouvert
+        self._refresh_toolbar_state()   # « Nouvelle scène » actif maintenant qu'un projet est ouvert
 
         if not scenes:
             self._new_scene(
-                name   = "main",
-                width  = data.get("engine", {}).get("width",  1280),
-                height = data.get("engine", {}).get("height", 720),
+                name="main",
+                width=data.get("engine", {}).get("width", 1280),
+                height=data.get("engine", {}).get("height", 720),
             )
             self._persist_new_scene_to_project()
             return
@@ -549,16 +425,24 @@ class SceneEditorTab(BaseEditorTab):
 
     # ── Session ───────────────────────────────────────────────────────────
 
-    def session_splitters(self):
-        return [self._splitter]
-
     def session_state(self) -> dict:
-        return {**super().session_state(), "scene": self._scene_path or ""}
+        """Scène ouverte, disposition des panneaux et options d'affichage."""
+        return {**super().session_state(), "scene": self._scene_path or "",
+                "docks": encode_bytes(self._window.saveState()),
+                "view": self.view_options()}
 
     def restore_session_state(self, state: dict) -> None:
         """Rouvre la scène de la session précédente si elle appartient au
         projet ouvert (sinon : la première scène du projet, déjà chargée)."""
         super().restore_session_state(state)
+        docks = decode_bytes(state.get("docks"))
+        if not docks.isEmpty():
+            self._window.restoreState(docks)
+        view = state.get("view")
+        if isinstance(view, dict):
+            for action_id, on in view.items():
+                if action_id in VIEW_OPTIONS and isinstance(on, bool):
+                    self._set_view_option(action_id, on)
         pm, scene = self.app.project_manager, state.get("scene")
         if not (pm.is_open and isinstance(scene, str) and scene):
             return
@@ -599,7 +483,7 @@ class SceneEditorTab(BaseEditorTab):
 
     def _load_scene(self, path: str) -> None:
         try:
-            self._doc = SceneDocument.load(path)
+            doc = SceneDocument.load(path)
         except Exception as e:
             QMessageBox.warning(
                 self,
@@ -607,6 +491,7 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Could not load scene:") + f"\n{e}",
             )
             return
+        self._doc = doc
         self._scene_path = str(path)
         self._selected_uid = None
         self._selected_uids = []
@@ -629,32 +514,29 @@ class SceneEditorTab(BaseEditorTab):
         self._scene_path = str(path)
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Handlers toolbar
+    #  Actions
     # ──────────────────────────────────────────────────────────────────────────
 
+    def _require_project(self) -> bool:
+        if self.app.project_manager.is_open:
+            return True
+        QMessageBox.information(
+            self,
+            translate("SceneEd", "No project open"),
+            translate("SceneEd", "Open or create a game project before creating a scene."),
+        )
+        return False
+
     def _on_new_scene(self) -> None:
-        if not self.app.project_manager.is_open:
-            QMessageBox.information(
-                self,
-                translate("SceneEd", "No project open"),
-                translate("SceneEd", "Open or create a game project before creating a scene."),
-            )
-            return
-        if self.maybe_save():
+        if self._require_project() and self.maybe_save():
             self._new_scene()
 
     def _on_open_scene(self) -> None:
-        if not self.app.project_manager.is_open:
-            QMessageBox.information(
-                self,
-                translate("SceneEd", "No project open"),
-                translate("SceneEd", "Open or create a game project before creating a scene."),
-            )
-            return
-        if not self.maybe_save():
+        if not self._require_project() or not self.maybe_save():
             return
         path = self.app.file_manager.open_file(
-            self, translate("SceneEd", "Open scene"), "Scene (*.scene *.json)", kind="scene")
+            self, translate("SceneEd", "Open scene"),
+            translate("SceneEd", "Scenes (*.scene *.json)"), kind="scene")
         if path:
             self._load_scene(path)
 
@@ -667,7 +549,8 @@ class SceneEditorTab(BaseEditorTab):
             self._save_scene(str(path))
         else:
             path = self.app.file_manager.save_file(
-                self, translate("SceneEd", "Save scene"), "Scene (*.scene *.json)",
+                self, translate("SceneEd", "Save scene"),
+                translate("SceneEd", "Scenes (*.scene *.json)"),
                 kind="scene", name=f"{self._doc.name}.scene")
             if path:
                 self._save_scene(path)
@@ -683,15 +566,31 @@ class SceneEditorTab(BaseEditorTab):
         self._refresh_toolbar_state()
 
     def _on_add_entity(self) -> None:
+        """Nouvelle entité racine, au centre de la scène."""
         if self._doc is None:
             return
-        entity = EntityData.create("Entity", x=0.0, y=0.0)
+        entity = EntityData.create(translate("SceneEd", "Entity"),
+                                   x=self._doc.width / 2, y=self._doc.height / 2)
         self._doc.add_entity(entity, parent_uid=None)
         self._refresh_panels()
         self.on_entity_selected(entity.uid)
 
+    def _on_add_child(self, parent_uid: str) -> None:
+        """Nouvelle entité enfant de ``parent_uid``, à la position du parent."""
+        parent = self._doc.find_entity(parent_uid) if self._doc else None
+        if parent is None:
+            return
+        entity = EntityData.create(translate("SceneEd", "Entity"), x=parent.x, y=parent.y)
+        self._doc.add_entity(entity, parent_uid=parent_uid)
+        self._refresh_panels()
+        self.on_entity_selected(entity.uid)
+
+    def _on_add_child_to_selection(self) -> None:
+        if self._selected_uid:
+            self._on_add_child(self._selected_uid)
+
     def _on_delete_entity_uid(self, uid: str) -> None:
-        """Suppression ciblée (ex: menu contextuel hiérarchie)."""
+        """Suppression ciblée (menu contextuel de la hiérarchie)."""
         if self._doc is None:
             return
         self._doc.remove_entity(uid)
@@ -700,7 +599,7 @@ class SceneEditorTab(BaseEditorTab):
         self.on_selection_changed(remaining)
 
     def _on_delete_entity(self) -> None:
-        """Suppression de toute la sélection courante (toolbar / raccourci)."""
+        """Suppression de toute la sélection courante (barre d'outils / Suppr)."""
         if self._doc is None or not self._selected_uids:
             return
         for uid in list(self._selected_uids):
@@ -727,138 +626,90 @@ class SceneEditorTab(BaseEditorTab):
         self._refresh_panels()
         self.on_selection_changed(clones)
 
-    def _on_toggle_grid(self) -> None:
-        self._canvas.set_grid(self._btn_grid.isChecked())
-
-    def _on_toggle_snap(self) -> None:
-        self._canvas.set_snap(self._btn_snap.isChecked())
-
-    def _on_toggle_colliders(self) -> None:
-        self._canvas.set_show_colliders(self._btn_colliders.isChecked())
-
-    def _on_toggle_cameras(self) -> None:
-        self._canvas.set_show_cameras(self._btn_cameras.isChecked())
-
-    def _on_zoom_fit(self) -> None:
-        self._canvas.zoom_fit()
-
-    def _on_zoom_reset(self) -> None:
-        self._canvas.zoom_reset()
-
-    def _set_tool(self, tool_id: str) -> None:
-        self._current_tool = tool_id
-        self._canvas.set_tool(tool_id)
-
     # ──────────────────────────────────────────────────────────────────────────
-    #  Outil canvas
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def _set_tool(self, tool_id: str) -> None:
-        self._current_tool = tool_id
-        # Lot 2 : self._canvas.set_tool(tool_id)
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  Sélection — appelé par HierarchyPanel et SceneCanvasWidget (Lot 2)
+    #  Sélection — appelée par la hiérarchie et le canevas
     # ──────────────────────────────────────────────────────────────────────────
 
     def on_selection_changed(self, uids: list[str]) -> None:
-            """Point d'entrée unique pour la sélection (mono ou multi)."""
-            seen, ordered = set(), []
-            for u in uids:
-                if u and u not in seen:
-                    seen.add(u)
-                    ordered.append(u)
-            self._selected_uids = ordered
-            self._selected_uid  = ordered[-1] if ordered else None
+        """Point d'entrée unique pour la sélection (une ou plusieurs entités)."""
+        seen, ordered = set(), []
+        for u in uids:
+            if u and u not in seen:
+                seen.add(u)
+                ordered.append(u)
+        self._selected_uids = ordered
+        self._selected_uid = ordered[-1] if ordered else None
 
-            self.entity_selected.emit(self._selected_uid)
-            self._hierarchy.set_selected(self._selected_uid)
-            self._canvas.set_selection(self._selected_uids)
-
-            if len(self._selected_uids) == 1 and self._doc:
-                entity = self._doc.find_entity(self._selected_uids[0])
-                self._inspector.set_entity(entity)
-            elif len(self._selected_uids) > 1:
-                self._inspector.set_multi_selection(len(self._selected_uids))
-            else:
-                self._inspector.set_entity(None)
-
-            self._refresh_toolbar_state()
+        self.entity_selected.emit(self._selected_uid)
+        self._hierarchy.set_selection(self._selected_uids)
+        self._canvas.set_selection(self._selected_uids)
+        self._show_selection_in_inspector()
+        self._refresh_toolbar_state()
 
     def on_entity_selected(self, uid: str | None) -> None:
-        """Wrapper de compatibilité : sélection mono-entité."""
+        """Compatibilité : sélection d'une seule entité."""
         self.on_selection_changed([uid] if uid else [])
+
+    def _show_selection_in_inspector(self) -> None:
+        if len(self._selected_uids) == 1 and self._doc:
+            self._inspector.set_entity(self._doc.find_entity(self._selected_uids[0]))
+        elif len(self._selected_uids) > 1:
+            self._inspector.set_multi_selection(len(self._selected_uids))
+        else:
+            self._inspector.set_entity(None)
+
     # ──────────────────────────────────────────────────────────────────────────
-    #  Refresh UI
+    #  Rafraîchissement
     # ──────────────────────────────────────────────────────────────────────────
+
     def _refresh_panels(self) -> None:
-            self._hierarchy.set_document(self._doc)
-            self._canvas.set_document(self._doc)
+        """Après un changement de structure (ajout, annulation…) : les panneaux
+        relisent la scène ; la sélection ne garde que les entités existantes."""
+        if self._doc is None:
+            self._selected_uids = []
+        else:
+            self._selected_uids = [u for u in self._selected_uids if self._doc.find_entity(u)]
+        self._selected_uid = self._selected_uids[-1] if self._selected_uids else None
 
-            if len(self._selected_uids) == 1 and self._doc:
-                entity = self._doc.find_entity(self._selected_uids[0])
-                self._inspector.set_entity(entity)
-            elif len(self._selected_uids) > 1:
-                self._inspector.set_multi_selection(len(self._selected_uids))
-            else:
-                self._inspector.set_entity(None)
-
-            self._hierarchy.set_selected(self._selected_uid)
-            self._canvas.set_selection(self._selected_uids)
+        self._hierarchy.set_document(self._doc)
+        self._canvas.set_document(self._doc)
+        self._inspector.set_document(self._doc)
+        self._hierarchy.set_selection(self._selected_uids)
+        self._canvas.set_selection(self._selected_uids)
+        self._show_selection_in_inspector()
 
     def _refresh_toolbar_state(self) -> None:
-        has_doc      = self._doc is not None
-        has_sel      = bool(self._selected_uids)
-        has_project  = self.app.project_manager.is_open
-
-        self._btn_new.setEnabled(has_project)
-        self._btn_open.setEnabled(has_project)
-        self._btn_save.setEnabled(has_doc)
-        self._btn_undo.setEnabled(has_doc and self._doc.can_undo)
-        self._btn_redo.setEnabled(has_doc and self._doc.can_redo)
-        self._btn_add_entity.setEnabled(has_doc)
-        self._btn_delete_entity.setEnabled(has_sel)
-        self._btn_duplicate_entity.setEnabled(has_sel)
+        if not hasattr(self, "_toolbar"):
+            return
+        has_doc = self._doc is not None
+        has_sel = bool(self._selected_uids)
+        has_project = self.app.project_manager.is_open
+        tb = self._toolbar
+        tb.action("file.new").setEnabled(has_project)
+        tb.action("file.open").setEnabled(has_project)
+        tb.action("file.save").setEnabled(has_doc)
+        tb.action("edit.undo").setEnabled(has_doc and self._doc.can_undo)
+        tb.action("edit.redo").setEnabled(has_doc and self._doc.can_redo)
+        tb.action("entity.add").setEnabled(has_doc)
+        tb.action("entity.delete").setEnabled(has_sel)
+        tb.action("entity.duplicate").setEnabled(has_sel)
+        if hasattr(self, "_act_add_child"):
+            self._act_add_child.setEnabled(len(self._selected_uids) == 1)
+        self._hierarchy.title_action("entity.add").setEnabled(has_doc)
 
     def _update_scene_label(self) -> None:
         if self._doc:
             text = f"{self._doc.name}  ({self._doc.width}×{self._doc.height})"
         else:
             text = translate("SceneEd", "No scene loaded")
-        self._lbl_scene.setText(text)
+        self._status.set_field("scene", text)
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Statusbar
+    #  Barre d'état
     # ──────────────────────────────────────────────────────────────────────────
 
     def set_status_coords(self, x: float, y: float) -> None:
-        self._lbl_coords.setText(f"({x:.1f}, {y:.1f})")
-
-    def set_status_info(self, text: str) -> None:
-        self._lbl_info.setText(text)
+        self._status.set_field("coords", f"{x:.1f}, {y:.1f}")
 
     def clear_status_coords(self) -> None:
-        self._lbl_coords.setText("—")
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  Raccourcis clavier
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def _setup_shortcuts(self) -> None:
-        pairs = [
-            ("Ctrl+Z",     self._on_undo),
-            ("Ctrl+Y",     self._on_redo),
-            ("Ctrl+S",     self._on_save_scene),
-            ("Delete",     self._on_delete_entity),
-            ("Ctrl+D",     self._on_duplicate_entity),
-            ("Ctrl+N",     self._on_new_scene),
-            ("Q",          lambda: self._set_tool("select")),
-            ("W",          lambda: self._set_tool("move")),
-            ("H",          lambda: self._set_tool("pan")),
-            ("Z",          lambda: self._set_tool("zoom")),
-            ("Ctrl+A",     self._on_add_entity),
-        ]
-        for key, slot in pairs:
-            sc = QShortcut(QKeySequence(key), self)
-            sc.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            sc.activated.connect(slot)
+        self._status.set_field("coords", "—")

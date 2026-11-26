@@ -12,6 +12,10 @@ Fonctionnalités :
   - Zoom molette / ctrl+molette
   - Gizmo de transform (bounding box + poignées)
   - Coordonnées monde ↔ écran
+
+Couleurs : rôles du ThemeManager. Ce qui est dessiné sur la scène (grille,
+entités, libellés) est éclairci ou assombri selon la couleur de fond propre à
+la scène, qui ne suit pas le thème de l'éditeur.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ from PySide6.QtCore import (
 from orvyx.core.scene import (
     SceneDocument, EntityData,
 )
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 if TYPE_CHECKING:
     pass
@@ -70,6 +75,7 @@ class SceneCanvasWidget(QWidget):
     selection_changed = Signal(list)   # list[str]
     entity_moved    = Signal(str, float, float)
     coords_changed  = Signal(float, float)
+    zoom_changed    = Signal(float)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -97,18 +103,9 @@ class SceneCanvasWidget(QWidget):
         self._show_colliders = True
         self._show_cameras   = True
 
-        # ── Thème ─────────────────────────────────────────────────────────────
-        self._theme_name       = "dark"
-        self._bg_color         = QColor("#1a1a2e")
-        self._grid_color       = QColor(255, 255, 255, 18)
-        self._grid_accent_color= QColor(255, 255, 255, 40)
-        self._scene_border_color = QColor("#3a3a5a")
-        self._entity_color     = QColor("#7070cc")
-        self._sel_color        = QColor("#5599ff")
-        self._gizmo_color      = QColor("#5599ff")
-        self._collider_color   = QColor("#44cc44")
-        self._camera_color     = QColor("#ffaa44")
-        self._label_color      = QColor("#aaaacc")
+        # ── Vue : recadrage automatique tant que l'utilisateur ne zoome pas ──
+        self._auto_fit  = True
+        self._view_size = (0, 0)       # dernière taille connue (grab() renvoie des resize)
 
         # ── État souris ───────────────────────────────────────────────────────
         self._tool              = TOOL_SELECT
@@ -135,14 +132,28 @@ class SceneCanvasWidget(QWidget):
         self._transform_undo_pushed     = False
         self._drag_undo_pushed          = False
 
+        self.apply_theme()
+
     # ──────────────────────────────────────────────────────────────────────────
     #  API publique
     # ──────────────────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SceneDocument | None) -> None:
-        self._doc = doc
-        self._fit_scene()
+        """Affiche ``doc``. Une autre scène est recadrée ; la même (après une
+        modification, une annulation…) garde le zoom et le défilement."""
+        if doc is not self._doc:
+            self._doc = doc
+            self._auto_fit = True
+            self._fit_scene()
         self.update()
+
+    @property
+    def zoom(self) -> float:
+        return self._zoom
+
+    @property
+    def auto_fit(self) -> bool:
+        return self._auto_fit
 
     def set_selection(self, uids: list[str]) -> None:
         self._selected_uids = set(uids)
@@ -180,11 +191,13 @@ class SceneCanvasWidget(QWidget):
         self.update()
 
     def zoom_fit(self) -> None:
+        self._auto_fit = True
         self._fit_scene()
         self.update()
 
     def zoom_reset(self) -> None:
-        self._zoom = 1.0
+        self._auto_fit = False
+        self._set_zoom(1.0)
         self._center_scene()
         self.update()
 
@@ -196,35 +209,66 @@ class SceneCanvasWidget(QWidget):
         self._apply_zoom(self._zoom * 0.8,
                          QPointF(self.width() / 2, self.height() / 2))
 
-    def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_editor_theme, is_dark_theme
-        self._theme_name = theme_name
-        is_dark = is_dark_theme(theme_name)
-        ct = get_editor_theme(theme_name)["canvas"]
-        at = get_editor_theme(theme_name)["app"]
-
-        # ── Environnement (suit le thème global) ─────────────────────────
-        self._bg_color           = QColor(ct["bg"])
-        self._grid_color         = QColor(*ct["grid"])
-        self._grid_accent_color  = QColor(*ct["grid_accent"])
-        self._scene_border_color = QColor(ct["border"])
-        self._label_color        = QColor(at["fg_dim"])
-
-        # ── Couleurs sémantiques (indépendantes du thème) ─────────────────
-        if is_dark:
-            self._entity_color   = QColor("#7070cc")
-            self._sel_color      = QColor("#5599ff")
-            self._gizmo_color    = QColor("#5599ff")
-            self._collider_color = QColor("#44cc44")
-            self._camera_color   = QColor("#ffaa44")
-        else:
-            self._entity_color   = QColor("#4444aa")
-            self._sel_color      = QColor("#2266cc")
-            self._gizmo_color    = QColor("#2266cc")
-            self._collider_color = QColor("#228822")
-            self._camera_color   = QColor("#cc7722")
-
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Relit les couleurs du thème courant (``theme_name`` : ignoré, compatibilité)."""
+        t = ThemeManager.instance()
+        self._bg_color           = t.get_color("window.bg")       # autour de la scène
+        self._default_scene_bg   = t.get_color("canvas.bg")
+        self._scene_border_color = t.get_color("canvas.border")
+        self._no_scene_color     = t.get_color("text.dim")
+        self._entity_base        = t.get_color("scene.entity")
+        self._sel_base           = t.get_color("scene.selection")
+        self._collider_base      = t.get_color("scene.collider")
+        self._camera_base        = t.get_color("scene.camera")
+        self._ink_light          = t.get_color("canvas.ants.light")
+        self._ink_dark           = t.get_color("canvas.ants.dark")
+        self._handle_border      = t.get_color("canvas.ants.light")
         self.update()
+
+    # ── Couleurs lisibles sur le fond de la scène ─────────────────────────────
+
+    def _scene_bg(self) -> QColor:
+        bg = QColor(self._doc.bg_color) if self._doc is not None else QColor()
+        return bg if bg.isValid() else QColor(self._default_scene_bg)
+
+    def _scene_is_dark(self) -> bool:
+        return self._scene_bg().lightnessF() < 0.5
+
+    def _on_scene(self, color: QColor) -> QColor:
+        """``color`` éclaircie sur un fond de scène sombre, assombrie sur un clair."""
+        c = QColor(color)
+        if self._scene_is_dark():
+            return c.lighter(150) if c.lightnessF() < 0.55 else c
+        return c.darker(160) if c.lightnessF() > 0.45 else c
+
+    def _grid_ink(self, alpha: int) -> QColor:
+        c = QColor(self._ink_light if self._scene_is_dark() else self._ink_dark)
+        c.setAlpha(alpha)
+        return c
+
+    @property
+    def _entity_color(self) -> QColor:
+        return self._on_scene(self._entity_base)
+
+    @property
+    def _sel_color(self) -> QColor:
+        return self._on_scene(self._sel_base)
+
+    @property
+    def _gizmo_color(self) -> QColor:
+        return self._sel_color
+
+    @property
+    def _collider_color(self) -> QColor:
+        return self._on_scene(self._collider_base)
+
+    @property
+    def _camera_color(self) -> QColor:
+        return self._on_scene(self._camera_base)
+
+    @property
+    def _label_color(self) -> QColor:
+        return self._grid_ink(190)             # blanc ou noir selon le fond de la scène
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Coordonnées monde ↔ écran
@@ -260,8 +304,13 @@ class SceneCanvasWidget(QWidget):
         padding = 40
         zoom_x = (sw - padding * 2) / max(dw, 1)
         zoom_y = (sh - padding * 2) / max(dh, 1)
-        self._zoom = max(self._min_zoom, min(zoom_x, zoom_y))
+        self._set_zoom(max(self._min_zoom, min(zoom_x, zoom_y)))
         self._center_scene()
+
+    def _set_zoom(self, zoom: float) -> None:
+        if zoom != self._zoom:
+            self._zoom = zoom
+            self.zoom_changed.emit(zoom)
 
     def _center_scene(self) -> None:
         if self._doc is None:
@@ -274,13 +323,14 @@ class SceneCanvasWidget(QWidget):
         )
 
     def _apply_zoom(self, new_zoom: float, pivot: QPointF) -> None:
+        self._auto_fit = False                     # l'utilisateur choisit son zoom
         new_zoom = max(self._min_zoom, min(self._max_zoom, new_zoom))
         ratio = new_zoom / self._zoom
         self._offset = QPointF(
             pivot.x() - ratio * (pivot.x() - self._offset.x()),
             pivot.y() - ratio * (pivot.y() - self._offset.y()),
         )
-        self._zoom = new_zoom
+        self._set_zoom(new_zoom)
         self.update()
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -519,6 +569,7 @@ class SceneCanvasWidget(QWidget):
         if self._is_panning:
             delta = pos - self._drag_start_screen
             self._offset = self._pan_start_offset + delta
+            self._auto_fit = False
             self.update()
             return
 
@@ -586,6 +637,10 @@ class SceneCanvasWidget(QWidget):
                     self._selected_uids = hits
                 self._selected_uid = next(iter(self._selected_uids), None)
                 self.selection_changed.emit(list(self._selected_uids))
+            elif not self._rubber_additive and self._selected_uids:
+                self._selected_uids = set()            # simple clic dans le vide : désélectionne
+                self._selected_uid = None
+                self.selection_changed.emit([])
             self._rubber_rect = QRectF()
             self.update()
 
@@ -606,13 +661,14 @@ class SceneCanvasWidget(QWidget):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        if self._doc and self._offset == QPointF(0, 0):
+        new = (self.width(), self.height())
+        old, self._view_size = self._view_size, new
+        if new == old:
+            return                                 # grab() : pas un vrai changement
+        if self._auto_fit or old == (0, 0):
             self._fit_scene()
-
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        if self._doc:
-            self._fit_scene()
+        else:                                      # garde le même point au centre
+            self._offset += QPointF((new[0] - old[0]) / 2, (new[1] - old[1]) / 2)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Rendu principal
@@ -622,8 +678,8 @@ class SceneCanvasWidget(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        # Fond global
-        painter.fillRect(self.rect(), self._bg_color.darker(130))
+        # Autour de la scène
+        painter.fillRect(self.rect(), self._bg_color)
 
         if self._doc is None:
             self._draw_no_scene(painter)
@@ -636,11 +692,7 @@ class SceneCanvasWidget(QWidget):
             self._doc.width  * self._zoom,
             self._doc.height * self._zoom,
         )
-        try:
-            bg = QColor(self._doc.bg_color)
-        except Exception:
-            bg = QColor("#1a1a2e")
-        painter.fillRect(scene_rect, bg)
+        painter.fillRect(scene_rect, self._scene_bg())
 
         # Bordure de scène
         pen = QPen(self._scene_border_color, 1)
@@ -682,19 +734,19 @@ class SceneCanvasWidget(QWidget):
             return
 
         accent_every = 4   # une ligne accentuée toutes les N cases
+        line, accent = self._grid_ink(22), self._grid_ink(48)
 
         x0 = scene_rect.left()
         y0 = scene_rect.top()
         x1 = scene_rect.right()
         y1 = scene_rect.bottom()
 
-        # Verticals
-        start_x = math.floor((x0) / gs) * gs + x0 % gs
+        # Verticales
         col = 0
         x = x0
         while x <= x1:
             is_accent = (col % accent_every == 0)
-            c = self._grid_accent_color if is_accent else self._grid_color
+            c = accent if is_accent else line
             painter.setPen(QPen(c, 1))
             painter.drawLine(QPointF(x, y0), QPointF(x, y1))
             x += gs
@@ -705,7 +757,7 @@ class SceneCanvasWidget(QWidget):
         y = y0
         while y <= y1:
             is_accent = (row % accent_every == 0)
-            c = self._grid_accent_color if is_accent else self._grid_color
+            c = accent if is_accent else line
             painter.setPen(QPen(c, 1))
             painter.drawLine(QPointF(x0, y), QPointF(x1, y))
             y += gs
@@ -727,13 +779,12 @@ class SceneCanvasWidget(QWidget):
         sx, sy = self.world_to_screen(entity.x, entity.y).x(), \
                  self.world_to_screen(entity.x, entity.y).y()
 
-        is_selected = (entity.uid == self._selected_uid)
+        is_selected = entity.uid in self._selected_uids
         is_locked   = entity.locked
         alpha       = 180 if is_locked else 255
 
         has_cam    = entity.has_component("Camera")
         has_sprite = entity.has_component("Sprite")
-        has_rb     = entity.has_component("RigidBody")
         has_bc     = entity.has_component("BoxCollider")
         has_cc     = entity.has_component("CircleCollider")
 
@@ -956,7 +1007,7 @@ class SceneCanvasWidget(QWidget):
                     QPointF(rect.right(),      rect.center().y()),
                 ]
                 painter.setBrush(QBrush(fill))
-                painter.setPen(QPen(QColor("#ffffff"), 1))
+                painter.setPen(QPen(self._handle_border, 1))
                 for pt in handles:
                     painter.drawRect(QRectF(pt.x() - hs / 2, pt.y() - hs / 2, hs, hs))
 
@@ -993,9 +1044,7 @@ class SceneCanvasWidget(QWidget):
     #  Pas de scène
     # ──────────────────────────────────────────────────────────────────────────
     def _draw_no_scene(self, painter: QPainter) -> None:
-        from orvyx.editor.ui.theme import get_editor_theme
-        color = QColor(get_editor_theme(self._theme_name)["app"]["fg_dim"])
-        painter.setPen(QPen(color))
+        painter.setPen(QPen(self._no_scene_color))
         font = QFont()
         font.setPixelSize(13)
         painter.setFont(font)
