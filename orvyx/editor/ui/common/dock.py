@@ -44,6 +44,14 @@ class _TitleBar(QWidget):
         lay.addStretch()
         self.buttons = lay
 
+    # QDockWidget place le contenu sous la *taille conseillée* de l'en-tête :
+    # sans ceci, elle vaut celle du label (13 px) et le contenu recouvre le titre.
+    def sizeHint(self) -> QSize:  # noqa: N802 (API Qt)
+        return QSize(super().sizeHint().width(), Metrics.PANEL_HEADER_HEIGHT)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (API Qt)
+        return QSize(super().minimumSizeHint().width(), Metrics.PANEL_HEADER_HEIGHT)
+
 
 class OrvyxDockWidget(ThemedMixin, QDockWidget):
     """Panneau ancrable thémé.

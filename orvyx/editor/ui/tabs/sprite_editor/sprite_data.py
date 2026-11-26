@@ -16,6 +16,7 @@ API publique inchangée :
 from __future__ import annotations
 
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui  import QColor, QImage
 
 from PIL import Image as PilImage
@@ -65,7 +66,7 @@ def qimage_to_pil(qimg: QImage) -> PilImage.Image:
 def blank_image(w: int, h: int) -> QImage:
     """QImage transparente — utilisée par le canvas."""
     img = QImage(w, h, FMT)
-    img.fill(QColor(0, 0, 0, 0))
+    img.fill(QColor(Qt.GlobalColor.transparent))
     return img
 
 

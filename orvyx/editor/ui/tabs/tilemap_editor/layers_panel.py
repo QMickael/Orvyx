@@ -322,6 +322,7 @@ class LayersPanel(OrvyxDockWidget):
     def _rebuild(self) -> None:
         for item in self._items:
             self._vlo.removeWidget(item)
+            item.hide()                      # sinon visible jusqu'à sa destruction différée
             item.deleteLater()
         self._items.clear()
 

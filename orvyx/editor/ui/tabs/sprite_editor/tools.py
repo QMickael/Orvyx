@@ -10,9 +10,23 @@ from enum import Enum, auto
 from typing import Callable
 
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QRect, Qt
 
-from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument
+from orvyx.editor.ui.tabs.sprite_editor.sprite_data import (
+    SpriteDocument, layer_qimage, layer_set_qimage,
+)
+
+
+# ── Pixels : QColor côté outils, tuple RGBA côté modèle (orvyx.core.sprite) ──
+
+def set_px(doc: SpriteDocument, layer_idx: int, frame_idx: int,
+           x: int, y: int, color: QColor) -> None:
+    doc.set_pixel(layer_idx, frame_idx, x, y,
+                  (color.red(), color.green(), color.blue(), color.alpha()))
+
+
+def get_px(doc: SpriteDocument, layer_idx: int, frame_idx: int, x: int, y: int) -> QColor:
+    return QColor(*doc.get_pixel(layer_idx, frame_idx, x, y))
 
 
 # ── Tool IDs ─────────────────────────────────────────────────────────────────
@@ -35,8 +49,9 @@ class DrawContext:
         self.doc:          SpriteDocument | None = None
         self.layer_idx:    int = 0
         self.frame_idx:    int = 0
-        self.fg_color:     QColor = QColor(160, 122, 240, 255)
-        self.bg_color:     QColor = QColor(26, 26, 46, 255)
+        # Couleurs de dessin : l'onglet les initialise depuis le thème
+        self.fg_color:     QColor = QColor(Qt.GlobalColor.black)
+        self.bg_color:     QColor = QColor(Qt.GlobalColor.white)
         self.on_changed:   Callable[[], None] | None = None   # repaint
         self.on_pick:      Callable[[QColor], None] | None = None  # eyedropper
         self.brush_size: int = 1
@@ -111,7 +126,7 @@ class BaseTool:
                     px, py = cx - offset + dx, cy - offset + dy
                     if not doc.in_bounds(px, py):
                         continue
-                    doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx, px, py, color)
+                    set_px(doc, self.ctx.layer_idx, self.ctx.frame_idx, px, py, color)
 
 
 # ── Pencil ────────────────────────────────────────────────────────────────────
@@ -150,7 +165,7 @@ class PencilTool(BaseTool):
         self._paint_brush(x, y, self._color(self._right))
         doc = self.ctx.doc
         if doc and doc.in_bounds(x, y):
-            doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx,
+            set_px(doc, self.ctx.layer_idx, self.ctx.frame_idx,
                           x, y, self._color(self._right))
 
 
@@ -181,11 +196,11 @@ class EraserTool(BaseTool):
         super().on_release(x, y, right)
 
     def _erase(self, x: int, y: int):
-        self._paint_brush(x, y, QColor(0, 0, 0, 0))
+        self._paint_brush(x, y, QColor(Qt.GlobalColor.transparent))
         doc = self.ctx.doc
         if doc and doc.in_bounds(x, y):
-            doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx,
-                          x, y, QColor(0, 0, 0, 0))
+            set_px(doc, self.ctx.layer_idx, self.ctx.frame_idx,
+                          x, y, QColor(Qt.GlobalColor.transparent))
 
 
 # ── Fill (flood fill) ─────────────────────────────────────────────────────────
@@ -197,7 +212,7 @@ class FillTool(BaseTool):
         if doc is None or not doc.in_bounds(x, y):
             return
         self._push_undo()
-        target = doc.get_pixel(self.ctx.layer_idx, self.ctx.frame_idx, x, y)
+        target = get_px(doc, self.ctx.layer_idx, self.ctx.frame_idx, x, y)
         fill   = self._color(right)
         if target.rgba() == fill.rgba():
             return
@@ -217,9 +232,9 @@ class FillTool(BaseTool):
             if key in visited:
                 continue
             visited.add(key)
-            if doc.get_pixel(li, fi, x, y).rgba() != target.rgba():
+            if get_px(doc, li, fi, x, y).rgba() != target.rgba():
                 continue
-            doc.set_pixel(li, fi, x, y, fill)
+            set_px(doc, li, fi, x, y, fill)
             stack += [(x+1, y), (x-1, y), (x, y+1), (x, y-1)]
 
 
@@ -230,7 +245,7 @@ class EyedropperTool(BaseTool):
         doc = self.ctx.doc
         if doc is None or not doc.in_bounds(x, y):
             return
-        color = doc.get_pixel(self.ctx.layer_idx, self.ctx.frame_idx, x, y)
+        color = get_px(doc, self.ctx.layer_idx, self.ctx.frame_idx, x, y)
         if color.alpha() == 0:
             return
         if self.ctx.on_pick:
@@ -266,7 +281,7 @@ class LineTool(BaseTool):
         color = self._color(self._right)
         for px, py in bresenham(*self._start, x, y):
             if doc.in_bounds(px, py):
-                doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx,
+                set_px(doc, self.ctx.layer_idx, self.ctx.frame_idx,
                               px, py, color)
         self._start = None
         self._notify()
@@ -298,11 +313,11 @@ class RectTool(BaseTool):
         color = self._color(self._right)
         li, fi = self.ctx.layer_idx, self.ctx.frame_idx
         for px in range(x0, x1 + 1):
-            if doc.in_bounds(px, y0): doc.set_pixel(li, fi, px, y0, color)
-            if doc.in_bounds(px, y1): doc.set_pixel(li, fi, px, y1, color)
+            if doc.in_bounds(px, y0): set_px(doc, li, fi, px, y0, color)
+            if doc.in_bounds(px, y1): set_px(doc, li, fi, px, y1, color)
         for py in range(y0, y1 + 1):
-            if doc.in_bounds(x0, py): doc.set_pixel(li, fi, x0, py, color)
-            if doc.in_bounds(x1, py): doc.set_pixel(li, fi, x1, py, color)
+            if doc.in_bounds(x0, py): set_px(doc, li, fi, x0, py, color)
+            if doc.in_bounds(x1, py): set_px(doc, li, fi, x1, py, color)
         self._start = None
         self._notify()
         super().on_release(x, y, right)
@@ -338,7 +353,7 @@ class CircleTool(BaseTool):
         li, fi = self.ctx.layer_idx, self.ctx.frame_idx
         for px, py in self._bresenham_circle(*self._start, r):
             if doc.in_bounds(px, py):
-                doc.set_pixel(li, fi, px, py, color)
+                set_px(doc, li, fi, px, py, color)
         self._start    = None
         self.preview_pts = []
         self._notify()
@@ -391,10 +406,15 @@ class SelectTool(BaseTool):
     # ── Helpers internes ──────────────────────────────────────────────────────
 
     def _current_image(self) -> QImage | None:
+        """Copie QImage du calque courant (le modèle stocke des images PIL)."""
         doc = self.ctx.doc
         if doc is None:
             return None
-        return doc.image(self.ctx.layer_idx, self.ctx.frame_idx)
+        return layer_qimage(doc.layers[self.ctx.layer_idx], self.ctx.frame_idx)
+
+    def _store_image(self, img: QImage) -> None:
+        """Réécrit ``img`` dans le calque courant."""
+        layer_set_qimage(self.ctx.doc.layers[self.ctx.layer_idx], self.ctx.frame_idx, img)
 
     def _commit_float(self):
         """Colle le contenu flottant à sa position courante et vide le clipboard."""
@@ -407,6 +427,7 @@ class SelectTool(BaseTool):
         p = QPainter(img)
         p.drawImage(self.sel_rect.topLeft(), self._clipboard)
         p.end()
+        self._store_image(img)
         self._clipboard  = None
         self._orig_under = None
 
@@ -428,6 +449,7 @@ class SelectTool(BaseTool):
             QPainter.CompositionMode.CompositionMode_Clear)
         p.eraseRect(r)
         p.end()
+        self._store_image(img)
 
     # ── Events ────────────────────────────────────────────────────────────────
 
@@ -529,6 +551,7 @@ class SelectTool(BaseTool):
         p.eraseRect(self.sel_rect.intersected(
             QRect(0, 0, self.ctx.doc.width, self.ctx.doc.height)))
         p.end()
+        self._store_image(img)
         self.sel_rect   = None
         self._clipboard = None
         self._notify()

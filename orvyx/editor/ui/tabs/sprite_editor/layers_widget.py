@@ -1,19 +1,37 @@
 """
 layers_widget.py — Layers panel for SpritEd.
+
+``LayersPanel`` est un panneau ancrable (OrvyxDockWidget) : liste des calques
+(vignette, nom, visibilité, opacité) et actions de l'en-tête (ajouter,
+supprimer). Couleurs et icônes : rôles du ThemeManager ; il suit le thème et
+la langue tout seul.
 """
 from __future__ import annotations
-from orvyx.editor.i18n import translate
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QScrollArea, QSizePolicy, QSlider
-)
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPixmap
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QScrollArea, QSizePolicy, QSlider,
+    QToolButton, QVBoxLayout, QWidget,
+)
 
-from orvyx.editor.ui.theme import get_chrome_colors, get_editor_theme
-
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.metrics import Metrics, Spacing
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, pil_to_qimage
+
+
+def _menu_css(t: ThemeManager) -> str:
+    return f"""
+        QMenu {{
+            background: {t.get_css("window.bg")}; color: {t.get_css("text")};
+            border: {Metrics.BORDER}px solid {t.get_css("border")};
+            border-radius: {Metrics.RADIUS}px; padding: {Spacing.XS}px 0;
+        }}
+        QMenu::item {{ padding: {Spacing.SM}px {Spacing.XL}px {Spacing.SM}px {Spacing.MD}px; }}
+        QMenu::item:selected {{ background: {t.get_css("accent.soft")}; color: {t.get_css("accent")}; }}
+    """
 
 
 # ── LayerItem ─────────────────────────────────────────────────────────────────
@@ -23,38 +41,47 @@ class LayerItem(QWidget):
 
     clicked       = Signal(int)   # layer index
     vis_toggled   = Signal(int)   # layer index
+    renamed       = Signal(int, str)
+    opacity_changed = Signal(int, float)
+    duplicate_requested = Signal(int)
 
     # Fixed size for the thumbnail
     THUMB_W, THUMB_H = 28, 28
 
     def __init__(self, layer_idx: int, name: str,
-             visible: bool, opacity: float = 1.0,
-             theme_name: str = "dark", parent=None):
+                 visible: bool, opacity: float = 1.0,
+                 theme_name: str | None = None, parent=None):
         super().__init__(parent)
         self._idx        = layer_idx
         self._active     = False
-        self._thumb      : QPixmap | None = None
-        self._theme_name = theme_name
+        self._visible    = visible
+        self._edit: QLineEdit | None = None
+        self.theme = ThemeManager.instance()
 
+        self.setObjectName("sprite_layer_item")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedHeight(40)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(4, 2, 4, 2)
-        layout.setSpacing(5)
+        layout.setContentsMargins(Spacing.SM, Spacing.XS, Spacing.SM, Spacing.XS)
+        layout.setSpacing(Spacing.SM)
 
         self._thumb_lbl = QLabel()
+        self._thumb_lbl.setObjectName("sprite_layer_thumb")
         self._thumb_lbl.setFixedSize(self.THUMB_W, self.THUMB_H)
 
         self._name_lbl = QLabel(name)
+        self._name_lbl.setObjectName("sprite_layer_name")
         self._name_lbl.mouseDoubleClickEvent = lambda e: self._start_rename()
         self._name_lbl.setSizePolicy(QSizePolicy.Policy.Expanding,
-                                    QSizePolicy.Policy.Preferred)
+                                     QSizePolicy.Policy.Preferred)
 
-        self._vis_btn = QPushButton("👁" if visible else "⊘")
+        self._vis_btn = QToolButton()
+        self._vis_btn.setAutoRaise(True)
         self._vis_btn.setFixedSize(22, 22)
-        self._vis_btn.setFlat(True)
+        self._vis_btn.setIconSize(QSize(Metrics.ICON_SM, Metrics.ICON_SM))
         self._vis_btn.clicked.connect(lambda: self.vis_toggled.emit(self._idx))
 
         self._opacity_slider = QSlider(Qt.Orientation.Horizontal)
@@ -72,60 +99,64 @@ class LayerItem(QWidget):
         layout.addWidget(self._vis_btn)
         layout.addWidget(self._opacity_slider)
 
-        self.apply_theme(theme_name)
+        self.retranslate()
+        self.apply_theme()
 
-    def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_sprited_theme
-        self._theme_name = theme_name
-        c  = get_chrome_colors(theme_name)
-        et = get_editor_theme(theme_name)
-        sp  = get_sprited_theme(theme_name)
-        ed = et["editor"]
-        ap = et["app"]
-        bg  = sp["canvas_bg"]
+    # ── Apparence ─────────────────────────────────────────────────────────
 
-        self._thumb_lbl.setStyleSheet(
-            f"border: 1px solid {c['border']}; border-radius: 3px;"
-            f"background: {bg};"
-        )
-        self._name_lbl.setStyleSheet(f"font-size: 11px; color: {ed['fg']};")
-        self._vis_btn.setStyleSheet(f"font-size: 12px; color: {ap['fg_dim']};")
-        self._opacity_slider.setStyleSheet(
-            f"QSlider::groove:horizontal {{ height: 3px; background: {c['border']}; }}"
-            f"QSlider::handle:horizontal {{ width: 8px; height: 8px; margin: -3px 0;"
-            f"background: {ap['accent']}; border-radius: 4px; }}"
-        )
-        self._refresh_active_style()
+    def retranslate(self) -> None:
+        self._vis_btn.setToolTip(translate("SpritEd", "Show / hide layer"))
 
-    def _refresh_active_style(self) -> None:
-        from orvyx.editor.ui.theme import get_sprited_theme, get_editor_theme
-        ap = get_editor_theme(self._theme_name)["app"]
-        sp  = get_sprited_theme(self._theme_name)
-        bg  = sp["canvas_bg"]
-        if self._active:
-            self.setStyleSheet(
-                f"background: {ap['checked']}; border: 1px solid {ap['accent']};"
-                f"border-radius: 4px;"
-            )
-        else:
-            self.setStyleSheet(
-                "background: {bg}; border: 1px solid transparent;"
-                "border-radius: 4px;"
-            )
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        t = self.theme
+        self._update_vis_icon()
+        active_bg = t.get_css("accent.soft") if self._active else "transparent"
+        border = t.get_css("accent") if self._active else "transparent"
+        self.setStyleSheet(f"""
+            QWidget#sprite_layer_item {{
+                background: {active_bg};
+                border: {Metrics.BORDER}px solid {border};
+                border-radius: {Metrics.RADIUS}px;
+            }}
+            QWidget#sprite_layer_item:hover {{ background: {t.get_css("surface.hover")}; }}
+            QLabel {{ background: transparent; border: none; }}
+            QLabel#sprite_layer_thumb {{
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: 3px; background: {t.get_css("window.bg")};
+            }}
+            QLabel#sprite_layer_name {{ color: {t.get_css("text")}; }}
+            QToolButton {{ background: transparent; border: none; }}
+            QSlider {{ background: transparent; }}
+            QSlider::groove:horizontal {{ height: 3px; background: {t.get_css("surface.selected")}; }}
+            QSlider::handle:horizontal {{
+                width: 8px; height: 8px; margin: -3px 0;
+                background: {t.get_css("accent")}; border-radius: 4px;
+            }}
+            QLineEdit {{
+                color: {t.get_css("text")}; background: {t.get_css("window.bg")};
+                border: {Metrics.BORDER}px solid {t.get_css("accent")}; border-radius: 2px;
+            }}
+        """)
+
+    def _update_vis_icon(self) -> None:
+        self._vis_btn.setIcon(self.theme.get_icon(
+            "item.visible" if self._visible else "item.hidden",
+            "text" if self._visible else "text.secondary"))
 
     def set_active(self, active: bool):
         self._active = active
-        self._refresh_active_style()
+        self.apply_theme()
 
     def set_visible(self, visible: bool):
-        self._vis_btn.setText("👁" if visible else "⊘")
+        self._visible = visible
+        self._update_vis_icon()
 
     def set_thumbnail(self, img):
         qimg = pil_to_qimage(img)
         pix = QPixmap.fromImage(
             qimg.scaled(self.THUMB_W, self.THUMB_H,
-                       Qt.AspectRatioMode.IgnoreAspectRatio,
-                       Qt.TransformationMode.FastTransformation)
+                        Qt.AspectRatioMode.IgnoreAspectRatio,
+                        Qt.TransformationMode.FastTransformation)
         )
         self._thumb_lbl.setPixmap(pix)
 
@@ -136,11 +167,11 @@ class LayerItem(QWidget):
     def update_index(self, idx: int):
         self._idx = idx
 
+    # ── Renommer ──────────────────────────────────────────────────────────
+
     def _start_rename(self):
-        from PySide6.QtWidgets import QLineEdit
         self._edit = QLineEdit(self._name_lbl.text(), self)
         self._edit.setGeometry(self._name_lbl.geometry())
-        self._edit.setStyleSheet("font-size: 11px; color: #ccc; background: #2a2a30; border: 1px solid #5a3fa0; border-radius: 2px;")
         self._edit.selectAll()
         self._edit.show()
         self._edit.setFocus()
@@ -148,50 +179,31 @@ class LayerItem(QWidget):
         self._edit.focusOutEvent = lambda e: self._finish_rename()
 
     def _finish_rename(self):
-        if not hasattr(self, "_edit") or self._edit is None:
+        if self._edit is None:
             return
         new_name = self._edit.text().strip() or self._name_lbl.text()
         self._name_lbl.setText(new_name)
         self._edit.deleteLater()
         self._edit = None
-        # remonte au LayersPanel
-        p = self.parent()
-        while p is not None:
-            if hasattr(p, "layer_renamed"):
-                p.layer_renamed.emit(self._idx, new_name)
-                break
-            p = p.parent()
+        self.renamed.emit(self._idx, new_name)
 
-    
     def _on_opacity_changed(self, value: int):
         self._opacity_slider.setToolTip(f"{value}%")
-        p = self.parent()
-        while p is not None:
-            if hasattr(p, "layer_opacity_changed"):
-                p.layer_opacity_changed.emit(self._idx, value / 100.0)
-                break
-            p = p.parent()
+        self.opacity_changed.emit(self._idx, value / 100.0)
 
     def _show_context_menu(self, pos):
-        from PySide6.QtWidgets import QMenu
         menu = QMenu(self)
-        label = translate("SpritEd", "Duplicate layer")
-        dup = menu.addAction(label)
-        action = menu.exec(self.mapToGlobal(pos))
-        if action == dup:
-            p = self.parent()
-            while p is not None:
-                if hasattr(p, "duplicate_layer_requested"):
-                    p.duplicate_layer_requested.emit(self._idx)
-                    break
-                p = p.parent()
+        menu.setStyleSheet(_menu_css(self.theme))
+        dup = menu.addAction(self.theme.get_icon("file.copy"), translate("SpritEd", "Duplicate layer"))
+        if menu.exec(self.mapToGlobal(pos)) is dup:
+            self.duplicate_requested.emit(self._idx)
 
 
 # ── LayersPanel ───────────────────────────────────────────────────────────────
 
-class LayersPanel(QWidget):
+class LayersPanel(OrvyxDockWidget):
     """
-    Full layers panel: header, scrollable list, action buttons.
+    Panneau ancrable des calques.
 
     Signals
     -------
@@ -199,6 +211,9 @@ class LayersPanel(QWidget):
     layer_visibility_changed(idx)
     add_layer_requested()
     remove_layer_requested()
+    layer_renamed(idx, name)
+    layer_opacity_changed(idx, opacity)
+    duplicate_layer_requested(idx)
     """
 
     layer_selected            = Signal(int)
@@ -210,66 +225,65 @@ class LayersPanel(QWidget):
     duplicate_layer_requested = Signal(int)
 
     def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFixedWidth(168)
         self._doc:         SpriteDocument | None = None
         self._frame_idx:   int = 0
         self._active_idx:  int = 0
         self._items:       list[LayerItem] = []
-        self._theme_name  = "dark"
-
+        self._content: QWidget | None = None
+        super().__init__("sprite.layers", QT_TRANSLATE_NOOP("SpritEd", "Layers"), parent,
+                         tr_context="SpritEd", floatable=True, movable=True)
+        self.add_title_action("layer.add", QT_TRANSLATE_NOOP("SpritEd", "New layer"),
+                              "list.add", self.add_layer_requested.emit)
+        self.add_title_action("layer.delete", QT_TRANSLATE_NOOP("SpritEd", "Delete layer"),
+                              "list.remove", self.remove_layer_requested.emit)
         self._build_ui()
 
-
     def _build_ui(self):
-        root = QVBoxLayout(self)
+        self._content = QWidget()
+        self._content.setObjectName("sprite_layers_content")
+        root = QVBoxLayout(self._content)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # ── Header ────────────────────────────────────────────────────────────
-        header = QWidget()
-        header.setObjectName("layers_header")
-        header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        header.setFixedHeight(28)
-        self._header = header
-        h_lay = QHBoxLayout(header)
-        h_lay.setContentsMargins(8, 0, 6, 0)
-
-        lbl = translate("SpritEd", "LAYERS")
-        self._lbl_header = QLabel(lbl)
-
-        self._btn_add = QPushButton("+")
-        self._btn_add.setFixedSize(18, 18)
-        self._btn_add.setFlat(True)
-        self._btn_add.setToolTip(translate("SpritEd", "New layer"))
-        self._btn_add.clicked.connect(self.add_layer_requested)
-
-        self._btn_del = QPushButton("−")
-        self._btn_del.setFixedSize(18, 18)
-        self._btn_del.setFlat(True)
-        self._btn_del.setToolTip(translate("SpritEd", "Delete layer"))
-        self._btn_del.clicked.connect(self.remove_layer_requested)
-
-        h_lay.addWidget(self._lbl_header)
-        h_lay.addStretch()
-        h_lay.addWidget(self._btn_add)
-        h_lay.addWidget(self._btn_del)
-        root.addWidget(header)
-
-        # ── Scrollable list ───────────────────────────────────────────────────
         self._list_widget = QWidget()
+        self._list_widget.setObjectName("sprite_layers_list")
         self._list_layout = QVBoxLayout(self._list_widget)
-        self._list_layout.setContentsMargins(4, 4, 4, 4)
-        self._list_layout.setSpacing(2)
+        self._list_layout.setContentsMargins(Spacing.SM, Spacing.SM, Spacing.SM, Spacing.SM)
+        self._list_layout.setSpacing(Spacing.XS)
         self._list_layout.addStretch()
 
         self._scroll = QScrollArea()
         self._scroll.setWidget(self._list_widget)
         self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root.addWidget(self._scroll, 1)
+        self.setWidget(self._content)
+        self._apply_theme()
 
-        self.apply_theme("dark")
+    # ── Thème / langue ────────────────────────────────────────────────────
+
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if self._content is None:          # appelé par le constructeur parent
+            return
+        bg = self.theme.get_css("window.bg")
+        self._content.setStyleSheet(f"""
+            QWidget#sprite_layers_content, QWidget#sprite_layers_list, QScrollArea {{
+                background: {bg}; border: none;
+            }}
+        """)
+        for item in self._items:
+            item.apply_theme()
+
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        for item in self._items:
+            item.retranslate()
+
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Compatibilité : le panneau suit déjà le ThemeManager tout seul."""
+        self._apply_theme()
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -289,27 +303,26 @@ class LayersPanel(QWidget):
 
     def refresh(self):
         """Rebuild the layer list from scratch."""
-        # Clear old items
         for item in self._items:
             self._list_layout.removeWidget(item)
+            item.hide()                      # sinon visible jusqu'à sa destruction différée
             item.deleteLater()
         self._items.clear()
 
-        if self._doc is None:
-            return
-
-        for i, layer in enumerate(self._doc.layers):
-            item = LayerItem(i, layer.name, layer.visible, layer.opacity,
-                             theme_name=getattr(self, "_theme_name", "dark"))
-            item.set_active(i == self._active_idx)
-            # thumbnail
-            if self._frame_idx < len(layer.images):
-                item.set_thumbnail(layer.images[self._frame_idx])
-            item.clicked.connect(self._on_item_clicked)
-            item.vis_toggled.connect(self._on_vis_toggled)
-            self._list_layout.insertWidget(
-                self._list_layout.count() - 1, item)
-            self._items.append(item)
+        if self._doc is not None:
+            for i, layer in enumerate(self._doc.layers):
+                item = LayerItem(i, layer.name, layer.visible, layer.opacity)
+                item.set_active(i == self._active_idx)
+                if self._frame_idx < len(layer.images):
+                    item.set_thumbnail(layer.images[self._frame_idx])
+                item.clicked.connect(self._on_item_clicked)
+                item.vis_toggled.connect(self.layer_visibility_changed.emit)
+                item.renamed.connect(self.layer_renamed.emit)
+                item.opacity_changed.connect(self.layer_opacity_changed.emit)
+                item.duplicate_requested.connect(self.duplicate_layer_requested.emit)
+                self._list_layout.insertWidget(self._list_layout.count() - 1, item)
+                self._items.append(item)
+        self.title_action("layer.delete").setEnabled(len(self._items) > 1)
 
     def _refresh_thumbnails(self):
         if self._doc is None:
@@ -318,6 +331,7 @@ class LayersPanel(QWidget):
             li = item._idx
             if li < len(self._doc.layers):
                 layer = self._doc.layers[li]
+                item.set_visible(layer.visible)
                 if self._frame_idx < len(layer.images):
                     item.set_thumbnail(layer.images[self._frame_idx])
 
@@ -327,33 +341,3 @@ class LayersPanel(QWidget):
     def _on_item_clicked(self, idx: int):
         self.set_active(idx)
         self.layer_selected.emit(idx)
-
-    def _on_vis_toggled(self, idx: int):
-        self.layer_visibility_changed.emit(idx)
-
-    def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_sprited_theme
-        self._theme_name = theme_name
-        c  = get_chrome_colors(theme_name)
-        et = get_editor_theme(theme_name)
-        sp  = get_sprited_theme(theme_name)
-        ap = et["app"]
-        bg = sp["canvas_bg"]
-
-        self.setStyleSheet(f"""
-            QWidget#layers_header {{
-                background: {bg};
-                border-bottom: 1px solid {c['border']};
-            }}
-            QScrollArea {{ border: none; background: {bg}; }}
-            QWidget {{ background: {bg}; }}
-        """)
-        self._lbl_header.setStyleSheet(
-            f"font-size: 9px; letter-spacing: 2px; color: {ap['fg_dim']};"
-        )
-        btn_style = f"color: {ap['fg_dim']}; font-size: 15px;"
-        self._btn_add.setStyleSheet(btn_style)
-        self._btn_del.setStyleSheet(btn_style)
-
-        for item in self._items:
-            item.apply_theme(theme_name)

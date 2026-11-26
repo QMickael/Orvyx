@@ -1,18 +1,22 @@
 """
 timeline_widget.py — Frame timeline strip for SpritEd.
+
+``TimelineWidget`` est un panneau ancrable (OrvyxDockWidget) : bande de
+vignettes des images, vitesse d'animation (images par seconde) et actions de
+l'en-tête (ajouter, dupliquer, supprimer). Couleurs : rôles du ThemeManager.
 """
 from __future__ import annotations
-from orvyx.editor.i18n import translate
 
+from PySide6.QtCore import QMimeData, Qt, Signal
+from PySide6.QtGui import QDrag, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QWidget, QHBoxLayout, QVBoxLayout, QScrollArea,
-    QLabel, QPushButton,
+    QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QSpinBox, QVBoxLayout, QWidget,
 )
-from PySide6.QtGui import QPainter, QImage, QPixmap
-from PySide6.QtCore import Qt, Signal
 
-from orvyx.editor.ui.theme import get_chrome_colors, get_editor_theme
-
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.metrics import Metrics, Spacing
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, composite_qimage
 
 
@@ -26,76 +30,59 @@ class _FrameThumb(QWidget):
     """Single frame thumbnail in the timeline."""
 
     clicked = Signal(int)
-    duplicate_frame_requested = Signal(int)
+    duplicate_requested = Signal(int)
+    moved = Signal(int, int)          # from_idx, to_idx
 
-    def __init__(self, idx: int, theme_name: str = "dark", parent=None):
+    def __init__(self, idx: int, theme_name: str | None = None, parent=None):
         super().__init__(parent)
         self._idx    = idx
         self._active = False
-        self._theme_name = theme_name
+        self.theme = ThemeManager.instance()
+        self.setObjectName("sprite_frame")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedSize(ITEM_W, ITEM_H)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAcceptDrops(True)
 
-        lay = QPainter.__class__  # just for typing
         root = QVBoxLayout(self)
-        root.setContentsMargins(4, 4, 4, 2)
-        root.setSpacing(2)
+        root.setContentsMargins(Spacing.SM, Spacing.SM, Spacing.SM, Spacing.XS)
+        root.setSpacing(Spacing.XS)
 
         self._thumb_lbl = QLabel()
+        self._thumb_lbl.setObjectName("sprite_frame_thumb")
         self._thumb_lbl.setFixedSize(THUMB_W, THUMB_H)
         self._thumb_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._thumb_lbl.setStyleSheet(
-            "border: 1px solid #333; border-radius: 2px;"
-            "background: repeating-conic-gradient(#222 0% 25%, #1a1a1a 0% 50%) 0 0 / 6px 6px;"
-        )
 
         self._num_lbl = QLabel(str(idx + 1))
+        self._num_lbl.setObjectName("sprite_frame_number")
         self._num_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._num_lbl.setStyleSheet("font-size: 9px; color: #555;")
 
         root.addWidget(self._thumb_lbl)
         root.addWidget(self._num_lbl)
+        self.apply_theme()
 
-        self._set_style()
-
-        self.apply_theme(theme_name)
-
-
-    def apply_theme(self, theme_name: str) -> None:
-        self._theme_name = theme_name
-        c  = get_chrome_colors(theme_name)
-        et = get_editor_theme(theme_name)
-        ap = et["app"]
-        ed = et["editor"]
-
-        self._thumb_lbl.setStyleSheet(
-            f"border: 1px solid {c['border']}; border-radius: 2px;"
-            f"background: {ed['bg']};"
-        )
-        self._num_lbl.setStyleSheet(
-            f"font-size: 9px; color: {ap['fg_dim']};"
-        )
-        self._set_style()
-
-    def _set_style(self):
-        ap = get_editor_theme(self._theme_name)["app"]
-        if self._active:
-            self.setStyleSheet(
-                f"background: {ap['checked']}; border: 1px solid {ap['accent']}; border-radius: 4px;"
-            )
-        else:
-            self.setStyleSheet(
-                "background: transparent; border: 1px solid transparent; border-radius: 4px;"
-            )
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        t = self.theme
+        bg = t.get_css("accent.soft") if self._active else "transparent"
+        border = t.get_css("accent") if self._active else "transparent"
+        number = t.get_css("accent") if self._active else t.get_css("text.secondary")
+        self.setStyleSheet(f"""
+            QWidget#sprite_frame {{
+                background: {bg}; border: {Metrics.BORDER}px solid {border};
+                border-radius: {Metrics.RADIUS}px;
+            }}
+            QWidget#sprite_frame:hover {{ background: {t.get_css("surface.hover")}; }}
+            QLabel {{ background: transparent; border: none; }}
+            QLabel#sprite_frame_thumb {{
+                border: {Metrics.BORDER}px solid {t.get_css("border")}; border-radius: 2px;
+                background: {t.get_css("window.bg")};
+            }}
+            QLabel#sprite_frame_number {{ font-size: 9px; color: {number}; }}
+        """)
 
     def set_active(self, active: bool):
         self._active = active
-        self._set_style()
-        ap = get_editor_theme(self._theme_name)["app"]
-        self._num_lbl.setStyleSheet(
-            f"font-size: 9px; color: {ap['accent'] if active else ap['fg_dim']};"
-        )
+        self.apply_theme()
 
     def set_thumbnail(self, img: QImage):
         pix = QPixmap.fromImage(
@@ -105,32 +92,25 @@ class _FrameThumb(QWidget):
         )
         self._thumb_lbl.setPixmap(pix)
 
-
-
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self._idx)
 
     def contextMenuEvent(self, event):
-        from PySide6.QtWidgets import QMenu
+        t = self.theme
         menu = QMenu(self)
-        label = translate("SpritEd", "Duplicate frame")
-        dup = menu.addAction(label)
-        action = menu.exec(event.globalPos())
-        if action == dup:
+        menu.setStyleSheet(f"""
+            QMenu {{ background: {t.get_css("window.bg")}; color: {t.get_css("text")};
+                     border: {Metrics.BORDER}px solid {t.get_css("border")}; }}
+            QMenu::item:selected {{ background: {t.get_css("accent.soft")}; color: {t.get_css("accent")}; }}
+        """)
+        dup = menu.addAction(t.get_icon("file.copy"), translate("SpritEd", "Duplicate frame"))
+        if menu.exec(event.globalPos()) is dup:
             self.clicked.emit(self._idx)  # sélectionne d'abord
-            # remonte au TimelineWidget via le parent
-            p = self.parent()
-            while p is not None:
-                if hasattr(p, "duplicate_frame_requested"):
-                    p.duplicate_frame_requested.emit(self._idx)
-                    break
-                p = p.parent()
+            self.duplicate_requested.emit(self._idx)
 
     def mouseMoveEvent(self, event):
         if event.buttons() & Qt.MouseButton.LeftButton:
-            from PySide6.QtCore import QMimeData
-            from PySide6.QtGui import QDrag
             drag = QDrag(self)
             mime = QMimeData()
             mime.setText(str(self._idx))
@@ -144,25 +124,22 @@ class _FrameThumb(QWidget):
     def dropEvent(self, event):
         from_idx = int(event.mimeData().text())
         if from_idx != self._idx:
-            p = self.parent()
-            while p is not None:
-                if hasattr(p, "frame_moved"):
-                    p.frame_moved.emit(from_idx, self._idx)
-                    break
-                p = p.parent()
+            self.moved.emit(from_idx, self._idx)
         event.acceptProposedAction()
 
 
-class TimelineWidget(QWidget):
+class TimelineWidget(OrvyxDockWidget):
     """
-    Horizontal strip showing all frames of the document.
+    Panneau ancrable des images de l'animation.
 
     Signals
     -------
     frame_selected(idx)
     add_frame_requested()
     remove_frame_requested()
-    duplicate_frame_requested()
+    duplicate_frame_requested(idx)
+    frame_moved(from_idx, to_idx)
+    fps_changed(fps)
     """
 
     frame_selected       = Signal(int)
@@ -170,105 +147,107 @@ class TimelineWidget(QWidget):
     remove_frame_requested = Signal()
     duplicate_frame_requested = Signal(int)
     frame_moved = Signal(int, int)  # from_idx, to_idx
+    fps_changed = Signal(int)
 
     def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFixedHeight(ITEM_H + 28)
         self._doc:        SpriteDocument | None = None
         self._active_idx: int = 0
         self._thumbs:     list[_FrameThumb] = []
-        self._theme_name = "dark"
+        self._content: QWidget | None = None
+        super().__init__("sprite.timeline", QT_TRANSLATE_NOOP("SpritEd", "Frames"), parent,
+                         tr_context="SpritEd", floatable=True, movable=True)
+        self.add_title_action("frame.add", QT_TRANSLATE_NOOP("SpritEd", "Add frame"),
+                              "list.add", self.add_frame_requested.emit)
+        self.add_title_action("frame.duplicate", QT_TRANSLATE_NOOP("SpritEd", "Duplicate frame"),
+                              "file.copy", lambda: self.duplicate_frame_requested.emit(self._active_idx))
+        self.add_title_action("frame.delete", QT_TRANSLATE_NOOP("SpritEd", "Delete frame"),
+                              "list.remove", self.remove_frame_requested.emit)
         self._build_ui()
-        self.apply_theme("dark")
-
-    
-    def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_sprited_theme
-        self._theme_name = theme_name
-        c  = get_chrome_colors(theme_name)
-        et = get_editor_theme(theme_name)
-        sp  = get_sprited_theme(theme_name)
-        ap = et["app"]
-        bg  = sp["canvas_bg"]
-
-        self.setStyleSheet(f"""
-            QWidget#timeline_header {{
-                background: {bg};
-                border-bottom: 1px solid {c['border']};
-            }}
-            QScrollArea {{ border: none; background: {bg}; }}
-            QWidget {{ background: {bg}; }}
-        """)
-
-        self._lbl_header.setText(
-            translate("SpritEd", "FRAMES")
-        )
-        self._lbl_header.setStyleSheet(
-            f"font-size: 9px; letter-spacing: 2px; color: {ap['fg_dim']};"
-        )
-        btn_style = f"color: {ap['fg_dim']}; font-size: 15px;"
-        self._btn_add.setStyleSheet(btn_style)
-        self._btn_del.setStyleSheet(btn_style)
-
-        self._btn_add.setToolTip(translate("SpritEd", "Add frame"))
-        self._btn_del.setToolTip(translate("SpritEd", "Delete frame"))
-
-        for thumb in self._thumbs:
-            thumb.apply_theme(theme_name)
-
 
     def _build_ui(self):
-        root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        self._content = QWidget()
+        self._content.setObjectName("sprite_timeline_content")
+        root = QHBoxLayout(self._content)
+        root.setContentsMargins(Spacing.SM, 0, 0, 0)
+        root.setSpacing(Spacing.MD)
 
-        # ── Header ────────────────────────────────────────────────────────────
-        header = QWidget()
-        header.setObjectName("timeline_header")
-        header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        header.setFixedHeight(24)
-        self._header = header
-        h_lay = QHBoxLayout(header)
-        h_lay.setContentsMargins(8, 0, 6, 0)
+        # Vitesse de l'animation
+        fps_box = QVBoxLayout()
+        fps_box.setSpacing(Spacing.XS)
+        self._lbl_fps = QLabel()
+        self._lbl_fps.setObjectName("sprite_timeline_label")
+        self._spin_fps = QSpinBox()
+        self._spin_fps.setRange(1, 60)
+        self._spin_fps.setValue(8)
+        self._spin_fps.setSuffix(" fps")
+        self._spin_fps.valueChanged.connect(self.fps_changed.emit)
+        fps_box.addStretch()
+        fps_box.addWidget(self._lbl_fps)
+        fps_box.addWidget(self._spin_fps)
+        fps_box.addStretch()
+        root.addLayout(fps_box)
 
-        self._lbl_header = QLabel()
-        self._btn_add = QPushButton("+")
-        self._btn_add.setFixedSize(18, 18)
-        self._btn_add.setFlat(True)
-        self._btn_add.clicked.connect(self.add_frame_requested)
-
-        self._btn_del = QPushButton("−")
-        self._btn_del.setFixedSize(18, 18)
-        self._btn_del.setFlat(True)
-        self._btn_del.clicked.connect(self.remove_frame_requested)
-
-        h_lay.addWidget(self._lbl_header)
-        h_lay.addStretch()
-        h_lay.addWidget(self._btn_add)
-        h_lay.addWidget(self._btn_del)
-        root.addWidget(header)
-
-        # ── Scrollable strip ──────────────────────────────────────────────────
         self._strip = QWidget()
+        self._strip.setObjectName("sprite_timeline_strip")
         self._strip_lay = QHBoxLayout(self._strip)
-        self._strip_lay.setContentsMargins(4, 2, 4, 2)
-        self._strip_lay.setSpacing(2)
+        self._strip_lay.setContentsMargins(Spacing.XS, Spacing.XS, Spacing.XS, Spacing.XS)
+        self._strip_lay.setSpacing(Spacing.XS)
         self._strip_lay.addStretch()
 
         self._scroll = QScrollArea()
         self._scroll.setWidget(self._strip)
         self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self._scroll.setFixedHeight(ITEM_H + 6)
-        root.addWidget(self._scroll)
+        self._scroll.setFixedHeight(ITEM_H + 16)
+        root.addWidget(self._scroll, 1)
+        self.setWidget(self._content)
+        self._retranslate()
+        self._apply_theme()
 
+    # ── Thème / langue ────────────────────────────────────────────────────
+
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if self._content is None:          # appelé par le constructeur parent
+            return
+        t = self.theme
+        self._content.setStyleSheet(f"""
+            QWidget#sprite_timeline_content, QWidget#sprite_timeline_strip, QScrollArea {{
+                background: {t.get_css("window.bg")}; border: none;
+            }}
+            QLabel#sprite_timeline_label {{ color: {t.get_css("text.secondary")}; }}
+        """)
+        for thumb in self._thumbs:
+            thumb.apply_theme()
+
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        if self._content is not None:
+            self._lbl_fps.setText(translate("SpritEd", "Speed"))
+            self._spin_fps.setToolTip(translate("SpritEd", "Animation frame rate"))
+
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Compatibilité : le panneau suit déjà le ThemeManager tout seul."""
+        self._apply_theme()
 
     # ── Public API ────────────────────────────────────────────────────────────
+
+    @property
+    def fps(self) -> int:
+        return self._spin_fps.value()
+
+    def set_fps(self, fps: int) -> None:
+        """Affiche la vitesse du document (sans émettre ``fps_changed``)."""
+        self._spin_fps.blockSignals(True)
+        self._spin_fps.setValue(fps)
+        self._spin_fps.blockSignals(False)
 
     def set_document(self, doc: SpriteDocument):
         self._doc = doc
         self._active_idx = 0
+        self.set_fps(doc.frame_rate)
         self.refresh()
 
     def set_active(self, idx: int):
@@ -280,19 +259,21 @@ class TimelineWidget(QWidget):
         """Rebuild thumbnails from scratch."""
         for t in self._thumbs:
             self._strip_lay.removeWidget(t)
+            t.hide()                         # sinon visible jusqu'à sa destruction différée
             t.deleteLater()
         self._thumbs.clear()
 
-        if self._doc is None:
-            return
-
-        for i in range(self._doc.frame_count):
-            thumb = _FrameThumb(i, theme_name=self._theme_name)
-            thumb.set_active(i == self._active_idx)
-            thumb.set_thumbnail(composite_qimage(self._doc, i))
-            thumb.clicked.connect(self._on_thumb_clicked)
-            self._strip_lay.insertWidget(self._strip_lay.count() - 1, thumb)
-            self._thumbs.append(thumb)
+        if self._doc is not None:
+            for i in range(self._doc.frame_count):
+                thumb = _FrameThumb(i)
+                thumb.set_active(i == self._active_idx)
+                thumb.set_thumbnail(composite_qimage(self._doc, i))
+                thumb.clicked.connect(self._on_thumb_clicked)
+                thumb.duplicate_requested.connect(self.duplicate_frame_requested.emit)
+                thumb.moved.connect(self.frame_moved.emit)
+                self._strip_lay.insertWidget(self._strip_lay.count() - 1, thumb)
+                self._thumbs.append(thumb)
+        self.title_action("frame.delete").setEnabled(len(self._thumbs) > 1)
 
     def refresh_thumbnails(self):
         """Refresh only the thumbnail images (no rebuild)."""
