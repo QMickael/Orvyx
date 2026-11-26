@@ -188,6 +188,9 @@ ROLES: dict[str, Callable[[Palette], ColorSpec]] = {
     # Encre opaque (blanc sur sombre, noir sur clair) : grilles, survols dont
     # l'opacité varie (zoom…) ; l'appelant fixe l'alpha.
     "canvas.ink":         lambda p: _ink_tuple(p, 255, 255),
+    # Pointillés de sélection (« fourmis ») : clair + sombre, lisibles sur tout pixel
+    "canvas.ants.light":  lambda p: (255, 255, 255, 200),
+    "canvas.ants.dark":   lambda p: (0, 0, 0, 180),
     # Tuile dont l'image est introuvable : magenta, volontairement criard
     "canvas.missing":     lambda p: "#ff00ff",
 

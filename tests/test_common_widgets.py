@@ -205,3 +205,22 @@ def test_fenetre_de_demo(theme, i18n):
     assert w.toolbar.action("tool.pencil").text() == "Crayon"
     assert w.layers.windowTitle() == "Couches"
     w.close()
+
+
+def test_contenu_du_dock_sous_son_titre(qapp):
+    """Le contenu commence sous l'en-tête (il recouvrait la moitié du titre)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel, QMainWindow
+    from orvyx.editor.ui.common import Metrics, OrvyxDockWidget
+    w = QMainWindow()
+    w.setCentralWidget(QLabel("centre"))
+    dock = OrvyxDockWidget("essai", "Panneau")
+    dock.setWidget(QLabel("contenu"))
+    w.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+    w.resize(600, 400)
+    w.show()
+    qapp.processEvents()
+    try:
+        assert dock.widget().geometry().top() >= Metrics.PANEL_HEADER_HEIGHT
+    finally:
+        w.close()
