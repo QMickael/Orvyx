@@ -19,54 +19,19 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QDir, QModelIndex, QSortFilterProxyModel, Qt, Signal
-from PySide6.QtGui import QImageReader
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileSystemModel, QLabel, QStackedWidget, QTreeView, QVBoxLayout, QWidget,
 )
 
-from orvyx.core.project import PROJECT_EXTENSION
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.file_icons import (  # noqa: F401 (réexportés)
+    SCENE_SUFFIXES, icon_name_for, image_suffixes, is_sprite_asset,
+)
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 
-SCENE_SUFFIXES = {".scene"}
-SPRITE_SUFFIX = ".osprite"
-CODE_SUFFIXES = {".py", ".json", ".toml", ".txt", ".md", ".cfg", ".ini"}
-MAP_SUFFIXES = {".tmj", ".tmx", ".tsj", ".tsx"}
-AUDIO_SUFFIXES = {".wav", ".ogg", ".mp3", ".flac"}
 HIDDEN_NAMES = {"__pycache__"}
-
-
-def image_suffixes() -> set[str]:
-    """Extensions d'images lisibles par Qt (``.png``, ``.jpg``…)."""
-    return {"." + bytes(f).decode() for f in QImageReader.supportedImageFormats()}
-
-
-def is_sprite_asset(path: str | Path) -> bool:
-    """Fichier utilisable comme image de sprite : image ou ``.osprite``."""
-    suffix = Path(path).suffix.lower()
-    return suffix == SPRITE_SUFFIX or suffix in image_suffixes()
-
-
-def icon_name_for(path: Path, is_dir: bool) -> str:
-    """Nom d'icône (voir ``icons.ICONS``) selon le type de fichier."""
-    if is_dir:
-        return "file.folder"
-    suffix = path.suffix.lower()
-    if suffix in SCENE_SUFFIXES:
-        return "file.scene"
-    if suffix == PROJECT_EXTENSION:
-        return "file.project"
-    if suffix == SPRITE_SUFFIX or suffix in image_suffixes():
-        return "file.image"
-    if suffix in MAP_SUFFIXES:
-        return "file.map"
-    if suffix in AUDIO_SUFFIXES:
-        return "file.audio"
-    if suffix in CODE_SUFFIXES:
-        return "file.code"
-    return "file.generic"
 
 
 class _ProjectFilter(QSortFilterProxyModel):

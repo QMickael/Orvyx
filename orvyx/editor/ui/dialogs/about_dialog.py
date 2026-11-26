@@ -15,6 +15,32 @@ from orvyx.editor.backend.constants import APP_VERSION
 from orvyx.editor.ui.theme import icon_color, text_color
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+REPOSITORY_URL = "https://github.com/QMickael/orvyx"
+#: Racine du dépôt quand l'éditeur tourne depuis les sources
+SOURCE_ROOT = Path(__file__).resolve().parents[4]
+
+
+def read_project_file(name: str) -> str | None:
+    """Fichier de la racine du projet Orvyx (``LICENSE.md``…), aussi bien depuis
+    les sources (racine du dépôt) qu'après ``pip install`` (métadonnées du
+    paquet). Avant, il était lu dans le dossier courant : introuvable dès que
+    l'éditeur n'était pas lancé depuis le dépôt."""
+    path = SOURCE_ROOT / name
+    if path.is_file():
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError:
+            pass
+    from importlib import metadata
+    for dist in metadata.distributions(name="orvyx"):    # plusieurs (egg-info de build…)
+        for candidate in (f"licenses/{name}", name):
+            try:
+                text = dist.read_text(candidate)
+            except OSError:
+                text = None
+            if text:
+                return text
+    return None
 
 class AboutDialog(QDialog):
     def __init__(self, app, parent=None):
@@ -65,11 +91,12 @@ class AboutDialog(QDialog):
 
     # charger fichier license et changelog
     
-    def load_file(self, path):
-        try:
-            return Path(path).read_text(encoding="utf-8")
-        except Exception:
-            return "Fichier introuvable ou erreur de lecture."
+    def load_file(self, name: str) -> str:
+        """``LICENSE.md`` ou ``CHANGELOG.md`` : voir :func:`read_project_file`."""
+        text = read_project_file(name)
+        if text is None:
+            return translate("About", "File not found. See {url}").format(url=REPOSITORY_URL)
+        return text
 
     # --- Pages ---
 
