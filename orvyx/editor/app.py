@@ -5,7 +5,9 @@ Application éditeur : crée les managers et les relie.
 
 * ``settings`` (:class:`SettingsManager`) : source de vérité des réglages ;
 * ``theme`` (:class:`ThemeManager`) : apparence ;
-* ``language`` (:class:`LanguageManager`) : langue de l'interface.
+* ``language`` (:class:`LanguageManager`) : langue de l'interface ;
+* ``project_manager`` (:class:`ProjectManager`) : projet ouvert, projets récents ;
+* ``file_manager`` (:class:`FileManager`) : dialogues de fichiers communs.
 
 Un réglage modifié (dialogue des réglages, ``app.set_theme``…) passe par
 ``settings`` ; l'application applique le changement au manager concerné, qui
@@ -18,6 +20,8 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
+from orvyx.editor.backend.file_manager import FileManager
+from orvyx.editor.backend.project_manager import ProjectManager
 from orvyx.editor.backend.settings import SettingsManager
 from orvyx.editor.i18n.language import LanguageManager
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -52,6 +56,9 @@ class OrvyxApp:
 
         self.language = LanguageManager(s.get("ui.language"))
         self.language.language_changed.connect(self.signals.language_changed)
+
+        self.project_manager = ProjectManager(s)
+        self.file_manager = FileManager(s, self.project_manager)
 
         s.changed.connect(self._on_setting_changed)
 

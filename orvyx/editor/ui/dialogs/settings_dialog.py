@@ -3,7 +3,7 @@ from orvyx.editor.i18n import translate
 from PySide6.QtWidgets import (QWidget, QDialog, QHBoxLayout, QVBoxLayout,
                               QListWidget, QStackedWidget, QDialogButtonBox,
                               QLabel, QFormLayout, QCheckBox,
-                              QFileDialog, QLineEdit, QPushButton, QSpinBox,
+                              QLineEdit, QPushButton, QSpinBox,
                               QColorDialog, QFontComboBox)
 
 from PySide6.QtCore import Qt
@@ -177,8 +177,9 @@ class OrvyxSettingsDialog(QDialog):
         return panel
 
     def _browse_project_dir(self):
-        path = QFileDialog.getExistingDirectory(
-            self, translate("Settings", "Choose a directory"), self.project_dir_input.text())
+        path = self.app.file_manager.choose_dir(
+            self, translate("Settings", "Choose a directory"),
+            kind="projects", start=self.project_dir_input.text())
         if path:
             self.project_dir_input.setText(path)
 

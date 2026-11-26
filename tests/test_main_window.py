@@ -131,3 +131,57 @@ def test_changement_de_theme_relaye_aux_editeurs(app, window, monkeypatch):
         for tab in window.editor_tabs:
             app.signals.theme_changed.disconnect(tab.apply_theme)
         app.set_theme("dracula")
+
+
+# ── Dialogues de fichiers : tous passent par app.file_manager (ticket 2.2) ────
+
+class _FileManagerEspion:
+    """Note chaque dialogue demandé et répond « annulé »."""
+    def __init__(self):
+        self.appels = []
+
+    def _note(self, methode, kind):
+        self.appels.append((methode, kind))
+        return ""
+
+    def open_file(self, parent, caption, filter="", *, kind="default", start=""):
+        return self._note("open", kind)
+
+    def save_file(self, parent, caption, filter="", *, kind="default", name=""):
+        return self._note("save", kind)
+
+    def choose_dir(self, parent, caption, *, kind="default", start=""):
+        return self._note("dir", kind)
+
+
+def test_les_dialogues_de_fichiers_passent_par_le_file_manager(app, window, tmp_path, monkeypatch):
+    from orvyx.core.tilemap import TilemapDocument
+    espion = _FileManagerEspion()
+    monkeypatch.setattr(app, "file_manager", espion)
+    app.project_manager.create("Jeu", str(tmp_path), 320, 240, "Empty")
+    try:
+        tilemap = window.tilemap_editor_tab
+        tilemap._load_doc(TilemapDocument(10, 10))
+        sprite = window.sprite_editor_tab
+        coded = window.code_editor_tab
+
+        for slot in (window._on_open_project,
+                     window.scene_editor_tab._on_open_scene,
+                     tilemap._on_open, tilemap._on_save_as,
+                     tilemap._on_export_json, tilemap._on_export_png,
+                     tilemap._tileset_panel._on_add_tileset,
+                     sprite._open_sprite, sprite._save_sprite, sprite._on_export_gif,
+                     coded._on_open_file, coded._on_open_folder):
+            slot()
+    finally:
+        app.project_manager.close()
+
+    assert espion.appels == [
+        ("dir", "project"),
+        ("open", "scene"),
+        ("open", "tilemap"), ("save", "tilemap"),
+        ("save", "export"), ("save", "export"),
+        ("open", "tileset"),
+        ("open", "sprite"), ("save", "sprite"), ("save", "export"),
+        ("open", "code"), ("dir", "code.folder"),
+    ]

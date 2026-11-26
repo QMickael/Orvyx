@@ -22,6 +22,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from orvyx.core.fileio import atomic_write_json
 from orvyx.core.undo import SnapshotUndo
 
 # ── Constantes ────────────────────────────────────────────────────────────────
@@ -299,10 +300,7 @@ class SpriteDocument:
         if target is None:
             raise ValueError("Pas de chemin de sauvegarde spécifié.")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
-            json.dumps(self.to_orvyx_dict(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        atomic_write_json(target, self.to_orvyx_dict())
         self._path  = target
         self._dirty = False
 

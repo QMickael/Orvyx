@@ -20,21 +20,24 @@ quelles, et les anciens noms (avant la version 2) sont migrés.
 """
 from __future__ import annotations
 
+import copy
 import json
 import logging
-import os
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
 from PySide6.QtCore import QObject, Signal
 
+from orvyx.core.fileio import atomic_write_json
 from orvyx.editor.backend import paths
 
 log = logging.getLogger(__name__)
 
 FORMAT_VERSION = 2
+
+#: Nombre maximal de projets récents conservés.
+MAX_RECENT_PROJECTS = 20
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  SCHÉMA
@@ -97,6 +100,31 @@ def _font_sizes() -> tuple[str, ...]:
     return tuple(UI_FONT_SIZES)
 
 
+def _normalize_recent(value: Any) -> Any:
+    """Liste de projets récents : garde les entrées bien formées, sans doublon."""
+    if not isinstance(value, list):
+        return value
+    out, seen = [], set()
+    for entry in value:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            continue
+        if not entry["path"] or entry["path"] in seen:
+            continue
+        seen.add(entry["path"])
+        name, opened = entry.get("name", ""), entry.get("opened", "")
+        out.append({"path":   entry["path"],
+                    "name":   name if isinstance(name, str) else "",
+                    "opened": opened if isinstance(opened, str) else ""})
+    return out[:MAX_RECENT_PROJECTS]
+
+
+def _normalize_dirs(value: Any) -> Any:
+    """Dictionnaire ``type de fichier → dernier dossier`` : garde les paires de textes."""
+    if not isinstance(value, dict):
+        return value
+    return {k: v for k, v in value.items() if isinstance(k, str) and isinstance(v, str) and v}
+
+
 def _build_schema() -> dict[str, Setting]:
     return {
         # ── Interface ─────────────────────────────────────────────────────
@@ -107,6 +135,9 @@ def _build_schema() -> dict[str, Setting]:
 
         # ── Projets ───────────────────────────────────────────────────────
         "project.dir":           Setting("", doc="Dossier des projets (lanceur, ticket 2.4)"),
+        "project.recent":        Setting([], normalize=_normalize_recent,
+                                         doc="Projets récents : [{path, name, opened}], "
+                                             "le plus récent d'abord"),
         # Pas encore implémentés : conservés, mais absents du dialogue des réglages
         "project.autosave":      Setting(True, doc="Sauvegarde automatique (à venir)"),
         "project.autosave_min":  Setting(5, minimum=1, maximum=60,
@@ -124,6 +155,10 @@ def _build_schema() -> dict[str, Setting]:
         "coded.tab_size":         Setting(4, minimum=1, maximum=8, doc="Espaces par tabulation"),
         "coded.line_numbers":     Setting(True, doc="Numéros de ligne"),
         "coded.syntax_highlight": Setting(True, doc="Coloration syntaxique"),
+
+        # ── Fichiers ──────────────────────────────────────────────────────
+        "files.last_dirs":        Setting({}, normalize=_normalize_dirs,
+                                          doc="Dernier dossier utilisé, par type de fichier"),
     }
 
 
@@ -167,23 +202,26 @@ class SettingsManager(QObject):
         super().__init__(parent)
         self.path = Path(path) if path is not None else paths.SETTINGS_FILE
         self.schema = _build_schema()
-        self._values: dict[str, Any] = {k: s.default for k, s in self.schema.items()}
+        self._values: dict[str, Any] = {k: copy.deepcopy(s.default)
+                                        for k, s in self.schema.items()}
         self._extra: dict[str, Any] = {}       # clés inconnues du fichier, conservées
         self.load()
 
     # ── Lecture / écriture des valeurs ────────────────────────────────────
 
     def get(self, key: str) -> Any:
-        return self._values[key]                # KeyError si clé inconnue
+        """Valeur du réglage (une copie pour les listes et dictionnaires :
+        la modifier ne change pas le réglage, il faut passer par :meth:`set`)."""
+        return copy.deepcopy(self._values[key])  # KeyError si clé inconnue
 
     def default(self, key: str) -> Any:
-        return self.schema[key].default
+        return copy.deepcopy(self.schema[key].default)
 
     def keys(self) -> list[str]:
         return list(self.schema)
 
     def as_dict(self) -> dict[str, Any]:
-        return dict(self._values)
+        return copy.deepcopy(self._values)
 
     def set(self, key: str, value: Any, *, save: bool = True) -> None:
         """Valide et change un réglage ; enregistre et émet ``changed`` si la valeur change."""
@@ -196,14 +234,15 @@ class SettingsManager(QObject):
         invalide lève ``ValueError`` et aucun réglage n'est changé.
         Renvoie les clés effectivement modifiées.
         """
-        validated = {key: self.schema[key].validate(key, value) for key, value in values.items()}
+        validated = {key: self.schema[key].validate(key, copy.deepcopy(value))
+                     for key, value in values.items()}
         modified = [k for k, v in validated.items() if self._values[k] != v]
         for key in modified:
             self._values[key] = validated[key]
         if modified and save:
             self.save()
         for key in modified:
-            self.changed.emit(key, self._values[key])
+            self.changed.emit(key, copy.deepcopy(self._values[key]))
         return modified
 
     def reset(self, key: str) -> None:
@@ -238,11 +277,4 @@ class SettingsManager(QObject):
         """Écrit le fichier de façon atomique (fichier temporaire puis renommage)."""
         data = {"version": FORMAT_VERSION, **self._extra, **self._values}
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=".settings-", suffix=".json", dir=self.path.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-            os.replace(tmp, self.path)
-        except BaseException:
-            Path(tmp).unlink(missing_ok=True)
-            raise
+        atomic_write_json(self.path, data)

@@ -3,12 +3,11 @@ import qtawesome as qta
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
-                            QVBoxLayout, QStackedWidget, QFileDialog
+                            QVBoxLayout, QStackedWidget
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtCore import Qt, QSize, QTimer
 
 from orvyx.editor.backend.constants import APP_NAME, APP_VERSION
-from orvyx.editor.backend.project_manager import ProjectManager
 from orvyx.editor.backend.play_controller import PlayController
 
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
@@ -37,9 +36,7 @@ class MainWindow(QMainWindow):
     def __init__(self, app):
         super().__init__()
         self.app = app
-        
 
-        app.project_manager = ProjectManager(app)
         self.play_controller = PlayController(app.project_manager)
         
         # écoute le changement de langue
@@ -187,7 +184,8 @@ class MainWindow(QMainWindow):
                 )
  
     def _on_open_project(self):
-        folder = QFileDialog.getExistingDirectory(self, translate("MainWindow", "Select project folder"))
+        folder = self.app.file_manager.choose_dir(
+            self, translate("MainWindow", "Select project folder"), kind="project")
         if folder:
             ok = self.app.project_manager.open(folder)
             if not ok:
