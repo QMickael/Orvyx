@@ -168,8 +168,9 @@ def test_session_complete_restauree(config, ouverts):
     SpriteDocument.blank(8, 8).composite(0).save(image)
     assert w.sprite_editor_tab._load_image(str(image))
 
-    w.scene_editor_tab._splitter.setSizes([300, 500, 200])
-    taille_avant = w.scene_editor_tab._splitter.sizes()
+    scened = w.scene_editor_tab
+    scened._inspector.hide()                       # panneau fermé
+    scened._toolbar.action("view.snap").trigger()  # magnétisme activé
     w.tab_bar.setCurrentIndex(3)
     assert e.quitter()
 
@@ -179,7 +180,9 @@ def test_session_complete_restauree(config, ouverts):
     assert e2.app.project_manager.root == racine
     assert w2.tab_bar.currentIndex() == 3
     assert w2.scene_editor_tab._scene_path == str(autre)
-    assert w2.scene_editor_tab._splitter.sizes() == taille_avant
+    assert w2.scene_editor_tab._inspector.isHidden()
+    assert w2.scene_editor_tab.view_options()["view.snap"] is True
+    assert w2.scene_editor_tab._canvas._snap_to_grid
 
     coded2 = w2.code_editor_tab
     assert [t.path for t in coded2._tabs] == [str(a), str(b)]

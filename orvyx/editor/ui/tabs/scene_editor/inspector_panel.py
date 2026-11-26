@@ -1,44 +1,77 @@
 """
 orvyx/editor/ui/tabs/scene_editor/inspector_panel.py
 
-Panneau Inspecteur de ScenEd.
-Affiche et édite les composants de l'entité sélectionnée.
+Panneau Inspecteur de ScenEd (panneau ancrable commun) : composants de
+l'entité sélectionnée.
 
-Fonctionnalités :
-  - En-tête entité (nom, tags, visible, locked)
-  - Section par composant avec header pliable
-  - Champs dynamiques générés depuis __editor_fields__ :
-      float  → QDoubleSpinBox
-      int    → QSpinBox
-      str    → QLineEdit
-      bool   → QCheckBox
-      color  → bouton swatch + QColorDialog
-      vec2   → deux QDoubleSpinBox côte à côte
-      asset  → QLineEdit + bouton browse
-  - Bouton "Add Component" avec menu
-  - Suppression de composant (sauf Transform)
-  - Signaux vers SceneEditorTab pour mutation du document
+  - En-tête entité (nom, visible, verrouillé)
+  - Une section pliable par composant
+  - Champs générés depuis ``editor_fields`` :
+      float → QDoubleSpinBox, int → QSpinBox, str → QLineEdit, bool → QCheckBox,
+      color → pastille + QColorDialog, vec2 → deux QDoubleSpinBox,
+      asset → QLineEdit + bouton parcourir
+  - « Ajouter un composant » (menu), suppression (sauf Transform)
+  - Chaque modification enregistre un point d'annulation ; les changements
+    successifs d'un même champ (frappe, flèches) n'en font qu'un.
+
+Couleurs : rôles du ThemeManager ; textes : contextes « SceneEd » et « Components ».
 """
 
 from __future__ import annotations
-from orvyx.editor.i18n import translate
 
-import qtawesome as qta
-
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QLabel, QLineEdit, QPushButton, QCheckBox,
-    QDoubleSpinBox, QSpinBox, QScrollArea, QFrame,
-    QToolButton, QColorDialog, QFileDialog, QMenu,
-)
-from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QCheckBox, QColorDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
+    QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSizePolicy, QSpinBox, QToolButton,
+    QVBoxLayout, QWidget,
+)
 
 from orvyx.core.scene import (
-    EntityData, ComponentData,
-    ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES,
+    ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES, ComponentData, EntityData, SceneDocument,
 )
-from orvyx.editor.ui.theme import get_editor_theme, icon_color
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.metrics import Metrics, Spacing
+from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset, resolve_asset
+
+FIELD_HEIGHT = 22
+#: Largeur minimale d'un champ : sans elle, Qt réserve la place du plus grand
+#: nombre de la plage (±1e9) et l'inspecteur déborde.
+FIELD_MIN_WIDTH = 56
+
+
+def _compact(widget: QWidget) -> QWidget:
+    widget.setFixedHeight(FIELD_HEIGHT)
+    widget.setMinimumWidth(FIELD_MIN_WIDTH)
+    widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+    return widget
+
+
+def _input_css(t: ThemeManager) -> str:
+    """Champs de saisie et cases à cocher de l'inspecteur."""
+    return f"""
+        QDoubleSpinBox, QSpinBox, QLineEdit {{
+            background: {t.get_css("surface")}; color: {t.get_css("text")};
+            border: {Metrics.BORDER}px solid {t.get_css("border")};
+            border-radius: {Metrics.RADIUS}px; padding: 0 {Spacing.XS}px;
+        }}
+        QDoubleSpinBox:focus, QSpinBox:focus, QLineEdit:focus {{ border-color: {t.get_css("accent")}; }}
+        /* Pas de flèches (dessinées comme des traits une fois le champ stylé) :
+           molette, flèches du clavier ou saisie */
+        QDoubleSpinBox::up-button, QDoubleSpinBox::down-button,
+        QSpinBox::up-button, QSpinBox::down-button {{ width: 0; border: none; }}
+        QDoubleSpinBox:disabled, QSpinBox:disabled, QLineEdit:disabled {{ color: {t.get_css("text.dim")}; }}
+        QCheckBox {{ color: {t.get_css("text")}; }}
+        QCheckBox::indicator {{
+            width: 14px; height: 14px; border-radius: 2px;
+            border: {Metrics.BORDER}px solid {t.get_css("accent")}; background: {t.get_css("surface")};
+        }}
+        QCheckBox::indicator:checked {{ background: {t.get_css("accent")}; }}
+        QCheckBox:disabled {{ color: {t.get_css("text.dim")}; }}
+        QLabel {{ background: transparent; }}
+    """
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -46,27 +79,25 @@ from orvyx.editor.ui.theme import get_editor_theme, icon_color
 # ══════════════════════════════════════════════════════════════════════════════
 
 class _ColorButton(QPushButton):
-    """Bouton swatch qui ouvre un QColorDialog."""
-    color_changed = Signal(str)   # hex string
+    """Pastille qui ouvre un QColorDialog."""
+    color_changed = Signal(str)   # "#rrggbb"
 
-    def __init__(self, hex_value: str = "#ffffff", parent=None):
+    def __init__(self, hex_value: str = "", parent=None):
         super().__init__(parent)
         self.setFixedSize(32, 20)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._color = QColor(hex_value)
         self._refresh()
         self.clicked.connect(self._pick)
 
     def _refresh(self):
-        self.setStyleSheet(
-            f"background: {self._color.name()}; "
-            f"border: 1px solid #555; border-radius: 3px;"
-        )
+        border = ThemeManager.instance().get_css("border")
+        self.setStyleSheet(f"background: {self._color.name()}; "
+                           f"border: {Metrics.BORDER}px solid {border}; border-radius: 3px;")
 
     def _pick(self):
-        c = QColorDialog.getColor(
-            self._color, self,
-            options=QColorDialog.ColorDialogOption.ShowAlphaChannel,
-        )
+        c = QColorDialog.getColor(self._color, self, translate("SceneEd", "Choose a color"),
+                                  QColorDialog.ColorDialogOption.ShowAlphaChannel)
         if c.isValid():
             self._color = c
             self._refresh()
@@ -82,35 +113,48 @@ class _ColorButton(QPushButton):
 
 
 class _AssetField(QWidget):
-    """QLineEdit + bouton browse pour un chemin de fichier."""
+    """QLineEdit + bouton parcourir pour un chemin de fichier.
+
+    ``root`` (racine du projet) : un fichier choisi dans le projet est
+    enregistré relatif à elle (``assets/heros.png``), pour que le projet
+    puisse être déplacé.
+    """
     value_changed = Signal(str)
 
-    def __init__(self, value: str = "", accept: str = "*.*", parent=None):
+    def __init__(self, value: str = "", accept: str = "*.*", root: str | None = None, parent=None):
         super().__init__(parent)
         self._accept = accept
+        self._root = root
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(2)
+        lay.setSpacing(Spacing.XS)
 
-        self._edit = QLineEdit(value)
+        self._edit = _compact(QLineEdit(value))
         self._edit.setReadOnly(True)
-        self._edit.setFixedHeight(22)
         lay.addWidget(self._edit, 1)
 
         self._btn = QToolButton()
         self._btn.setText("…")
-        self._btn.setFixedSize(22, 22)
+        self._btn.setToolTip(translate("SceneEd", "Choose a file"))
+        self._btn.setFixedSize(FIELD_HEIGHT, FIELD_HEIGHT)
         self._btn.clicked.connect(self._browse)
         lay.addWidget(self._btn)
 
     def _browse(self):
+        current = resolve_asset(self._edit.text(), self._root)
+        start = str(current) if current is not None else (self._root or "")
         path, _ = QFileDialog.getOpenFileName(
-            self, "", self._edit.text(),
-            f"Assets ({self._accept})"
-        )
+            self, translate("SceneEd", "Choose a file"), start,
+            translate("SceneEd", "Assets ({patterns})").format(patterns=self._accept))
         if path:
-            self._edit.setText(path)
-            self.value_changed.emit(path)
+            self.choose(path)
+
+    def choose(self, path: str) -> None:
+        """Fichier choisi : enregistré relatif au projet s'il en fait partie."""
+        value = relative_asset(path, self._root)
+        self._edit.setText(value)
+        self._edit.setToolTip(value)
+        self.value_changed.emit(value)
 
     def set_value(self, v: str):
         self._edit.setText(v)
@@ -130,39 +174,29 @@ class _Vec2Field(QWidget):
         super().__init__(parent)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(4)
-
+        lay.setSpacing(Spacing.XS)
+        spins = []
         for label, val in (("X", x), ("Y", y)):
             lbl = QLabel(label)
-            lbl.setFixedWidth(10)
-            lbl.setStyleSheet("color: #888; font-size: 10px;")
-            spin = QDoubleSpinBox()
+            lbl.setObjectName("inspector_field_label")
+            spin = _compact(QDoubleSpinBox())
             spin.setRange(min_v, max_v)
             spin.setSingleStep(step)
-            spin.setValue(val)
-            spin.setFixedHeight(22)
             spin.setDecimals(3)
+            spin.setValue(val)
             lay.addWidget(lbl)
             lay.addWidget(spin, 1)
-            if label == "X":
-                self._x = spin
-            else:
-                self._y = spin
-
-        self._x.valueChanged.connect(
-            lambda _: self.value_changed.emit(self._x.value(), self._y.value())
-        )
-        self._y.valueChanged.connect(
-            lambda _: self.value_changed.emit(self._x.value(), self._y.value())
-        )
+            spins.append(spin)
+        self._x, self._y = spins
+        for spin in spins:
+            spin.valueChanged.connect(
+                lambda _: self.value_changed.emit(self._x.value(), self._y.value()))
 
     def set_values(self, x: float, y: float):
-        self._x.blockSignals(True)
-        self._y.blockSignals(True)
-        self._x.setValue(x)
-        self._y.setValue(y)
-        self._x.blockSignals(False)
-        self._y.blockSignals(False)
+        for spin, v in ((self._x, x), (self._y, y)):
+            spin.blockSignals(True)
+            spin.setValue(v)
+            spin.blockSignals(False)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -172,232 +206,172 @@ class _Vec2Field(QWidget):
 class _ComponentSection(QWidget):
     """
     Bloc pliable pour un composant.
-    Header : nom + bouton supprimer.
-    Body   : champs générés depuis editor_fields.
+    En-tête : nom + bouton supprimer. Corps : champs générés depuis editor_fields.
     """
-    remove_requested = Signal(str)   # type_id
+    remove_requested = Signal(str)               # type_id
     prop_changed     = Signal(str, str, object)  # type_id, key, value
 
-    def __init__(self, comp: ComponentData,
-                 theme_name: str = "dark", parent=None):
+    def __init__(self, comp: ComponentData, parent=None, *, asset_root: str | None = None):
         super().__init__(parent)
-        self._theme_name = theme_name
+        self._asset_root = asset_root
+        self.setObjectName("inspector_section")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._comp       = comp
         self._expanded   = True
         self._field_widgets: dict[str, QWidget] = {}
-
         self._setup_ui()
-        self.apply_theme(theme_name)
+        self.apply_theme()
 
-    def _t(self, source: str) -> str:
-        """Traduit un libellé de composant (marqué QT_TRANSLATE_NOOP("Components", ...))."""
-        return translate("Components", source)
+    @property
+    def type_id(self) -> str:
+        return self._comp.type_id
 
-    # ------------------------------------------------------------------
     def _setup_ui(self):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # Header
         self._header_widget = QWidget()
-        self._header_widget.setFixedHeight(26)
+        self._header_widget.setObjectName("inspector_section_header")
+        self._header_widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._header_widget.setFixedHeight(Metrics.PANEL_HEADER_HEIGHT - 2)
         hlay = QHBoxLayout(self._header_widget)
-        hlay.setContentsMargins(6, 0, 4, 0)
-        hlay.setSpacing(4)
+        hlay.setContentsMargins(Spacing.XS, 0, Spacing.XS, 0)
+        hlay.setSpacing(Spacing.XS)
 
         self._btn_expand = QToolButton()
-        self._btn_expand.setFixedSize(16, 16)
+        self._btn_expand.setAutoRaise(True)
+        self._btn_expand.setFixedSize(18, 18)
         self._btn_expand.clicked.connect(self._toggle_expand)
 
-        name_key = COMPONENT_DISPLAY_NAMES.get(self._comp.type_id, self._comp.type_id)
-        self._lbl_name = QLabel(self._t(name_key))
-        self._lbl_name.setStyleSheet("font-size: 11px; font-weight: bold;")
+        self._lbl_name = QLabel()
+        self._lbl_name.setObjectName("inspector_section_title")
 
         hlay.addWidget(self._btn_expand)
         hlay.addWidget(self._lbl_name, 1)
 
-        if self._comp.type_id != "Transform":
+        self._btn_remove: QToolButton | None = None
+        if self._comp.type_id != "Transform":       # Transform est obligatoire
             self._btn_remove = QToolButton()
-            self._btn_remove.setFixedSize(16, 16)
-            self._btn_remove.clicked.connect(
-                lambda: self.remove_requested.emit(self._comp.type_id)
-            )
+            self._btn_remove.setAutoRaise(True)
+            self._btn_remove.setFixedSize(18, 18)
+            self._btn_remove.clicked.connect(lambda: self.remove_requested.emit(self._comp.type_id))
             hlay.addWidget(self._btn_remove)
-        else:
-            self._btn_remove = None
-
         root.addWidget(self._header_widget)
 
-        # Séparateur
-        self._sep = QFrame()
-        self._sep.setFrameShape(QFrame.Shape.HLine)
-        self._sep.setFixedHeight(1)
-        root.addWidget(self._sep)
-
-        # Body
         self._body = QWidget()
-        body_lay = QFormLayout(self._body)
-        body_lay.setContentsMargins(10, 4, 6, 6)
-        body_lay.setSpacing(4)
-        body_lay.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-
-        self._build_fields(body_lay)
+        self._form = QFormLayout(self._body)
+        self._form.setContentsMargins(Spacing.MD, Spacing.SM, Spacing.SM, Spacing.SM)
+        self._form.setHorizontalSpacing(Spacing.SM)
+        self._form.setVerticalSpacing(Spacing.XS)
+        self._form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self._field_labels: list[tuple[QLabel, str]] = []
+        self._build_fields()
         root.addWidget(self._body)
+        self.retranslate()
 
-    def _build_fields(self, form: QFormLayout):
+    def _build_fields(self):
         for f in self._comp.editor_fields:
-            key     = f["key"]
-            label   = self._t(f["label"])
-            ftype   = f["type"]
-            value   = self._comp.props.get(key, f["default"])
-            widget  = self._make_field(f, ftype, value, key)
+            key = f["key"]
+            value = self._comp.props.get(key, f["default"])
+            widget = self._make_field(f, f["type"], value, key)
             if widget:
-                lbl = QLabel(label)
-                lbl.setStyleSheet("font-size: 10px;")
-                form.addRow(lbl, widget)
+                lbl = QLabel()
+                lbl.setObjectName("inspector_field_label")
+                self._form.addRow(lbl, widget)
+                self._field_labels.append((lbl, f["label"]))
                 self._field_widgets[key] = widget
 
-    def _make_field(self, field_def: dict, ftype: str,
-                    value, key: str) -> QWidget | None:
+    def _emit(self, key: str, value) -> None:
+        self.prop_changed.emit(self._comp.type_id, key, value)
+
+    def _make_field(self, field_def: dict, ftype: str, value, key: str) -> QWidget | None:
         if ftype == "float":
-            w = QDoubleSpinBox()
+            w = _compact(QDoubleSpinBox())
             w.setRange(field_def.get("min", -1e9), field_def.get("max", 1e9))
             w.setSingleStep(field_def.get("step", 1.0))
             w.setDecimals(3)
             w.setValue(float(value))
-            w.setFixedHeight(22)
-            w.valueChanged.connect(
-                lambda v, k=key: self.prop_changed.emit(self._comp.type_id, k, v)
-            )
+            w.valueChanged.connect(lambda v, k=key: self._emit(k, v))
             return w
-
-        elif ftype == "int":
-            w = QSpinBox()
-            w.setRange(int(field_def.get("min", -999999)),
-                       int(field_def.get("max",  999999)))
+        if ftype == "int":
+            w = _compact(QSpinBox())
+            w.setRange(int(field_def.get("min", -999999)), int(field_def.get("max", 999999)))
             w.setValue(int(value))
-            w.setFixedHeight(22)
-            w.valueChanged.connect(
-                lambda v, k=key: self.prop_changed.emit(self._comp.type_id, k, v)
-            )
+            w.valueChanged.connect(lambda v, k=key: self._emit(k, v))
             return w
-
-        elif ftype == "str":
-            w = QLineEdit(str(value))
-            w.setFixedHeight(22)
-            w.textChanged.connect(
-                lambda v, k=key: self.prop_changed.emit(self._comp.type_id, k, v)
-            )
+        if ftype == "str":
+            w = _compact(QLineEdit(str(value)))
+            w.textChanged.connect(lambda v, k=key: self._emit(k, v))
             return w
-
-        elif ftype == "bool":
+        if ftype == "bool":
             w = QCheckBox()
             w.setChecked(bool(value))
-            w.toggled.connect(
-                lambda v, k=key: self.prop_changed.emit(self._comp.type_id, k, v)
-            )
+            w.toggled.connect(lambda v, k=key: self._emit(k, v))
             return w
-
-        elif ftype == "color":
+        if ftype == "color":
             w = _ColorButton(str(value))
-            w.color_changed.connect(
-                lambda v, k=key: self.prop_changed.emit(self._comp.type_id, k, v)
-            )
+            w.color_changed.connect(lambda v, k=key: self._emit(k, v))
             return w
-
-        elif ftype == "vec2":
-            # valeur attendue : [x, y] ou (x, y)
+        if ftype == "vec2":
             if isinstance(value, (list, tuple)) and len(value) >= 2:
                 x, y = float(value[0]), float(value[1])
             else:
                 x, y = 0.0, 0.0
-            w = _Vec2Field(x, y,
-                           min_v=field_def.get("min", -1e9),
-                           max_v=field_def.get("max",  1e9),
-                           step =field_def.get("step", 1.0))
-            w.value_changed.connect(
-                lambda vx, vy, k=key: self.prop_changed.emit(
-                    self._comp.type_id, k, [vx, vy]
-                )
-            )
+            w = _Vec2Field(x, y, min_v=field_def.get("min", -1e9),
+                           max_v=field_def.get("max", 1e9), step=field_def.get("step", 1.0))
+            w.value_changed.connect(lambda vx, vy, k=key: self._emit(k, [vx, vy]))
             return w
-
-        elif ftype == "asset":
-            w = _AssetField(str(value), field_def.get("accept", "*.*"))
-            w.value_changed.connect(
-                lambda v, k=key: self.prop_changed.emit(self._comp.type_id, k, v)
-            )
+        if ftype == "asset":
+            w = _AssetField(str(value), field_def.get("accept", "*.*"), self._asset_root)
+            w.value_changed.connect(lambda v, k=key: self._emit(k, v))
             return w
-
         return None
 
-    # ------------------------------------------------------------------
     def _toggle_expand(self):
         self._expanded = not self._expanded
         self._body.setVisible(self._expanded)
         self._update_expand_icon()
 
     def _update_expand_icon(self):
-        color = icon_color(self._theme_name)
-        name  = "fa5s.chevron-down" if self._expanded else "fa5s.chevron-right"
-        self._btn_expand.setIcon(qta.icon(name, color=color))
+        t = ThemeManager.instance()
+        self._btn_expand.setIcon(t.get_icon("nav.expand" if self._expanded else "nav.collapse",
+                                            "text.secondary"))
 
-    # ------------------------------------------------------------------
-    def apply_theme(self, theme_name: str):
-        self._theme_name = theme_name
-        color = icon_color(theme_name)
-        et    = get_editor_theme(theme_name)
-        app_t = et["app"]
-        ed_t  = et["editor"]
-
-        self._header_widget.setStyleSheet(
-            f"background: {app_t['surface']}; border-bottom: 1px solid {app_t['border']};"
-        )
-        self._lbl_name.setStyleSheet(
-            f"font-size: 11px; font-weight: bold; color: {app_t['fg']}; background: transparent;"
-        )
-        self._sep.setStyleSheet(f"background: {app_t['border']};")
-
-        btn_style = (
-            f"QToolButton {{ background: transparent; border: none; border-radius: 3px; }}"
-            f"QToolButton:hover {{ background: {app_t['hover']}; }}"
-        )
-        self._btn_expand.setStyleSheet(btn_style)
+    def apply_theme(self):
+        t = ThemeManager.instance()
+        self.setStyleSheet(f"""
+            QWidget#inspector_section {{ background: {t.get_css("window.bg")}; }}
+            QWidget#inspector_section_header {{
+                background: {t.get_css("surface")};
+                border-top: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-bottom: {Metrics.BORDER}px solid {t.get_css("border")};
+            }}
+            QLabel#inspector_section_title {{ color: {t.get_css("text")}; font-weight: bold; }}
+            QLabel#inspector_field_label {{ color: {t.get_css("text.secondary")}; }}
+        """ + _input_css(t))
         self._update_expand_icon()
-
         if self._btn_remove:
-            self._btn_remove.setIcon(qta.icon("fa5s.times", color="#cc4444"))
-            self._btn_remove.setStyleSheet(btn_style)
+            self._btn_remove.setIcon(t.get_icon("nav.close", "danger"))
+        for w in self._field_widgets.values():
+            if isinstance(w, _ColorButton):
+                w._refresh()
+
+    def retranslate(self):
+        name = COMPONENT_DISPLAY_NAMES.get(self._comp.type_id, self._comp.type_id)
+        self._lbl_name.setText(translate("Components", name))
+        for lbl, source in self._field_labels:
+            lbl.setText(translate("Components", source))
+        if self._btn_remove:
             self._btn_remove.setToolTip(translate("SceneEd", "Remove component"))
 
-        spin_style = (
-            f"QDoubleSpinBox, QSpinBox, QLineEdit {{"
-            f"  background: {ed_t['bg']}; color: {ed_t['fg']};"
-            f"  border: 1px solid {app_t['border']}; border-radius: 3px; padding: 0 3px;"
-            f"  font-size: 11px;"
-            f"}}"
-        )
-        cb_style = (
-            f"QCheckBox {{ color: {ed_t['fg']}; font-size: 11px; }}"
-            f"QCheckBox::indicator {{"
-            f"  width: 14px; height: 14px;"
-            f"  border: 1px solid {app_t['accent']};"
-            f"  border-radius: 2px; background: {ed_t['bg']};"
-            f"}}"
-            f"QCheckBox::indicator:checked {{ background: {app_t['accent']}; }}"
-        )
-        self._body.setStyleSheet(spin_style + cb_style)
-
-        for lbl in self._body.findChildren(QLabel):
-            lbl.setStyleSheet(f"font-size: 10px; color: {app_t['fg_dim']};")
-
-    # ------------------------------------------------------------------
     def sync_from_entity(self, entity: EntityData):
-        """Re-lit les props du composant et met à jour les widgets."""
+        """Re-lit les propriétés du composant et met à jour les champs."""
         comp = entity.get_component(self._comp.type_id)
         if not comp:
             return
+        self._comp = comp
         for key, widget in self._field_widgets.items():
             value = comp.props.get(key)
             if value is None:
@@ -425,217 +399,210 @@ class _ComponentSection(QWidget):
 #  InspectorPanel
 # ══════════════════════════════════════════════════════════════════════════════
 
-class InspectorPanel(QWidget):
+class InspectorPanel(OrvyxDockWidget):
     """
-    Panneau latéral droit de SceneEd.
+    Panneau Inspecteur.
 
     Signaux vers SceneEditorTab :
         component_added(uid, type_id)
         component_removed(uid, type_id)
         prop_changed(uid, type_id, key, value)
         entity_name_changed(uid, new_name)
-        entity_tag_changed(uid, tags)
         entity_visible_changed(uid, bool)
         entity_locked_changed(uid, bool)
+
+    Le panneau modifie lui-même l'entité ; ``set_document`` lui donne la scène
+    pour enregistrer les points d'annulation.
     """
 
-    component_added       = Signal(str, str)          # uid, type_id
-    component_removed     = Signal(str, str)          # uid, type_id
-    prop_changed          = Signal(str, str, str, object)  # uid, type_id, key, value
-    entity_name_changed   = Signal(str, str)          # uid, new_name
-    entity_tag_changed    = Signal(str, list)         # uid, tags
-    entity_visible_changed= Signal(str, bool)
-    entity_locked_changed = Signal(str, bool)
+    component_added        = Signal(str, str)
+    component_removed      = Signal(str, str)
+    prop_changed           = Signal(str, str, str, object)
+    entity_name_changed    = Signal(str, str)
+    entity_tag_changed     = Signal(str, list)
+    entity_visible_changed = Signal(str, bool)
+    entity_locked_changed  = Signal(str, bool)
 
-    def __init__(self, theme_name: str = "dark", parent=None) -> None:
-        super().__init__(parent)
-        self._theme_name = theme_name
+    def __init__(self, parent=None) -> None:
+        self._content: QWidget | None = None
+        self._doc: SceneDocument | None = None
         self._entity: EntityData | None = None
         self._sections: list[_ComponentSection] = []
-
-        self._setup_ui()
-        self.apply_theme(theme_name)
-
+        self._multi_count = 0
+        self._last_edit: tuple | None = None    # champ de la dernière modification
+        self._asset_root: str | None = None     # racine du projet (chemins des assets)
+        super().__init__("scene.inspector", QT_TRANSLATE_NOOP("SceneEd", "Inspector"), parent,
+                         tr_context="SceneEd", floatable=True, movable=True)
+        self._build_ui()
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Construction UI
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _setup_ui(self):
-        root = QVBoxLayout(self)
+    def _build_ui(self):
+        content = QWidget()
+        content.setObjectName("inspector_content")
+        root = QVBoxLayout(content)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        root.addWidget(self._build_header())
+        # En-tête entité : nom, visible, verrouillé
+        self._header = QWidget()
+        self._header.setObjectName("inspector_header")
+        hl = QVBoxLayout(self._header)
+        hl.setContentsMargins(Spacing.SM, Spacing.SM, Spacing.SM, Spacing.SM)
+        hl.setSpacing(Spacing.XS)
+        name_row = QHBoxLayout()
+        name_row.setSpacing(Spacing.SM)
+        self._lbl_name_label = QLabel()
+        self._lbl_name_label.setObjectName("inspector_field_label")
+        self._edit_name = _compact(QLineEdit())
+        self._edit_name.textChanged.connect(self._on_name_changed)
+        name_row.addWidget(self._lbl_name_label)
+        name_row.addWidget(self._edit_name, 1)
+        self._chk_visible = QCheckBox()
+        self._chk_locked = QCheckBox()
+        self._chk_visible.toggled.connect(self._on_visible_changed)
+        self._chk_locked.toggled.connect(self._on_locked_changed)
+        flags_row = QHBoxLayout()
+        flags_row.setSpacing(Spacing.MD)
+        flags_row.addWidget(self._chk_visible)
+        flags_row.addWidget(self._chk_locked)
+        flags_row.addStretch()
+        hl.addLayout(name_row)
+        hl.addLayout(flags_row)
+        root.addWidget(self._header)
 
-        # Zone scrollable pour les composants
+        # Composants (zone défilante)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
-
-        self._content = QWidget()
-        self._content_layout = QVBoxLayout(self._content)
+        self._sections_box = QWidget()
+        self._sections_box.setObjectName("inspector_sections")
+        self._content_layout = QVBoxLayout(self._sections_box)
         self._content_layout.setContentsMargins(0, 0, 0, 0)
         self._content_layout.setSpacing(0)
+        self._empty_lbl = QLabel()
+        self._empty_lbl.setObjectName("inspector_hint")
+        self._empty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty_lbl.setWordWrap(True)
+        self._content_layout.addWidget(self._empty_lbl)
         self._content_layout.addStretch(1)
-
-        self._scroll.setWidget(self._content)
+        self._scroll.setWidget(self._sections_box)
         root.addWidget(self._scroll, 1)
 
-        root.addWidget(self._build_add_comp_bar())
-
-        self._show_empty_state()
-
-    def _build_header(self) -> QWidget:
-        self._header = QWidget()
-        self._header.setFixedHeight(80)
-        lay = QVBoxLayout(self._header)
-        lay.setContentsMargins(8, 6, 8, 6)
-        lay.setSpacing(4)
-
-        # Ligne 1 : nom
-        name_row = QHBoxLayout()
-        name_row.setSpacing(4)
-        self._lbl_name_label = QLabel(translate("SceneEd", "Name"))
-        self._lbl_name_label.setFixedWidth(40)
-        self._edit_name = QLineEdit()
-        self._edit_name.setFixedHeight(22)
-        self._edit_name.setPlaceholderText("Entity")
-        self._edit_name.textChanged.connect(self._on_name_changed)
-        name_row.addWidget(self._lbl_name_label)
-        name_row.addWidget(self._edit_name, 1)
-
-        # Visible / Locked
-        self._chk_visible = QCheckBox(translate("SceneEd", "Visible"))
-        self._chk_locked  = QCheckBox(translate("SceneEd", "Locked"))
-        self._chk_visible.toggled.connect(self._on_visible_changed)
-        self._chk_locked.toggled.connect(self._on_locked_changed)
-        flags_row = QHBoxLayout()
-        flags_row.addWidget(self._chk_visible)
-        flags_row.addWidget(self._chk_locked)
-        flags_row.addStretch()
-
-        lay.addLayout(name_row)
-        lay.addLayout(flags_row)
-
-        return self._header
-
-    def _build_add_comp_bar(self) -> QWidget:
+        # Ajouter un composant
         bar = QWidget()
-        self._add_comp_bar = bar
-        bar.setFixedHeight(36)
-        lay = QHBoxLayout(bar)
-        lay.setContentsMargins(8, 4, 8, 4)
-
-        self._btn_add_comp = QPushButton(translate("SceneEd", "Add Component"))
-        self._btn_add_comp.setFixedHeight(26)
+        bar.setObjectName("inspector_footer")
+        bl = QHBoxLayout(bar)
+        bl.setContentsMargins(Spacing.SM, Spacing.SM, Spacing.SM, Spacing.SM)
+        self._btn_add_comp = QPushButton()
+        self._btn_add_comp.setObjectName("inspector_add")
         self._btn_add_comp.clicked.connect(self._show_add_comp_menu)
-        self._btn_add_comp.setEnabled(False)
-        lay.addWidget(self._btn_add_comp)
+        bl.addWidget(self._btn_add_comp)
+        root.addWidget(bar)
 
-        return bar
+        self._content = content
+        self.setWidget(content)
+        self._retranslate()
+        self._apply_theme()
+        self.set_entity(None)
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Thème
+    #  Thème / langue
     # ──────────────────────────────────────────────────────────────────────────
 
-    def apply_theme(self, theme_name: str):
-        self._theme_name = theme_name
-        et    = get_editor_theme(theme_name)
-        app_t = et["app"]
-        ed_t  = et["editor"]
-
-        self._lbl_name_label.setStyleSheet(
-            f"font-size: 10px; font-weight: bold; color: {app_t['fg_dim']}; background: transparent;"
-        )
-
-        chk_style = (
-            f"QCheckBox {{ color: {ed_t['fg']}; font-size: 11px; }}"
-            f"QCheckBox::indicator {{"
-            f"  width: 14px; height: 14px;"
-            f"  border: 1px solid {app_t['accent']};"
-            f"  border-radius: 2px; background: {ed_t['bg']};"
-            f"}}"
-            f"QCheckBox::indicator:checked {{ background: {app_t['accent']}; }}"
-        )
-        self._chk_visible.setStyleSheet(chk_style)
-        self._chk_locked.setStyleSheet(chk_style)
-
-        self.setStyleSheet(f"""
-            QWidget#inspector_header {{
-                background: {app_t['surface']};
-                border-bottom: 1px solid {app_t['border']};
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if self._content is None:               # appelé par le constructeur parent
+            return
+        t = self.theme
+        self._content.setStyleSheet(f"""
+            QWidget#inspector_content, QWidget#inspector_sections, QScrollArea {{
+                background: {t.get_css("window.bg")}; border: none;
             }}
-            QLineEdit {{
-                background: {ed_t['bg']}; color: {ed_t['fg']};
-                border: 1px solid {app_t['border']}; border-radius: 3px;
-                padding: 0 4px; font-size: 11px;
+            QWidget#inspector_header, QWidget#inspector_footer {{ background: {t.get_css("window.bg")}; }}
+            QLabel#inspector_field_label {{ color: {t.get_css("text.secondary")}; }}
+            QLabel#inspector_hint {{ color: {t.get_css("text.dim")}; padding: {Spacing.LG}px; }}
+            QPushButton#inspector_add {{
+                background: {t.get_css("surface")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: {Spacing.XS}px {Spacing.MD}px;
             }}
-            QScrollArea {{ background: {app_t['bg']}; border: none; }}
-            QWidget {{ background: {app_t['bg']}; }}
-        """)
+            QPushButton#inspector_add:hover {{ background: {t.get_css("surface.hover")}; }}
+            QPushButton#inspector_add:disabled {{ color: {t.get_css("text.dim")}; }}
+        """ + _input_css(t))
+        self._btn_add_comp.setIcon(t.get_icon("list.add"))
+        for section in self._sections:
+            section.apply_theme()
 
-        for comp_widget in getattr(self, "_sections", []):
-            comp_widget.apply_theme(theme_name)
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        if self._content is None:
+            return
+        self._lbl_name_label.setText(translate("SceneEd", "Name"))
+        self._edit_name.setPlaceholderText(translate("SceneEd", "Entity name"))
+        self._chk_visible.setText(translate("SceneEd", "Visible"))
+        self._chk_locked.setText(translate("SceneEd", "Locked"))
+        self._chk_locked.setToolTip(translate("SceneEd", "Cannot be selected in the view"))
+        self._btn_add_comp.setText(translate("SceneEd", "Add component"))
+        self._update_hint()
+        for section in self._sections:
+            section.retranslate()
+
+    def _update_hint(self) -> None:
+        if self._multi_count:
+            self._empty_lbl.setText(
+                translate("SceneEd", "{count} entities selected").format(count=self._multi_count))
+        else:
+            self._empty_lbl.setText(
+                translate("SceneEd", "No entity selected\nSelect an entity in the hierarchy or canvas"))
 
     # ──────────────────────────────────────────────────────────────────────────
     #  API publique
     # ──────────────────────────────────────────────────────────────────────────
 
+    def set_document(self, doc: SceneDocument | None) -> None:
+        self._doc = doc
+
+    def set_asset_root(self, root: str | None) -> None:
+        """Racine du projet : les assets choisis dedans sont enregistrés relatifs à elle."""
+        self._asset_root = str(root) if root else None
+
     def set_entity(self, entity: EntityData | None) -> None:
-        if hasattr(self, "_multi_lbl"):
-            self._multi_lbl.setVisible(False)
         self._entity = entity
+        self._multi_count = 0
+        self._last_edit = None
         self._clear_sections()
+        has = entity is not None
+        self._header.setEnabled(has)
+        self._btn_add_comp.setEnabled(has)
+        self._empty_lbl.setVisible(not has)
+        self._update_hint()
 
-        if entity is None:
-            self._show_empty_state()
-            self._header.setEnabled(False)
-            self._btn_add_comp.setEnabled(False)
-            return
+        for w in (self._edit_name, self._chk_visible, self._chk_locked):
+            w.blockSignals(True)
+        self._edit_name.setText(entity.name if has else "")
+        self._chk_visible.setChecked(entity.visible if has else False)
+        self._chk_locked.setChecked(entity.locked if has else False)
+        for w in (self._edit_name, self._chk_visible, self._chk_locked):
+            w.blockSignals(False)
 
-        self._header.setEnabled(True)
-        self._btn_add_comp.setEnabled(True)
-        self._hide_empty_state()
-
-        # Header
-        self._edit_name.blockSignals(True)
-        self._chk_visible.blockSignals(True)
-        self._chk_locked.blockSignals(True)
-        self._edit_name.setText(entity.name)
-        self._chk_visible.setChecked(entity.visible)
-        self._chk_locked.setChecked(entity.locked)
-        self._edit_name.blockSignals(False)
-        self._chk_visible.blockSignals(False)
-        self._chk_locked.blockSignals(False)
-
-        # Sections composants
-        for comp in entity.components:
-            self._add_section(comp)
+        if has:
+            for comp in entity.components:
+                self._add_section(comp)
 
     def set_multi_selection(self, count: int) -> None:
-        if hasattr(self, "_multi_lbl"):
-            pass
-        self._entity = None
-        self._clear_sections()
-        self._header.setEnabled(False)
-        self._btn_add_comp.setEnabled(False)
-        self._hide_empty_state()
-
+        self.set_entity(None)
         self._multi_count = count
-        if not hasattr(self, "_multi_lbl"):
-            self._multi_lbl = QLabel("")
-            self._multi_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._multi_lbl.setStyleSheet("color: #44445a; font-size: 11px;")
-            self._content_layout.insertWidget(0, self._multi_lbl)
-        self._multi_lbl.setText(translate("SceneEd", "{count} entities selected").format(count=count))
-        self._multi_lbl.setVisible(True)
+        self._update_hint()
 
     def refresh(self, entity: EntityData | None = None) -> None:
-        """Rafraîchit les valeurs sans reconstruire entièrement."""
-        if entity:
+        """Relit les valeurs (entité déplacée dans la vue…) sans reconstruire."""
+        if entity is not None:
             self._entity = entity
+        self._last_edit = None
         if self._entity is None:
             return
         for section in self._sections:
@@ -646,121 +613,105 @@ class InspectorPanel(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _add_section(self, comp: ComponentData) -> None:
-        section = _ComponentSection(
-            comp, self._theme_name
-        )
+        section = _ComponentSection(comp, asset_root=self._asset_root)
         section.remove_requested.connect(self._on_remove_comp)
         section.prop_changed.connect(self._on_prop_changed)
-
-        # Insère avant le stretch
-        idx = self._content_layout.count() - 1
-        self._content_layout.insertWidget(idx, section)
+        self._content_layout.insertWidget(self._content_layout.count() - 1, section)  # avant l'étirement
         self._sections.append(section)
 
+    def _remove_section(self, section: _ComponentSection) -> None:
+        self._content_layout.removeWidget(section)
+        section.hide()                       # sinon visible jusqu'à sa destruction différée
+        section.deleteLater()
+        self._sections.remove(section)
+
     def _clear_sections(self) -> None:
-        for section in self._sections:
-            self._content_layout.removeWidget(section)
-            section.deleteLater()
-        self._sections.clear()
-
-    def _show_empty_state(self) -> None:
-        if not hasattr(self, "_empty_lbl"):
-            self._empty_lbl = QLabel(translate("SceneEd", "No entity selected\nSelect an entity in the hierarchy or canvas"))
-            self._empty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._empty_lbl.setStyleSheet("color: #44445a; font-size: 11px;")
-            self._content_layout.insertWidget(0, self._empty_lbl)
-        self._empty_lbl.setVisible(True)
-
-    def _hide_empty_state(self) -> None:
-        if hasattr(self, "_empty_lbl"):
-            self._empty_lbl.setVisible(False)
+        for section in list(self._sections):
+            self._remove_section(section)
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Add Component menu
+    #  Annulation
     # ──────────────────────────────────────────────────────────────────────────
+
+    def _checkpoint(self, edit: tuple | None = None) -> None:
+        """Point d'annulation avant une modification. ``edit`` identifie le
+        champ : plusieurs modifications de suite du même champ n'en font qu'un."""
+        if self._doc is None or (edit is not None and edit == self._last_edit):
+            return
+        self._doc.push_undo()
+        self._last_edit = edit
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Ajouter un composant
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def add_component_menu(self) -> QMenu:
+        """Menu des composants ajoutables (ceux déjà présents sont grisés)."""
+        t = self.theme
+        menu = QMenu(self)
+        menu.setStyleSheet(f"""
+            QMenu {{ background: {t.get_css("surface")}; color: {t.get_css("text")};
+                     border: {Metrics.BORDER}px solid {t.get_css("border")}; }}
+            QMenu::item:selected {{ background: {t.get_css("accent.soft")}; }}
+            QMenu::item:disabled {{ color: {t.get_css("text.dim")}; }}
+        """)
+        for type_id in ADDABLE_COMPONENTS:
+            name = COMPONENT_DISPLAY_NAMES.get(type_id, type_id)
+            act = menu.addAction(translate("Components", name))
+            act.setData(type_id)
+            act.setEnabled(self._entity is not None and not self._entity.has_component(type_id))
+            act.triggered.connect(lambda _=False, tid=type_id: self._on_add_comp(tid))
+        return menu
 
     def _show_add_comp_menu(self) -> None:
         if self._entity is None:
             return
-
-        menu = QMenu(self)
-
-        et = get_editor_theme(self._theme_name)
-        app_t = et["app"]
-        ed_t = et["editor"]
-
-        menu.setStyleSheet(
-            f"""
-            QMenu {{
-                background: {ed_t['bg']};
-                color: {ed_t['fg']};
-                border: 1px solid {app_t['border']};
-            }}
-
-            QMenu::item:selected {{
-                background: {app_t['hover']};
-            }}
-
-            QMenu::item:disabled {{
-                color: {app_t['fg_dim']};
-            }}
-            """
-        )
-
-        for type_id in ADDABLE_COMPONENTS:
-            name_key = COMPONENT_DISPLAY_NAMES.get(type_id, type_id)
-            act = menu.addAction(self._t(name_key))
-
-            already = self._entity.has_component(type_id)
-            act.setEnabled(not already)
-
-            act.triggered.connect(
-                lambda checked=False, t=type_id: self._on_add_comp(t)
-            )
-
-        menu.exec(
-            self._btn_add_comp.mapToGlobal(
-                self._btn_add_comp.rect().topLeft()
-            )
-        )
+        menu = self.add_component_menu()
+        menu.exec(self._btn_add_comp.mapToGlobal(self._btn_add_comp.rect().bottomLeft()))
 
     def _on_add_comp(self, type_id: str) -> None:
-        if self._entity is None:
+        if self._entity is None or self._entity.has_component(type_id):
             return
+        self._checkpoint()
         comp = self._entity.add_component(type_id)
         if comp:
+            self._last_edit = None
             self._add_section(comp)
             self.component_added.emit(self._entity.uid, type_id)
 
     def _on_remove_comp(self, type_id: str) -> None:
-        if self._entity is None:
+        if self._entity is None or not self._entity.has_component(type_id) or type_id == "Transform":
             return
+        self._checkpoint()
+        self._last_edit = None
         if self._entity.remove_component(type_id):
-            # Retire la section correspondante
             for section in list(self._sections):
-                if section._comp.type_id == type_id:
-                    self._content_layout.removeWidget(section)
-                    section.deleteLater()
-                    self._sections.remove(section)
+                if section.type_id == type_id:
+                    self._remove_section(section)
                     break
             self.component_removed.emit(self._entity.uid, type_id)
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Handlers header entité
+    #  Handlers
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_name_changed(self, text: str) -> None:
-        if self._entity and text.strip():
+        if self._entity and text.strip() and text.strip() != self._entity.name:
+            self._checkpoint((self._entity.uid, "name"))
             self._entity.name = text.strip()
             self.entity_name_changed.emit(self._entity.uid, text.strip())
 
     def _on_visible_changed(self, checked: bool) -> None:
         if self._entity:
+            self._checkpoint()
+            self._last_edit = None
             self._entity.visible = checked
             self.entity_visible_changed.emit(self._entity.uid, checked)
 
     def _on_locked_changed(self, checked: bool) -> None:
         if self._entity:
+            self._checkpoint()
+            self._last_edit = None
             self._entity.locked = checked
             self.entity_locked_changed.emit(self._entity.uid, checked)
 
@@ -768,23 +719,8 @@ class InspectorPanel(QWidget):
         if self._entity is None:
             return
         comp = self._entity.get_component(type_id)
-        if comp:
-            comp.props[key] = value
-        if self._entity:
-            self.prop_changed.emit(self._entity.uid, type_id, key, value)
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  Refresh i18n
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def refresh_i18n(self) -> None:
-        self._lbl_name_label.setText(translate("SceneEd", "Name"))
-        self._chk_visible.setText(translate("SceneEd", "Visible"))
-        self._chk_locked.setText(translate("SceneEd", "Locked"))
-        self._btn_add_comp.setText(translate("SceneEd", "Add Component"))
-        if hasattr(self, "_empty_lbl"):
-            self._empty_lbl.setText(translate("SceneEd", "No entity selected\nSelect an entity in the hierarchy or canvas"))
-        if hasattr(self, "_multi_lbl") and self._multi_lbl.isVisible():
-            self._multi_lbl.setText(
-                translate("SceneEd", "{count} entities selected").format(count=self._multi_count)
-            )
+        if comp is None:
+            return
+        self._checkpoint((self._entity.uid, type_id, key))
+        comp.props[key] = value
+        self.prop_changed.emit(self._entity.uid, type_id, key, value)

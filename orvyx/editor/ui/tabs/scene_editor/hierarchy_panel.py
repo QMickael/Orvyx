@@ -1,236 +1,191 @@
 """
 orvyx/editor/ui/tabs/scene_editor/hierarchy_panel.py
 
-Panneau Hiérarchie de SceneEd.
-Affiche l'arbre des entités de la scène courante.
+Panneau Hiérarchie de ScenEd (panneau ancrable commun) : l'arbre des entités.
 
-Fonctionnalités :
-  - Arbre QTreeWidget avec icônes visibilité / verrou
-  - Ajout / suppression / duplication d'entité
+  - Icônes visibilité / verrou : un clic les bascule
+  - Ajout (en-tête, menu contextuel), ajout d'un enfant, duplication, suppression
   - Renommage inline (double-clic ou F2)
-  - Drag-and-drop pour re-parenter
-  - Filtrage par nom (barre de recherche)
-  - Sync bidirectionnelle avec SceneEditorTab
+  - Glisser-déposer pour changer le parent ou l'ordre (``reparent_requested`` :
+    l'onglet modifie la scène, puis l'arbre est reconstruit depuis la scène)
+  - Filtrage par nom ; sélection multiple (Ctrl, Maj)
+
+Couleurs : rôles du ThemeManager ; textes : contexte « SceneEd ».
 """
 
 from __future__ import annotations
-from orvyx.editor.i18n import translate
 
-import qtawesome as qta
-
+from PySide6.QtCore import QItemSelectionModel, Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout,
-    QTreeWidget, QTreeWidgetItem, QLineEdit,
-    QToolButton, QLabel, QMenu, QAbstractItemView,
+    QAbstractItemView, QHeaderView, QLineEdit, QMenu, QTreeWidget, QTreeWidgetItem,
+    QVBoxLayout, QWidget,
 )
-from PySide6.QtGui import QKeySequence, QShortcut, QColor
-from PySide6.QtCore import Qt, QSize, Signal
 
-from orvyx.core.scene import (
-    SceneDocument, EntityData,
-)
-from orvyx.editor.ui.theme import get_editor_theme, icon_color, is_dark_theme
-
+from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.metrics import Metrics, Spacing
 
 # ── Colonnes ──────────────────────────────────────────────────────────────────
-COL_NAME    = 0
-COL_VIS     = 1
-COL_LOCK    = 2
+COL_NAME = 0
+COL_VIS  = 1
+COL_LOCK = 2
+ICON_COL_WIDTH = 24
+
+UID_ROLE = Qt.ItemDataRole.UserRole
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  HierarchyPanel
-# ══════════════════════════════════════════════════════════════════════════════
+class _EntityTree(QTreeWidget):
+    """Arbre qui signale l'entité déposée après un glisser-déposer interne."""
 
-class HierarchyPanel(QWidget):
+    entity_dropped = Signal(str)
+
+    def dropEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        items = self.selectedItems()
+        if len(items) != 1:                       # un seul élément à la fois
+            event.ignore()
+            return
+        uid = items[0].data(COL_NAME, UID_ROLE)
+        super().dropEvent(event)
+        if uid:
+            self.entity_dropped.emit(uid)
+
+
+def _walk(item: QTreeWidgetItem):
+    """``item`` puis tous ses descendants."""
+    yield item
+    for i in range(item.childCount()):
+        yield from _walk(item.child(i))
+
+
+class HierarchyPanel(OrvyxDockWidget):
     """
-    Panneau latéral gauche de SceneEd.
+    Panneau Hiérarchie.
 
-    Signaux émis vers SceneEditorTab :
-        entity_selected(uid | None)
+    Signaux vers SceneEditorTab :
+        selection_changed(list[uid])      — sélection (l'élément courant en dernier)
         entity_renamed(uid, new_name)
         entity_visibility_toggled(uid)
         entity_lock_toggled(uid)
         add_entity_requested()
+        add_child_requested(parent_uid)
         remove_entity_requested(uid)
         duplicate_entity_requested(uid)
-        reparent_requested(uid, new_parent_uid | None)
+        reparent_requested(uid, new_parent_uid | None, index)
+
+    Le panneau modifie lui-même le nom, la visibilité et le verrou (en
+    enregistrant d'abord un point d'annulation) ; le reste est délégué à l'onglet.
     """
 
-    entity_selected           = Signal(object)   # uid str | None
-    entity_renamed            = Signal(str, str)  # uid, new_name
-    entity_visibility_toggled = Signal(str)
-    entity_lock_toggled       = Signal(str)
-    add_entity_requested      = Signal()
-    remove_entity_requested   = Signal(str)
-    duplicate_entity_requested= Signal(str)
-    reparent_requested        = Signal(str, object)  # uid, parent_uid | None
+    selection_changed          = Signal(list)
+    entity_renamed             = Signal(str, str)
+    entity_visibility_toggled  = Signal(str)
+    entity_lock_toggled        = Signal(str)
+    add_entity_requested       = Signal()
+    add_child_requested        = Signal(str)
+    remove_entity_requested    = Signal(str)
+    duplicate_entity_requested = Signal(str)
+    reparent_requested         = Signal(str, object, int)
 
-    def __init__(self, theme_name: str = "dark", parent=None) -> None:
-        super().__init__(parent)
-        self._theme_name = theme_name
-        self._doc:  SceneDocument | None = None
-        self._selected_uid: str | None   = None
-        self._filter: str                = ""
-        self._block_signals: bool        = False   # évite les boucles de sync
-
-        self._setup_ui()
+    def __init__(self, parent=None) -> None:
+        self._content: QWidget | None = None
+        self._doc: SceneDocument | None = None
+        self._selected_uids: list[str] = []
+        self._filter = ""
+        self._block_signals = False             # évite les boucles de synchronisation
+        super().__init__("scene.hierarchy", QT_TRANSLATE_NOOP("SceneEd", "Hierarchy"), parent,
+                         tr_context="SceneEd", floatable=True, movable=True)
+        self.add_title_action("entity.add", QT_TRANSLATE_NOOP("SceneEd", "Add entity"),
+                              "list.add", self.add_entity_requested.emit)
+        self._build_ui()
         self._setup_shortcuts()
-        self.apply_theme(theme_name)
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  i18n
-    # ──────────────────────────────────────────────────────────────────────────
-
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Construction UI
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _setup_ui(self) -> None:
-        root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
-
-        root.addWidget(self._build_header())
-        root.addWidget(self._build_search())
-        root.addWidget(self._build_tree(), 1)
-
-    def _build_header(self) -> QWidget:
-        bar = QWidget()
-        self._header = bar
-        bar.setFixedHeight(30)
-        lay = QHBoxLayout(bar)
-        lay.setContentsMargins(8, 0, 4, 0)
-        lay.setSpacing(4)
-
-        lbl = QLabel(translate("SceneEd", "Hierarchy"))
-        self._lbl_title = lbl
-        lay.addWidget(lbl)
-        lay.addStretch()
-
-        color = icon_color(self._theme_name)
-
-        self._btn_add = QToolButton()
-        self._btn_add.setIcon(qta.icon("fa5s.plus", color=color))
-        self._btn_add.setIconSize(QSize(12, 12))
-        self._btn_add.setFixedSize(22, 22)
-        self._btn_add.setToolTip(translate("SceneEd", "Add entity (Ctrl+A)"))
-        self._btn_add.clicked.connect(self.add_entity_requested.emit)
-        lay.addWidget(self._btn_add)
-
-        return bar
-
-    def _build_search(self) -> QWidget:
-        container = QWidget()
-        self._search_bar = container
-        lay = QHBoxLayout(container)
-        lay.setContentsMargins(4, 3, 4, 3)
-        lay.setSpacing(0)
+    def _build_ui(self) -> None:
+        self._content = QWidget()
+        self._content.setObjectName("scene_hierarchy_content")
+        root = QVBoxLayout(self._content)
+        root.setContentsMargins(0, Spacing.XS, 0, 0)
+        root.setSpacing(Spacing.XS)
 
         self._search = QLineEdit()
-        self._search.setPlaceholderText(translate("SceneEd", "Search entities…"))
+        self._search.setObjectName("scene_hierarchy_search")
         self._search.setClearButtonEnabled(True)
-        self._search.setFixedHeight(24)
         self._search.textChanged.connect(self._on_filter_changed)
-        lay.addWidget(self._search)
+        search_row = QVBoxLayout()
+        search_row.setContentsMargins(Spacing.XS, 0, Spacing.XS, 0)
+        search_row.addWidget(self._search)
+        root.addLayout(search_row)
 
-        return container
-
-    def _build_tree(self) -> QTreeWidget:
-        tree = QTreeWidget()
+        tree = _EntityTree()
         self._tree = tree
-
         tree.setColumnCount(3)
         tree.setHeaderHidden(True)
-        tree.setColumnWidth(COL_NAME, 140)
-        tree.setColumnWidth(COL_VIS,   20)
-        tree.setColumnWidth(COL_LOCK,  20)
-
+        header = tree.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
+        for col in (COL_VIS, COL_LOCK):
+            header.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
+            tree.setColumnWidth(col, ICON_COL_WIDTH)
+        tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         tree.setIndentation(14)
         tree.setAnimated(True)
         tree.setExpandsOnDoubleClick(False)
         tree.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         tree.setDefaultDropAction(Qt.DropAction.MoveAction)
-        tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
         tree.itemSelectionChanged.connect(self._on_selection_changed)
+        tree.itemClicked.connect(self._on_item_clicked)
         tree.itemDoubleClicked.connect(self._on_double_click)
         tree.itemChanged.connect(self._on_item_changed)
         tree.customContextMenuRequested.connect(self._on_context_menu)
-        tree.model().rowsMoved.connect(self._on_rows_moved)
+        tree.entity_dropped.connect(self._on_entity_dropped)
+        root.addWidget(tree, 1)
 
-        return tree
+        self.setWidget(self._content)
+        self._retranslate()
+        self._apply_theme()
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Thème
+    #  Thème / langue
     # ──────────────────────────────────────────────────────────────────────────
 
-    def apply_theme(self, theme_name: str) -> None:
-        self._theme_name = theme_name
-        color = icon_color(theme_name)
-        et    = get_editor_theme(theme_name)
-        app_t = et["app"]
-        ed_t  = et["editor"]
-
-        self._btn_add.setIcon(qta.icon("fa5s.plus", color=color))
-
-        btn_style = (
-            f"QToolButton {{ background: transparent; border: none; border-radius: 3px; }}"
-            f"QToolButton:hover {{ background: {app_t['hover']}; }}"
-        )
-        self._btn_add.setStyleSheet(btn_style)
-
-        self._lbl_title.setStyleSheet(
-            f"font-size: 10px; font-weight: bold; color: {app_t['fg_dim']}; "
-            f"background: transparent;"
-        )
-
-        self.setStyleSheet(f"""
-            QWidget#hierarchy_header {{
-                background: {app_t['surface']};
-                border-bottom: 1px solid {app_t['border']};
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if self._content is None:              # appelé par le constructeur parent
+            return
+        t = self.theme
+        self._content.setStyleSheet(f"""
+            QWidget#scene_hierarchy_content {{ background: {t.get_css("window.bg")}; }}
+            QLineEdit#scene_hierarchy_search {{
+                background: {t.get_css("surface")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: 2px {Spacing.XS}px;
             }}
-            QWidget#hierarchy_search {{
-                background: {app_t['surface']};
-                border-bottom: 1px solid {app_t['border']};
-            }}
-            QLineEdit {{
-                background: {ed_t['bg']}; color: {ed_t['fg']};
-                border: 1px solid {app_t['border']}; border-radius: 3px;
-                padding: 0 4px; font-size: 11px;
-            }}
+            QLineEdit#scene_hierarchy_search:focus {{ border-color: {t.get_css("accent")}; }}
             QTreeWidget {{
-                background: {app_t['bg']}; color: {ed_t['fg']};
+                background: {t.get_css("window.bg")}; color: {t.get_css("text")};
                 border: none; outline: none;
             }}
-            QTreeWidget::item {{
-                padding: 2px 4px; color: {ed_t['fg']};
-            }}
+            QTreeWidget::item {{ padding: 2px 0; }}
+            QTreeWidget::item:hover {{ background: {t.get_css("surface.hover")}; }}
             QTreeWidget::item:selected {{
-                background: {app_t['checked']}; color: {ed_t['fg']};
+                background: {t.get_css("accent.soft")}; color: {t.get_css("text")};
             }}
-            QTreeWidget::item:hover {{
-                background: {app_t['hover']};
-            }}
-            QScrollArea {{ background: {app_t['bg']}; border: none; }}
         """)
+        self._refresh_items()
 
-    def _refresh_icons(self) -> None:
-        """Met à jour les icônes visibilité/verrou de tous les items."""
-        def walk(item: QTreeWidgetItem) -> None:
-            uid = item.data(COL_NAME, Qt.ItemDataRole.UserRole)
-            if uid and self._doc:
-                entity = self._doc.find_entity(uid)
-                if entity:
-                    self._set_item_icons(item, entity)
-            for i in range(item.childCount()):
-                walk(item.child(i))
-
-        root = self._tree.invisibleRootItem()
-        for i in range(root.childCount()):
-            walk(root.child(i))
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        if self._content is not None:
+            self._search.setPlaceholderText(translate("SceneEd", "Search entities…"))
+            self._refresh_items()                 # infobulles des icônes
 
     # ──────────────────────────────────────────────────────────────────────────
     #  API publique
@@ -240,102 +195,90 @@ class HierarchyPanel(QWidget):
         self._doc = doc
         self._rebuild_tree()
 
-    def set_selected(self, uid: str | None) -> None:
-        """Sélectionne l'item correspondant à uid (appelé depuis SceneEditorTab)."""
+    def set_selection(self, uids: list[str]) -> None:
+        """Sélectionne les éléments de ``uids`` (le dernier devient courant),
+        sans émettre ``selection_changed``."""
         self._block_signals = True
-        self._selected_uid  = uid
-
-        def walk(item: QTreeWidgetItem) -> bool:
-            if item.data(COL_NAME, Qt.ItemDataRole.UserRole) == uid:
-                self._tree.setCurrentItem(item)
-                self._tree.scrollToItem(item)
-                return True
-            for i in range(item.childCount()):
-                if walk(item.child(i)):
-                    return True
-            return False
-
-        if uid is None:
-            self._tree.clearSelection()
-        else:
-            root = self._tree.invisibleRootItem()
-            for i in range(root.childCount()):
-                if walk(root.child(i)):
-                    break
-
+        self._selected_uids = list(uids)
+        wanted = set(uids)
+        current = None
+        self._tree.clearSelection()
+        for item in self._items():
+            uid = item.data(COL_NAME, UID_ROLE)
+            if uid in wanted:
+                item.setSelected(True)
+                if uid == uids[-1]:
+                    current = item
+        if current is not None:
+            self._tree.setCurrentItem(current, COL_NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
+            self._tree.scrollToItem(current)
         self._block_signals = False
 
+    def set_selected(self, uid: str | None) -> None:
+        """Compatibilité : sélection d'une seule entité."""
+        self.set_selection([uid] if uid else [])
+
     def refresh(self) -> None:
-        """Re-synchronise l'arbre avec le document (après undo/redo etc.)."""
+        """Re-synchronise l'arbre avec la scène (après une annulation…)."""
         self._rebuild_tree()
-        if self._selected_uid:
-            self.set_selected(self._selected_uid)
+
+    def item_for(self, uid: str) -> QTreeWidgetItem | None:
+        return next((i for i in self._items() if i.data(COL_NAME, UID_ROLE) == uid), None)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Construction de l'arbre
     # ──────────────────────────────────────────────────────────────────────────
 
+    def _items(self):
+        root = self._tree.invisibleRootItem()
+        for i in range(root.childCount()):
+            yield from _walk(root.child(i))
+
     def _rebuild_tree(self) -> None:
         self._block_signals = True
         self._tree.clear()
-
-        if self._doc is None:
-            self._block_signals = False
-            return
-
-        for entity in self._doc.entities:
-            if self._matches_filter(entity):
-                item = self._make_item(entity)
-                self._tree.addTopLevelItem(item)
-                self._populate_children(item, entity)
-                item.setExpanded(True)
-
+        if self._doc is not None:
+            for entity in self._doc.entities:
+                self._add_entity_item(self._tree.invisibleRootItem(), entity)
         self._block_signals = False
+        if self._selected_uids:
+            self.set_selection(self._selected_uids)
 
-    def _populate_children(self, parent_item: QTreeWidgetItem,
-                            entity: EntityData) -> None:
-        for child in entity.children:
-            if self._matches_filter(child):
-                child_item = self._make_item(child)
-                parent_item.addChild(child_item)
-                self._populate_children(child_item, child)
-                child_item.setExpanded(True)
-
-    def _make_item(self, entity: EntityData) -> QTreeWidgetItem:
+    def _add_entity_item(self, parent_item: QTreeWidgetItem, entity: EntityData) -> None:
+        if not self._matches_filter(entity):
+            return
         item = QTreeWidgetItem()
-        item.setData(COL_NAME, Qt.ItemDataRole.UserRole, entity.uid)
+        item.setData(COL_NAME, UID_ROLE, entity.uid)
         item.setText(COL_NAME, entity.name)
-        item.setFlags(
-            item.flags()
-            | Qt.ItemFlag.ItemIsEditable
-            | Qt.ItemFlag.ItemIsDragEnabled
-            | Qt.ItemFlag.ItemIsDropEnabled
-        )
-        self._set_item_icons(item, entity)
-        self._update_item_style(item, entity)
-        return item
+        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable
+                      | Qt.ItemFlag.ItemIsDragEnabled | Qt.ItemFlag.ItemIsDropEnabled)
+        self._style_item(item, entity)
+        parent_item.addChild(item)
+        for child in entity.children:
+            self._add_entity_item(item, child)
+        item.setExpanded(True)
 
-    def _set_item_icons(self, item: QTreeWidgetItem,
-                         entity: EntityData) -> None:
-        color = icon_color(self._theme_name)
-        dim   = "#44445a" if is_dark_theme(self._theme_name) else "#aaaacc"
+    def _style_item(self, item: QTreeWidgetItem, entity: EntityData) -> None:
+        """Icônes visibilité / verrou et couleur du nom (estompé si masqué)."""
+        t = self.theme
+        blocked, self._block_signals = self._block_signals, True
+        item.setIcon(COL_VIS, t.get_icon("item.visible" if entity.visible else "item.hidden",
+                                         "text" if entity.visible else "text.dim"))
+        item.setIcon(COL_LOCK, t.get_icon("item.locked" if entity.locked else "item.unlocked",
+                                          "text" if entity.locked else "text.dim"))
+        item.setToolTip(COL_VIS, translate("SceneEd", "Show / hide in the editor"))
+        item.setToolTip(COL_LOCK, translate("SceneEd", "Lock (cannot be selected in the view)"))
+        role = "text.dim" if not entity.visible else "text.secondary" if entity.locked else "text"
+        item.setForeground(COL_NAME, t.get_color(role))
+        self._block_signals = blocked
 
-        vis_icon  = qta.icon("fa5s.eye",        color=color if entity.visible else dim)
-        lock_icon = qta.icon("fa5s.lock",       color=color if entity.locked  else dim)
-        item.setIcon(COL_VIS,  vis_icon)
-        item.setIcon(COL_LOCK, lock_icon)
-
-    def _update_item_style(self, item: QTreeWidgetItem,
-                            entity: EntityData) -> None:
-        """Grise les entités invisibles ou verrouillées."""
-        is_dark = is_dark_theme(self._theme_name)
-        if not entity.visible:
-            fg = QColor("#44445a" if is_dark else "#aaaacc")
-        elif entity.locked:
-            fg = QColor("#7777aa" if is_dark else "#8888bb")
-        else:
-            fg = QColor("#ccccdd" if is_dark else "#222233")
-        item.setForeground(COL_NAME, fg)
+    def _refresh_items(self) -> None:
+        if self._doc is None:
+            return
+        for item in self._items():
+            entity = self._doc.find_entity(item.data(COL_NAME, UID_ROLE))
+            if entity is not None:
+                self._style_item(item, entity)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Filtrage
@@ -343,96 +286,78 @@ class HierarchyPanel(QWidget):
 
     def _on_filter_changed(self, text: str) -> None:
         self._filter = text.lower().strip()
+        # Arbre filtré : l'ordre affiché n'est pas celui de la scène, pas de déplacement
+        self._tree.setDragDropMode(QAbstractItemView.DragDropMode.NoDragDrop if self._filter
+                                   else QAbstractItemView.DragDropMode.InternalMove)
         self._rebuild_tree()
 
     def _matches_filter(self, entity: EntityData) -> bool:
-        if not self._filter:
+        if not self._filter or self._filter in entity.name.lower():
             return True
-        if self._filter in entity.name.lower():
-            return True
-        # Un parent matche si un descendant matche
-        return any(self._matches_filter(c) for c in entity.children)
+        return any(self._matches_filter(c) for c in entity.children)   # un descendant correspond
 
     # ──────────────────────────────────────────────────────────────────────────
-    #  Handlers QTreeWidget
+    #  Handlers de l'arbre
     # ──────────────────────────────────────────────────────────────────────────
 
     def _on_selection_changed(self) -> None:
         if self._block_signals:
             return
-        items = self._tree.selectedItems()
-        if items:
-            uid = items[0].data(COL_NAME, Qt.ItemDataRole.UserRole)
-            self._selected_uid = uid
-            self.entity_selected.emit(uid)
+        uids = [i.data(COL_NAME, UID_ROLE) for i in self._tree.selectedItems()]
+        current = self._tree.currentItem()
+        if current is not None and current.isSelected():
+            cur = current.data(COL_NAME, UID_ROLE)
+            uids = [u for u in uids if u != cur] + [cur]
+        self._selected_uids = uids
+        self.selection_changed.emit(uids)
+
+    def _on_item_clicked(self, item: QTreeWidgetItem, column: int) -> None:
+        if column not in (COL_VIS, COL_LOCK) or self._doc is None:
+            return
+        uid = item.data(COL_NAME, UID_ROLE)
+        entity = self._doc.find_entity(uid)
+        if entity is None:
+            return
+        self._doc.push_undo()
+        if column == COL_VIS:
+            entity.visible = not entity.visible
+            self._style_item(item, entity)
+            self.entity_visibility_toggled.emit(uid)
         else:
-            self._selected_uid = None
-            self.entity_selected.emit(None)
+            entity.locked = not entity.locked
+            self._style_item(item, entity)
+            self.entity_lock_toggled.emit(uid)
 
     def _on_double_click(self, item: QTreeWidgetItem, column: int) -> None:
-        if column == COL_VIS:
-            uid = item.data(COL_NAME, Qt.ItemDataRole.UserRole)
-            if uid:
-                self.entity_visibility_toggled.emit(uid)
-                if self._doc:
-                    entity = self._doc.find_entity(uid)
-                    if entity:
-                        entity.visible = not entity.visible
-                        self._set_item_icons(item, entity)
-                        self._update_item_style(item, entity)
-        elif column == COL_LOCK:
-            uid = item.data(COL_NAME, Qt.ItemDataRole.UserRole)
-            if uid:
-                self.entity_lock_toggled.emit(uid)
-                if self._doc:
-                    entity = self._doc.find_entity(uid)
-                    if entity:
-                        entity.locked = not entity.locked
-                        self._set_item_icons(item, entity)
-                        self._update_item_style(item, entity)
-        else:
-            # Renommage inline
+        if column == COL_NAME:
             self._tree.editItem(item, COL_NAME)
 
     def _on_item_changed(self, item: QTreeWidgetItem, column: int) -> None:
-        if self._block_signals or column != COL_NAME:
+        if self._block_signals or column != COL_NAME or self._doc is None:
             return
-        uid = item.data(COL_NAME, Qt.ItemDataRole.UserRole)
-        if not uid:
+        uid = item.data(COL_NAME, UID_ROLE)
+        entity = self._doc.find_entity(uid) if uid else None
+        if entity is None:
             return
         new_name = item.text(COL_NAME).strip()
-        if not new_name:
-            # Empêche le nom vide
-            if self._doc:
-                entity = self._doc.find_entity(uid)
-                if entity:
-                    self._block_signals = True
-                    item.setText(COL_NAME, entity.name)
-                    self._block_signals = False
+        if not new_name:                              # nom vide : refusé
+            self._block_signals = True
+            item.setText(COL_NAME, entity.name)
+            self._block_signals = False
+        elif new_name != entity.name:
+            self._doc.push_undo()
+            entity.name = new_name
+            self.entity_renamed.emit(uid, new_name)
+
+    def _on_entity_dropped(self, uid: str) -> None:
+        """Après un glisser-déposer : nouveau parent et position de l'entité."""
+        item = self.item_for(uid)
+        if item is None:
             return
-        if self._doc:
-            entity = self._doc.find_entity(uid)
-            if entity and entity.name != new_name:
-                entity.name = new_name
-                self.entity_renamed.emit(uid, new_name)
-
-    def _on_rows_moved(self, *_) -> None:
-        """Détecte un drag-and-drop interne et émet reparent_requested."""
-        if self._block_signals or self._doc is None:
-            return
-
-        def walk(parent_item: QTreeWidgetItem | None,
-                 parent_uid: str | None) -> None:
-            root = self._tree.invisibleRootItem() if parent_item is None else parent_item
-            for i in range(root.childCount()):
-                child_item = root.child(i)
-                uid = child_item.data(COL_NAME, Qt.ItemDataRole.UserRole)
-                if uid:
-                    # Vérifie si le parent a changé dans le doc
-                    self.reparent_requested.emit(uid, parent_uid)
-                walk(child_item, uid)
-
-        walk(None, None)
+        parent = item.parent()
+        holder = parent if parent is not None else self._tree.invisibleRootItem()
+        parent_uid = parent.data(COL_NAME, UID_ROLE) if parent is not None else None
+        self.reparent_requested.emit(uid, parent_uid, holder.indexOfChild(item))
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Menu contextuel
@@ -440,95 +365,41 @@ class HierarchyPanel(QWidget):
 
     def _on_context_menu(self, pos) -> None:
         item = self._tree.itemAt(pos)
-        uid  = item.data(COL_NAME, Qt.ItemDataRole.UserRole) if item else None
-
+        uid = item.data(COL_NAME, UID_ROLE) if item else None
+        t = self.theme
         menu = QMenu(self)
-        is_dark = is_dark_theme(self._theme_name)
-        menu.setStyleSheet(
-            f"QMenu {{ background: {'#1e1e28' if is_dark else '#f0f0f4'}; "
-            f"color: {'#ccccdd' if is_dark else '#222233'}; "
-            f"border: 1px solid {'#2a2a36' if is_dark else '#c0c0cc'}; }}"
-            f"QMenu::item:selected {{ background: {'#2d2d44' if is_dark else '#c8c8de'}; }}"
-        )
-
-        act_add = menu.addAction(
-            qta.icon("fa5s.plus", color=icon_color(self._theme_name)),
-            translate("SceneEd", "Add entity")
-        )
-        act_add.triggered.connect(self.add_entity_requested.emit)
-
+        menu.setStyleSheet(f"""
+            QMenu {{ background: {t.get_css("surface")}; color: {t.get_css("text")};
+                     border: {Metrics.BORDER}px solid {t.get_css("border")}; }}
+            QMenu::item:selected {{ background: {t.get_css("accent.soft")}; }}
+            QMenu::separator {{ background: {t.get_css("border")}; height: 1px; }}
+        """)
+        menu.addAction(t.get_icon("list.add"), translate("SceneEd", "Add entity"),
+                       self.add_entity_requested.emit)
         if uid:
-            act_add_child = menu.addAction(
-                qta.icon("fa5s.plus-circle", color=icon_color(self._theme_name)),
-                translate("SceneEd", "Add child entity")
-            )
-            act_add_child.triggered.connect(
-                lambda: self._on_add_child(uid)
-            )
+            menu.addAction(t.get_icon("entity.child"), translate("SceneEd", "Add child entity"),
+                           lambda: self.add_child_requested.emit(uid))
             menu.addSeparator()
-
-            act_rename = menu.addAction(
-                qta.icon("fa5s.pen", color=icon_color(self._theme_name)),
-                translate("SceneEd", "Rename")
-            )
-            act_rename.triggered.connect(lambda: self._tree.editItem(item, COL_NAME))
-
-            act_dup = menu.addAction(
-                qta.icon("fa5s.copy", color=icon_color(self._theme_name)),
-                translate("SceneEd", "Duplicate")
-            )
-            act_dup.triggered.connect(lambda: self.duplicate_entity_requested.emit(uid))
-
+            menu.addAction(t.get_icon("item.rename"), translate("SceneEd", "Rename"),
+                           lambda: self._tree.editItem(item, COL_NAME))
+            menu.addAction(t.get_icon("file.copy"), translate("SceneEd", "Duplicate"),
+                           lambda: self.duplicate_entity_requested.emit(uid))
             menu.addSeparator()
-
-            act_del = menu.addAction(
-                qta.icon("fa5s.trash", color="#cc4444"),
-                translate("SceneEd", "Delete")
-            )
-            act_del.triggered.connect(lambda: self.remove_entity_requested.emit(uid))
-
+            menu.addAction(t.get_icon("edit.delete", "danger"), translate("SceneEd", "Delete"),
+                           lambda: self.remove_entity_requested.emit(uid))
         menu.exec(self._tree.viewport().mapToGlobal(pos))
 
-    def _on_add_child(self, parent_uid: str) -> None:
-        """Signale au tab d'ajouter une entité comme enfant."""
-        # Le tab gère la logique ; on émet add_entity_requested
-        # et on laisse SceneEditorTab utiliser parent_uid via _selected_uid
-        self.entity_selected.emit(parent_uid)
-        self.add_entity_requested.emit()
-
     # ──────────────────────────────────────────────────────────────────────────
-    #  Raccourcis
+    #  Raccourcis (Suppr et Ctrl+D sont ceux de l'onglet : un doublon ici les
+    #  rendait ambigus, et Qt n'en déclenchait aucun)
     # ──────────────────────────────────────────────────────────────────────────
 
     def _setup_shortcuts(self) -> None:
-        def _del():
-            if self._selected_uid:
-                self.remove_entity_requested.emit(self._selected_uid)
+        sc = QShortcut(QKeySequence("F2"), self._tree)
+        sc.setContext(Qt.ShortcutContext.WidgetShortcut)
+        sc.activated.connect(self._rename_current)
 
-        def _dup():
-            if self._selected_uid:
-                self.duplicate_entity_requested.emit(self._selected_uid)
-
-        def _rename():
-            item = self._tree.currentItem()
-            if item:
-                self._tree.editItem(item, COL_NAME)
-
-        pairs = [
-            ("Delete", _del),
-            ("Ctrl+D", _dup),
-            ("F2",     _rename),
-        ]
-        for key, slot in pairs:
-            sc = QShortcut(QKeySequence(key), self)
-            sc.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            sc.activated.connect(slot)
-
-    # ──────────────────────────────────────────────────────────────────────────
-    #  Refresh i18n
-    # ──────────────────────────────────────────────────────────────────────────
-
-    def refresh_i18n(self) -> None:
-        self._lbl_title.setText(translate("SceneEd", "Hierarchy"))
-        self._search.setPlaceholderText(translate("SceneEd", "Search entities…"))
-        self._btn_add.setToolTip(translate("SceneEd", "Add entity (Ctrl+A)"))
+    def _rename_current(self) -> None:
+        item = self._tree.currentItem()
+        if item is not None:
+            self._tree.editItem(item, COL_NAME)

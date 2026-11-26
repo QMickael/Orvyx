@@ -22,7 +22,7 @@ MODULES = sorted(
 def test_tous_les_paquets_sont_parcourus():
     # Garde-fou : un dossier sans __init__.py serait ignoré par walk_packages
     assert "orvyx.editor.ui.tabs.code_editor.lsp_client" in MODULES
-    assert "orvyx.editor.ui.tabs.scene_editor.project_panel" in MODULES
+    assert "orvyx.editor.ui.tabs.scene_editor.hierarchy_panel" in MODULES
 
 
 @pytest.mark.parametrize("module", MODULES)
