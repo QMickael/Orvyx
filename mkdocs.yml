@@ -81,6 +81,12 @@ nav:
       - Raccourcis: guide/raccourcis.md
       - Ligne de commande: guide/ligne-de-commande.md
       - Format d'un projet: guide/format-projet.md
+  - Développeurs:
+      - Architecture: dev/architecture.md
+      - Design System: dev/design-system.md
+      - Commandes: dev/commandes.md
+      - Traductions: dev/traductions.md
+      - Tests et contributions: dev/tests.md
   - API:
       - api/index.md
       - Modèle partagé (core): api/core.md
