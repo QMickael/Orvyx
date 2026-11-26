@@ -1,11 +1,35 @@
+"""
+play_controller.py — Lance le jeu du projet ouvert (``python main.py``) et
+l'arrête. Prévient quand le jeu démarre ou s'arrête, y compris tout seul
+(fenêtre du jeu fermée) : ``running_changed(bool)``.
+"""
 import subprocess
 import sys
 
+from PySide6.QtCore import QObject, QTimer, Signal
 
-class PlayController:
-    def __init__(self, project_manager):
+#: Intervalle de vérification de l'état du processus du jeu (ms)
+POLL_MS = 500
+
+
+class PlayController(QObject):
+    running_changed = Signal(bool)
+
+    def __init__(self, project_manager, parent: QObject | None = None):
+        super().__init__(parent)
         self._pm = project_manager
         self._process: subprocess.Popen | None = None
+        self._was_running = False
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._poll)
+        self._timer.start(POLL_MS)
+
+    def _poll(self) -> None:
+        """Émet ``running_changed`` quand l'état du jeu change."""
+        running = self.is_running()
+        if running != self._was_running:
+            self._was_running = running
+            self.running_changed.emit(running)
 
     def is_running(self) -> bool:
         return self._process is not None and self._process.poll() is None

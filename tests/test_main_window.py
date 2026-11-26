@@ -165,7 +165,7 @@ def test_les_dialogues_de_fichiers_passent_par_le_file_manager(app, window, tmp_
         sprite = window.sprite_editor_tab
         coded = window.code_editor_tab
 
-        for slot in (window._on_open_project,
+        for slot in (lambda: window.commands.run("project.open"),
                      window.scene_editor_tab._on_open_scene,
                      tilemap._on_open, tilemap._on_save_as,
                      tilemap._on_export_json, tilemap._on_export_png,

@@ -637,166 +637,166 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../ui/main_window.py" line="31"/>
+        <location filename="../ui/main_window.py" line="33"/>
         <source>ScenEd</source>
         <translation>ScenEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="32"/>
+        <location filename="../ui/main_window.py" line="34"/>
         <source>TileMapEd</source>
         <translation>TileMapEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="33"/>
+        <location filename="../ui/main_window.py" line="35"/>
         <source>SpritEd</source>
         <translation>SpritEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="34"/>
+        <location filename="../ui/main_window.py" line="36"/>
         <source>CodEd</source>
         <translation>CodEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="118"/>
+        <location filename="../ui/main_window.py" line="43"/>
         <source>Game</source>
-        <extracomment>Menus de la fenêtre : (titre source, identifiants de commandes ; None = séparateur)</extracomment>
+        <extracomment>Menus : (titre source, identifiants de commandes ; None = séparateur)</extracomment>
         <translation>Jeu</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="122"/>
+        <location filename="../ui/main_window.py" line="47"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="123"/>
+        <location filename="../ui/main_window.py" line="48"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="172"/>
+        <location filename="../commands/builtin.py" line="176"/>
         <source>Project Launcher…</source>
         <translation>Lanceur de projets…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="177"/>
+        <location filename="../commands/builtin.py" line="181"/>
         <source>New Game</source>
         <translation>Nouveau jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="181"/>
+        <location filename="../commands/builtin.py" line="186"/>
         <source>Import Game</source>
         <translation>Importer un jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="121"/>
+        <location filename="../commands/builtin.py" line="122"/>
         <source>Build Game</source>
         <translation>Compiler le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="34"/>
+        <location filename="../commands/builtin.py" line="35"/>
         <source>Open…</source>
         <translation>Ouvrir…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="41"/>
+        <location filename="../commands/builtin.py" line="42"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="48"/>
+        <location filename="../commands/builtin.py" line="49"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="55"/>
+        <location filename="../commands/builtin.py" line="56"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="81"/>
+        <location filename="../commands/builtin.py" line="82"/>
         <source>Save all</source>
         <translation>Tout enregistrer</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="82"/>
+        <location filename="../commands/builtin.py" line="83"/>
         <source>Save all: every editor and the project</source>
         <translation>Tout enregistrer : chaque éditeur et le projet</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="91"/>
-        <location filename="../commands/builtin.py" line="106"/>
-        <location filename="../commands/builtin.py" line="113"/>
+        <location filename="../commands/builtin.py" line="92"/>
+        <location filename="../commands/builtin.py" line="107"/>
+        <location filename="../commands/builtin.py" line="114"/>
         <source>Run game</source>
         <translation>Lancer le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="107"/>
+        <location filename="../commands/builtin.py" line="108"/>
         <source>Cannot run the game: main.py is missing from the project.</source>
         <translation>Impossible de lancer le jeu : le projet n&apos;a pas de main.py.</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="113"/>
+        <location filename="../commands/builtin.py" line="114"/>
         <source>Stop game</source>
         <translation>Arrêter le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="135"/>
+        <location filename="../commands/builtin.py" line="136"/>
         <source>Coming soon</source>
         <translation>Bientôt disponible</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="145"/>
+        <location filename="../commands/builtin.py" line="146"/>
         <source>Export Game</source>
         <translation>Exporter le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="149"/>
+        <location filename="../commands/builtin.py" line="150"/>
         <source>Game Settings</source>
         <translation>Paramètres du jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="185"/>
+        <location filename="../commands/builtin.py" line="191"/>
         <source>Close Game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="200"/>
+        <location filename="../commands/builtin.py" line="219"/>
         <source>Quit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="192"/>
+        <location filename="../commands/builtin.py" line="209"/>
         <source>Preferences</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="196"/>
+        <location filename="../commands/builtin.py" line="214"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="153"/>
+        <location filename="../commands/builtin.py" line="154"/>
         <source>Documentation</source>
         <translation>Documentation</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="157"/>
+        <location filename="../commands/builtin.py" line="158"/>
         <source>Tutorials</source>
         <translation>Tutoriels</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="178"/>
+        <location filename="../commands/project.py" line="47"/>
         <source>Select project folder</source>
         <translation>Sélectionner le dossier du projet</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="168"/>
-        <location filename="../ui/main_window.py" line="184"/>
+        <location filename="../commands/project.py" line="33"/>
+        <location filename="../commands/project.py" line="49"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="185"/>
+        <location filename="../commands/project.py" line="50"/>
         <source>No .orvyx file found in this folder.</source>
         <translation>Aucun fichier .orvyx trouvé dans ce dossier.</translation>
     </message>
@@ -852,7 +852,7 @@
     </message>
     <message>
         <location filename="../ui/launcher/project_launcher.py" line="357"/>
-        <location filename="../ui/main_window.py" line="169"/>
+        <location filename="../commands/project.py" line="34"/>
         <source>Could not create the project:
 {error}</source>
         <translation>Impossible de créer le projet :

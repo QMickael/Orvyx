@@ -356,21 +356,21 @@ def test_changer_de_projet_demande(editeur, monkeypatch, config):
     _modifier_scene(w.scene_editor_tab)
 
     _repondre(monkeypatch, w.scene_editor_tab, "cancel")
-    w._on_close_project()
+    w.commands.run("project.close")
     assert pm.is_open
     monkeypatch.setattr(editeur.app.file_manager, "choose_dir", lambda *a, **k: str(config))
-    w._on_open_project()
+    w.commands.run("project.open")
     assert pm.root == config / "jeux" / "Jeu"
 
     _repondre(monkeypatch, w.scene_editor_tab, "discard")
-    w._on_close_project()
+    w.commands.run("project.close")
     assert not pm.is_open
 
 
 def test_scene_non_modifiee_ne_demande_rien(editeur, monkeypatch, config):
     editeur.app.project_manager.create("Jeu", str(config / "jeux"), 320, 240, "Platformer")
     questions = _repondre(monkeypatch, editeur.window.scene_editor_tab, "cancel")
-    editeur.window._on_close_project()
+    editeur.window.commands.run("project.close")
     assert questions == []
     assert editeur.quitter()
 
