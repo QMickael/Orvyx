@@ -19,6 +19,8 @@ Dépendances internes :
 """
 
 from __future__ import annotations
+from pathlib import Path
+
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 import shiboken6
@@ -87,6 +89,7 @@ class _PlaceholderPanel(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class SceneEditorTab(BaseEditorTab):
+    session_key = "scened"
     """
     Tab principal de SceneEd.
 
@@ -102,6 +105,7 @@ class SceneEditorTab(BaseEditorTab):
 
         self._theme_name  = app.current_theme
         self._doc:   SceneDocument | None = None
+        self._scene_path: str | None = None    # fichier de la scène, une fois chargée ou enregistrée
         self._selected_uid: str | None    = None
         self._selected_uids: list[str]    = []
 
@@ -515,11 +519,32 @@ class SceneEditorTab(BaseEditorTab):
     def _on_project_closed(self) -> None:
         """Vide la scène courante quand le projet est fermé."""
         self._doc = None
+        self._scene_path = None
         self._selected_uid = None
         self._selected_uids = []
         self._update_scene_label()
         self._refresh_panels()
         self._refresh_toolbar_state()
+
+    # ── Session ───────────────────────────────────────────────────────────
+
+    def session_splitters(self):
+        return [self._splitter]
+
+    def session_state(self) -> dict:
+        return {**super().session_state(), "scene": self._scene_path or ""}
+
+    def restore_session_state(self, state: dict) -> None:
+        """Rouvre la scène de la session précédente si elle appartient au
+        projet ouvert (sinon : la première scène du projet, déjà chargée)."""
+        super().restore_session_state(state)
+        pm, scene = self.app.project_manager, state.get("scene")
+        if not (pm.is_open and isinstance(scene, str) and scene):
+            return
+        path = Path(scene)
+        if path.is_file() and path.resolve().is_relative_to(Path(pm.root).resolve()) \
+                and str(path) != self._scene_path:
+            self._load_scene(str(path))
 
     def _persist_new_scene_to_project(self) -> None:
         """Écrit la scène nouvellement créée sur disque et l'enregistre dans le .orvyx."""
@@ -544,6 +569,7 @@ class SceneEditorTab(BaseEditorTab):
         self._doc = SceneDocument.from_template(
             template=template, name=name, width=width, height=height
         )
+        self._scene_path = None
         self._selected_uid = None
         self._selected_uids = []
         self._update_scene_label()
@@ -560,6 +586,7 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Could not load scene:") + f"\n{e}",
             )
             return
+        self._scene_path = str(path)
         self._selected_uid = None
         self._selected_uids = []
         self._update_scene_label()
@@ -577,6 +604,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Save error"),
                 translate("SceneEd", "Could not save scene:") + f"\n{e}",
             )
+            return
+        self._scene_path = str(path)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Handlers toolbar

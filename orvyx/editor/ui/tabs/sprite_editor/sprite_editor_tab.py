@@ -2,6 +2,8 @@
 sprite_editor_tab.py — Main SpritEd tab for the Orvyx editor.
 """
 from __future__ import annotations
+from pathlib import Path
+
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 from PySide6.QtWidgets import (
@@ -38,6 +40,8 @@ def _color_btn(color: QColor, size: int = 22) -> QPushButton:
 
 class SpriteEditorTab(BaseEditorTab):
     """Main SpritEd widget, embeddable as a tab in Orvyx MainWindow."""
+
+    session_key = "sprited"
 
     def __init__(self, app):
         super().__init__(app)
@@ -654,10 +658,14 @@ class SpriteEditorTab(BaseEditorTab):
             translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"), kind="sprite")
         if not path:
             return
+        if not self._load_image(path):
+            QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
+
+    def _load_image(self, path: str) -> bool:
+        """Charge une image comme sprite à un calque ; ``False`` si illisible."""
         img = QImage(path)
         if img.isNull():
-            QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
-            return
+            return False
         img = img.convertToFormat(FMT)
         from .sprite_data import LayerData, qimage_to_pil
         doc = SpriteDocument(img.width(), img.height(), 1)
@@ -669,6 +677,21 @@ class SpriteEditorTab(BaseEditorTab):
         self._spin_w.setValue(img.width())
         self._spin_h.setValue(img.height())
         self._sync_document()
+        return True
+
+    # ── Session ───────────────────────────────────────────────────────────
+
+    def session_splitters(self):
+        return [self._splitter]
+
+    def session_state(self) -> dict:
+        return {**super().session_state(), "image": self._current_path or ""}
+
+    def restore_session_state(self, state: dict) -> None:
+        super().restore_session_state(state)
+        path = state.get("image")
+        if isinstance(path, str) and path and Path(path).is_file():
+            self._load_image(path)
 
     def _save_sprite(self):
         path = self.app.file_manager.save_file(
