@@ -34,6 +34,7 @@ from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset, resolve_asset
 
 FIELD_HEIGHT = 22
 #: Largeur minimale d'un champ : sans elle, Qt réserve la place du plus grand
@@ -112,12 +113,18 @@ class _ColorButton(QPushButton):
 
 
 class _AssetField(QWidget):
-    """QLineEdit + bouton parcourir pour un chemin de fichier."""
+    """QLineEdit + bouton parcourir pour un chemin de fichier.
+
+    ``root`` (racine du projet) : un fichier choisi dans le projet est
+    enregistré relatif à elle (``assets/heros.png``), pour que le projet
+    puisse être déplacé.
+    """
     value_changed = Signal(str)
 
-    def __init__(self, value: str = "", accept: str = "*.*", parent=None):
+    def __init__(self, value: str = "", accept: str = "*.*", root: str | None = None, parent=None):
         super().__init__(parent)
         self._accept = accept
+        self._root = root
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(Spacing.XS)
@@ -134,12 +141,20 @@ class _AssetField(QWidget):
         lay.addWidget(self._btn)
 
     def _browse(self):
+        current = resolve_asset(self._edit.text(), self._root)
+        start = str(current) if current is not None else (self._root or "")
         path, _ = QFileDialog.getOpenFileName(
-            self, translate("SceneEd", "Choose a file"), self._edit.text(),
+            self, translate("SceneEd", "Choose a file"), start,
             translate("SceneEd", "Assets ({patterns})").format(patterns=self._accept))
         if path:
-            self._edit.setText(path)
-            self.value_changed.emit(path)
+            self.choose(path)
+
+    def choose(self, path: str) -> None:
+        """Fichier choisi : enregistré relatif au projet s'il en fait partie."""
+        value = relative_asset(path, self._root)
+        self._edit.setText(value)
+        self._edit.setToolTip(value)
+        self.value_changed.emit(value)
 
     def set_value(self, v: str):
         self._edit.setText(v)
@@ -196,8 +211,9 @@ class _ComponentSection(QWidget):
     remove_requested = Signal(str)               # type_id
     prop_changed     = Signal(str, str, object)  # type_id, key, value
 
-    def __init__(self, comp: ComponentData, parent=None):
+    def __init__(self, comp: ComponentData, parent=None, *, asset_root: str | None = None):
         super().__init__(parent)
+        self._asset_root = asset_root
         self.setObjectName("inspector_section")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._comp       = comp
@@ -308,7 +324,7 @@ class _ComponentSection(QWidget):
             w.value_changed.connect(lambda vx, vy, k=key: self._emit(k, [vx, vy]))
             return w
         if ftype == "asset":
-            w = _AssetField(str(value), field_def.get("accept", "*.*"))
+            w = _AssetField(str(value), field_def.get("accept", "*.*"), self._asset_root)
             w.value_changed.connect(lambda v, k=key: self._emit(k, v))
             return w
         return None
@@ -414,6 +430,7 @@ class InspectorPanel(OrvyxDockWidget):
         self._sections: list[_ComponentSection] = []
         self._multi_count = 0
         self._last_edit: tuple | None = None    # champ de la dernière modification
+        self._asset_root: str | None = None     # racine du projet (chemins des assets)
         super().__init__("scene.inspector", QT_TRANSLATE_NOOP("SceneEd", "Inspector"), parent,
                          tr_context="SceneEd", floatable=True, movable=True)
         self._build_ui()
@@ -549,6 +566,10 @@ class InspectorPanel(OrvyxDockWidget):
     def set_document(self, doc: SceneDocument | None) -> None:
         self._doc = doc
 
+    def set_asset_root(self, root: str | None) -> None:
+        """Racine du projet : les assets choisis dedans sont enregistrés relatifs à elle."""
+        self._asset_root = str(root) if root else None
+
     def set_entity(self, entity: EntityData | None) -> None:
         self._entity = entity
         self._multi_count = 0
@@ -592,7 +613,7 @@ class InspectorPanel(OrvyxDockWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _add_section(self, comp: ComponentData) -> None:
-        section = _ComponentSection(comp)
+        section = _ComponentSection(comp, asset_root=self._asset_root)
         section.remove_requested.connect(self._on_remove_comp)
         section.prop_changed.connect(self._on_prop_changed)
         self._content_layout.insertWidget(self._content_layout.count() - 1, section)  # avant l'étirement

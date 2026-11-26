@@ -364,3 +364,119 @@ def test_clic_dans_le_vide_deselectionne(tab):
     assert tab._selected_uids == [joueur.uid]                 # Ctrl : on garde
     QTest.mouseClick(c, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(3, 3))
     assert tab._selected_uids == [] and tab._inspector._entity is None
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Images des sprites
+#  (la vue ne dessinait qu'un carré barré, jamais l'image choisie)
+# ══════════════════════════════════════════════════════════════════════════════
+
+ROUGE = (230, 40, 40, 255)
+
+
+def _png(path, w=4, h=4, rgba=ROUGE):
+    from PySide6.QtGui import QColor, QImage
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img = QImage(w, h, QImage.Format.Format_ARGB32)
+    img.fill(QColor(*rgba))
+    img.save(str(path))
+    return path
+
+
+def _scene_avec_sprite(asset, **props):
+    doc = SceneDocument.blank(width=200, height=200)
+    doc.bg_color = "#000000"
+    e = EntityData.create("Héros", 100, 100)
+    sprite = e.add_component("Sprite")
+    sprite.props["asset"] = asset
+    sprite.props.update(props)
+    doc.entities.append(e)
+    return doc, e
+
+
+def _couleur_au_centre(c, e):
+    p = c.world_to_screen(e.x, e.y)
+    return c.grab().toImage().pixelColor(round(p.x()), round(p.y())).getRgb()
+
+
+def test_chemins_des_assets(tmp_path):
+    from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset, resolve_asset
+    dedans, dehors = tmp_path / "jeu" / "assets" / "a.png", tmp_path / "ailleurs.png"
+    assert relative_asset(dedans, tmp_path / "jeu") == "assets/a.png"
+    assert relative_asset(dehors, tmp_path / "jeu") == str(dehors)
+    assert resolve_asset("assets/a.png", tmp_path / "jeu") == dedans
+    assert resolve_asset(str(dehors), None) == dehors
+    assert resolve_asset("assets/a.png", None) is None and resolve_asset("", tmp_path) is None
+
+
+def test_la_vue_dessine_l_image_du_sprite(app, tmp_path):
+    _png(tmp_path / "assets" / "heros.png")
+    doc, e = _scene_avec_sprite("assets/heros.png")
+    c = _canevas(400, 400, doc)
+    assert _couleur_au_centre(c, e) != ROUGE                 # pas de projet : chemin introuvable
+    c.set_asset_root(tmp_path)
+    assert _couleur_au_centre(c, e) == ROUGE
+    r = c._entity_world_rect(e)                               # sélection = taille de l'image
+    assert (r.width(), r.height()) == (4, 4)
+    e.get_component("Transform").props["scale_x"] = 3
+    assert c._entity_world_rect(e).width() == 12
+
+
+def test_chemin_absolu_teinte_opacite_masque(app, tmp_path):
+    from PySide6.QtGui import QColor
+    blanc = _png(tmp_path / "blanc.png", rgba=(255, 255, 255, 255))
+    doc, e = _scene_avec_sprite(str(blanc), tint="#00ff00")
+    c = _canevas(400, 400, doc)
+    assert _couleur_au_centre(c, e) == (0, 255, 0, 255)       # teinte
+    e.get_component("Sprite").props.update(tint="#ffffff", opacity=0.5)
+    gris = QColor(*_couleur_au_centre(c, e))
+    assert 100 < gris.red() < 160                             # à moitié sur fond noir
+    e.get_component("Sprite").props["visible"] = False
+    assert _couleur_au_centre(c, e)[:3] != (255, 255, 255)
+
+
+def test_sprite_orvyx_et_rechargement(app, tmp_path):
+    import os
+    from orvyx.core.sprite import SpriteDocument as Sprite
+    chemin = tmp_path / "piece.osprite"
+    s = Sprite.blank(2, 2)
+    for x in range(2):
+        for y in range(2):
+            s.set_pixel(0, 0, x, y, ROUGE)
+    s.save_orvyx(chemin)
+    doc, e = _scene_avec_sprite(str(chemin))
+    c = _canevas(400, 400, doc)
+    assert _couleur_au_centre(c, e) == ROUGE
+    png = _png(tmp_path / "piece.png", rgba=(40, 40, 230, 255))
+    e.get_component("Sprite").props["asset"] = str(png)
+    assert _couleur_au_centre(c, e) == (40, 40, 230, 255)
+    _png(png, rgba=(40, 230, 40, 255))                       # modifié sur le disque (SpritEd…)
+    st = png.stat()
+    os.utime(png, (st.st_atime, st.st_mtime + 5))
+    assert _couleur_au_centre(c, e) == (40, 230, 40, 255)
+
+
+def test_choisir_le_fichier_dans_l_inspecteur(app, tmp_path):
+    """Avec un projet ouvert : chemin relatif au projet, image visible tout de suite."""
+    from orvyx.editor.ui.tabs.scene_editor.inspector_panel import _AssetField
+    from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
+    t = SceneEditorTab(app)                                  # onglet créé avant d'ouvrir le projet
+    try:
+        racine = app.project_manager.create("Jeu", str(tmp_path), 320, 240, "Empty")
+        image = _png(racine / "assets" / "heros.png")
+        t.resize(1000, 600)
+        t._canvas.resize(600, 400)
+        t._canvas.grab()
+        t._toolbar.action("entity.add").trigger()
+        e = t._doc.find_entity(t._selected_uid)
+        t._inspector._on_add_comp("Sprite")
+        section = next(s for s in t._inspector._sections if s.type_id == "Sprite")
+        champ = section._field_widgets["asset"]
+        assert isinstance(champ, _AssetField)
+        champ.choose(str(image))
+        assert e.get_component("Sprite").props["asset"] == "assets/heros.png"
+        t.on_selection_changed([])                           # le repère de sélection couvre le centre
+        assert _couleur_au_centre(t._canvas, e) == ROUGE
+    finally:
+        t.shutdown()
+        t.deleteLater()

@@ -22,11 +22,12 @@ from __future__ import annotations
 from orvyx.editor.i18n import translate
 
 import math
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QWidget, QSizePolicy
 from PySide6.QtGui import (
-    QPainter, QPen, QBrush, QColor, QFont,
+    QPainter, QPen, QBrush, QColor, QFont, QImage,
     QTransform,
 )
 from PySide6.QtCore import (
@@ -38,6 +39,7 @@ from orvyx.core.scene import (
     SceneDocument, EntityData,
 )
 from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.tabs.scene_editor.sprite_images import SpriteImageCache
 
 if TYPE_CHECKING:
     pass
@@ -107,6 +109,10 @@ class SceneCanvasWidget(QWidget):
         self._auto_fit  = True
         self._view_size = (0, 0)       # dernière taille connue (grab() renvoie des resize)
 
+        # ── Images des sprites (chemins relatifs à la racine du projet) ─────
+        self._asset_root: Path | None = None
+        self._sprite_images = SpriteImageCache()
+
         # ── État souris ───────────────────────────────────────────────────────
         self._tool              = TOOL_SELECT
         self._mouse_down        = False
@@ -154,6 +160,12 @@ class SceneCanvasWidget(QWidget):
     @property
     def auto_fit(self) -> bool:
         return self._auto_fit
+
+    def set_asset_root(self, root: str | Path | None) -> None:
+        """Racine du projet : les chemins relatifs des sprites en partent."""
+        self._asset_root = Path(root) if root else None
+        self._sprite_images.clear()
+        self.update()
 
     def set_selection(self, uids: list[str]) -> None:
         self._selected_uids = set(uids)
@@ -343,11 +355,15 @@ class SceneCanvasWidget(QWidget):
 
         sprite = entity.get_component("Sprite")
         if sprite:
-            # On utilise les dimensions du BoxCollider si dispo, sinon 32x32
+            # BoxCollider s'il y en a un (ses poignées le redimensionnent),
+            # sinon la taille de l'image, sinon 32×32
             bc = entity.get_component("BoxCollider")
+            img = self._sprite_image(entity)
             if bc:
                 w = float(bc.props.get("width",  32))
                 h = float(bc.props.get("height", 32))
+            elif img is not None:
+                w, h = self._sprite_size(entity, img)
             else:
                 w, h = 32.0, 32.0
 
@@ -797,16 +813,21 @@ class SceneCanvasWidget(QWidget):
             painter.rotate(rotation)
             painter.translate(-sx, -sy)
 
+        # ── Image du sprite ───────────────────────────────────────────────────
+        img = self._sprite_image(entity) if has_sprite else None
+        if img is not None:
+            self._draw_sprite_image(painter, entity, img, sx, sy, alpha)
+
         # ── Caméra ────────────────────────────────────────────────────────────
         if has_cam and self._show_cameras:
             self._draw_camera_placeholder(painter, entity, sx, sy, is_selected, alpha)
 
-        # ── Sprite (placeholder) ──────────────────────────────────────────────
-        elif has_sprite:
+        # ── Sprite sans image (aucun fichier, introuvable, masqué) ────────────
+        elif has_sprite and img is None:
             self._draw_sprite_placeholder(painter, entity, sx, sy, is_selected, alpha)
 
         # ── Entité générique ──────────────────────────────────────────────────
-        else:
+        elif not has_sprite:
             self._draw_generic_entity(painter, sx, sy, is_selected, alpha)
 
         # ── Colliders ─────────────────────────────────────────────────────────
@@ -840,6 +861,36 @@ class SceneCanvasWidget(QWidget):
         painter.setPen(QPen(color, 1))
         painter.drawLine(QPointF(sx - cs, sy), QPointF(sx + cs, sy))
         painter.drawLine(QPointF(sx, sy - cs), QPointF(sx, sy + cs))
+
+    # ── Images des sprites ────────────────────────────────────────────────────
+
+    def _sprite_image(self, entity: EntityData) -> QImage | None:
+        """Image du composant Sprite (teintée), ``None`` si absente ou masquée."""
+        sprite = entity.get_component("Sprite")
+        if sprite is None or not sprite.props.get("visible", True):
+            return None
+        return self._sprite_images.image(str(sprite.props.get("asset", "") or ""),
+                                         self._asset_root, str(sprite.props.get("tint", "") or ""))
+
+    @staticmethod
+    def _sprite_size(entity: EntityData, img: QImage) -> tuple[float, float]:
+        """Taille monde de l'image : taille en pixels × échelle du Transform."""
+        t = entity.get_component("Transform")
+        sx = float(t.props.get("scale_x", 1.0)) if t else 1.0
+        sy = float(t.props.get("scale_y", 1.0)) if t else 1.0
+        return img.width() * sx, img.height() * sy
+
+    def _draw_sprite_image(self, painter: QPainter, entity: EntityData, img: QImage,
+                           sx: float, sy: float, alpha: int) -> None:
+        w, h = self._sprite_size(entity, img)
+        w, h = w * self._zoom, h * self._zoom
+        sprite = entity.get_component("Sprite")
+        opacity = max(0.0, min(1.0, float(sprite.props.get("opacity", 1.0))))
+        painter.save()
+        painter.setOpacity(opacity * alpha / 255)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)   # pixel art net
+        painter.drawImage(QRectF(sx - w / 2, sy - h / 2, w, h), img)
+        painter.restore()
 
     def _draw_sprite_placeholder(self, painter: QPainter,
                                    entity: EntityData,

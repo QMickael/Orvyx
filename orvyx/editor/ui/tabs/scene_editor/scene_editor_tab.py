@@ -149,6 +149,8 @@ class SceneEditorTab(BaseEditorTab):
 
         self._connect_panel_signals()
         self._build_menu()
+        pm = self.app.project_manager
+        self._set_asset_root(pm.root if pm.is_open else None)
 
     def _build_toolbar(self) -> OrvyxToolBar:
         """Barre d'outils commune ; ses actions servent aussi aux menus."""
@@ -373,6 +375,7 @@ class SceneEditorTab(BaseEditorTab):
         pm = self.app.project_manager
         data = pm.data
         scenes = data.get("scenes", [])
+        self._set_asset_root(pm.root)
 
         self._refresh_toolbar_state()   # « Nouvelle scène » actif maintenant qu'un projet est ouvert
 
@@ -394,6 +397,7 @@ class SceneEditorTab(BaseEditorTab):
 
     def _on_project_closed(self) -> None:
         """Vide la scène courante quand le projet est fermé."""
+        self._set_asset_root(None)
         self._doc = None
         self._scene_path = None
         self._selected_uid = None
@@ -401,6 +405,11 @@ class SceneEditorTab(BaseEditorTab):
         self._update_scene_label()
         self._refresh_panels()
         self._refresh_toolbar_state()
+
+    def _set_asset_root(self, root) -> None:
+        """Les chemins des sprites de la scène sont relatifs à la racine du projet."""
+        self._canvas.set_asset_root(root)
+        self._inspector.set_asset_root(str(root) if root else None)
 
     # ── Modifications non enregistrées ────────────────────────────────────
 
