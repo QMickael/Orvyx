@@ -78,6 +78,7 @@ class SceneCanvasWidget(QWidget):
     entity_moved    = Signal(str, float, float)
     coords_changed  = Signal(float, float)
     zoom_changed    = Signal(float)
+    asset_dropped   = Signal(str, float, float)   # fichier image/sprite déposé, position monde
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -85,6 +86,7 @@ class SceneCanvasWidget(QWidget):
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.ArrowCursor)
+        self.setAcceptDrops(True)                  # images glissées depuis le panneau Projet
 
         self._drag_undo_pushed  = False
 
@@ -667,6 +669,37 @@ class SceneCanvasWidget(QWidget):
         factor = 1.15 if delta > 0 else (1 / 1.15)
         self._apply_zoom(self._zoom * factor,
                          QPointF(event.position()))
+
+    # ── Glisser-déposer d'images (panneau Projet, gestionnaire de fichiers) ──
+
+    @staticmethod
+    def _dropped_assets(event) -> list[str]:
+        from orvyx.editor.ui.tabs.scene_editor.project_panel import is_sprite_asset
+        mime = event.mimeData()
+        if not mime.hasUrls():
+            return []
+        return [u.toLocalFile() for u in mime.urls()
+                if u.isLocalFile() and is_sprite_asset(u.toLocalFile())]
+
+    def dragEnterEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        if self._doc is not None and self._dropped_assets(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        self.dragEnterEvent(event)
+
+    def dropEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        paths = self._dropped_assets(event)
+        if self._doc is None or not paths:
+            event.ignore()
+            return
+        world = self.screen_to_world(event.position().x(), event.position().y())
+        x, y = self._snap(world.x(), world.y())
+        for i, path in enumerate(paths):           # plusieurs fichiers : en léger décalage
+            self.asset_dropped.emit(path, x + i * 16, y + i * 16)
+        event.acceptProposedAction()
 
     def leaveEvent(self, event) -> None:
         self.coords_changed.emit(-1.0, -1.0)

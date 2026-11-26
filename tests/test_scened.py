@@ -480,3 +480,172 @@ def test_choisir_le_fichier_dans_l_inspecteur(app, tmp_path):
     finally:
         t.shutdown()
         t.deleteLater()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Panneau Projet
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _attendre(condition, delai_ms=3000):
+    """Le modèle de fichiers lit les dossiers en arrière-plan."""
+    from PySide6.QtCore import QElapsedTimer
+    from PySide6.QtTest import QTest
+    chrono = QElapsedTimer()
+    chrono.start()
+    while not condition():
+        assert chrono.elapsed() < delai_ms, "délai dépassé"
+        QTest.qWait(20)
+
+
+@pytest.fixture
+def projet(app, tmp_path):
+    """Onglet ScenEd avec un projet ouvert (une image, du code, des fichiers cachés)."""
+    from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
+    t = SceneEditorTab(app)
+    racine = app.project_manager.create("Jeu", str(tmp_path), 320, 240, "Empty")
+    _png(racine / "assets" / "piece.png")
+    (racine / ".git").mkdir()
+    (racine / "scripts" / "__pycache__").mkdir(parents=True)
+    (racine / "scripts" / "joueur.py").write_text("")
+    t.resize(1000, 600)
+    yield t, racine
+    t.shutdown()
+    t.deleteLater()
+
+
+def test_icones_selon_le_type():
+    from orvyx.editor.ui.tabs.scene_editor.project_panel import icon_name_for, is_sprite_asset
+    assert icon_name_for(Path("a"), True) == "file.folder"
+    attendu = {"main.scene": "file.scene", "jeu.orvyx": "file.project", "a.PNG": "file.image",
+               "b.osprite": "file.image", "c.tmj": "file.map", "d.ogg": "file.audio",
+               "e.py": "file.code", "f.bin": "file.generic"}
+    assert {n: icon_name_for(Path(n), False) for n in attendu} == attendu
+    assert is_sprite_asset("x.png") and is_sprite_asset("x.osprite") and not is_sprite_asset("x.py")
+
+
+def test_sans_projet_un_message(app):
+    from orvyx.editor.ui.tabs.scene_editor.project_panel import ProjectPanel
+    p = ProjectPanel()
+    assert p._stack.currentWidget() is p._placeholder
+    assert p._placeholder.text() == "No project open"
+
+
+def test_arborescence_du_projet(projet):
+    t, racine = projet
+    panneau = t._project
+    assert panneau.root == racine and panneau._stack.currentWidget() is panneau._tree
+
+    def noms(parent):
+        """Noms affichés sous ``parent`` (lecture demandée, comme la vue en dépliant)."""
+        if panneau._proxy.canFetchMore(parent):
+            panneau._proxy.fetchMore(parent)
+        return {panneau._proxy.index(r, 0, parent).data() for r in range(panneau._proxy.rowCount(parent))}
+    # (pas d'index_for avant la lecture du dossier : le modèle le croirait déjà lu)
+    _attendre(lambda: {"assets", "scenes", "scripts"} <= noms(panneau._tree.rootIndex()))
+    racine_vue = panneau._tree.rootIndex()
+    assert panneau.path_at(racine_vue) == racine              # la vue part bien du projet
+    assert ".git" not in noms(racine_vue) and {"assets", "scenes", "scripts"} <= noms(racine_vue)
+    scripts = lambda: panneau.index_for(racine / "scripts")  # noqa: E731 (index non persistant)
+    _attendre(lambda: "joueur.py" in noms(scripts()))
+    assert "__pycache__" not in noms(scripts())
+    icone = panneau._proxy.data(panneau.index_for(racine / "scripts" / "joueur.py"),
+                                Qt.ItemDataRole.DecorationRole)
+    assert not icone.isNull()
+
+
+def test_fermer_le_projet_vide_le_panneau(app, projet):
+    t, _ = projet
+    app.project_manager.close()
+    assert t._project.root is None and t._project._stack.currentWidget() is t._project._placeholder
+
+
+def test_double_clic_sur_une_scene_l_ouvre(projet):
+    t, racine = projet
+    autre = racine / "scenes" / "niveau2.scene"
+    SceneDocument.blank("niveau2").save(autre)
+    _attendre(lambda: t._project.index_for(autre).isValid())
+    t._project._on_double_clicked(t._project.index_for(autre))
+    assert t._scene_path == str(autre) and t._doc.name == "niveau2"
+
+
+def test_double_clic_sur_une_image_l_ajoute(projet):
+    t, racine = projet
+    image = racine / "assets" / "piece.png"
+    _attendre(lambda: t._project.index_for(image).isValid())
+    t._project._on_double_clicked(t._project.index_for(image))
+    e = t._doc.find_entity(t._selected_uid)
+    assert e.name == "piece" and (e.x, e.y) == (160, 120)     # centre de la scène 320×240
+    assert e.get_component("Sprite").props["asset"] == "assets/piece.png"
+
+
+def _depot(widget, chemins, pos=None):
+    from PySide6.QtCore import QMimeData, QPointF, QUrl
+    from PySide6.QtGui import QDropEvent, QDragEnterEvent
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(c)) for c in chemins])
+    pos = pos or QPointF(widget.width() / 2, widget.height() / 2)
+    entree = QDragEnterEvent(pos.toPoint(), Qt.DropAction.CopyAction, mime,
+                             Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+    widget.dragEnterEvent(entree)
+    if not entree.isAccepted():
+        return False
+    widget.dropEvent(QDropEvent(pos, Qt.DropAction.CopyAction, mime,
+                                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+    return True
+
+
+def test_glisser_une_image_dans_la_vue(projet):
+    from PySide6.QtCore import QPointF
+    t, racine = projet
+    c = t._canvas
+    c.resize(600, 400)
+    c.grab()
+    assert not _depot(c, [racine / "scripts" / "joueur.py"])   # pas une image : refusé
+    avant = len(t._doc.entities)
+    cible = c.world_to_screen(50, 60)
+    assert _depot(c, [racine / "assets" / "piece.png"], QPointF(cible))
+    assert len(t._doc.entities) == avant + 1
+    e = t._doc.find_entity(t._selected_uid)
+    assert (round(e.x), round(e.y)) == (50, 60)               # à l'endroit du dépôt
+    assert e.get_component("Sprite").props["asset"] == "assets/piece.png"
+    t._on_undo()
+    assert len(t._doc.entities) == avant
+
+
+def test_glisser_une_image_sur_le_champ_ressource(projet):
+    t, racine = projet
+    t._toolbar.action("entity.add").trigger()
+    t._inspector._on_add_comp("Sprite")
+    section = next(s for s in t._inspector._sections if s.type_id == "Sprite")
+    champ = section._field_widgets["asset"]
+    assert not _depot(champ, [racine / "scripts" / "joueur.py"])
+    assert _depot(champ, [racine / "assets" / "piece.png"])
+    assert t._doc.find_entity(t._selected_uid).get_component("Sprite").props["asset"] == "assets/piece.png"
+
+
+def test_panneau_projet_dans_le_menu_vue(projet):
+    t, _ = projet
+    actions = t.menu_bar.actions()                            # garder la liste en vie (PySide)
+    vue = next(a.menu() for a in actions if a.text() == "View")
+    assert t._project.toggleViewAction() in vue.actions()
+
+
+def test_la_vue_revient_sur_le_dossier_du_projet(projet):
+    """L'index de la racine, calculé pendant le chargement, pouvait viser le
+    dossier parent une fois le modèle réorganisé (le panneau montrait alors
+    les dossiers voisins du projet). Il est recalculé à chaque chargement."""
+    from PySide6.QtCore import QModelIndex
+    t, racine = projet
+    panneau = t._project
+    _attendre(lambda: panneau._proxy.mapFromSource(panneau._model.index(str(racine))).isValid())
+    for signal in (panneau._model.directoryLoaded, panneau._proxy.layoutChanged,
+                   panneau._proxy.rowsInserted, panneau._proxy.modelReset):
+        panneau._tree.setRootIndex(QModelIndex())            # racine perdue
+        if signal is panneau._model.directoryLoaded:
+            signal.emit(str(racine))
+        elif signal is panneau._proxy.rowsInserted:
+            signal.emit(QModelIndex(), 0, 0)
+        else:
+            signal.emit()
+        QApplication.processEvents()                          # recalcul différé
+        assert panneau.path_at(panneau._tree.rootIndex()) == racine, signal
