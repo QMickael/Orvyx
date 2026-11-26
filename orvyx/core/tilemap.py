@@ -37,6 +37,7 @@ ORVYX_FORMAT_VERSION = "1.0"
 
 @dataclass
 class TilemapObject:
+    """Objet d'un calque d'objets (zone, point, polygone, ellipse), au format Tiled."""
     id: int
     name: str = ""
     type: str = ""          # "rect" | "point" | "polygon" | "ellipse"
@@ -50,6 +51,7 @@ class TilemapObject:
     properties: dict = field(default_factory=dict)
 
     def to_tiled(self) -> dict:
+        """Objet au format JSON de Tiled."""
         d: dict[str, Any] = {
             "id":       self.id,
             "name":     self.name,
@@ -73,6 +75,7 @@ class TilemapObject:
 
     @staticmethod
     def from_tiled(d: dict) -> "TilemapObject":
+        """Objet lu depuis le JSON de Tiled."""
         return TilemapObject(
             id         = d.get("id", 0),
             name       = d.get("name", ""),
@@ -89,6 +92,7 @@ class TilemapObject:
 
     @staticmethod
     def from_orvyx(d: dict) -> "TilemapObject":
+        """Objet lu depuis le format Orvyx (identique à Tiled)."""
         return TilemapObject.from_tiled(d)
 
 
@@ -116,15 +120,18 @@ class TileLayer:
     # ── accès grille ──────────────────────────────────────────────────────
 
     def get(self, x: int, y: int) -> int:
+        """GID de la tuile (x, y) ; 0 : vide ou hors du calque."""
         if 0 <= x < self.width and 0 <= y < self.height:
             return self.data[y * self.width + x]
         return 0
 
     def set(self, x: int, y: int, gid: int) -> None:
+        """Pose le GID ``gid`` en (x, y) ; hors du calque : ignoré."""
         if 0 <= x < self.width and 0 <= y < self.height:
             self.data[y * self.width + x] = gid
 
     def resize(self, new_w: int, new_h: int) -> None:
+        """Change la taille du calque ; les tuiles hors de la nouvelle taille sont perdues."""
         new_data = [0] * (new_w * new_h)
         for y in range(min(self.height, new_h)):
             for x in range(min(self.width, new_w)):
@@ -136,6 +143,7 @@ class TileLayer:
     # ── sérialisation Tiled ───────────────────────────────────────────────
 
     def to_tiled(self) -> dict:
+        """Calque au format JSON de Tiled."""
         return {
             "id":         self.id,
             "type":       "tilelayer",
@@ -152,6 +160,7 @@ class TileLayer:
 
     @staticmethod
     def from_tiled(d: dict) -> "TileLayer":
+        """Calque lu depuis le JSON de Tiled."""
         w   = d.get("width", 1)
         h   = d.get("height", 1)
         lay = TileLayer(
@@ -181,11 +190,13 @@ class TileLayer:
 
     @staticmethod
     def from_orvyx(d: dict) -> "TileLayer":
+        """Calque lu depuis le format Orvyx (Tiled + verrou)."""
         lay = TileLayer.from_tiled(d)
         lay.locked = d.get("locked", False)
         return lay
 
     def clone(self) -> "TileLayer":
+        """Copie indépendante du calque."""
         c = TileLayer(self.name, self.width, self.height,
                       self.id, self.opacity, self.visible)
         c.locked     = self.locked
@@ -212,6 +223,11 @@ class ObjectLayer:
         self._next_obj_id = 1
 
     def add_object(self, obj: TilemapObject) -> TilemapObject:
+        """Ajoute ``obj`` (identifiant attribué s'il vaut 0).
+
+        Returns:
+            L'objet ajouté.
+        """
         if obj.id == 0:
             obj.id = self._next_obj_id
             self._next_obj_id += 1
@@ -219,9 +235,11 @@ class ObjectLayer:
         return obj
 
     def remove_object(self, obj_id: int) -> None:
+        """Retire l'objet d'identifiant ``obj_id`` (absent : rien)."""
         self.objects = [o for o in self.objects if o.id != obj_id]
 
     def to_tiled(self) -> dict:
+        """Calque au format JSON de Tiled."""
         return {
             "id":         self.id,
             "type":       "objectgroup",
@@ -235,6 +253,7 @@ class ObjectLayer:
 
     @staticmethod
     def from_tiled(d: dict) -> "ObjectLayer":
+        """Calque lu depuis le JSON de Tiled."""
         lay = ObjectLayer(
             name    = d.get("name", "Objects"),
             id      = d.get("id", 0),
@@ -250,6 +269,7 @@ class ObjectLayer:
         return lay
 
     def to_orvyx(self) -> dict:
+        """Calque au format Orvyx (Tiled + verrou)."""
         d = self.to_tiled()
         d["locked"] = self.locked
         d["objects"] = [o.to_orvyx() for o in self.objects]
@@ -257,11 +277,13 @@ class ObjectLayer:
 
     @staticmethod
     def from_orvyx(d: dict) -> "ObjectLayer":
+        """Calque lu depuis :meth:`to_orvyx`."""
         lay = ObjectLayer.from_tiled(d)
         lay.locked = d.get("locked", False)
         return lay
 
     def clone(self) -> "ObjectLayer":
+        """Copie indépendante du calque (objets compris)."""
         c = ObjectLayer(self.name, self.id, self.opacity, self.visible)
         c.locked     = self.locked
         c.color      = self.color
@@ -286,6 +308,7 @@ class ImageLayer:
         self.properties: dict = {}
 
     def to_tiled(self) -> dict:
+        """Calque au format JSON de Tiled."""
         return {
             "id":         self.id,
             "type":       "imagelayer",
@@ -300,6 +323,7 @@ class ImageLayer:
 
     @staticmethod
     def from_tiled(d: dict) -> "ImageLayer":
+        """Calque lu depuis le JSON de Tiled."""
         lay = ImageLayer(
             name    = d.get("name", "Image"),
             image   = d.get("image", ""),
@@ -313,17 +337,20 @@ class ImageLayer:
         return lay
 
     def to_orvyx(self) -> dict:
+        """Calque au format Orvyx (Tiled + verrou)."""
         d = self.to_tiled()
         d["locked"] = self.locked
         return d
 
     @staticmethod
     def from_orvyx(d: dict) -> "ImageLayer":
+        """Calque lu depuis :meth:`to_orvyx`."""
         lay = ImageLayer.from_tiled(d)
         lay.locked = d.get("locked", False)
         return lay
 
     def clone(self) -> "ImageLayer":
+        """Copie indépendante du calque."""
         c = ImageLayer(self.name, self.image, self.id, self.opacity, self.visible)
         c.locked     = self.locked
         c.offset_x   = self.offset_x
@@ -356,21 +383,25 @@ class TilesetRef:
 
     @property
     def columns(self) -> int:
+        """Nombre de colonnes de tuiles dans l'image (marges et espacement déduits)."""
         if self.image_width == 0 or self.tile_width == 0:
             return 1
         return (self.image_width - self.margin * 2 + self.spacing) // (self.tile_width + self.spacing)
 
     @property
     def tile_count(self) -> int:
+        """Nombre de tuiles dans l'image (0 : image non chargée)."""
         if self.image_height == 0 or self.tile_height == 0:
             return 0
         rows = (self.image_height - self.margin * 2 + self.spacing) // (self.tile_height + self.spacing)
         return self.columns * rows
 
     def gid_to_local(self, gid: int) -> int:
+        """Numéro de la tuile dans ce jeu à partir de son GID."""
         return gid - self.first_gid
 
     def local_to_cell(self, local: int) -> tuple[int, int]:
+        """Colonne et ligne d'une tuile (numéro local) dans l'image."""
         cols = self.columns
         if cols == 0:
             return 0, 0
@@ -384,6 +415,7 @@ class TilesetRef:
         return x, y, self.tile_width, self.tile_height
 
     def to_tiled(self) -> dict:
+        """Jeu de tuiles au format JSON de Tiled."""
         return {
             "firstgid":    self.first_gid,
             "name":        self.name,
@@ -405,6 +437,7 @@ class TilesetRef:
 
     @staticmethod
     def from_tiled(d: dict) -> "TilesetRef":
+        """Jeu de tuiles lu depuis le JSON de Tiled."""
         return TilesetRef(
             first_gid    = d.get("firstgid", 1),
             name         = d.get("name", ""),
@@ -420,6 +453,7 @@ class TilesetRef:
 
     @staticmethod
     def from_orvyx(d: dict) -> "TilesetRef":
+        """Jeu de tuiles lu depuis le format Orvyx (identique à Tiled)."""
         return TilesetRef.from_tiled(d)
 
 
@@ -489,6 +523,15 @@ class TilemapDocument:
     # ── layers (API publique) ─────────────────────────────────────────────
 
     def add_tile_layer(self, name: str = "", index: int | None = None) -> TileLayer:
+        """Ajoute un calque de tuiles (« Layer N » par défaut).
+
+        Args:
+            name: nom du calque.
+            index: position (``None`` : au-dessus des autres).
+
+        Returns:
+            Le calque créé.
+        """
         if not name:
             n = sum(1 for l in self.layers if isinstance(l, TileLayer)) + 1
             name = f"Layer {n}"
@@ -498,6 +541,15 @@ class TilemapDocument:
         return layer
 
     def add_object_layer(self, name: str = "", index: int | None = None) -> ObjectLayer:
+        """Ajoute un calque d'objets (« Objects N » par défaut).
+
+        Args:
+            name: nom du calque.
+            index: position (``None`` : au-dessus des autres).
+
+        Returns:
+            Le calque créé.
+        """
         if not name:
             n = sum(1 for l in self.layers if isinstance(l, ObjectLayer)) + 1
             name = f"Objects {n}"
@@ -508,6 +560,16 @@ class TilemapDocument:
 
     def add_image_layer(self, name: str = "", image: str = "",
                         index: int | None = None) -> ImageLayer:
+        """Ajoute un calque d'image (« Image N » par défaut).
+
+        Args:
+            name: nom du calque.
+            image: chemin de l'image.
+            index: position (``None`` : au-dessus des autres).
+
+        Returns:
+            Le calque créé.
+        """
         if not name:
             n = sum(1 for l in self.layers if isinstance(l, ImageLayer)) + 1
             name = f"Image {n}"
@@ -523,11 +585,13 @@ class TilemapDocument:
             self.layers.insert(index, layer)
 
     def remove_layer(self, index: int) -> None:
+        """Supprime le calque ``index`` (hors limites : rien)."""
         if 0 <= index < len(self.layers):
             self.layers.pop(index)
             self._mark_modified()
 
     def move_layer(self, from_idx: int, to_idx: int) -> None:
+        """Déplace le calque ``from_idx`` à la position ``to_idx``."""
         if from_idx == to_idx:
             return
         layer = self.layers.pop(from_idx)
@@ -535,6 +599,7 @@ class TilemapDocument:
         self._mark_modified()
 
     def layer_at(self, index: int) -> AnyLayer | None:
+        """Le calque ``index`` (``None`` : hors limites)."""
         if 0 <= index < len(self.layers):
             return self.layers[index]
         return None
@@ -542,6 +607,7 @@ class TilemapDocument:
     # ── tilesets ──────────────────────────────────────────────────────────
 
     def add_tileset(self, ts: TilesetRef) -> None:
+        """Ajoute un jeu de tuiles ; son premier GID suit ceux des jeux existants."""
         if not self.tilesets:
             ts.first_gid = 1
         else:
@@ -551,6 +617,7 @@ class TilemapDocument:
         self._mark_modified()
 
     def tileset_for_gid(self, gid: int) -> TilesetRef | None:
+        """Jeu de tuiles auquel appartient le GID ``gid`` (``None`` : aucun)."""
         result = None
         for ts in self.tilesets:
             if ts.first_gid <= gid:
@@ -560,6 +627,10 @@ class TilemapDocument:
     # ── opérations de peinture (avec undo) ───────────────────────────────
 
     def paint_tile(self, layer_idx: int, x: int, y: int, gid: int) -> None:
+        """Pose ``gid`` en (x, y) sur un calque de tuiles (annulable).
+
+        Autre type de calque, ou tuile déjà identique : rien.
+        """
         layer = self.layer_at(layer_idx)
         if not isinstance(layer, TileLayer):
             return
@@ -567,14 +638,17 @@ class TilemapDocument:
         if old_gid == gid:
             return
 
-        def _undo(): layer.set(x, y, old_gid); self._mark_modified()
-        def _redo(): layer.set(x, y, gid);     self._mark_modified()
+        def _undo():
+            layer.set(x, y, old_gid); self._mark_modified()
+        def _redo():
+            layer.set(x, y, gid);     self._mark_modified()
 
         _redo()
         self._undo.push(UndoCommand(f"Paint ({x},{y})", _undo, _redo))
 
     def paint_rect(self, layer_idx: int, x: int, y: int,
                    w: int, h: int, gid: int) -> None:
+        """Remplit un rectangle de tuiles avec ``gid`` (une seule annulation)."""
         layer = self.layer_at(layer_idx)
         if not isinstance(layer, TileLayer):
             return
@@ -630,10 +704,12 @@ class TilemapDocument:
         self._undo.push(UndoCommand("Stamp", _undo, _redo))
 
     def erase_tile(self, layer_idx: int, x: int, y: int) -> None:
+        """Efface la tuile (x, y) (GID 0, annulable)."""
         self.paint_tile(layer_idx, x, y, 0)
 
     def erase_rect(self, layer_idx: int, x: int, y: int,
                    w: int, h: int) -> None:
+        """Efface un rectangle de tuiles (une seule annulation)."""
         self.paint_rect(layer_idx, x, y, w, h, 0)
 
     def flood_fill(self, layer_idx: int, x: int, y: int, gid: int) -> None:
@@ -678,17 +754,34 @@ class TilemapDocument:
 
     # ── undo / redo ───────────────────────────────────────────────────────
 
-    def undo(self) -> str | None: return self._undo.undo()
-    def redo(self) -> str | None: return self._undo.redo()
+    def undo(self) -> str | None:
+        """Annule la dernière modification.
+
+        Returns:
+            Le texte de l'action annulée, ou ``None`` s'il n'y en avait pas.
+        """
+        return self._undo.undo()
+    def redo(self) -> str | None:
+        """Rétablit la dernière modification annulée.
+
+        Returns:
+            Le texte de l'action rétablie, ou ``None`` s'il n'y en avait pas.
+        """
+        return self._undo.redo()
 
     @property
-    def can_undo(self) -> bool: return self._undo.can_undo
+    def can_undo(self) -> bool:
+        """Y a-t-il une modification à annuler ?"""
+        return self._undo.can_undo
     @property
-    def can_redo(self) -> bool: return self._undo.can_redo
+    def can_redo(self) -> bool:
+        """Y a-t-il une modification à rétablir ?"""
+        return self._undo.can_redo
 
     # ── resize ────────────────────────────────────────────────────────────
 
     def resize(self, new_w: int, new_h: int) -> None:
+        """Change la taille de la carte (en tuiles) et de tous ses calques de tuiles."""
         self.width  = new_w
         self.height = new_h
         for layer in self.layers:
@@ -699,6 +792,7 @@ class TilemapDocument:
     # ── sérialisation JSON Tiled ──────────────────────────────────────────
 
     def to_tiled_dict(self) -> dict:
+        """Carte au format JSON de Tiled (``.tmj``)."""
         return {
             "tiledversion":    self.TILED_VERSION,
             "version":         "1.10",
@@ -824,10 +918,18 @@ class TilemapDocument:
     # ── propriétés ────────────────────────────────────────────────────────
 
     @property
-    def modified(self) -> bool:      return self._modified
+    def modified(self) -> bool:
+        """La carte a-t-elle des modifications non enregistrées ?"""
+        return self._modified
     @property
-    def path(self) -> Path | None:   return self._path
+    def path(self) -> Path | None:
+        """Fichier de la carte (``None`` : jamais enregistrée)."""
+        return self._path
     @property
-    def pixel_width(self) -> int:    return self.width  * self.tile_width
+    def pixel_width(self) -> int:
+        """Largeur de la carte en pixels."""
+        return self.width  * self.tile_width
     @property
-    def pixel_height(self) -> int:   return self.height * self.tile_height
+    def pixel_height(self) -> int:
+        """Hauteur de la carte en pixels."""
+        return self.height * self.tile_height

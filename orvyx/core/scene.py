@@ -66,6 +66,7 @@ class ComponentData:
 
     @classmethod
     def register_builtin(cls, type_id: str, editor_fields: list[dict]) -> None:
+        """Déclare les champs éditables (``editor_fields``) d'un type de composant."""
         cls.REGISTRY[type_id] = editor_fields
 
     @classmethod
@@ -77,6 +78,7 @@ class ComponentData:
 
     @property
     def editor_fields(self) -> list[dict]:
+        """Champs que l'inspecteur affiche pour ce type de composant."""
         return self.REGISTRY.get(self.type_id, [])
 
     # ------------------------------------------------------------------
@@ -84,10 +86,12 @@ class ComponentData:
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict:
+        """Composant en dictionnaire JSON (propriétés copiées)."""
         return {"type_id": self.type_id, "props": deepcopy(self.props)}
 
     @classmethod
     def from_dict(cls, d: dict) -> "ComponentData":
+        """Composant lu depuis :meth:`to_dict`."""
         return cls(type_id=d["type_id"], props=d.get("props", {}))
 
 
@@ -242,12 +246,14 @@ class EntityData:
     # ------------------------------------------------------------------
 
     def get_component(self, type_id: str) -> ComponentData | None:
+        """Premier composant de type ``type_id`` (``None`` : absent)."""
         for c in self.components:
             if c.type_id == type_id:
                 return c
         return None
 
     def has_component(self, type_id: str) -> bool:
+        """L'entité a-t-elle un composant de type ``type_id`` ?"""
         return self.get_component(type_id) is not None
 
     def add_component(self, type_id: str) -> ComponentData | None:
@@ -270,11 +276,13 @@ class EntityData:
 
     @property
     def x(self) -> float:
+        """Position X monde (composant Transform ; 0 sans Transform)."""
         t = self.get_component("Transform")
         return float(t.props.get("x", 0.0)) if t else 0.0
 
     @property
     def y(self) -> float:
+        """Position Y monde (composant Transform ; 0 sans Transform)."""
         t = self.get_component("Transform")
         return float(t.props.get("y", 0.0)) if t else 0.0
 
@@ -295,6 +303,7 @@ class EntityData:
     # ------------------------------------------------------------------
 
     def find_by_uid(self, uid: str) -> "EntityData | None":
+        """L'entité ``uid`` parmi celle-ci et ses descendants (``None`` : absente)."""
         if self.uid == uid:
             return self
         for child in self.children:
@@ -315,6 +324,7 @@ class EntityData:
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict:
+        """Entité et ses enfants en dictionnaire JSON."""
         return {
             "uid":        self.uid,
             "name":       self.name,
@@ -327,6 +337,7 @@ class EntityData:
 
     @classmethod
     def from_dict(cls, d: dict) -> "EntityData":
+        """Entité lue depuis :meth:`to_dict` (ou l'ancien format à plat)."""
         if "components" not in d:
             return cls._from_legacy_dict(d)
         e = cls(
@@ -417,6 +428,7 @@ class SceneDocument:
     @classmethod
     def blank(cls, name: str = "main",
               width: int = 1280, height: int = 720) -> "SceneDocument":
+        """Scène vide (sans entité), marquée enregistrée."""
         return cls(name=name, width=width, height=height)
 
     @classmethod
@@ -470,6 +482,7 @@ class SceneDocument:
     # ------------------------------------------------------------------
 
     def find_entity(self, uid: str) -> EntityData | None:
+        """L'entité ``uid``, à n'importe quel niveau de l'arbre (``None`` : absente)."""
         for e in self.entities:
             result = e.find_by_uid(uid)
             if result:
@@ -477,6 +490,7 @@ class SceneDocument:
         return None
 
     def all_entities(self) -> list[EntityData]:
+        """Toutes les entités, racines puis descendants (parcours en profondeur)."""
         result: list[EntityData] = []
         for e in self.entities:
             result.extend(e.all_entities())
@@ -484,6 +498,10 @@ class SceneDocument:
 
     def add_entity(self, entity: EntityData,
                    parent_uid: str | None = None) -> None:
+        """Ajoute ``entity`` à la racine ou sous ``parent_uid`` (point d'annulation).
+
+        Un parent introuvable place l'entité à la racine.
+        """
         self.push_undo()
         if parent_uid:
             parent = self.find_entity(parent_uid)
@@ -493,6 +511,11 @@ class SceneDocument:
         self.entities.append(entity)
 
     def remove_entity(self, uid: str) -> bool:
+        """Supprime l'entité ``uid`` et ses enfants (point d'annulation).
+
+        Returns:
+            ``False`` si l'entité n'existe pas.
+        """
         self.push_undo()
         # Racines
         for i, e in enumerate(self.entities):
@@ -516,6 +539,11 @@ class SceneDocument:
         return False
 
     def duplicate_entity(self, uid: str) -> EntityData | None:
+        """Duplique l'entité ``uid`` (enfants compris), juste après elle sous le même parent.
+
+        Returns:
+            Le double, ou ``None`` si l'entité n'existe pas.
+        """
         original = self.find_entity(uid)
         if not original:
             return None
@@ -579,17 +607,21 @@ class SceneDocument:
         self._history.checkpoint()
 
     def undo(self) -> bool:
+        """Annule la dernière modification ; ``False`` s'il n'y en a pas."""
         return self._history.undo()
 
     def redo(self) -> bool:
+        """Rétablit la dernière modification annulée ; ``False`` s'il n'y en a pas."""
         return self._history.redo()
 
     @property
     def can_undo(self) -> bool:
+        """Y a-t-il une modification à annuler ?"""
         return self._history.can_undo
 
     @property
     def can_redo(self) -> bool:
+        """Y a-t-il une modification à rétablir ?"""
         return self._history.can_redo
 
     # ------------------------------------------------------------------
@@ -597,6 +629,7 @@ class SceneDocument:
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict:
+        """Scène en dictionnaire JSON (format ``.scene``)."""
         return {
             "name":     self.name,
             "width":    self.width,
@@ -607,6 +640,7 @@ class SceneDocument:
 
     @classmethod
     def from_dict(cls, d: dict) -> "SceneDocument":
+        """Scène lue depuis :meth:`to_dict`, marquée enregistrée."""
         doc = cls(
             name     = d.get("name", "main"),
             width    = d.get("width", 1280),
@@ -618,12 +652,23 @@ class SceneDocument:
         return doc
 
     def save(self, path: str | Path) -> None:
+        """Écrit la scène (JSON, écriture atomique) ; elle devient la référence de :attr:`modified`.
+
+        Raises:
+            OSError: écriture impossible.
+        """
         data = self.to_dict()
         atomic_write_json(path, data)
         self._saved = data
 
     @classmethod
     def load(cls, path: str | Path) -> "SceneDocument":
+        """Lit une scène ``.scene``.
+
+        Raises:
+            OSError: fichier illisible.
+            ValueError: JSON invalide.
+        """
         path = Path(path)
         with path.open("r", encoding="utf-8") as f:
             return cls.from_dict(json.load(f))

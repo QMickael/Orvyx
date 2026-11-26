@@ -130,6 +130,7 @@ class OrvyxToolBar(ThemedMixin, QToolBar):
         return self._actions[action_id]
 
     def action_ids(self) -> list[str]:
+        """Identifiants des actions, dans l'ordre d'ajout."""
         return list(self._actions)
 
     # ── Thème / langue ────────────────────────────────────────────────────

@@ -283,10 +283,12 @@ class ProjectForm(QWidget):
 
     @property
     def template(self) -> str:
+        """Modèle de projet choisi (``Empty``, ``Platformer``…)."""
         btn = self.template_group.checkedButton()
         return btn.template if btn is not None else TEMPLATES[0]
 
     def select_template(self, template: str) -> None:
+        """Coche la carte du modèle ``template``."""
         self.template_cards[template].setChecked(True)
 
     def _on_template_toggled(self, card: TemplateCard, checked: bool) -> None:
@@ -361,6 +363,7 @@ class ProjectForm(QWidget):
             widget.setFocus()
 
     def languages(self) -> list[str]:
+        """Langues du jeu cochées (codes ``"fr"``, ``"en"``…)."""
         return [self.lang_list.item(i).data(Qt.ItemDataRole.UserRole)
                 for i in range(self.lang_list.count())
                 if self.lang_list.item(i).checkState() == Qt.CheckState.Checked]

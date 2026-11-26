@@ -46,6 +46,14 @@ class CommandManager(QObject):
     # ── Registre ──────────────────────────────────────────────────────────
 
     def register(self, command: Command) -> Command:
+        """Ajoute une commande au registre.
+
+        Returns:
+            La commande, pour enchaîner.
+
+        Raises:
+            ValueError: commande sans identifiant ou identifiant déjà pris.
+        """
         if not command.id:
             raise ValueError("commande sans identifiant")
         if command.id in self._commands:
@@ -58,6 +66,7 @@ class CommandManager(QObject):
         return self._commands[command_id]
 
     def ids(self) -> list[str]:
+        """Identifiants de toutes les commandes enregistrées."""
         return list(self._commands)
 
     # ── Exécution ─────────────────────────────────────────────────────────
@@ -72,6 +81,7 @@ class CommandManager(QObject):
         return CommandContext(self.app, window, editor)
 
     def is_enabled(self, command_id: str, editor=None) -> bool:
+        """La commande ``command_id`` est-elle disponible (pour ``editor`` ou l'onglet affiché) ?"""
         return self.command(command_id).is_enabled(self.context(editor))
 
     def run(self, command_id: str, editor=None) -> bool:

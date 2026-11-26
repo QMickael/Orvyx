@@ -28,9 +28,11 @@ class UndoCommand:
         self._redo = redo_fn
 
     def undo(self) -> None:
+        """Défait l'action."""
         self._undo()
 
     def redo(self) -> None:
+        """Refait l'action."""
         self._redo()
 
 
@@ -71,21 +73,26 @@ class UndoStack:
 
     @property
     def can_undo(self) -> bool:
+        """Y a-t-il une action à annuler ?"""
         return self._index >= 0
 
     @property
     def can_redo(self) -> bool:
+        """Y a-t-il une action à rétablir ?"""
         return self._index + 1 < len(self._stack)
 
     @property
     def undo_text(self) -> str:
+        """Texte de l'action qu'annulerait :meth:`undo` (vide : aucune)."""
         return self._stack[self._index].text if self.can_undo else ""
 
     @property
     def redo_text(self) -> str:
+        """Texte de l'action que rétablirait :meth:`redo` (vide : aucune)."""
         return self._stack[self._index + 1].text if self.can_redo else ""
 
     def clear(self) -> None:
+        """Vide l'historique."""
         self._stack.clear()
         self._index = -1
 
@@ -108,6 +115,14 @@ class SnapshotUndo(Generic[T]):
         self._stack   = UndoStack(limit)
 
     def checkpoint(self, text: str = "") -> None:
+        """Point d'annulation : à appeler AVANT de modifier l'état.
+
+        L'état courant est capturé ; annuler y revient, rétablir revient à
+        l'état d'au moment de l'annulation.
+
+        Args:
+            text: description de l'action (pour un menu « Annuler … »).
+        """
         before = self._capture()
         state: dict[str, T] = {}
 
@@ -121,18 +136,23 @@ class SnapshotUndo(Generic[T]):
         self._stack.push(UndoCommand(text, undo, redo))
 
     def undo(self) -> bool:
+        """Revient au dernier point d'annulation ; ``False`` s'il n'y en a pas."""
         return self._stack.undo() is not None
 
     def redo(self) -> bool:
+        """Rétablit l'état annulé ; ``False`` s'il n'y en a pas."""
         return self._stack.redo() is not None
 
     @property
     def can_undo(self) -> bool:
+        """Y a-t-il un point d'annulation ?"""
         return self._stack.can_undo
 
     @property
     def can_redo(self) -> bool:
+        """Y a-t-il un état à rétablir ?"""
         return self._stack.can_redo
 
     def clear(self) -> None:
+        """Oublie tous les points d'annulation."""
         self._stack.clear()

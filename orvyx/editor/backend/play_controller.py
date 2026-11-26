@@ -13,6 +13,15 @@ POLL_MS = 500
 
 
 class PlayController(QObject):
+    """Lance et arrête le jeu du projet ouvert.
+
+    Un minuteur vérifie l'état du processus et émet ``running_changed`` quand
+    il change (le jeu peut s'arrêter seul).
+
+    Args:
+        project_manager: le ``ProjectManager`` de l'application.
+        parent: parent Qt.
+    """
     running_changed = Signal(bool)
 
     def __init__(self, project_manager, parent: QObject | None = None):
@@ -32,9 +41,15 @@ class PlayController(QObject):
             self.running_changed.emit(running)
 
     def is_running(self) -> bool:
+        """Le jeu lancé par ce contrôleur tourne-t-il encore ?"""
         return self._process is not None and self._process.poll() is None
 
     def play(self) -> bool:
+        """Lance ``python main.py`` dans le dossier du projet (relance s'il tournait).
+
+        Returns:
+            ``False`` si aucun projet n'est ouvert ou si ``main.py`` manque.
+        """
         if not self._pm.is_open:
             return False
 
@@ -54,6 +69,7 @@ class PlayController(QObject):
         return True
 
     def stop(self) -> None:
+        """Arrête le jeu (terminaison, puis arrêt forcé au bout de 3 s)."""
         if self._process is not None and self._process.poll() is None:
             self._process.terminate()
             try:

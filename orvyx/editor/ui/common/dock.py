@@ -88,9 +88,11 @@ class OrvyxDockWidget(ThemedMixin, QDockWidget):
 
     @property
     def dock_id(self) -> str:
+        """Identifiant stable du panneau (sauvegarde de la disposition)."""
         return self.objectName()
 
     def title_label(self) -> QLabel:
+        """Le libellé du titre (en majuscules) de l'en-tête."""
         return self._title_bar.label
 
     # ── Actions de l'en-tête ──────────────────────────────────────────────
@@ -117,6 +119,7 @@ class OrvyxDockWidget(ThemedMixin, QDockWidget):
         return action
 
     def title_action(self, action_id: str) -> QAction:
+        """Action ``action_id`` de l'en-tête (``KeyError`` si absente)."""
         return self._actions[action_id]
 
     # ── Thème / langue ────────────────────────────────────────────────────

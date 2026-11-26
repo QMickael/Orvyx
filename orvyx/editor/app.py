@@ -39,6 +39,22 @@ class _AppSignals(QObject):
 
 
 class OrvyxApp:
+    """Application Orvyx : l'application Qt et les services partagés par toute l'interface.
+
+    Attributes:
+        qt_app: l'application Qt (``QApplication``).
+        signals: relais ``theme_changed``, ``language_changed``, ``font_size_changed``.
+        settings: réglages de l'utilisateur (``SettingsManager``).
+        theme: thème, polices et icônes (``ThemeManager``).
+        language: langue de l'interface (``LanguageManager``).
+        project_manager: projet ouvert et projets récents.
+        file_manager: dialogues de fichiers (dernier dossier par type).
+        session: état de l'éditeur d'un lancement à l'autre.
+        commands: commandes de l'éditeur (``CommandManager``).
+
+    Args:
+        argv: arguments de la ligne de commande, transmis à Qt.
+    """
     def __init__(self, argv):
         self.qt_app = QApplication.instance() or QApplication(argv)
         icon = QIcon(str(icon_path))
@@ -92,9 +108,11 @@ class OrvyxApp:
         return self.theme.name
 
     def set_theme(self, theme: str):
+        """Change de thème (réglage ``ui.theme`` ; toute l'interface suit)."""
         self.settings.set("ui.theme", theme)
 
     def set_ui_font_size(self, size_key: str):
+        """Change la taille du texte de l'interface (``normal``, ``big``, ``very_big``)."""
         self.settings.set("ui.font_size", size_key)
 
     def set_code_font(self, family: str, size: int):
@@ -102,6 +120,7 @@ class OrvyxApp:
         self.settings.update({"coded.font": family, "coded.font_size": size})
 
     def set_language(self, lang: str):
+        """Change la langue de l'interface (``"fr"``, ``"en"``…)."""
         self.settings.set("ui.language", lang)
 
     def reopen_last_project(self) -> bool:
@@ -113,4 +132,9 @@ class OrvyxApp:
 
     # ── Exec ──────────────────────────────────────────────────────────────
     def exec(self):
+        """Lance la boucle d'événements Qt.
+
+        Returns:
+            Le code de sortie de l'application.
+        """
         return self.qt_app.exec()

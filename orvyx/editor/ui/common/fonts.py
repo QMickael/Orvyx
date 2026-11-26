@@ -43,6 +43,7 @@ class FontProvider(QObject):
 
     @property
     def ui_size(self) -> int:
+        """Taille (pt) du texte de l'interface."""
         return self._ui_size
 
     def get(self, role: str = "ui") -> QFont:

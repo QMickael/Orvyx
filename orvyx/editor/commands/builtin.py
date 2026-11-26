@@ -32,30 +32,38 @@ class _EditorCommand(Command):
 
 
 class OpenCommand(_EditorCommand):
+    """Ouvre un document dans l'éditeur visé (dialogue de fichier)."""
     id, text = "file.open", QT_TRANSLATE_NOOP("MainWindow", "Open…")
 
     def run(self, ctx: CommandContext) -> None:
+        """Appelle ``open_document`` de l'éditeur."""
         ctx.editor.open_document()
 
 
 class SaveCommand(_EditorCommand):
+    """Enregistre le document affiché de l'éditeur visé."""
     id, text = "file.save", QT_TRANSLATE_NOOP("MainWindow", "Save")
 
     def run(self, ctx: CommandContext) -> None:
+        """Appelle ``save_document`` de l'éditeur."""
         ctx.editor.save_document()
 
 
 class UndoCommand(_EditorCommand):
+    """Annule la dernière modification dans l'éditeur visé."""
     id, text = "edit.undo", QT_TRANSLATE_NOOP("MainWindow", "Undo")
 
     def run(self, ctx: CommandContext) -> None:
+        """Appelle ``undo_edit`` de l'éditeur."""
         ctx.editor.undo_edit()
 
 
 class RedoCommand(_EditorCommand):
+    """Rétablit la dernière modification annulée dans l'éditeur visé."""
     id, text = "edit.redo", QT_TRANSLATE_NOOP("MainWindow", "Redo")
 
     def run(self, ctx: CommandContext) -> None:
+        """Appelle ``redo_edit`` de l'éditeur."""
         ctx.editor.redo_edit()
 
 
@@ -79,11 +87,13 @@ def save_all(ctx: CommandContext) -> bool:
 
 
 class SaveAllCommand(Command):
+    """Enregistre chaque éditeur puis le projet (bouton disquette, Ctrl+Alt+S)."""
     id, text = "app.save_all", QT_TRANSLATE_NOOP("MainWindow", "Save all")
     tooltip = QT_TRANSLATE_NOOP("MainWindow", "Save all: every editor and the project")
     icon, shortcut = "file.save_all", "Ctrl+Alt+S"
 
     def run(self, ctx: CommandContext) -> None:
+        """Voir :func:`save_all`."""
         save_all(ctx)
 
 
@@ -97,9 +107,11 @@ class PlayCommand(Command):
         return ctx.window is not None and ctx.window.play_controller.is_running()
 
     def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible avec un projet ouvert, ou pour arrêter un jeu lancé."""
         return ctx.window is not None and (ctx.app.project_manager.is_open or self._running(ctx))
 
     def run(self, ctx: CommandContext) -> None:
+        """Lance le jeu, ou l'arrête s'il tourne ; prévient si ``main.py`` manque."""
         play = ctx.window.play_controller
         if play.is_running():
             play.stop()
@@ -109,6 +121,7 @@ class PlayCommand(Command):
                                                         "from the project."))
 
     def update(self, action, ctx: CommandContext) -> None:
+        """Texte et icône selon l'état : « Lancer le jeu » ou « Arrêter le jeu »."""
         from orvyx.editor.ui.common.theme_manager import ThemeManager
         running = self._running(ctx)
         text = translate("MainWindow", "Stop game") if running else translate("MainWindow", "Run game")
@@ -123,10 +136,12 @@ class BuildCommand(Command):
     icon = "game.build"
 
     def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible avec un projet ouvert, si aucune construction n'est en cours."""
         return (ctx.window is not None and ctx.app.project_manager.is_open
                 and not ctx.window.build_dialog.is_running())
 
     def run(self, ctx: CommandContext) -> None:
+        """Enregistre tout (abandon si l'utilisateur annule), puis lance la construction."""
         if save_all(ctx):                         # construire ce qui est à l'écran
             ctx.window.build_dialog.build(ctx.app.project_manager.root)
 
@@ -143,18 +158,22 @@ class _ComingSoon(Command):
 
 
 class ExportCommand(_ComingSoon):
+    """Exporter le jeu : pas encore disponible."""
     id, text = "game.export", QT_TRANSLATE_NOOP("MainWindow", "Export Game")
 
 
 class GameSettingsCommand(_ComingSoon):
+    """Paramètres du jeu : pas encore disponible."""
     id, text = "project.settings", QT_TRANSLATE_NOOP("MainWindow", "Game Settings")
 
 
 class DocumentationCommand(_ComingSoon):
+    """Documentation : pas encore disponible."""
     id, text = "help.doc", QT_TRANSLATE_NOOP("MainWindow", "Documentation")
 
 
 class TutorialsCommand(_ComingSoon):
+    """Tutoriels : pas encore disponible."""
     id, text = "help.tuto", QT_TRANSLATE_NOOP("MainWindow", "Tutorials")
 
 
@@ -173,25 +192,30 @@ class _WindowCommand(Command):
 
 
 class LauncherCommand(_WindowCommand):
+    """Ouvre le lanceur de projets (Ctrl+Alt+O)."""
     id, text = "project.launcher", QT_TRANSLATE_NOOP("MainWindow", "Project Launcher…")
     shortcut, action = "Ctrl+Alt+O", staticmethod(project.open_launcher)
 
 
 class NewProjectCommand(_WindowCommand):
+    """Crée un projet (dialogue « Nouveau jeu »)."""
     id, text = "project.new", QT_TRANSLATE_NOOP("MainWindow", "New Game")
     action = staticmethod(project.new_project)
 
 
 class OpenProjectCommand(_WindowCommand):
+    """Ouvre le projet d'un dossier choisi (« Importer un jeu »)."""
     id, text = "project.open", QT_TRANSLATE_NOOP("MainWindow", "Import Game")
     action = staticmethod(project.open_project_folder)
 
 
 class CloseProjectCommand(_WindowCommand):
+    """Ferme le projet ouvert (chaque éditeur peut refuser)."""
     id, text = "project.close", QT_TRANSLATE_NOOP("MainWindow", "Close Game")
     action = staticmethod(project.close_project)
 
     def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible seulement avec un projet ouvert."""
         return ctx.window is not None and ctx.app.project_manager.is_open
 
 
@@ -206,21 +230,25 @@ def _about(window) -> None:
 
 
 class PreferencesCommand(_WindowCommand):
+    """Ouvre la fenêtre des préférences."""
     id, text = "app.preferences", QT_TRANSLATE_NOOP("MainWindow", "Preferences")
     action = staticmethod(_preferences)
 
 
 class AboutCommand(_WindowCommand):
+    """Ouvre la fenêtre « À propos »."""
     id, text = "help.about", QT_TRANSLATE_NOOP("MainWindow", "About")
     action = staticmethod(_about)
 
 
 class QuitCommand(_WindowCommand):
+    """Quitte l'éditeur (Ctrl+Q) ; les éditeurs peuvent annuler."""
     id, text = "app.quit", QT_TRANSLATE_NOOP("MainWindow", "Quit")
     shortcut = "Ctrl+Q"
 
     @staticmethod
     def action(window) -> None:
+        """Ferme la fenêtre principale."""
         window.close()
 
 
@@ -234,5 +262,6 @@ BUILTIN_COMMANDS: tuple[type[Command], ...] = (
 
 
 def register_builtin(manager) -> None:
+    """Enregistre toutes les commandes de base dans ``manager``."""
     for cls in BUILTIN_COMMANDS:
         manager.register(cls())

@@ -26,6 +26,22 @@ RECENT_KEY = "project.recent"
 
 
 class ProjectManager(QObject):
+    """Projet ouvert dans l'éditeur, et liste des projets récents.
+
+    La logique (fichiers, manifeste ``.orvyx``) est dans ``orvyx.core.project``,
+    partagée avec la ligne de commande ; ce gestionnaire y ajoute les signaux
+    Qt et les projets récents (réglage ``project.recent``).
+
+    Signals:
+        project_opened(str): chemin du dossier du projet ouvert.
+        project_closed: le projet a été fermé.
+        project_saved: le manifeste a été enregistré.
+        recent_changed: la liste des projets récents a changé.
+
+    Args:
+        settings: les réglages (``None`` : pas de projets récents).
+        parent: parent Qt.
+    """
     project_opened  = Signal(str)   # émet le chemin racine du projet
     project_closed  = Signal()
     project_saved   = Signal()
@@ -48,14 +64,17 @@ class ProjectManager(QObject):
     # ------------------------------------------------------------------ #
     @property
     def is_open(self) -> bool:
+        """Un projet est-il ouvert ?"""
         return self._root is not None
 
     @property
     def root(self) -> Path | None:
+        """Dossier du projet ouvert (``None`` : aucun)."""
         return self._root
 
     @property
     def data(self) -> dict:
+        """Contenu du manifeste ``.orvyx`` du projet ouvert (vide : aucun)."""
         return self._data
 
     @property
@@ -73,6 +92,24 @@ class ProjectManager(QObject):
                 gravity: bool = False, languages: list | None = None,
                 default_lang: str = "en") -> Path:
 
+        """Crée un projet (dossiers, manifeste, scène, ``main.py``) et l'ouvre.
+
+        Args:
+            name: nom du projet (et de son dossier).
+            location: dossier où le créer.
+            width, height: taille de la fenêtre du jeu.
+            template: modèle (``Empty``, ``Platformer``, ``Top-down``, ``RPG``).
+            title, author, icon: informations du jeu.
+            fullscreen, render_mode, fps, gravity: réglages du moteur.
+            languages, default_lang: langues du jeu.
+
+        Returns:
+            Le dossier du projet créé.
+
+        Raises:
+            OSError: écriture impossible.
+            ValueError: nom invalide ou dossier déjà existant.
+        """
         root, data = core_project.create_project(
             name, location, width=width, height=height, template=template,
             title=title, author=author, icon=icon, fullscreen=fullscreen,
@@ -113,6 +150,11 @@ class ProjectManager(QObject):
     # Sauvegarde                                                           #
     # ------------------------------------------------------------------ #
     def save(self) -> bool:
+        """Enregistre le manifeste du projet ouvert.
+
+        Returns:
+            ``False`` si aucun projet n'est ouvert.
+        """
         if not self.is_open:
             return False
         self._write()
@@ -127,6 +169,7 @@ class ProjectManager(QObject):
     # Fermeture                                                            #
     # ------------------------------------------------------------------ #
     def close(self):
+        """Ferme le projet (sans rien enregistrer) et émet ``project_closed``."""
         self._root = None
         self._file = None
         self._data = {}
@@ -156,6 +199,7 @@ class ProjectManager(QObject):
         return True
 
     def clear_recent(self) -> None:
+        """Vide la liste des projets récents."""
         if self.recent_projects():
             self._set_recent([])
 

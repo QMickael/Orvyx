@@ -51,5 +51,6 @@ def open_project_folder(window) -> None:
 
 
 def close_project(window) -> None:
+    """Ferme le projet ouvert, si chaque éditeur l'accepte."""
     if window.app.project_manager.is_open and can_leave_project(window):
         window.app.project_manager.close()

@@ -102,6 +102,7 @@ class Palette:
 
     @property
     def is_dark(self) -> bool:
+        """Fond sombre ? (luminance du fond principal)."""
         return luminance(self.base) < 128
 
 
@@ -330,18 +331,22 @@ class ThemeManager(QObject):
 
     @property
     def name(self) -> str:
+        """Nom du thème courant (qt_themes, ex. ``"dracula"``)."""
         return self._name
 
     @property
     def palette(self) -> Palette:
+        """Palette du thème courant."""
         return get_palette(self._name)
 
     @property
     def is_dark(self) -> bool:
+        """Le thème courant a-t-il un fond sombre ?"""
         return self.palette.is_dark
 
     @staticmethod
     def available_themes() -> dict[str, str]:
+        """Thèmes disponibles : nom → nom affiché."""
         return dict(THEME_DISPLAY_NAMES)
 
     def set_theme(self, theme_name: str) -> str:
@@ -358,6 +363,7 @@ class ThemeManager(QObject):
 
     @staticmethod
     def roles() -> list[str]:
+        """Noms de tous les rôles de couleur."""
         return list(ROLES)
 
     def get_color(self, role: str, theme_name: str | None = None) -> QColor:

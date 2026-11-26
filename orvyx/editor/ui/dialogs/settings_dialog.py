@@ -1,3 +1,5 @@
+"""Fenêtre des préférences : apparence (thème, langue, police), CodEd, TileMapEd, projets."""
+
 # ui/dialogs/settings_dialog.py
 from orvyx.editor.i18n import translate
 from PySide6.QtWidgets import (QWidget, QDialog, QHBoxLayout, QVBoxLayout,
@@ -14,6 +16,12 @@ from orvyx.editor.ui.theme import ThemedComboBox, THEME_DISPLAY_NAMES
 
 
 class OrvyxSettingsDialog(QDialog):
+    """Fenêtre des préférences, par sections ; « Enregistrer » applique tout d'un coup.
+
+    Args:
+        app: l'application (réglages ``app.settings``).
+        parent: fenêtre parente.
+    """
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
