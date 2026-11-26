@@ -1,13 +1,30 @@
+"""
+orvyx/editor/app.py
+
+Application éditeur : crée les managers et les relie.
+
+* ``settings`` (:class:`SettingsManager`) : source de vérité des réglages ;
+* ``theme`` (:class:`ThemeManager`) : apparence ;
+* ``language`` (:class:`LanguageManager`) : langue de l'interface.
+
+Un réglage modifié (dialogue des réglages, ``app.set_theme``…) passe par
+``settings`` ; l'application applique le changement au manager concerné, qui
+prévient l'interface. ``app.signals`` relaie ces notifications pour le code
+existant.
+"""
 from pathlib import Path
-from PySide6.QtWidgets import QApplication
+
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QIcon
-from orvyx.editor.backend.config import load_config
-from orvyx.editor.i18n.i18n import I18n
+from PySide6.QtWidgets import QApplication
+
+from orvyx.editor.backend.settings import SettingsManager
+from orvyx.editor.i18n.language import LanguageManager
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 base_dir  = Path(__file__).resolve().parent
 icon_path = base_dir / "assets" / "icons" / "orvyx_256.png"
+
 
 class _AppSignals(QObject):
     language_changed  = Signal(str)   # "en" | "fr"
@@ -24,39 +41,52 @@ class OrvyxApp:
         self.qt_app.setDesktopFileName("orvyx")
         self.signals = _AppSignals()
 
-        config = load_config()
-        # Apparence : ThemeManager est la source de vérité ; ses signaux sont
-        # relayés par app.signals, que les éditeurs écoutent déjà.
-        self.theme = ThemeManager.instance()
-        self.theme.set_theme(config.get("theme", "dracula"))
-        self.theme.set_code_font(config.get("codEd_font", "Monospace"),
-                                 config.get("codEd_font_size", 11))
-        self.theme.theme_changed.connect(self.signals.theme_changed)
-        self.set_ui_font_size(config.get("ui_font_size", "normal"))
-        self.i18n = I18n(config["language"])
+        self.settings = SettingsManager()
+        s = self.settings
 
-    # ── Thème ─────────────────────────────────────────────────────────────
+        self.theme = ThemeManager.instance()
+        self.theme.set_theme(s.get("ui.theme"))
+        self.theme.set_ui_font_size(s.get("ui.font_size"))
+        self.theme.set_code_font(s.get("coded.font"), s.get("coded.font_size"))
+        self.theme.theme_changed.connect(self.signals.theme_changed)
+
+        self.language = LanguageManager(s.get("ui.language"))
+        self.language.language_changed.connect(self.signals.language_changed)
+
+        s.changed.connect(self._on_setting_changed)
+
+    def _on_setting_changed(self, key: str, value) -> None:
+        """Applique un réglage modifié au manager concerné."""
+        s = self.settings
+        if key == "ui.theme":
+            self.theme.set_theme(value)
+        elif key == "ui.language":
+            self.language.set_language(value)
+        elif key == "ui.font_size":
+            self.theme.set_ui_font_size(value)
+            self.signals.font_size_changed.emit(value)
+        elif key in ("coded.font", "coded.font_size"):
+            self.theme.set_code_font(s.get("coded.font"), s.get("coded.font_size"))
+
+    # ── Raccourcis (enregistrent le réglage) ──────────────────────────────
+
     @property
     def current_theme(self) -> str:
         """Nom qt_themes du thème courant (raccourci vers ``self.theme.name``)."""
         return self.theme.name
 
     def set_theme(self, theme: str):
-        self.theme.set_theme(theme)   # émet theme_changed (relayé par app.signals)
-
-    # ── Police ────────────────────────────────────────────────────────────
-    def set_code_font(self, family: str, size: int):
-        """Police de CodEd (appliquée à chaud aux éditeurs ouverts)."""
-        self.theme.set_code_font(family, size)
+        self.settings.set("ui.theme", theme)
 
     def set_ui_font_size(self, size_key: str):
-        self.theme.set_ui_font_size(size_key)
-        self.signals.font_size_changed.emit(size_key)
+        self.settings.set("ui.font_size", size_key)
 
-    # ── Langue ────────────────────────────────────────────────────────────
+    def set_code_font(self, family: str, size: int):
+        """Police de CodEd (appliquée à chaud aux éditeurs ouverts)."""
+        self.settings.update({"coded.font": family, "coded.font_size": size})
+
     def set_language(self, lang: str):
-        self.i18n.set_language(lang)
-        self.signals.language_changed.emit(lang)
+        self.settings.set("ui.language", lang)
 
     # ── Exec ──────────────────────────────────────────────────────────────
     def exec(self):

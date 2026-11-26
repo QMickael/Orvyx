@@ -195,6 +195,13 @@ class CodeEditor(QPlainTextEdit):
         app.theme.fonts_changed.connect(self._on_fonts_changed)
         self.setMouseTracking(True)
 
+        # Réglages CodEd (tabulation, numéros de ligne, coloration), suivis à chaud
+        self._tab_size        = app.settings.get("coded.tab_size")
+        self._show_numbers    = app.settings.get("coded.line_numbers")
+        self._syntax_enabled  = app.settings.get("coded.syntax_highlight")
+        self._wants_python    = False      # fichier Python : coloration si réglage actif
+        app.settings.changed.connect(self._on_setting_changed)
+
         self._load_colors(get_editor_theme(app.current_theme)["editor"])
 
         self._gutter      = LineNumberArea(self)
@@ -220,6 +227,8 @@ class CodeEditor(QPlainTextEdit):
         self.cursorPositionChanged.connect(self._highlight_current_line)
         self.cursorPositionChanged.connect(self._emit_cursor)
 
+        self._apply_tab_stop()
+        self._gutter.setVisible(self._show_numbers)
         self._update_gutter_width(0)
         self._highlight_current_line()
 
@@ -404,12 +413,42 @@ class CodeEditor(QPlainTextEdit):
 
     def _on_fonts_changed(self) -> None:
         self.setFont(self.app.theme.get_font("code"))
+        self._apply_tab_stop()
         self._update_gutter_width(0)
         self._gutter.update()
+
+    def _on_setting_changed(self, key: str, value) -> None:
+        if key == "coded.tab_size":
+            self._tab_size = value
+            self._apply_tab_stop()
+        elif key == "coded.line_numbers":
+            self._show_numbers = value
+            self._apply_line_numbers()
+        elif key == "coded.syntax_highlight":
+            self._syntax_enabled = value
+            self._apply_highlight()
+
+    @property
+    def indent_unit(self) -> str:
+        """Texte inséré par Tab (espaces, selon le réglage « Tab Size »)."""
+        return " " * self._tab_size
+
+    def _apply_tab_stop(self) -> None:
+        # Largeur d'un vrai caractère \t (fichiers indentés par tabulations)
+        self.setTabStopDistance(self.fontMetrics().horizontalAdvance(" ") * self._tab_size)
+
+    def _apply_line_numbers(self) -> None:
+        self._gutter.setVisible(self._show_numbers)
+        self._update_gutter_width(0)
+        cr = self.contentsRect()
+        self._gutter.setGeometry(
+            QRect(cr.left(), cr.top(), self.line_number_area_width(), cr.height()))
 
     # ── Gutter ────────────────────────────────────────────────────────────
 
     def line_number_area_width(self) -> int:
+        if not self._show_numbers:
+            return 0
         digits = max(3, len(str(self.blockCount())))
         return 12 + self.fontMetrics().horizontalAdvance("9") * digits
 
@@ -528,7 +567,7 @@ class CodeEditor(QPlainTextEdit):
             if c.hasSelection():
                 self._indent_lines(c, True)
             else:
-                c.insertText("    ")
+                c.insertText(self.indent_unit)
             return
         if event.key() == Qt.Key.Key_Backtab:
             self._indent_lines(self.textCursor(), False)
@@ -632,11 +671,11 @@ class CodeEditor(QPlainTextEdit):
         cursor.beginEditBlock()
         while cursor.position() <= e:
             if indent:
-                cursor.insertText("    ")
-                e += 4
+                cursor.insertText(self.indent_unit)
+                e += self._tab_size
             else:
                 line   = cursor.block().text()
-                spaces = min(4, len(line) - len(line.lstrip(" ")))
+                spaces = min(self._tab_size, len(line) - len(line.lstrip(" ")))
                 for _ in range(spaces):
                     cursor.deleteChar()
                 e -= spaces
@@ -647,11 +686,19 @@ class CodeEditor(QPlainTextEdit):
     # ── Highlighting ──────────────────────────────────────────────────────
 
     def enable_python_highlight(self):
-        if self._highlighter is None:
-            self._highlighter = PythonHighlighter(self.document(), self.app)
+        """Le fichier est du Python : coloré si le réglage « coloration » est actif."""
+        self._wants_python = True
+        self._apply_highlight()
 
     def disable_highlight(self):
-        if self._highlighter:
+        self._wants_python = False
+        self._apply_highlight()
+
+    def _apply_highlight(self) -> None:
+        active = self._wants_python and self._syntax_enabled
+        if active and self._highlighter is None:
+            self._highlighter = PythonHighlighter(self.document(), self.app)
+        elif not active and self._highlighter is not None:
             self._highlighter.setDocument(None)
             self._highlighter = None
 
