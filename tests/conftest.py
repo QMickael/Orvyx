@@ -10,18 +10,35 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 @pytest.fixture(scope="session", autouse=True)
 def _config_utilisateur_isolee(tmp_path_factory):
     """Aucun test ne lit ni n'écrit la vraie configuration de l'utilisateur
-    (réglages, session CodEd, couleurs favorites)."""
+    (réglages, session, couleurs favorites)."""
     from orvyx.editor.backend import paths
     tmp = tmp_path_factory.mktemp("config_utilisateur")
     mp = pytest.MonkeyPatch()
     mp.setattr(paths, "CONFIG_DIR", tmp)
     mp.setattr(paths, "SETTINGS_FILE", tmp / "settings.json")
+    mp.setattr(paths, "SESSION_FILE", tmp / "session.json")
+    mp.setattr(paths, "CODED_SESSION_FILE", tmp / "coded_session.json")
     try:
-        from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
         from orvyx.editor.ui.tabs.sprite_editor import favorite_colors
-        mp.setattr(CodeEditorTab, "_SESSION_FILE", tmp / "coded_session.json")
         mp.setattr(favorite_colors, "CONFIG_PATH", tmp / "favorite_colors.json")
     except ImportError:          # PySide6 absent : tests Qt ignorés de toute façon
         pass
     yield tmp
     mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def _detruire_les_widgets_en_attente():
+    """Après chaque test, détruit les widgets passés à ``deleteLater()``.
+
+    Sans boucle d'événements, Qt ne les détruit jamais : les fenêtres des
+    tests précédents resteraient abonnées au ThemeManager (unique), et chaque
+    changement de thème les restylerait toutes (la suite triplait de durée).
+    """
+    yield
+    try:
+        from PySide6.QtCore import QCoreApplication, QEvent
+    except ImportError:
+        return
+    if QCoreApplication.instance() is not None:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

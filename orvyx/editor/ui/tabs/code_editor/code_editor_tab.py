@@ -4,7 +4,6 @@ from orvyx.editor.i18n import translate
 import qtawesome as qta
 import re
 import sys
-import json
 import shiboken6
 
 from pathlib import Path
@@ -26,8 +25,7 @@ from PySide6.QtCore import (
     Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
     QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
 )
-from orvyx.core.fileio import atomic_write_json, atomic_write_text
-from orvyx.editor.backend.paths import CODED_SESSION_FILE
+from orvyx.core.fileio import atomic_write_text
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
 from orvyx.editor.ui.tabs.code_editor.lsp_client import LspClient
@@ -1214,7 +1212,7 @@ class StatusBar(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class CodeEditorTab(BaseEditorTab):
-    _SESSION_FILE = CODED_SESSION_FILE
+    session_key = "coded"
 
     def __init__(self, app):
         super().__init__(app)
@@ -1306,6 +1304,10 @@ class CodeEditorTab(BaseEditorTab):
         self.fs_model.setRootPath(QDir.homePath())
 
         self.project_root = self.fs_model.rootPath()
+        # Dossier choisi par l'utilisateur (sinon : dossier personnel par défaut,
+        # à ne pas retenir dans la session, car rouvrir le dossier relance
+        # pyright sur tout le dossier personnel)
+        self._folder_opened = False
 
         self.tree.setModel(self.fs_model)
         self.tree.setRootIndex(self.fs_model.index(QDir.homePath()))
@@ -1399,7 +1401,6 @@ class CodeEditorTab(BaseEditorTab):
         self.stack.addWidget(self._placeholder)
 
         self._wired_editor: CodeEditor | None = None
-        self.restore_session()
 
     def __del__(self):
         try:
@@ -1426,8 +1427,6 @@ class CodeEditorTab(BaseEditorTab):
         return True
 
     def shutdown(self):
-        self.save_session()
-
         if self._lsp:
             self._lsp.stop()
             self._lsp.deleteLater()
@@ -2000,6 +1999,7 @@ class CodeEditorTab(BaseEditorTab):
 
         # Réinitialiser l'arborescence vers le dossier personnel
         self.set_root(QDir.homePath())
+        self._folder_opened = False
 
     def _on_close_current(self):
         idx = self._current_index()
@@ -2231,35 +2231,54 @@ class CodeEditorTab(BaseEditorTab):
     #  Session
     # ──────────────────────────────────────────────────────────────────
 
-    def save_session(self) -> None:
-        data = {
-            "root":   self.fs_model.rootPath(),
-            "paths":  [t.path for t in self._tabs if not t.path.startswith("__new__")],
-            "active": self._current_index(),
-        }
-        try:
-            self._SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_json(self._SESSION_FILE, data, ensure_ascii=True)
-        except Exception as e:
-            print(f"Session save error: {e}")
+    def session_splitters(self):
+        return [self._splitter]
 
-    def restore_session(self) -> None:
-        if not self._SESSION_FILE.exists():
-            return
-        try:
-            data = json.loads(self._SESSION_FILE.read_text(encoding="utf-8"))
-        except Exception as e:
-            print(f"Session restore error: {e}")
-            return
-        root = data.get("root")
-        if root and Path(root).is_dir():
+    def session_state(self) -> dict:
+        """Dossier, fichiers ouverts (curseur, défilement), onglet actif.
+        Les onglets jamais enregistrés (« Sans titre ») ne sont pas retenus."""
+        files, active = [], -1
+        current = self._current_index()
+        for i, tab in enumerate(self._tabs):
+            if tab.path.startswith("__new__"):
+                continue
+            if i == current:
+                active = len(files)
+            files.append({
+                "path":   tab.path,
+                "cursor": tab.editor.textCursor().position(),
+                "scroll": tab.editor.verticalScrollBar().value(),
+            })
+        return {**super().session_state(),
+                "root": self.fs_model.rootPath() if self._folder_opened else "",
+                "files": files, "active": active}
+
+    def restore_session_state(self, state: dict) -> None:
+        super().restore_session_state(state)
+        root = state.get("root")
+        if isinstance(root, str) and root and Path(root).is_dir():
             self.set_root(root)
-        for path in data.get("paths", []):
-            if Path(path).is_file():
-                self._open_file(path)
-        active = data.get("active", 0)
-        if 0 <= active < len(self._tabs):
-            self._activate_tab(active)
+        restored = []
+        for entry in state.get("files", []):
+            path = entry.get("path") if isinstance(entry, dict) else None
+            if not isinstance(path, str) or not Path(path).is_file():
+                continue                      # fichier supprimé ou déplacé depuis
+            self._open_file(path)
+            restored.append((self._path_to_tab[path], entry))
+        for tab, entry in restored:
+            editor = tab.editor
+            cursor = editor.textCursor()
+            pos = entry.get("cursor", 0)
+            if isinstance(pos, int):
+                cursor.setPosition(max(0, min(pos, editor.document().characterCount() - 1)))
+                editor.setTextCursor(cursor)
+            scroll = entry.get("scroll")
+            if isinstance(scroll, int):
+                # Le défilement n'est possible qu'une fois le texte mis en page
+                QTimer.singleShot(0, lambda e=editor, v=scroll: _restore_scroll(e, v))
+        active = state.get("active", -1)
+        if isinstance(active, int) and 0 <= active < len(restored):
+            self._activate_tab(self._tabs.index(restored[active][0]))
 
 
     # ──────────────────────────────────────────────────────────────────
@@ -2339,6 +2358,7 @@ class CodeEditorTab(BaseEditorTab):
         self.tree.viewport().update()
 
     def set_root(self, path: str):
+        self._folder_opened = True
         self.project_root = path
         self.fs_model.setRootPath(path)
         idx = self.fs_model.index(path)
@@ -2762,3 +2782,7 @@ def _is_valid_widget(self, widget):
         return True
     except RuntimeError:
         return False
+
+def _restore_scroll(editor, value: int) -> None:
+    if shiboken6.isValid(editor):
+        editor.verticalScrollBar().setValue(value)

@@ -8,7 +8,10 @@ Interface commune des 4 sous-éditeurs (SceneEd, TileMapEd, SpritEd, CodEd).
 """
 from __future__ import annotations
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QMessageBox, QSplitter, QWidget
+
+from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.i18n import translate
 
 
 class BaseEditorTab(QWidget):
@@ -40,8 +43,56 @@ class BaseEditorTab(QWidget):
         (ex. l'utilisateur annule l'enregistrement d'un fichier modifié)."""
         return True
 
-    def save_session(self) -> None:
-        """Mémorise l'état à restaurer au prochain lancement (fichiers ouverts…)."""
+    def can_leave_project(self) -> bool:
+        """Appelé avant de fermer ou de changer de projet. Renvoie ``False``
+        pour l'empêcher (document du projet non enregistré…)."""
+        return True
+
+    # ── Session (fermer / rouvrir l'éditeur) ──────────────────────────────
+
+    #: Nom de la section de session (``"editors.<session_key>"``).
+    session_key: str = ""
+
+    def session_splitters(self) -> list[QSplitter]:
+        """Séparateurs dont la position est retenue d'une session à l'autre."""
+        return []
+
+    def session_state(self) -> dict:
+        """État à retrouver au prochain lancement (JSON). Les sous-classes
+        complètent le dictionnaire renvoyé par ``super()``."""
+        return {"splitters": [encode_bytes(s.saveState()) for s in self.session_splitters()]}
+
+    def restore_session_state(self, state: dict) -> None:
+        """Réapplique :meth:`session_state`. Tolérant : une valeur absente,
+        invalide ou un fichier disparu sont ignorés."""
+        saved = state.get("splitters")
+        if isinstance(saved, list):
+            for splitter, data in zip(self.session_splitters(), saved):
+                splitter.restoreState(decode_bytes(data))
+
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def ask_save_changes(self, name: str) -> str:
+        """Demande quoi faire d'un document modifié.
+
+        Renvoie ``"save"``, ``"discard"`` ou ``"cancel"``.
+        """
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(translate("Editor", "Unsaved changes"))
+        box.setText(translate("Editor", "“{name}” has unsaved changes.").format(name=name))
+        box.setInformativeText(translate("Editor", "Save them before continuing?"))
+        save = box.addButton(translate("Editor", "Save"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(translate("Editor", "Discard"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton(translate("Editor", "Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(save)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is save:
+            return "save"
+        if clicked is cancel or clicked is None:
+            return "cancel"
+        return "discard"
 
     def shutdown(self) -> None:
         """Libère les ressources (processus, fichiers) : dernier appel avant de quitter."""

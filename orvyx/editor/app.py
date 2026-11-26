@@ -7,7 +7,8 @@ Application éditeur : crée les managers et les relie.
 * ``theme`` (:class:`ThemeManager`) : apparence ;
 * ``language`` (:class:`LanguageManager`) : langue de l'interface ;
 * ``project_manager`` (:class:`ProjectManager`) : projet ouvert, projets récents ;
-* ``file_manager`` (:class:`FileManager`) : dialogues de fichiers communs.
+* ``file_manager`` (:class:`FileManager`) : dialogues de fichiers communs ;
+* ``session`` (:class:`SessionManager`) : état retrouvé au prochain lancement.
 
 Un réglage modifié (dialogue des réglages, ``app.set_theme``…) passe par
 ``settings`` ; l'application applique le changement au manager concerné, qui
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import QApplication
 
 from orvyx.editor.backend.file_manager import FileManager
 from orvyx.editor.backend.project_manager import ProjectManager
+from orvyx.editor.backend.session import SessionManager
 from orvyx.editor.backend.settings import SettingsManager
 from orvyx.editor.i18n.language import LanguageManager
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -59,6 +61,7 @@ class OrvyxApp:
 
         self.project_manager = ProjectManager(s)
         self.file_manager = FileManager(s, self.project_manager)
+        self.session = SessionManager()
 
         s.changed.connect(self._on_setting_changed)
 
@@ -94,6 +97,13 @@ class OrvyxApp:
 
     def set_language(self, lang: str):
         self.settings.set("ui.language", lang)
+
+    def reopen_last_project(self) -> bool:
+        """Rouvre le projet de la session précédente, s'il existe encore."""
+        path = self.session.get("project").get("path")
+        if isinstance(path, str) and path and Path(path).is_file():
+            return self.project_manager.open(path)
+        return False
 
     # ── Exec ──────────────────────────────────────────────────────────────
     def exec(self):

@@ -4,10 +4,13 @@ import qtawesome as qta
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
                             QVBoxLayout, QStackedWidget, QMessageBox
-from PySide6.QtGui import QAction, QGuiApplication
+from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt, QSize, QTimer
 
+import logging
+
 from orvyx.editor.backend.constants import APP_NAME, APP_VERSION
+from orvyx.editor.backend.session import decode_bytes, encode_bytes
 from orvyx.editor.backend.play_controller import PlayController
 
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
@@ -23,6 +26,8 @@ from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
 
 from orvyx.editor.ui.theme import icon_color
 
+
+log = logging.getLogger(__name__)
 
 # Titres des onglets (textes source à traduire), dans l'ordre d'affichage
 TAB_TITLES = (
@@ -55,17 +60,18 @@ class MainWindow(QMainWindow):
         if pm.is_open:
             pm.project_opened.emit(str(pm.root))
 
+        self.restore_session()
+
         QApplication.instance().aboutToQuit.connect(self._on_quit)
     
     def _build_ui(self):
-        screen = QGuiApplication.primaryScreen()
-        geometry = screen.availableGeometry()
-        
         self.setWindowTitle(f"{APP_NAME} - v{APP_VERSION}")
 
-        self.showMaximized()
+        # Maximisée par défaut ; la session précédente peut en décider autrement.
+        # (Pas de move() ici : sur une fenêtre cachée, Qt réappliquerait ensuite
+        # l'état maximisé par-dessus celui de la session.)
+        self.setWindowState(Qt.WindowState.WindowMaximized)
         self.setMinimumSize(800, 600)
-        self.move(geometry.x(), geometry.y())
 
         self.create_actions()
         self.create_menus()
@@ -173,9 +179,16 @@ class MainWindow(QMainWindow):
         add_action("help.tuto", QT_TRANSLATE_NOOP("MainWindow", "Tutorials"))
 
 
+    def can_leave_project(self) -> bool:
+        """Chaque éditeur peut empêcher de quitter le projet courant
+        (scène non enregistrée…). Toujours vrai si aucun projet n'est ouvert."""
+        if not self.app.project_manager.is_open:
+            return True
+        return all(tab.can_leave_project() for tab in self.editor_tabs)
+
     def open_new_game_dialog(self):
         dialog = NewGameDialog(self.app, self)
-        if not dialog.exec():
+        if not dialog.exec() or not self.can_leave_project():
             return
         try:
             self.app.project_manager.create(**dialog.values())
@@ -186,12 +199,13 @@ class MainWindow(QMainWindow):
 
     def open_launcher(self):
         """Menu Jeu → Lanceur de projets : choisir un autre projet."""
-        ProjectLauncher(self.app, self).exec()
+        if self.can_leave_project():
+            ProjectLauncher(self.app, self).exec()
  
     def _on_open_project(self):
         folder = self.app.file_manager.choose_dir(
             self, translate("MainWindow", "Select project folder"), kind="project")
-        if folder:
+        if folder and self.can_leave_project():
             ok = self.app.project_manager.open(folder)
             if not ok:
                 QMessageBox.warning(
@@ -211,7 +225,7 @@ class MainWindow(QMainWindow):
         self.app.project_manager.save()
 
     def _on_close_project(self):
-        if not self.app.project_manager.is_open:
+        if not self.app.project_manager.is_open or not self.can_leave_project():
             return
         self.app.project_manager.close()
 
@@ -339,10 +353,51 @@ class MainWindow(QMainWindow):
             if not tab.can_close():
                 event.ignore()
                 return
+        self.save_session()
         for tab in self.editor_tabs:
-            tab.save_session()
             tab.shutdown()
         super().closeEvent(event)
+
+    # ── Session ───────────────────────────────────────────────────────────
+
+    def save_session(self) -> None:
+        """Mémorise fenêtre, onglet actif, projet et état de chaque éditeur."""
+        session = self.app.session
+        session.set("window", {
+            "geometry":  encode_bytes(self.saveGeometry()),
+            "state":     encode_bytes(self.saveState()),
+            "maximized": self.isMaximized(),
+            "tab":       self.tab_bar.currentIndex(),
+        })
+        pm = self.app.project_manager
+        session.set("project", {"path": str(pm.orvyx_file) if pm.is_open else ""})
+        for tab in self.editor_tabs:
+            if tab.session_key:
+                session.set(f"editors.{tab.session_key}", tab.session_state())
+        try:
+            session.save()
+        except OSError as e:
+            log.warning("Session non enregistrée : %s", e)
+
+    def restore_session(self) -> None:
+        """Réapplique la session précédente (rien si c'est le premier lancement)."""
+        session = self.app.session
+        window = session.get("window")
+        if window:
+            self.restoreGeometry(decode_bytes(window.get("geometry")))
+            self.restoreState(decode_bytes(window.get("state")))
+            self.setWindowState(Qt.WindowState.WindowMaximized if window.get("maximized", True)
+                                else Qt.WindowState.WindowNoState)
+            tab = window.get("tab")
+            if isinstance(tab, int) and 0 <= tab < self.tab_bar.count():
+                self.tab_bar.setCurrentIndex(tab)
+        for tab in self.editor_tabs:
+            if not tab.session_key:
+                continue
+            try:
+                tab.restore_session_state(session.get(f"editors.{tab.session_key}"))
+            except Exception:       # une session abîmée ne doit pas empêcher de démarrer
+                log.exception("Session de %s non restaurée", tab.session_key)
 
     
 class HorizontalTabBar(QTabBar):

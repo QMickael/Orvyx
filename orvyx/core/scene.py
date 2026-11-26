@@ -381,6 +381,7 @@ class SceneDocument:
     entities: list[EntityData] = field(default_factory=list)
 
     _history: SnapshotUndo = field(init=False, repr=False, compare=False)
+    _saved: dict = field(init=False, repr=False, compare=False)   # état du dernier enregistrement
 
     MAX_UNDO = 64
 
@@ -390,6 +391,21 @@ class SceneDocument:
             restore=self._restore_entities,
             limit=self.MAX_UNDO,
         )
+        self.mark_saved()
+
+    # ------------------------------------------------------------------
+    # Modifications non enregistrées
+    # ------------------------------------------------------------------
+
+    def mark_saved(self) -> None:
+        """L'état courant devient la référence (fichier chargé ou enregistré)."""
+        self._saved = self.to_dict()
+
+    @property
+    def modified(self) -> bool:
+        """``True`` si la scène diffère de la référence. Comparaison du
+        contenu : défaire jusqu'à l'état enregistré redonne ``False``."""
+        return self.to_dict() != self._saved
 
     def _restore_entities(self, snapshot: list[dict]) -> None:
         self.entities = [EntityData.from_dict(d) for d in snapshot]
@@ -446,6 +462,7 @@ class SceneDocument:
                 comp_cam.props["is_main"] = True
             doc.entities.append(camera)
 
+        doc.mark_saved()          # scène neuve : rien à enregistrer tant qu'on n'y touche pas
         return doc
 
     # ------------------------------------------------------------------
@@ -556,10 +573,13 @@ class SceneDocument:
             bg_color = d.get("bg_color", "#1a1a2e"),
         )
         doc.entities = [EntityData.from_dict(e) for e in d.get("entities", [])]
+        doc.mark_saved()
         return doc
 
     def save(self, path: str | Path) -> None:
-        atomic_write_json(path, self.to_dict())
+        data = self.to_dict()
+        atomic_write_json(path, data)
+        self._saved = data
 
     @classmethod
     def load(cls, path: str | Path) -> "SceneDocument":

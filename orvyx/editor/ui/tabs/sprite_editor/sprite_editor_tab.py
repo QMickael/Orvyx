@@ -2,6 +2,8 @@
 sprite_editor_tab.py — Main SpritEd tab for the Orvyx editor.
 """
 from __future__ import annotations
+from pathlib import Path
+
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 from PySide6.QtWidgets import (
@@ -38,6 +40,8 @@ def _color_btn(color: QColor, size: int = 22) -> QPushButton:
 
 class SpriteEditorTab(BaseEditorTab):
     """Main SpritEd widget, embeddable as a tab in Orvyx MainWindow."""
+
+    session_key = "sprited"
 
     def __init__(self, app):
         super().__init__(app)
@@ -644,31 +648,74 @@ class SpriteEditorTab(BaseEditorTab):
     # ── File operations ───────────────────────────────────────────────────────
 
     def _new_sprite(self):
+        if not self.maybe_save():
+            return
         self._doc          = SpriteDocument.blank(self._spin_w.value(), self._spin_h.value(), 1)
         self._current_path = None
         self._sync_document()
 
     def _open_sprite(self):
+        if not self.maybe_save():
+            return
         path = self.app.file_manager.open_file(
             self, translate("SpritEd", "Open sprite"),
             translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"), kind="sprite")
         if not path:
             return
+        if not self._load_image(path):
+            QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
+
+    def _load_image(self, path: str) -> bool:
+        """Charge une image comme sprite à un calque ; ``False`` si illisible."""
         img = QImage(path)
         if img.isNull():
-            QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
-            return
+            return False
         img = img.convertToFormat(FMT)
         from .sprite_data import LayerData, qimage_to_pil
         doc = SpriteDocument(img.width(), img.height(), 1)
         layer = LayerData("Layer 0")
         layer.images = [qimage_to_pil(img)]
         doc.layers   = [layer]
+        doc.mark_saved()
         self._doc          = doc
         self._current_path = path
         self._spin_w.setValue(img.width())
         self._spin_h.setValue(img.height())
         self._sync_document()
+        return True
+
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def maybe_save(self) -> bool:
+        """Sprite modifié : propose de l'enregistrer. ``False`` = annulé."""
+        if not self._doc.modified:
+            return True
+        name = Path(self._current_path).name if self._current_path \
+            else translate("SpritEd", "untitled")
+        choice = self.ask_save_changes(name)
+        if choice == "cancel":
+            return False
+        if choice == "save":
+            self._save_sprite()
+            return not self._doc.modified
+        return True
+
+    def can_close(self) -> bool:
+        return self.maybe_save()
+
+    # ── Session ───────────────────────────────────────────────────────────
+
+    def session_splitters(self):
+        return [self._splitter]
+
+    def session_state(self) -> dict:
+        return {**super().session_state(), "image": self._current_path or ""}
+
+    def restore_session_state(self, state: dict) -> None:
+        super().restore_session_state(state)
+        path = state.get("image")
+        if isinstance(path, str) and path and Path(path).is_file():
+            self._load_image(path)
 
     def _save_sprite(self):
         path = self.app.file_manager.save_file(
@@ -682,6 +729,7 @@ class SpriteEditorTab(BaseEditorTab):
         except Exception:
             QMessageBox.warning(self, "SpritEd", translate("SpritEd", "Could not save image."))
             return
+        self._doc.mark_saved()
         self._current_path = path
         self._update_doc_label()
 

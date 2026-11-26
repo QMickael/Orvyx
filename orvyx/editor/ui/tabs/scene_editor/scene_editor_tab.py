@@ -19,6 +19,8 @@ Dépendances internes :
 """
 
 from __future__ import annotations
+from pathlib import Path
+
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 import shiboken6
@@ -87,6 +89,7 @@ class _PlaceholderPanel(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class SceneEditorTab(BaseEditorTab):
+    session_key = "scened"
     """
     Tab principal de SceneEd.
 
@@ -102,6 +105,7 @@ class SceneEditorTab(BaseEditorTab):
 
         self._theme_name  = app.current_theme
         self._doc:   SceneDocument | None = None
+        self._scene_path: str | None = None    # fichier de la scène, une fois chargée ou enregistrée
         self._selected_uid: str | None    = None
         self._selected_uids: list[str]    = []
 
@@ -515,11 +519,53 @@ class SceneEditorTab(BaseEditorTab):
     def _on_project_closed(self) -> None:
         """Vide la scène courante quand le projet est fermé."""
         self._doc = None
+        self._scene_path = None
         self._selected_uid = None
         self._selected_uids = []
         self._update_scene_label()
         self._refresh_panels()
         self._refresh_toolbar_state()
+
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def maybe_save(self) -> bool:
+        """Scène modifiée : propose de l'enregistrer. ``False`` = l'utilisateur
+        annule (ou l'enregistrement n'a pas abouti)."""
+        if self._doc is None or not self._doc.modified:
+            return True
+        choice = self.ask_save_changes(self._doc.name)
+        if choice == "cancel":
+            return False
+        if choice == "save":
+            self._on_save_scene()
+            return not self._doc.modified
+        return True
+
+    def can_close(self) -> bool:
+        return self.maybe_save()
+
+    def can_leave_project(self) -> bool:
+        return self.maybe_save()
+
+    # ── Session ───────────────────────────────────────────────────────────
+
+    def session_splitters(self):
+        return [self._splitter]
+
+    def session_state(self) -> dict:
+        return {**super().session_state(), "scene": self._scene_path or ""}
+
+    def restore_session_state(self, state: dict) -> None:
+        """Rouvre la scène de la session précédente si elle appartient au
+        projet ouvert (sinon : la première scène du projet, déjà chargée)."""
+        super().restore_session_state(state)
+        pm, scene = self.app.project_manager, state.get("scene")
+        if not (pm.is_open and isinstance(scene, str) and scene):
+            return
+        path = Path(scene)
+        if path.is_file() and path.resolve().is_relative_to(Path(pm.root).resolve()) \
+                and str(path) != self._scene_path:
+            self._load_scene(str(path))
 
     def _persist_new_scene_to_project(self) -> None:
         """Écrit la scène nouvellement créée sur disque et l'enregistre dans le .orvyx."""
@@ -544,6 +590,7 @@ class SceneEditorTab(BaseEditorTab):
         self._doc = SceneDocument.from_template(
             template=template, name=name, width=width, height=height
         )
+        self._scene_path = None
         self._selected_uid = None
         self._selected_uids = []
         self._update_scene_label()
@@ -560,6 +607,7 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Could not load scene:") + f"\n{e}",
             )
             return
+        self._scene_path = str(path)
         self._selected_uid = None
         self._selected_uids = []
         self._update_scene_label()
@@ -577,6 +625,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Save error"),
                 translate("SceneEd", "Could not save scene:") + f"\n{e}",
             )
+            return
+        self._scene_path = str(path)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Handlers toolbar
@@ -590,7 +640,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Open or create a game project before creating a scene."),
             )
             return
-        self._new_scene()
+        if self.maybe_save():
+            self._new_scene()
 
     def _on_open_scene(self) -> None:
         if not self.app.project_manager.is_open:
@@ -599,6 +650,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "No project open"),
                 translate("SceneEd", "Open or create a game project before creating a scene."),
             )
+            return
+        if not self.maybe_save():
             return
         path = self.app.file_manager.open_file(
             self, translate("SceneEd", "Open scene"), "Scene (*.scene *.json)", kind="scene")

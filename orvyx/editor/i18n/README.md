@@ -13,7 +13,7 @@ translate("CodEd", "File {name} is not saved").format(name=n) # variables : .for
 ```
 
 Contextes : `MainWindow`, `SceneEd`, `TileMapEd`, `SpritEd`, `CodEd`, `Components`,
-`Settings`, `About`, `ProjectLauncher`. Si un même texte anglais doit être traduit de deux façons dans
+`Settings`, `About`, `ProjectLauncher`, `Editor` (commun aux éditeurs). Si un même texte anglais doit être traduit de deux façons dans
 le même contexte, ajouter une désambiguïsation : `translate("CodEd", "Save", "menu")`.
 
 Dans `orvyx/core` (sans Qt), utiliser la fonction `QT_TRANSLATE_NOOP` locale de

@@ -20,9 +20,12 @@ def main():
 
     # Lanceur de projets d'abord : l'éditeur ne se construit qu'une fois le
     # projet choisi (fermer le lanceur quitte Orvyx, comme Godot).
+    # Sans lanceur : on reprend le projet de la session précédente.
     if app.settings.get("ui.show_launcher"):
         if ProjectLauncher(app, startup=True).exec() != QDialog.DialogCode.Accepted:
             return
+    else:
+        app.reopen_last_project()
 
     window = MainWindow(app)
     window.setWindowIcon(icon)

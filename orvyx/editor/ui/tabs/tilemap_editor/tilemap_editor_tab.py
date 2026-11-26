@@ -14,6 +14,9 @@ Architecture :
   └──────────────────────────────────────────────────────┘
 """
 from __future__ import annotations
+import logging
+from pathlib import Path
+
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 import qtawesome as qta
@@ -39,6 +42,8 @@ from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.tilemap_editor.tileset_panel import TilesetPanel
 from orvyx.editor.ui.tabs.tilemap_editor.layers_panel  import LayersPanel
+
+log = logging.getLogger(__name__)
 
 TOOL_I18N_KEYS = {
     TOOL_PENCIL:  QT_TRANSLATE_NOOP("TileMapEd", "Pencil  B"),
@@ -241,6 +246,8 @@ class TilemapStatusBar(QWidget):
 
 class TilemapEditorTab(BaseEditorTab):
     """Widget racine de TileMapEd, instancié dans MainWindow."""
+
+    session_key = "tilemaped"
 
     def __init__(self, app):
         super().__init__(app)
@@ -578,6 +585,42 @@ class TilemapEditorTab(BaseEditorTab):
     #  DOCUMENT
     # ══════════════════════════════════════════════════════════════════════
 
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def maybe_save(self) -> bool:
+        """Carte modifiée : propose de l'enregistrer. ``False`` = annulé."""
+        if self._doc is None or not self._doc.modified:
+            return True
+        name = self._doc.path.name if self._doc.path else translate("TileMapEd", "Untitled map")
+        choice = self.ask_save_changes(name)
+        if choice == "cancel":
+            return False
+        if choice == "save":
+            self._on_save()
+            return not self._doc.modified
+        return True
+
+    def can_close(self) -> bool:
+        return self.maybe_save()
+
+    # ── Session ───────────────────────────────────────────────────────────
+
+    def session_splitters(self):
+        return [self._splitter]
+
+    def session_state(self) -> dict:
+        path = self._doc.path if self._doc is not None else None
+        return {**super().session_state(), "map": str(path) if path else ""}
+
+    def restore_session_state(self, state: dict) -> None:
+        super().restore_session_state(state)
+        path = state.get("map")
+        if isinstance(path, str) and path and Path(path).is_file():
+            try:
+                self._load_doc(TilemapDocument.load(path))
+            except Exception as e:          # carte devenue illisible : on l'ignore
+                log.warning("Carte de la session non rouverte (%s) : %s", path, e)
+
     def _load_doc(self, doc: TilemapDocument) -> None:
         self._doc = doc
         self._canvas.set_document(doc)
@@ -683,6 +726,8 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_open(self) -> None:
+        if not self.maybe_save():
+            return
         path = self.app.file_manager.open_file(
             self, translate("TileMapEd", "Open a map"),
             translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap")
@@ -730,6 +775,8 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_new_map(self) -> None:
+        if not self.maybe_save():
+            return
         dlg = NewMapDialog(self, tile_size=self.app.settings.get("tilemap.tile_size"))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return

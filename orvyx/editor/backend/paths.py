@@ -14,5 +14,6 @@ from platformdirs import user_config_dir
 CONFIG_DIR = Path(user_config_dir("orvyx", appauthor=False))
 
 SETTINGS_FILE        = CONFIG_DIR / "settings.json"       # réglages de l'éditeur
-CODED_SESSION_FILE   = CONFIG_DIR / "coded_session.json"  # fichiers ouverts dans CodEd
+SESSION_FILE         = CONFIG_DIR / "session.json"        # fenêtre, onglets, fichiers ouverts
+CODED_SESSION_FILE   = CONFIG_DIR / "coded_session.json"  # ancienne session CodEd (reprise une fois)
 FAVORITE_COLORS_FILE = CONFIG_DIR / "user_colors.json"    # couleurs favorites de SpritEd
