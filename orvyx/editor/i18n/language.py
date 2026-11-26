@@ -24,6 +24,11 @@ TRANSLATIONS_DIR = Path(__file__).resolve().parent
 LANGUAGES = {"en": "English", "fr": "Français"}
 SOURCE_LANGUAGE = "en"
 
+#: Traducteurs installés dans l'application. Global : les traducteurs Qt le
+#: sont aussi, et une seule langue est active à la fois (le dernier
+#: LanguageManager à choisir l'emporte, sans laisser ceux d'un autre).
+_installed: list[QTranslator] = []
+
 
 class LanguageManager(QObject):
     """Langue courante de l'éditeur.
@@ -40,7 +45,6 @@ class LanguageManager(QObject):
 
     def __init__(self, lang: str = SOURCE_LANGUAGE, parent: QObject | None = None):
         super().__init__(parent)
-        self._translators: list[QTranslator] = []
         self._language = SOURCE_LANGUAGE
         self._install(lang)
 
@@ -61,9 +65,9 @@ class LanguageManager(QObject):
 
     def _install(self, lang: str) -> None:
         app = QCoreApplication.instance()
-        for tr in self._translators:
+        for tr in _installed:
             app.removeTranslator(tr)
-        self._translators.clear()
+        _installed.clear()
 
         self._language = lang if lang in LANGUAGES else SOURCE_LANGUAGE
         QLocale.setDefault(QLocale(self._language))
@@ -76,4 +80,4 @@ class LanguageManager(QObject):
             tr = QTranslator()
             if tr.load(name, folder):
                 app.installTranslator(tr)
-                self._translators.append(tr)
+                _installed.append(tr)

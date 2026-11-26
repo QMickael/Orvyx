@@ -89,7 +89,7 @@ class OrvyxDockWidget(ThemedMixin, QDockWidget):
 
     def add_title_action(self, action_id: str, text: str, icon: str,
                          slot: Callable | None = None, *, tooltip: str | None = None,
-                         icon_role: str = "text.dim") -> QAction:
+                         icon_role: str = "text.secondary") -> QAction:
         """Ajoute un petit bouton (icône seule) dans l'en-tête ; renvoie son action."""
         if action_id in self._actions:
             raise ValueError(f"action déjà présente : {action_id!r}")
@@ -129,7 +129,7 @@ class OrvyxDockWidget(ThemedMixin, QDockWidget):
                 border-bottom: {Metrics.BORDER}px solid {t.get_css("border")};
             }}
             QLabel#orvyx_dock_title_label {{
-                color: {t.get_css("text.dim")};
+                color: {t.get_css("text.secondary")};
                 font-size: 9px;
                 font-weight: bold;
                 letter-spacing: 1px;

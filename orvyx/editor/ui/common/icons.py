@@ -38,7 +38,16 @@ ICONS: dict[str, str] = {
     "list.add":       "fa5s.plus",
     "list.remove":    "fa5s.minus",
     "item.visible":   "fa5s.eye",
+    "item.hidden":    "fa5s.eye-slash",
     "item.locked":    "fa5s.lock",
+    "item.unlocked":  "fa5s.lock-open",
+    "item.rename":    "fa5s.i-cursor",
+    "item.up":        "fa5s.arrow-up",
+    "item.down":      "fa5s.arrow-down",
+    # Couches de carte
+    "layer.tile":     "fa5s.th",
+    "layer.object":   "fa5s.shapes",
+    "layer.image":    "fa5s.image",
     # Jeu
     "run":            "fa5s.play",
     "stop":           "fa5s.stop",
@@ -114,6 +123,8 @@ class IconProvider:
         """
         qta_name = resolve_icon_name(name)
         color = self._css_color(role)
+        # Action désactivée : icône estompée (sinon identique à l'icône active)
+        options.setdefault("color_disabled", self._css_color("text.dim"))
         key = (qta_name, color, tuple(sorted(options.items())))
         icon = self._cache.get(key)
         if icon is None:
