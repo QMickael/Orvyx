@@ -1,0 +1,92 @@
+site_name: Orvyx
+site_description: Moteur et éditeur de jeux 2D en Python
+site_url: https://orvyx.readthedocs.io/
+repo_url: https://github.com/QMickael/orvyx
+repo_name: QMickael/orvyx
+edit_uri: edit/main/docs/
+copyright: Orvyx — licence MIT
+
+theme:
+  name: material
+  language: fr
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: deep purple
+      toggle:
+        icon: material/weather-night
+        name: Passer au thème sombre
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: deep purple
+      toggle:
+        icon: material/weather-sunny
+        name: Passer au thème clair
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search:
+      lang: fr
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: ["."]
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            members_order: source
+            heading_level: 2
+            show_signature_annotations: true
+            separate_signature: true
+            filters: ["!^_"]
+            merge_init_into_class: true
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Accueil: index.md
+  - Installation: installation.md
+  - Tutoriels:
+      - Premier projet: tutoriels/premier-projet.md
+      - Un sprite dans une scène: tutoriels/sprite-dans-une-scene.md
+      - Une carte de tuiles: tutoriels/carte-de-tuiles.md
+      - Coder avec CodEd: tutoriels/coder-avec-coded.md
+  - Guide:
+      - L'éditeur: guide/editeur.md
+      - Raccourcis: guide/raccourcis.md
+      - Ligne de commande: guide/ligne-de-commande.md
+      - Format d'un projet: guide/format-projet.md
+  - API:
+      - api/index.md
+      - Modèle partagé (core): api/core.md
+      - Services de l'éditeur: api/services.md
+      - Commandes: api/commandes.md
+      - Design System: api/design-system.md
+      - Éditeurs: api/editeurs.md
+      - Moteur et ligne de commande: api/runtime.md
+  - FAQ: faq.md
