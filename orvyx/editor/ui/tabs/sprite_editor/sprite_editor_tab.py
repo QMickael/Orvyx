@@ -136,6 +136,7 @@ class SpriteEditorTab(BaseEditorTab):
 
     def retranslate(self, lang: str) -> None:
         # Barre d'outils, barre d'état et panneaux se retraduisent seuls
+        """Reconstruit les menus et les libellés dans la nouvelle langue."""
         self.menu_bar.clear()
         self._build_menu()
         self._retranslate_widgets()
@@ -578,18 +579,23 @@ class SpriteEditorTab(BaseEditorTab):
     # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
 
     def open_document(self) -> None:
+        """Ouvre une image comme sprite (dialogue)."""
         self._open_sprite()
 
     def save_document(self) -> None:
+        """Enregistre le sprite (dialogue « Enregistrer sous »)."""
         self._save_sprite()
 
     def has_unsaved_changes(self) -> bool:
+        """Le sprite a-t-il des modifications non enregistrées ?"""
         return self._doc.modified
 
     def undo_edit(self) -> None:
+        """Annule la dernière modification du sprite."""
         self._undo()
 
     def redo_edit(self) -> None:
+        """Rétablit la dernière modification annulée."""
         self._redo()
 
     def _open_sprite(self):
@@ -637,6 +643,7 @@ class SpriteEditorTab(BaseEditorTab):
         return True
 
     def can_close(self) -> bool:
+        """Voir :meth:`maybe_save`."""
         return self.maybe_save()
 
     # ── Session ───────────────────────────────────────────────────────────
@@ -647,6 +654,7 @@ class SpriteEditorTab(BaseEditorTab):
                 "docks": encode_bytes(self._window.saveState())}
 
     def restore_session_state(self, state: dict) -> None:
+        """Disposition des panneaux et sprite de la session précédente."""
         super().restore_session_state(state)
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():

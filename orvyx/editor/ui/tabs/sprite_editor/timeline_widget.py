@@ -236,6 +236,7 @@ class TimelineWidget(OrvyxDockWidget):
 
     @property
     def fps(self) -> int:
+        """Vitesse de l'animation (images par seconde)."""
         return self._spin_fps.value()
 
     def set_fps(self, fps: int) -> None:
@@ -245,12 +246,14 @@ class TimelineWidget(OrvyxDockWidget):
         self._spin_fps.blockSignals(False)
 
     def set_document(self, doc: SpriteDocument):
+        """Affiche les images de ``doc`` (et sa vitesse)."""
         self._doc = doc
         self._active_idx = 0
         self.set_fps(doc.frame_rate)
         self.refresh()
 
     def set_active(self, idx: int):
+        """Met en avant l'image ``idx``."""
         self._active_idx = idx
         for t in self._thumbs:
             t.set_active(t._idx == idx)

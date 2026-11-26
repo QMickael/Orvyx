@@ -1,0 +1,2 @@
+"""Coloration syntaxique de CodEd."""
+

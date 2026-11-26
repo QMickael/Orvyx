@@ -98,6 +98,7 @@ class LspSession(QObject):
 
     @property
     def running(self) -> bool:
+        """Un serveur est-il démarré (prêt ou non) ?"""
         return self.client is not None
 
     # ── Documents ─────────────────────────────────────────────────────────
@@ -116,6 +117,7 @@ class LspSession(QObject):
         self._change_timer.start()
 
     def document_closed(self, path: str, editor: "CodeEditor") -> None:
+        """Fichier fermé : le serveur cesse de le suivre, l'éditeur s'en détache."""
         if self.client is not None and is_python_file(path):
             self.client.did_close(path)
         editor.detach_lsp()

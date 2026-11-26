@@ -109,5 +109,6 @@ class SpriteImageCache:
         return self._tinted[key]
 
     def clear(self) -> None:
+        """Oublie les images en cache (changement de projet)."""
         self._images.clear()
         self._tinted.clear()

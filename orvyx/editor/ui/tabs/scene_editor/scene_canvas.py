@@ -157,10 +157,12 @@ class SceneCanvasWidget(QWidget):
 
     @property
     def zoom(self) -> float:
+        """Zoom courant (1.0 : un pixel monde par pixel écran)."""
         return self._zoom
 
     @property
     def auto_fit(self) -> bool:
+        """La scène est-elle recadrée automatiquement (tant que l'utilisateur ne zoome pas) ?"""
         return self._auto_fit
 
     def set_asset_root(self, root: str | Path | None) -> None:
@@ -170,6 +172,7 @@ class SceneCanvasWidget(QWidget):
         self.update()
 
     def set_selection(self, uids: list[str]) -> None:
+        """Entités sélectionnées (la dernière reçoit les poignées de transformation)."""
         self._selected_uids = set(uids)
         self._selected_uid  = uids[-1] if uids else None
         self.update()
@@ -179,6 +182,7 @@ class SceneCanvasWidget(QWidget):
         self.set_selection([uid] if uid else [])
 
     def set_tool(self, tool: str) -> None:
+        """Outil de la vue : ``select``, ``move``, ``pan`` ou ``zoom`` (curseur assorti)."""
         self._tool = tool
         cursors = {
             TOOL_SELECT: Qt.CursorShape.ArrowCursor,
@@ -189,37 +193,45 @@ class SceneCanvasWidget(QWidget):
         self.setCursor(cursors.get(tool, Qt.CursorShape.ArrowCursor))
 
     def set_grid(self, enabled: bool, size: int = GRID_BASE) -> None:
+        """Affiche ou masque la grille ; ``size`` : pas de la grille (px monde, 4 minimum)."""
         self._show_grid = enabled
         self._grid_size = max(4, size)
         self.update()
 
     def set_snap(self, enabled: bool) -> None:
+        """Active l'aimantation des déplacements et redimensionnements à la grille."""
         self._snap_to_grid = enabled
 
     def set_show_colliders(self, enabled: bool) -> None:
+        """Affiche ou masque les colliders."""
         self._show_colliders = enabled
         self.update()
 
     def set_show_cameras(self, enabled: bool) -> None:
+        """Affiche ou masque les caméras (cadre de leur champ)."""
         self._show_cameras = enabled
         self.update()
 
     def zoom_fit(self) -> None:
+        """Recadre la scène dans la vue et repasse en recadrage automatique."""
         self._auto_fit = True
         self._fit_scene()
         self.update()
 
     def zoom_reset(self) -> None:
+        """Zoom 1:1, scène centrée."""
         self._auto_fit = False
         self._set_zoom(1.0)
         self._center_scene()
         self.update()
 
     def zoom_in(self) -> None:
+        """Zoom avant (×1,25) autour du centre de la vue."""
         self._apply_zoom(self._zoom * 1.25,
                          QPointF(self.width() / 2, self.height() / 2))
 
     def zoom_out(self) -> None:
+        """Zoom arrière (×0,8) autour du centre de la vue."""
         self._apply_zoom(self._zoom * 0.8,
                          QPointF(self.width() / 2, self.height() / 2))
 
@@ -289,12 +301,14 @@ class SceneCanvasWidget(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def world_to_screen(self, wx: float, wy: float) -> QPointF:
+        """Point monde → point de la vue (pixels)."""
         return QPointF(
             wx * self._zoom + self._offset.x(),
             wy * self._zoom + self._offset.y(),
         )
 
     def screen_to_world(self, sx: float, sy: float) -> QPointF:
+        """Point de la vue (pixels) → point monde."""
         return QPointF(
             (sx - self._offset.x()) / self._zoom,
             (sy - self._offset.y()) / self._zoom,
@@ -498,6 +512,9 @@ class SceneCanvasWidget(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def mousePressEvent(self, event) -> None:
+            """Qt : selon l'outil, commence un défilement, un zoom, une transformation
+            (poignée), un déplacement d'entité ou un rectangle de sélection.
+            """
             pos = QPointF(event.position())
             self._mouse_down = True
             self._mouse_btn  = event.button()
@@ -580,6 +597,9 @@ class SceneCanvasWidget(QWidget):
                 self.update()
 
     def mouseMoveEvent(self, event) -> None:
+        """Qt : coordonnées sous le curseur, puis défilement, transformation,
+        déplacement ou rectangle de sélection en cours.
+        """
         pos = QPointF(event.position())
         world = self.screen_to_world(pos.x(), pos.y())
         self.coords_changed.emit(world.x(), world.y())
@@ -616,6 +636,9 @@ class SceneCanvasWidget(QWidget):
             self.update()
 
     def mouseReleaseEvent(self, event) -> None:
+        """Qt : termine l'opération en cours (sélection du rectangle ; un simple
+        clic dans le vide désélectionne).
+        """
         if self._is_panning:
             self._is_panning = False
             cursor = (Qt.CursorShape.OpenHandCursor
@@ -665,6 +688,7 @@ class SceneCanvasWidget(QWidget):
         self._mouse_down = False
 
     def wheelEvent(self, event) -> None:
+        """Qt : zoom sous le curseur."""
         delta  = event.angleDelta().y()
         factor = 1.15 if delta > 0 else (1 / 1.15)
         self._apply_zoom(self._zoom * factor,
@@ -682,15 +706,20 @@ class SceneCanvasWidget(QWidget):
                 if u.isLocalFile() and is_sprite_asset(u.toLocalFile())]
 
     def dragEnterEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        """Qt : accepte les images et sprites glissés (panneau Projet, fichiers)."""
         if self._doc is not None and self._dropped_assets(event):
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        """Qt : voir :meth:`dragEnterEvent`."""
         self.dragEnterEvent(event)
 
     def dropEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        """Qt : émet ``asset_dropped`` pour chaque image déposée, à la position
+        (aimantée) du dépôt.
+        """
         paths = self._dropped_assets(event)
         if self._doc is None or not paths:
             event.ignore()
@@ -702,6 +731,7 @@ class SceneCanvasWidget(QWidget):
         event.acceptProposedAction()
 
     def leaveEvent(self, event) -> None:
+        """Qt : le curseur quitte la vue (coordonnées effacées)."""
         self.coords_changed.emit(-1.0, -1.0)
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -709,6 +739,7 @@ class SceneCanvasWidget(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def resizeEvent(self, event) -> None:
+        """Qt : recadre en mode automatique, sinon garde le même point au centre."""
         super().resizeEvent(event)
         new = (self.width(), self.height())
         old, self._view_size = self._view_size, new
@@ -724,6 +755,7 @@ class SceneCanvasWidget(QWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def paintEvent(self, event) -> None:
+        """Qt : fond, scène, grille, entités, sélection et rectangle de sélection."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 

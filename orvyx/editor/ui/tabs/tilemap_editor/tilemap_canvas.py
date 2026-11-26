@@ -55,6 +55,7 @@ class PixmapCache:
         self._tiles:  dict[tuple, QPixmap] = {} # (chemin, x, y, w, h) → QPixmap tuile
 
     def get_sheet(self, path: str) -> QPixmap | None:
+        """Image complète d'un jeu de tuiles (chargée une fois ; ``None`` : illisible)."""
         if path not in self._sheets:
             pm = QPixmap(path)
             if pm.isNull():
@@ -64,6 +65,7 @@ class PixmapCache:
 
     def get_tile(self, path: str, sx: int, sy: int,
                  sw: int, sh: int) -> QPixmap | None:
+        """Morceau (sx, sy, sw, sh) de l'image ``path`` (``None`` : image illisible)."""
         key = (path, sx, sy, sw, sh)
         if key not in self._tiles:
             sheet = self.get_sheet(path)
@@ -73,6 +75,7 @@ class PixmapCache:
         return self._tiles[key]
 
     def invalidate(self, path: str | None = None) -> None:
+        """Oublie une image (``path``) ou tout le cache (``None``)."""
         if path is None:
             self._sheets.clear()
             self._tiles.clear()
@@ -87,6 +90,16 @@ class PixmapCache:
 
 class TilemapCanvas(QWidget):
     # Signaux
+    """Vue de la carte : rendu des calques, outils de dessin, zoom et défilement.
+
+    Signals:
+        tile_hovered(int, int): tuile sous le curseur.
+        tile_painted(int, int, int, int): calque, x, y, GID posé.
+        tile_picked(int): GID pris à la pipette.
+    selection_changed(QRect): sélection rectangulaire (en tuiles).
+        zoom_changed(float): nouveau zoom.
+        undo_redo_changed: l'historique a changé.
+    """
     tile_hovered  = Signal(int, int)          # (tx, ty) tuile sous curseur
     tile_painted  = Signal(int, int, int, int)# (layer_idx, tx, ty, gid)
     selection_changed = Signal(QRect)          # sélection rectangle (tuiles)
@@ -138,6 +151,7 @@ class TilemapCanvas(QWidget):
     # ── document / layer ──────────────────────────────────────────────────
 
     def set_document(self, doc: "TilemapDocument") -> None:
+        """Affiche ``doc`` (la vue se recadre)."""
         self._doc = doc
         self._layer_idx = 0
         self._zoom = 1.0
@@ -148,10 +162,12 @@ class TilemapCanvas(QWidget):
         self.zoom_changed.emit(self._zoom)
 
     def set_active_layer(self, idx: int) -> None:
+        """Calque sur lequel dessinent les outils."""
         self._layer_idx = idx
         self.update()
 
     def set_tool(self, tool: str) -> None:
+        """Outil courant (``pencil``, ``eraser``, ``fill``, ``select``, ``eyedrop``, ``stamp``)."""
         self._tool = tool
         cursors = {
             TOOL_PENCIL:  Qt.CursorShape.CrossCursor,
@@ -165,21 +181,25 @@ class TilemapCanvas(QWidget):
         self.update()
 
     def set_gid(self, gid: int) -> None:
+        """Tuile posée par le crayon et le remplissage."""
         self._current_gid = gid
         if self._tool == TOOL_STAMP:
             self._stamp = [[gid]]
         self.update()
 
     def set_stamp(self, stamp: list[list[int]]) -> None:
+        """Motif (tableau de GID) posé par le tampon."""
         self._stamp = stamp
         self.update()
 
     def set_show_grid(self, v: bool) -> None:
+        """Affiche ou masque la grille."""
         self._show_grid = v
         self.update()
 
     @property
     def show_grid(self) -> bool:
+        """La grille est-elle affichée ?"""
         return self._show_grid
 
     def set_grid_color(self, color: str) -> None:
@@ -271,6 +291,7 @@ class TilemapCanvas(QWidget):
     # ══════════════════════════════════════════════════════════════════════
 
     def paintEvent(self, event):
+        """Qt : fond, calques visibles, grille, sélection et aperçu de l'outil."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
@@ -525,6 +546,7 @@ class TilemapCanvas(QWidget):
     # ══════════════════════════════════════════════════════════════════════
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Qt : défilement (clic milieu ou Espace + clic), sinon action de l'outil."""
         pos = event.position()
 
         # Pan : clic milieu OU Space+clic gauche
@@ -547,6 +569,7 @@ class TilemapCanvas(QWidget):
             self._eyedrop(tx, ty)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        """Qt : tuile survolée, défilement ou tracé en cours."""
         pos = event.position()
 
         if self._panning:
@@ -570,6 +593,7 @@ class TilemapCanvas(QWidget):
             self._apply_tool(tx, ty)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """Qt : termine le défilement ou le tracé."""
         if event.button() in (Qt.MouseButton.MiddleButton, Qt.MouseButton.LeftButton):
             if self._panning:
                 self._panning = False
@@ -654,6 +678,7 @@ class TilemapCanvas(QWidget):
     # ══════════════════════════════════════════════════════════════════════
 
     def wheelEvent(self, event: QWheelEvent) -> None:
+        """Qt : zoom centré sur le curseur."""
         if self._doc is None:
             return
         delta  = event.angleDelta().y()
@@ -672,9 +697,16 @@ class TilemapCanvas(QWidget):
         self.update()
         self.zoom_changed.emit(self._zoom)
 
-    def zoom_in(self)  -> None: self._wheel_step(+1)
-    def zoom_out(self) -> None: self._wheel_step(-1)
+    def zoom_in(self) -> None:
+        """Zoom avant d'un cran."""
+        self._wheel_step(+1)
+
+    def zoom_out(self) -> None:
+        """Zoom arrière d'un cran."""
+        self._wheel_step(-1)
+
     def zoom_fit(self) -> None:
+        """Ajuste le zoom pour voir toute la carte."""
         if not self._doc:
             return
         zx = self.width()  / self._doc.pixel_width
@@ -698,6 +730,7 @@ class TilemapCanvas(QWidget):
     # ── clavier ───────────────────────────────────────────────────────────
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
+        """Qt : Espace maintenu = mode défilement."""
         if event.key() == Qt.Key.Key_Space:
             self._space_held = True
             self.setCursor(Qt.CursorShape.OpenHandCursor)
@@ -722,6 +755,7 @@ class TilemapCanvas(QWidget):
             super().keyPressEvent(event)
 
     def keyReleaseEvent(self, event: QKeyEvent) -> None:
+        """Qt : relâcher Espace quitte le mode défilement."""
         if event.key() == Qt.Key.Key_Space:
             self._space_held = False
             self.setCursor(Qt.CursorShape.CrossCursor)
@@ -731,18 +765,22 @@ class TilemapCanvas(QWidget):
     # ── API publique ──────────────────────────────────────────────────────
 
     def invalidate_cache(self) -> None:
+        """Oublie les images des jeux de tuiles (fichier modifié, jeu ajouté…)."""
         self._cache.invalidate()
         self.update()
 
     def clear_selection(self) -> None:
+        """Supprime la sélection rectangulaire."""
         self._sel_rect  = None
         self._sel_start = None
         self.update()
 
     @property
     def selection(self) -> QRect | None:
+        """Sélection rectangulaire en tuiles (``None`` : aucune)."""
         return self._sel_rect
 
     @property
     def zoom(self) -> float:
+        """Zoom courant (1.0 : taille réelle des tuiles)."""
         return self._zoom

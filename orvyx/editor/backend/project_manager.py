@@ -39,7 +39,8 @@ class ProjectManager(QObject):
         recent_changed: la liste des projets récents a changé.
 
     Args:
-        settings: les réglages (``None`` : pas de projets récents).
+        settings: ``SettingsManager`` où ranger les projets récents (``None`` :
+        pas de liste de projets récents).
         parent: parent Qt.
     """
     project_opened  = Signal(str)   # émet le chemin racine du projet
@@ -48,11 +49,6 @@ class ProjectManager(QObject):
     recent_changed  = Signal()      # liste des projets récents modifiée
 
     def __init__(self, settings=None, parent: QObject | None = None):
-        """
-        Args:
-            settings: ``SettingsManager`` où ranger les projets récents ;
-                ``None`` → pas de liste de projets récents.
-        """
         super().__init__(parent)
         self._settings = settings
         self._root: Path | None = None
@@ -97,11 +93,18 @@ class ProjectManager(QObject):
         Args:
             name: nom du projet (et de son dossier).
             location: dossier où le créer.
-            width, height: taille de la fenêtre du jeu.
+            width: largeur de la fenêtre du jeu (px).
+            height: hauteur de la fenêtre du jeu (px).
             template: modèle (``Empty``, ``Platformer``, ``Top-down``, ``RPG``).
-            title, author, icon: informations du jeu.
-            fullscreen, render_mode, fps, gravity: réglages du moteur.
-            languages, default_lang: langues du jeu.
+            title: titre du jeu.
+            author: auteur.
+            icon: icône du jeu (chemin dans le projet).
+            fullscreen: le jeu s'ouvre en plein écran.
+            render_mode: mise à l'échelle des pixels (``linear`` : lisse, ``nearest`` : pixel art).
+            fps: images par seconde visées.
+            gravity: la physique applique la gravité.
+            languages: langues du jeu (codes).
+            default_lang: langue par défaut.
 
         Returns:
             Le dossier du projet créé.

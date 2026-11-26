@@ -37,14 +37,21 @@ log = logging.getLogger(__name__)
 # ══════════════════════════════════════════════════════════════════════════════
 
 class LineNumberArea(QWidget):
+    """Marge des numéros de ligne ; le dessin est fait par l'éditeur.
+
+    Args:
+        editor: l'éditeur qui la porte.
+    """
     def __init__(self, editor: "CodeEditor"):
         super().__init__(editor)
         self._editor = editor
 
     def sizeHint(self) -> QSize:
+        """Qt : largeur nécessaire aux numéros."""
         return QSize(self._editor.line_number_area_width(), 0)
 
     def paintEvent(self, event):
+        """Qt : délègue le dessin à :meth:`CodeEditor.paint_line_numbers`."""
         self._editor.paint_line_numbers(event)
 
 
@@ -127,6 +134,7 @@ class CodeEditor(QPlainTextEdit):
         self._lsp_path   = path
 
     def detach_lsp(self) -> None:
+        """Se détache du serveur (plus de requêtes, diagnostics effacés)."""
         self._lsp_client = None
         self._lsp_path   = None
         self._diag_selections = []
@@ -182,6 +190,7 @@ class CodeEditor(QPlainTextEdit):
     # ── LSP : hover ───────────────────────────────────────────────────────
 
     def mouseMoveEvent(self, event):
+        """Qt : programme l'aide au survol du mot sous le curseur."""
         super().mouseMoveEvent(event)
 
         if not (self._lsp_client and self._lsp_path):
@@ -225,11 +234,13 @@ class CodeEditor(QPlainTextEdit):
         self._pending_hover_id = req_id
 
     def leaveEvent(self, event):
+        """Qt : cache l'aide au survol."""
         QToolTip.hideText()
         self._hover_timer.stop()
         super().leaveEvent(event)
 
     def show_hover_result(self, text: str) -> None:
+        """Affiche l'aide au survol reçue du serveur (texte vide : rien)."""
         if text.strip():
             QToolTip.showText(self._hover_global_pos, text, self)
 
@@ -324,6 +335,7 @@ class CodeEditor(QPlainTextEdit):
     # ── Gutter ────────────────────────────────────────────────────────────
 
     def line_number_area_width(self) -> int:
+        """Largeur de la marge des numéros (0 si masqués)."""
         if not self._show_numbers:
             return 0
         digits = max(3, len(str(self.blockCount())))
@@ -342,6 +354,7 @@ class CodeEditor(QPlainTextEdit):
             self._update_gutter_width(0)
 
     def resizeEvent(self, event):
+        """Qt : la marge des numéros suit la hauteur de l'éditeur."""
         super().resizeEvent(event)
         cr = self.contentsRect()
         self._gutter.setGeometry(
@@ -350,6 +363,7 @@ class CodeEditor(QPlainTextEdit):
         )
 
     def paint_line_numbers(self, event):
+        """Dessine les numéros de ligne visibles (ligne courante en gras)."""
         painter = QPainter(self._gutter)
         painter.fillRect(event.rect(), self._GUTTER_BG)
         painter.setPen(self._GUTTER_SEP)
@@ -410,6 +424,10 @@ class CodeEditor(QPlainTextEdit):
 
     def keyPressEvent(self, event):
         # Ctrl+S → sauvegarder
+        """Qt : complétion (Entrée, Tab, Échap), aller à la définition (F12),
+        commenter (Ctrl+/), indentation (Tab, Maj+Tab) et paires de caractères
+        (fermeture automatique, suppression, sélection entourée).
+        """
         if (event.key() == Qt.Key.Key_S and
                 event.modifiers() == Qt.KeyboardModifier.ControlModifier):
             return
@@ -568,6 +586,7 @@ class CodeEditor(QPlainTextEdit):
         self._apply_highlight()
 
     def disable_highlight(self):
+        """Retire la coloration syntaxique."""
         self._wants_python = False
         self._apply_highlight()
 

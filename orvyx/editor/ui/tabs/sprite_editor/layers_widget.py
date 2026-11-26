@@ -105,9 +105,11 @@ class LayerItem(QWidget):
     # ── Apparence ─────────────────────────────────────────────────────────
 
     def retranslate(self) -> None:
+        """Retraduit les infobulles de la ligne."""
         self._vis_btn.setToolTip(translate("SpritEd", "Show / hide layer"))
 
     def apply_theme(self, theme_name: str | None = None) -> None:
+        """Recolore la ligne selon le thème (``theme_name`` ignoré, compatibilité)."""
         t = self.theme
         self._update_vis_icon()
         active_bg = t.get_css("accent.soft") if self._active else "transparent"
@@ -144,14 +146,17 @@ class LayerItem(QWidget):
             "text" if self._visible else "text.secondary"))
 
     def set_active(self, active: bool):
+        """Met la ligne en avant (calque actif) ou non."""
         self._active = active
         self.apply_theme()
 
     def set_visible(self, visible: bool):
+        """Icône de visibilité (œil ouvert ou barré)."""
         self._visible = visible
         self._update_vis_icon()
 
     def set_thumbnail(self, img):
+        """Vignette du calque (image PIL)."""
         qimg = pil_to_qimage(img)
         pix = QPixmap.fromImage(
             qimg.scaled(self.THUMB_W, self.THUMB_H,
@@ -161,10 +166,12 @@ class LayerItem(QWidget):
         self._thumb_lbl.setPixmap(pix)
 
     def mousePressEvent(self, event):
+        """Qt : un clic rend le calque actif."""
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self._idx)
 
     def update_index(self, idx: int):
+        """Nouvel index du calque (après un ajout ou une suppression)."""
         self._idx = idx
 
     # ── Renommer ──────────────────────────────────────────────────────────
@@ -288,15 +295,18 @@ class LayersPanel(OrvyxDockWidget):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SpriteDocument):
+        """Affiche les calques de ``doc``."""
         self._doc = doc
         self._active_idx = 0
         self.refresh()
 
     def set_frame(self, idx: int):
+        """Image de l'animation montrée dans les vignettes."""
         self._frame_idx = idx
         self._refresh_thumbnails()
 
     def set_active(self, idx: int):
+        """Rend actif le calque ``idx`` (mise en avant de sa ligne)."""
         self._active_idx = idx
         for item in self._items:
             item.set_active(item._idx == idx)
@@ -336,6 +346,7 @@ class LayersPanel(OrvyxDockWidget):
                     item.set_thumbnail(layer.images[self._frame_idx])
 
     def refresh_thumbnails(self):
+        """Redessine les vignettes (après un dessin)."""
         self._refresh_thumbnails()
 
     def _on_item_clicked(self, idx: int):

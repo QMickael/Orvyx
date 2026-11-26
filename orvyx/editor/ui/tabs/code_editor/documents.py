@@ -80,14 +80,17 @@ class OpenDocuments(QObject):
     # ── Accès ─────────────────────────────────────────────────────────────
 
     def current_index(self) -> int:
+        """Index du fichier affiché (-1 : aucun)."""
         cur = self._stack.currentWidget()
         return next((i for i, t in enumerate(self.tabs) if t.editor is cur), -1)
 
     def current(self) -> EditorTab | None:
+        """Le fichier affiché (``None`` : aucun)."""
         i = self.current_index()
         return self.tabs[i] if i >= 0 else None
 
     def has_unsaved(self) -> bool:
+        """Un fichier ouvert a-t-il des modifications non enregistrées ?"""
         return any(t.editor.document().isModified() for t in self.tabs)
 
     # ── Ouvrir / créer ────────────────────────────────────────────────────
@@ -139,6 +142,7 @@ class OpenDocuments(QObject):
     # ── Activer / fermer ──────────────────────────────────────────────────
 
     def activate(self, idx: int) -> None:
+        """Affiche le fichier ``idx`` (hors limites : rien)."""
         if not (0 <= idx < len(self.tabs)):
             return
         tab = self.tabs[idx]

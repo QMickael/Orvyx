@@ -128,6 +128,7 @@ class LspClient(QObject):
     # ── Document synchronisation ───────────────────────────────────────────
 
     def did_open(self, path: str, text: str):
+        """Signale au serveur un fichier ouvert (et son texte)."""
         uri = self._to_uri(path)
         self._doc_versions[uri] = 1
         self._send_notification("textDocument/didOpen", {
@@ -140,6 +141,7 @@ class LspClient(QObject):
         })
 
     def did_change(self, path: str, text: str):
+        """Envoie le nouveau texte complet d'un fichier ouvert."""
         uri = self._to_uri(path)
         v = self._doc_versions.get(uri, 0) + 1
         self._doc_versions[uri] = v
@@ -149,6 +151,7 @@ class LspClient(QObject):
         })
 
     def did_close(self, path: str):
+        """Signale au serveur un fichier fermé."""
         uri = self._to_uri(path)
         self._doc_versions.pop(uri, None)
         self._send_notification("textDocument/didClose", {
@@ -158,6 +161,11 @@ class LspClient(QObject):
     # ── Requêtes ──────────────────────────────────────────────────────────
 
     def request_completion(self, path: str, line: int, char: int) -> int:
+        """Demande la complétion en (ligne, caractère), 0-based.
+
+        Returns:
+            L'identifiant de la requête (réponse : ``completion_ready``).
+        """
         return self._send_request("textDocument/completion", {
             "textDocument": {"uri": self._to_uri(path)},
             "position":     {"line": line, "character": char},
@@ -165,18 +173,29 @@ class LspClient(QObject):
         })
 
     def request_hover(self, path: str, line: int, char: int) -> int:
+        """Demande l'aide au survol en (ligne, caractère), 0-based.
+
+        Returns:
+            L'identifiant de la requête (réponse : ``hover_ready``).
+        """
         return self._send_request("textDocument/hover", {
             "textDocument": {"uri": self._to_uri(path)},
             "position":     {"line": line, "character": char},
         })
 
     def request_definition(self, path: str, line: int, char: int) -> int:
+        """Demande la définition du symbole en (ligne, caractère), 0-based.
+
+        Returns:
+            L'identifiant de la requête (réponse : ``definition_ready``).
+        """
         return self._send_request("textDocument/definition", {
             "textDocument": {"uri": self._to_uri(path)},
             "position":     {"line": line, "character": char},
         })
 
     def cancel_request(self, req_id: int):
+        """Annule une requête en attente (``$/cancelRequest``)."""
         if req_id not in self._active_requests:
             return
 
@@ -191,6 +210,7 @@ class LspClient(QObject):
 
     @property
     def is_ready(self) -> bool:
+        """Le serveur a-t-il fini de s'initialiser ?"""
         return self._ready
 
     def _next_id(self) -> int:

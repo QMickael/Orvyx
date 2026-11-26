@@ -95,24 +95,36 @@ class CanvasWidget(QWidget):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SpriteDocument):
+        """Affiche ``doc`` ; la vue repasse en « remplir la vue »."""
         self._doc = doc
         self._offset_initialized = False
         self._auto_fit = True                 # nouveau document : remplir la vue
         self.update()
 
     def set_frame(self, idx: int):
+        """Image de l'animation affichée et dessinée."""
         self._frame_idx = idx
         self.update()
 
     def set_tool(self, tool: BaseTool):
+        """Outil qui reçoit les clics (voir ``tools.py``)."""
         self._tool = tool
 
     def set_show_grid(self, show: bool):
+        """Affiche ou masque la grille des pixels."""
         self._show_grid = show
         self.update()
 
     def set_tile_grid(self, enabled: bool, tile_w: int, tile_h: int,
                       color: QColor | None = None):
+        """Grille de tuiles (planche de sprites) : taille d'une tuile en pixels.
+
+        Args:
+            enabled: affichée ou non.
+            tile_w: largeur d'une tuile en pixels (1 minimum).
+            tile_h: hauteur d'une tuile en pixels (1 minimum).
+            color: couleur des traits (``None`` : celle du thème).
+        """
         self._tile_grid_enabled = enabled
         self._tile_w = max(1, tile_w)
         self._tile_h = max(1, tile_h)
@@ -122,6 +134,7 @@ class CanvasWidget(QWidget):
 
     @property
     def zoom(self) -> int:
+        """Facteur de zoom entier (pixels d'écran par pixel du sprite)."""
         return ZOOM_LEVELS[self._zoom_idx]
 
     @property
@@ -177,15 +190,18 @@ class CanvasWidget(QWidget):
             self.zoom_changed.emit(self.zoom)
 
     def repaint_canvas(self):
+        """Redessine la vue (après une modification des pixels)."""
         self.update()
 
     def set_onion_skin(self, enabled: bool):
+        """Pelure d'oignon : images voisines affichées en transparence."""
         self._onion_skin = enabled
         self.update()
 
     # ── Size hint ─────────────────────────────────────────────────────────────
 
     def sizeHint(self) -> QSize:
+        """Qt : taille du sprite au zoom courant, plus une marge."""
         if self._doc is None:
             return QSize(512, 512)
         z = self.zoom
@@ -242,6 +258,7 @@ class CanvasWidget(QWidget):
     # ── Paint ─────────────────────────────────────────────────────────────────
 
     def paintEvent(self, _event):
+        """Qt : damier, pelure d'oignon, calques, grilles, aperçu de l'outil, sélection."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
@@ -386,6 +403,7 @@ class CanvasWidget(QWidget):
         return cr.contains(sx, sy)
 
     def mousePressEvent(self, event):
+        """Qt : transmet le clic à l'outil (pixel visé ; clic droit : couleur secondaire)."""
         if self._tool is None or self._doc is None:
             return
         sx, sy = int(event.position().x()), int(event.position().y())
@@ -396,6 +414,7 @@ class CanvasWidget(QWidget):
         self._tool.on_press(x, y, right)
 
     def mouseMoveEvent(self, event):
+        """Qt : coordonnées sous le curseur ; tracé en cours transmis à l'outil."""
         sx, sy = int(event.position().x()), int(event.position().y())
         x, y = self._to_pixel(sx, sy)
 
@@ -413,6 +432,7 @@ class CanvasWidget(QWidget):
         self._tool.on_move(x, y, right)
 
     def mouseReleaseEvent(self, event):
+        """Qt : fin du tracé, transmise à l'outil."""
         if self._tool is None or self._doc is None:
             return
         sx, sy = int(event.position().x()), int(event.position().y())
@@ -421,9 +441,11 @@ class CanvasWidget(QWidget):
         self._tool.on_release(x, y, right)
 
     def leaveEvent(self, event):
+        """Qt : plus de pixel sous le curseur."""
         self.coords_changed.emit(-1, -1)
 
     def wheelEvent(self, event):
+        """Qt : zoom autour du pixel sous le curseur."""
         mx = int(event.position().x())
         my = int(event.position().y())
         self._zoom_at(event.angleDelta().y(), mx, my)

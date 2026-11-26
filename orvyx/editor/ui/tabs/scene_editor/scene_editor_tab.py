@@ -314,6 +314,7 @@ class SceneEditorTab(BaseEditorTab):
 
     def retranslate(self, lang: str) -> None:
         # Barre d'outils, barre d'état et panneaux se retraduisent seuls
+        """Reconstruit les menus et les libellés dans la nouvelle langue."""
         self.menu_bar.clear()
         self._build_menu()
         self._update_scene_label()
@@ -335,6 +336,7 @@ class SceneEditorTab(BaseEditorTab):
         getattr(self._canvas, setter)(on)
 
     def view_options(self) -> dict[str, bool]:
+        """Options d'affichage : identifiant d'action → coché (grille, aimant…)."""
         return {a: self._toolbar.action(a).isChecked() for a in VIEW_OPTIONS}
 
     def _on_zoom_changed(self, zoom: float) -> None:
@@ -431,18 +433,23 @@ class SceneEditorTab(BaseEditorTab):
     # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
 
     def open_document(self) -> None:
+        """Ouvre une scène du projet (dialogue)."""
         self._on_open_scene()
 
     def save_document(self) -> None:
+        """Enregistre la scène dans le dossier ``scenes`` du projet."""
         self._on_save_scene()
 
     def has_unsaved_changes(self) -> bool:
+        """La scène a-t-elle des modifications non enregistrées ?"""
         return self._doc is not None and self._doc.modified
 
     def undo_edit(self) -> None:
+        """Annule la dernière modification de la scène."""
         self._on_undo()
 
     def redo_edit(self) -> None:
+        """Rétablit la dernière modification annulée."""
         self._on_redo()
 
     # ── Modifications non enregistrées ────────────────────────────────────
@@ -461,9 +468,11 @@ class SceneEditorTab(BaseEditorTab):
         return True
 
     def can_close(self) -> bool:
+        """Voir :meth:`maybe_save`."""
         return self.maybe_save()
 
     def can_leave_project(self) -> bool:
+        """Voir :meth:`maybe_save`."""
         return self.maybe_save()
 
     # ── Session ───────────────────────────────────────────────────────────
@@ -771,7 +780,9 @@ class SceneEditorTab(BaseEditorTab):
     # ──────────────────────────────────────────────────────────────────────────
 
     def set_status_coords(self, x: float, y: float) -> None:
+        """Affiche la position monde sous le curseur."""
         self._status.set_field("coords", f"{x:.1f}, {y:.1f}")
 
     def clear_status_coords(self) -> None:
+        """Efface la position (curseur hors de la vue)."""
         self._status.set_field("coords", "—")

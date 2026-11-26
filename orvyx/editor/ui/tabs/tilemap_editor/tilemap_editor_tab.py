@@ -61,6 +61,12 @@ TOOLS = {
 # ══════════════════════════════════════════════════════════════════════════════
 
 class NewMapDialog(QDialog):
+    """Dialogue « Nouvelle carte » : taille de la carte et des tuiles.
+
+    Args:
+        parent: fenêtre parente.
+        tile_size: taille de tuile proposée (réglage « Tile Size »).
+    """
     def __init__(self, parent=None, *, tile_size: int = 16):
         """``tile_size`` : taille de tuile pré-remplie (réglage « Tile Size »)."""
         super().__init__(parent)
@@ -100,6 +106,7 @@ class NewMapDialog(QDialog):
         lo.addWidget(btns)
 
     def get_data(self) -> dict:
+        """Valeurs saisies : ``width``, ``height`` (en tuiles), ``tile_width``, ``tile_height`` (px)."""
         return {
             "width":       self._width.value(),
             "height":      self._height.value(),
@@ -113,6 +120,12 @@ class NewMapDialog(QDialog):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class ResizeMapDialog(QDialog):
+    """Dialogue « Redimensionner la carte ».
+
+    Args:
+        current_w, current_h: taille actuelle (en tuiles).
+        parent: fenêtre parente.
+    """
     def __init__(self, current_w: int, current_h: int, parent=None):
         super().__init__(parent)
         self.setWindowTitle(translate("TileMapEd", "Resize map"))
@@ -143,6 +156,7 @@ class ResizeMapDialog(QDialog):
         lo.addWidget(btns)
 
     def get_data(self) -> tuple[int, int]:
+        """Nouvelle taille (largeur, hauteur) en tuiles."""
         return self._width.value(), self._height.value()
 
 
@@ -175,9 +189,11 @@ class TilemapStatusBar(OrvyxStatusBar):
         self.update_tool(self._tool_id)
 
     def update_coord(self, tx: int, ty: int):
+        """Affiche la tuile sous le curseur."""
         self.set_field("coord", f"{tx}, {ty}")
 
     def update_gid(self, gid: int):
+        """Affiche la tuile sélectionnée (GID)."""
         self._gid_value = gid
         self._show_gid()
 
@@ -186,17 +202,21 @@ class TilemapStatusBar(OrvyxStatusBar):
             self.set_field("gid", translate("TileMapEd", "GID: {gid}").format(gid=self._gid_value))
 
     def update_zoom(self, z: float):
+        """Affiche le zoom en pourcentage."""
         self.set_field("zoom", f"{round(z * 100)} %")
 
     def update_tool(self, tool: str):
+        """Affiche le nom (traduit) de l'outil courant."""
         self._tool_id = tool
         if tool in TOOLS:
             self.set_field("tool", translate("TileMapEd", TOOLS[tool][0]))
 
     def update_layer(self, name: str):
+        """Affiche le nom du calque actif."""
         self.set_field("layer", name)
 
     def update_size(self, w: int, h: int, tw: int, th: int):
+        """Affiche la taille de la carte en tuiles et en pixels."""
         self._size = (w, h, tw, th)
         self._show_size()
 
@@ -387,6 +407,7 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
     def retranslate(self, lang: str) -> None:
         # Barre d'outils, barre d'état et panneaux se retraduisent seuls
+        """Reconstruit les menus dans la nouvelle langue."""
         self.menu_bar.clear()
         self._build_menu()
 
@@ -427,18 +448,23 @@ class TilemapEditorTab(BaseEditorTab):
     # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
 
     def open_document(self) -> None:
+        """Ouvre une carte (dialogue)."""
         self._on_open()
 
     def save_document(self) -> None:
+        """Enregistre la carte (« Enregistrer sous » si elle n'a pas de fichier)."""
         self._on_save()
 
     def has_unsaved_changes(self) -> bool:
+        """La carte a-t-elle des modifications non enregistrées ?"""
         return self._doc is not None and self._doc.modified
 
     def undo_edit(self) -> None:
+        """Annule la dernière modification de la carte."""
         self._on_undo()
 
     def redo_edit(self) -> None:
+        """Rétablit la dernière modification annulée."""
         self._on_redo()
 
     def maybe_save(self) -> bool:
@@ -455,6 +481,7 @@ class TilemapEditorTab(BaseEditorTab):
         return True
 
     def can_close(self) -> bool:
+        """Voir :meth:`maybe_save`."""
         return self.maybe_save()
 
     # ── Session ───────────────────────────────────────────────────────────
@@ -466,6 +493,7 @@ class TilemapEditorTab(BaseEditorTab):
                 "docks": encode_bytes(self._window.saveState())}
 
     def restore_session_state(self, state: dict) -> None:
+        """Disposition des panneaux et carte de la session précédente (si elle existe encore)."""
         super().restore_session_state(state)
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():

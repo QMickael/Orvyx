@@ -28,6 +28,7 @@ class RuffFormatter(QObject):
         self.process: QProcess | None = None
 
     def is_running(self) -> bool:
+        """Un formatage est-il en cours ?"""
         return (self.process is not None and shiboken6.isValid(self.process)
                 and self.process.state() != QProcess.ProcessState.NotRunning)
 

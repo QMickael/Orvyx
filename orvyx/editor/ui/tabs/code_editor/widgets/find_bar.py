@@ -139,6 +139,7 @@ class FindReplaceBar(QWidget):
         self.retranslate()
 
     def retranslate(self) -> None:
+        """Retraduit les textes et infobulles."""
         self._search.setPlaceholderText(translate("CodEd", "Find…"))
         self._replace.setPlaceholderText(translate("CodEd", "Replace with…"))
         self._case_btn.setToolTip(translate("CodEd", "Match case"))
@@ -161,6 +162,7 @@ class FindReplaceBar(QWidget):
         return btn
  
     def apply_theme(self, theme_name: str | None = None) -> None:
+        """Couleurs de la barre et des surlignages selon le thème."""
         t = ThemeManager.instance()
         self._MATCH_BG = t.get_color("palette.green")
         self._MATCH_BG.setAlpha(70)
@@ -426,6 +428,7 @@ class FindReplaceBar(QWidget):
             self._count_lbl.setStyleSheet(f"color:{self._count_ok_color};font-size:11px;")
  
     def keyPressEvent(self, event) -> None:
+        """Qt : Échap ferme la barre (surlignages effacés)."""
         if event.key() == Qt.Key.Key_Escape:
             self._close()
         else:

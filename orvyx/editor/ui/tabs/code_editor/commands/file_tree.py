@@ -41,6 +41,7 @@ class FileTreeActions(QObject):
         self._close_files = close_files
 
     def show_context_menu(self, pos: QPoint) -> None:
+        """Menu contextuel de l'explorateur au point ``pos`` (coordonnées de la vue)."""
         index = self._tree.indexAt(pos)
 
         if index.isValid():

@@ -100,6 +100,7 @@ class PythonHighlighter(QSyntaxHighlighter):
         return f
 
     def highlightBlock(self, text: str):
+        """Qt : colore une ligne (règles, puis chaînes triple-guillemets multilignes)."""
         self.setCurrentBlockState(self._STATE_NONE)
         self._string_ranges: list[tuple[int, int]] = []
 
