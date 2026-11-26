@@ -1,10 +1,8 @@
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
-import qtawesome as qta
 
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QToolButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
-                            QVBoxLayout, QStackedWidget, QMessageBox
-from PySide6.QtGui import QAction
+                            QVBoxLayout, QStackedWidget, QMessageBox, QSizePolicy
 from PySide6.QtCore import Qt, QSize, QTimer
 
 import logging
@@ -15,6 +13,7 @@ from orvyx.editor.backend.play_controller import PlayController
 
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
+from orvyx.editor.ui.dialogs.build_dialog import BuildDialog
 from orvyx.editor.ui.dialogs.new_game_dialog import NewGameDialog
 from orvyx.editor.ui.launcher import ProjectLauncher
 
@@ -23,8 +22,6 @@ from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
 from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
-
-from orvyx.editor.ui.theme import icon_color
 
 
 log = logging.getLogger(__name__)
@@ -44,6 +41,14 @@ class MainWindow(QMainWindow):
         self.app = app
 
         self.play_controller = PlayController(app.project_manager)
+        self.build_dialog = BuildDialog(self)
+        # Commandes : la fenêtre fournit le contexte (onglet affiché, jeu lancé…)
+        self.commands = app.commands
+        self.commands.window = self
+        self.build_dialog.started.connect(self.commands.refresh)
+        self.build_dialog.finished.connect(lambda _ok: self.commands.refresh())
+        app.project_manager.project_opened.connect(lambda _r: self.commands.refresh())
+        app.project_manager.project_closed.connect(self.commands.refresh)
         
         # écoute le changement de langue
         app.signals.language_changed.connect(self._on_language_changed)
@@ -77,20 +82,20 @@ class MainWindow(QMainWindow):
         self.create_menus()
         self.create_tooltabs()
 
+        # Le jeu peut s'arrêter tout seul : le bouton Jouer / Arrêter suit
         self._play_monitor = QTimer(self)
         self._play_monitor.timeout.connect(self._check_play_process)
         self._play_monitor.start(500)
+        self._play_was_running = False
 
     def _on_theme_changed(self, theme: str):
+        # Les actions des commandes se restylent seules (CommandManager)
         self.menuBar().clear()
         self.create_menus()
-        self._rebuild_toolbar_buttons()
 
 
     def _on_language_changed(self, lang: str):
-        # Retraduire les actions existantes (pas besoin de les recréer)
-        self._retranslate_actions()
-
+        # Les actions des commandes se retraduisent seules (CommandManager)
         # Reconstruire les menus avec la nouvelle langue
         self.menuBar().clear()
         self.create_menus()
@@ -103,81 +108,47 @@ class MainWindow(QMainWindow):
 
         # Les onglets se retraduisent eux-mêmes (BaseEditorTab.retranslate)
 
-    def _retranslate_actions(self):
-        for action in self.actions.values():
-            action.setText(translate("MainWindow", action.data()))
-
 
     def _on_font_size_changed(self, size_key: str):
         self.update()
         self.centralWidget().update()
 
+    #: Menus de la fenêtre : (titre source, identifiants de commandes ; None = séparateur)
+    MENUS = (
+        (QT_TRANSLATE_NOOP("MainWindow", "Game"), (
+            "project.launcher", None, "project.new", "project.open", None,
+            "app.save_all", "game.play", "game.build", "game.export", None,
+            "project.settings", None, "project.close", "app.quit")),
+        (QT_TRANSLATE_NOOP("MainWindow", "Settings"), ("app.preferences",)),
+        (QT_TRANSLATE_NOOP("MainWindow", "Help"), ("help.doc", "help.tuto", None, "help.about")),
+    )
+
     def create_menus(self):
         menu_bar = self.menuBar()
-
-        # 🎮 Game
-        game_menu = menu_bar.addMenu(translate("MainWindow", "Game"))
-        game_menu.addAction(self.actions["game.launcher"])
-        game_menu.addSeparator()
-        game_menu.addAction(self.actions["game.new"])
-        game_menu.addAction(self.actions["game.import"])
-        game_menu.addSeparator()
-        game_menu.addAction(self.actions["game.save"])
-        game_menu.addAction(self.actions["game.compile"])
-        game_menu.addSeparator()
-        game_menu.addAction(self.actions["game.settings"])
-        game_menu.addSeparator()
-        game_menu.addAction(self.actions["game.close"])
-        game_menu.addAction(self.actions["game.quit"])
-
-        # ⚙️ Settings
-        settings_menu = menu_bar.addMenu(translate("MainWindow", "Settings"))
-        settings_menu.addAction(self.actions["settings.open"])
-
-        # ❓ Help
-        help_menu = menu_bar.addMenu(translate("MainWindow", "Help"))
-        help_menu.addAction(self.actions["help.doc"])
-        help_menu.addAction(self.actions["help.tuto"])
-        help_menu.addSeparator()
-        help_menu.addAction(self.actions["help.about"])
+        for title, command_ids in self.MENUS:
+            menu = menu_bar.addMenu(translate("MainWindow", title))
+            for command_id in command_ids:
+                if command_id is None:
+                    menu.addSeparator()
+                else:
+                    menu.addAction(self.actions[command_id])
 
     def create_actions(self):
+        """Une action par commande de fenêtre (partagée par menus et boutons) ;
+        ses raccourcis valent dans toute la fenêtre."""
         self.actions = {}
+        for title, command_ids in self.MENUS:
+            for command_id in filter(None, command_ids):
+                action = self.commands.action(command_id)
+                self.actions[command_id] = action
+                self.addAction(action)
+        self.commands.refresh()
 
-        def add_action(name, text, handler=None, shortcut=None, enabled=True):
-            """`name` : identifiant de l'action ; `text` : texte source (anglais) à traduire."""
-            action = QAction(translate("MainWindow", text), self)
-            action.setData(text)
-
-            if handler:
-                action.triggered.connect(handler)
-
-            if shortcut:
-                action.setShortcut(shortcut)
-
-            action.setEnabled(enabled)
-
-            self.actions[name] = action
-
-        # 🎮 Game
-        add_action("game.launcher", QT_TRANSLATE_NOOP("MainWindow", "Project Launcher…"),
-                   self.open_launcher, "Ctrl+Shift+O")
-        add_action("game.new", QT_TRANSLATE_NOOP("MainWindow", "New Game"), self.open_new_game_dialog)
-        add_action("game.import", QT_TRANSLATE_NOOP("MainWindow", "Import Game"), self._on_open_project)
-        add_action("game.compile", QT_TRANSLATE_NOOP("MainWindow", "Build Game"))
-        add_action("game.settings", QT_TRANSLATE_NOOP("MainWindow", "Game Settings"))
-        add_action("game.save", QT_TRANSLATE_NOOP("MainWindow", "Save Game"), self._on_save)
-        add_action("game.close", QT_TRANSLATE_NOOP("MainWindow", "Close Game"), self._on_close_project)
-        add_action("game.quit", QT_TRANSLATE_NOOP("MainWindow", "Quit"), self.close, "Ctrl+Q")
-
-        # 🧰 Settings
-        add_action("settings.open", QT_TRANSLATE_NOOP("MainWindow", "Preferences"), self._on_settings)
-
-        # ❓ Help
-        add_action("help.about", QT_TRANSLATE_NOOP("MainWindow", "About"), self._on_about)
-        add_action("help.doc", QT_TRANSLATE_NOOP("MainWindow", "Documentation"))
-        add_action("help.tuto", QT_TRANSLATE_NOOP("MainWindow", "Tutorials"))
-
+    def current_editor(self) -> BaseEditorTab | None:
+        """Onglet d'éditeur affiché (cible des commandes d'éditeur)."""
+        stack = getattr(self, "stack", None)
+        widget = stack.currentWidget() if stack is not None else None
+        return widget if isinstance(widget, BaseEditorTab) else None
 
     def can_leave_project(self) -> bool:
         """Chaque éditeur peut empêcher de quitter le projet courant
@@ -222,41 +193,25 @@ class MainWindow(QMainWindow):
         AboutDialog(self.app, parent=self).exec()
 
     def _on_save(self):
-        self.app.project_manager.save()
+        """Compatibilité : « tout enregistrer »."""
+        self.commands.run("app.save_all")
 
     def _on_close_project(self):
         if not self.app.project_manager.is_open or not self.can_leave_project():
             return
         self.app.project_manager.close()
 
-    def _on_doc(self):
-        print("documentation !")
-
-    def _on_tuto(self):
-        print("tutoriels !")
-
     #### ---------- RUNNING GAME ------------------
     def _on_run(self):
-        if self.play_controller.is_running():
-            self.play_controller.stop()
-            self._update_run_icon()
-        else:
-            ok = self.play_controller.play()
-            if ok:
-                self._update_run_icon()
-            else:
-                print("Impossible de lancer le jeu (projet non ouvert ou main.py manquant)")
-
-    def _update_run_icon(self):
-            color = icon_color(self.app.current_theme)
-            icon_name = "fa5s.stop" if self.play_controller.is_running() else "fa5s.play"
-            self.run_btn.setIcon(qta.icon(icon_name, color=color))
+        """Compatibilité : lancer / arrêter le jeu."""
+        self.commands.run("game.play")
 
     def _check_play_process(self):
-            if not self.play_controller.is_running() and hasattr(self, 'run_btn'):
-                color = icon_color(self.app.current_theme)
-                if self.run_btn.icon().cacheKey() != qta.icon("fa5s.play", color=color).cacheKey():
-                    self._update_run_icon()
+        """Le jeu s'est arrêté (fenêtre fermée…) : le bouton revient à « Jouer »."""
+        running = self.play_controller.is_running()
+        if running != self._play_was_running:
+            self._play_was_running = running
+            self.commands.refresh()
 
     #### -----------------------------------------------
 
@@ -278,6 +233,7 @@ class MainWindow(QMainWindow):
 
         self.tab_bar = HorizontalTabBar()
         self.tab_bar.currentChanged.connect(lambda i: self.stack.setCurrentIndex(i))
+        self.tab_bar.currentChanged.connect(lambda _i: self.commands.refresh())
         left_layout.addWidget(self.tab_bar)
 
         # Boutons en bas du panneau gauche
@@ -316,31 +272,25 @@ class MainWindow(QMainWindow):
         self._rebuild_toolbar_buttons()
 
     def _rebuild_toolbar_buttons(self):
-        color = icon_color(self.app.current_theme)
-
+        """Boutons de la barre latérale : « tout enregistrer » et « jouer / arrêter »
+        (les actions des commandes : même texte, icône et état que le menu)."""
         while self.btn_layout.count():
             item = self.btn_layout.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-
-        save_btn = QPushButton()
-        save_btn.setStyleSheet("text-align: center")
-        save_btn.setIcon(qta.icon("fa5s.save", color=color))
-        save_btn.setIconSize(QSize(20, 20))
-        save_btn.setToolTip(translate("MainWindow", "Save your game (Ctrl+S)"))
-        #save_btn.setFixedWidth(142)
-        save_btn.clicked.connect(self._on_save)
-
-        self.run_btn = QPushButton()
-        self.run_btn.setStyleSheet("text-align: center")
-        self.run_btn.setIcon(qta.icon("fa5s.play", color=color))
-        self.run_btn.setIconSize(QSize(20, 20))
-        self.run_btn.setToolTip(translate("MainWindow", "Run your game"))
-        #run_btn.setFixedWidth(142)
-        self.run_btn.clicked.connect(self._on_run)
-
-        self.btn_layout.addWidget(save_btn)
+        self.save_btn = self._command_button("app.save_all")
+        self.run_btn = self._command_button("game.play")
+        self.btn_layout.addWidget(self.save_btn)
         self.btn_layout.addWidget(self.run_btn)
+
+    def _command_button(self, command_id: str) -> QToolButton:
+        button = QToolButton()
+        button.setDefaultAction(self.actions[command_id])
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        button.setIconSize(QSize(20, 20))
+        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        button.setMinimumHeight(30)
+        return button
 
     @property
     def editor_tabs(self) -> list[BaseEditorTab]:

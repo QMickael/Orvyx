@@ -284,12 +284,18 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _build_menu(self):
-        tb = self._toolbar
+        # Actions des menus : recréées à chaque traduction. Les anciennes sont
+        # retirées : sinon chaque raccourci existait en double (ambigu, inopérant)
+        for a in getattr(self, "_menu_actions", []):
+            self.removeAction(a)
+            a.deleteLater()
+        self._menu_actions: list[QAction] = []
+        tb, cmd = self._toolbar, self.app.commands
         fm = self.menu_bar.addMenu(translate("TileMapEd", "File"))
         for label, slot, sc in [
             (translate("TileMapEd", "New map…"),    self._on_new_map, "Ctrl+N"),
-            (translate("TileMapEd", "Open…"),   self._on_open,    "Ctrl+O"),
-            (translate("TileMapEd", "Save"),   self._on_save,    "Ctrl+S"),
+            (translate("TileMapEd", "Open…"),   cmd.slot("file.open", self), "Ctrl+O"),
+            (translate("TileMapEd", "Save"),   cmd.slot("file.save", self), "Ctrl+S"),
             (translate("TileMapEd", "Save as…"), self._on_save_as, "Ctrl+Shift+S"),
         ]:
             a = QAction(label, self)
@@ -298,6 +304,7 @@ class TilemapEditorTab(BaseEditorTab):
             a.triggered.connect(slot)
             fm.addAction(a)
             self.addAction(a)                # raccourci actif dans tout l'onglet
+            self._menu_actions.append(a)
         fm.addSeparator()
         exp = fm.addMenu(translate("TileMapEd", "Export", "tilemapEd.menu.file.export"))
         for label, slot in [
@@ -346,9 +353,9 @@ class TilemapEditorTab(BaseEditorTab):
                       lambda: self._canvas.zoom_fit(), shortcut="Ctrl+0")
         tb.add_stretch()
         tb.add_action("edit.undo", QT_TRANSLATE_NOOP("TileMapEd", "Undo"), "edit.undo",
-                      self._on_undo, shortcut="Ctrl+Z")
+                      self.app.commands.slot("edit.undo", self), shortcut="Ctrl+Z")
         tb.add_action("edit.redo", QT_TRANSLATE_NOOP("TileMapEd", "Redo"), "edit.redo",
-                      self._on_redo, shortcut="Ctrl+Y")
+                      self.app.commands.slot("edit.redo", self), shortcut="Ctrl+Y")
         tb.add_separator()
         tb.add_action("view.grid", QT_TRANSLATE_NOOP("TileMapEd", "Show / hide grid"),
                       "view.grid", self._on_toggle_grid, shortcut="G", checkable=True)
@@ -416,6 +423,23 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     # ── Modifications non enregistrées ────────────────────────────────────
+
+    # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
+
+    def open_document(self) -> None:
+        self._on_open()
+
+    def save_document(self) -> None:
+        self._on_save()
+
+    def has_unsaved_changes(self) -> bool:
+        return self._doc is not None and self._doc.modified
+
+    def undo_edit(self) -> None:
+        self._on_undo()
+
+    def redo_edit(self) -> None:
+        self._on_redo()
 
     def maybe_save(self) -> bool:
         """Carte modifiée : propose de l'enregistrer. ``False`` = annulé."""

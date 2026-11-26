@@ -1442,15 +1442,16 @@ class CodeEditorTab(BaseEditorTab):
         tb.setObjectName("code.toolbar")
         tb.add_action("file.new", QT_TRANSLATE_NOOP("CodEd", "New file"), "file.new",
                       self._on_new, shortcut="Ctrl+N")
+        cmd = self.app.commands                  # ouvrir, enregistrer, annuler : commandes
         tb.add_action("file.open", QT_TRANSLATE_NOOP("CodEd", "Open file…"), "file.open",
-                      self._on_open_file, shortcut="Ctrl+O")
+                      cmd.slot("file.open", self), shortcut="Ctrl+O")
         tb.add_action("file.save", QT_TRANSLATE_NOOP("CodEd", "Save"), "file.save",
-                      self._on_save, shortcut="Ctrl+S")
+                      cmd.slot("file.save", self), shortcut="Ctrl+S")
         tb.add_separator()
         tb.add_action("edit.undo", QT_TRANSLATE_NOOP("CodEd", "Undo"), "edit.undo",
-                      self._on_undo, shortcut="Ctrl+Z")
+                      cmd.slot("edit.undo", self), shortcut="Ctrl+Z")
         tb.add_action("edit.redo", QT_TRANSLATE_NOOP("CodEd", "Redo"), "edit.redo",
-                      self._on_redo, shortcut="Ctrl+Y")
+                      cmd.slot("edit.redo", self), shortcut="Ctrl+Y")
         tb.add_separator()
         tb.add_action("edit.find", QT_TRANSLATE_NOOP("CodEd", "Find / Replace"), "edit.find",
                       self._on_find, shortcut="Ctrl+F")
@@ -2338,6 +2339,37 @@ class CodeEditorTab(BaseEditorTab):
     # ──────────────────────────────────────────────────────────────────
     #  Undo / Redo
     # ──────────────────────────────────────────────────────────────────
+
+    # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
+
+    def open_document(self) -> None:
+        self._on_open_file()
+
+    def save_document(self) -> None:
+        self._on_save()
+
+    def has_unsaved_changes(self) -> bool:
+        return any(t.editor.document().isModified() for t in self._tabs)
+
+    def save_all_documents(self) -> bool:
+        """Enregistre chaque fichier modifié (« Sans titre » : dialogue
+        « Enregistrer sous », que l'utilisateur peut annuler)."""
+        current = self._current_index()
+        for i, tab in enumerate(list(self._tabs)):
+            if tab.editor.document().isModified():
+                self._activate_tab(i)
+                self._on_save()
+                if tab.editor.document().isModified():
+                    return False                 # annulé ou échec
+        if 0 <= current < len(self._tabs):
+            self._activate_tab(current)
+        return True
+
+    def undo_edit(self) -> None:
+        self._on_undo()
+
+    def redo_edit(self) -> None:
+        self._on_redo()
 
     def _on_undo(self):
         editor = self._current_editor()

@@ -163,13 +163,14 @@ class SceneEditorTab(BaseEditorTab):
         """Barre d'outils commune ; ses actions servent aussi aux menus."""
         tb = OrvyxToolBar("SceneEd", self._window)
         tb.setObjectName("scene.toolbar")
+        cmd = self.app.commands                  # ouvrir, enregistrer, annuler : commandes
 
         tb.add_action("file.new", QT_TRANSLATE_NOOP("SceneEd", "New scene"), "file.new",
                       self._on_new_scene, shortcut="Ctrl+N")
         tb.add_action("file.open", QT_TRANSLATE_NOOP("SceneEd", "Open scene…"), "file.open",
-                      self._on_open_scene, shortcut="Ctrl+O")
+                      cmd.slot("file.open", self), shortcut="Ctrl+O")
         tb.add_action("file.save", QT_TRANSLATE_NOOP("SceneEd", "Save scene"), "file.save",
-                      self._on_save_scene, shortcut="Ctrl+S")
+                      cmd.slot("file.save", self), shortcut="Ctrl+S")
         tb.add_separator()
 
         tools = tb.add_group([(f"tool.{tid}", text, icon, sc)
@@ -185,9 +186,9 @@ class SceneEditorTab(BaseEditorTab):
                       "edit.delete", self._on_delete_entity, shortcut="Delete")
         tb.add_separator()
         tb.add_action("edit.undo", QT_TRANSLATE_NOOP("SceneEd", "Undo"), "edit.undo",
-                      self._on_undo, shortcut="Ctrl+Z")
+                      cmd.slot("edit.undo", self), shortcut="Ctrl+Z")
         tb.add_action("edit.redo", QT_TRANSLATE_NOOP("SceneEd", "Redo"), "edit.redo",
-                      self._on_redo, shortcut="Ctrl+Y")
+                      cmd.slot("edit.redo", self), shortcut="Ctrl+Y")
 
         tb.add_stretch()
         tb.add_action("view.grid", QT_TRANSLATE_NOOP("SceneEd", "Show / hide grid"), "view.grid",
@@ -425,6 +426,24 @@ class SceneEditorTab(BaseEditorTab):
         self._canvas.set_asset_root(root)
         self._inspector.set_asset_root(str(root) if root else None)
         self._project.set_root(root)
+
+
+    # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
+
+    def open_document(self) -> None:
+        self._on_open_scene()
+
+    def save_document(self) -> None:
+        self._on_save_scene()
+
+    def has_unsaved_changes(self) -> bool:
+        return self._doc is not None and self._doc.modified
+
+    def undo_edit(self) -> None:
+        self._on_undo()
+
+    def redo_edit(self) -> None:
+        self._on_redo()
 
     # ── Modifications non enregistrées ────────────────────────────────────
 

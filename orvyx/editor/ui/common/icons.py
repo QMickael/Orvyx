@@ -51,6 +51,10 @@ ICONS: dict[str, str] = {
     "edit.find":      "fa5s.search",
     "edit.format":    "fa5s.broom",
     "view.outline":   "fa5s.stream",
+    "game.play":      "fa5s.play",
+    "game.stop":      "fa5s.stop",
+    "game.build":     "fa5s.hammer",
+    "file.save_all":  "fa5s.save",
     # Plan du code (CodEd)
     "outline.class":     "mdi.alpha-c-box-outline",
     "outline.function":  "mdi.function",

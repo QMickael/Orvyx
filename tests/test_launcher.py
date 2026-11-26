@@ -336,7 +336,7 @@ def test_fenetre_creee_apres_le_lanceur_charge_le_projet(app, tmp_path):
         doc = w.scene_editor_tab._doc
         assert doc is not None
         assert "Player" in [e.name for e in doc.entities]
-        assert "game.launcher" in w.actions
+        assert "project.launcher" in w.actions
     finally:
         for tab in w.editor_tabs:
             tab.shutdown()
