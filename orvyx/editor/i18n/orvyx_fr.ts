@@ -43,358 +43,357 @@
 <context>
     <name>CodEd</name>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="921"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="58"/>
         <source>Text</source>
-        <extracomment>Clé de coloration → rôle du ThemeManager</extracomment>
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="927"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1958"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="112"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="64"/>
         <source>Untitled</source>
         <translation>Sans titre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1451"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="29"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1453"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="31"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1458"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="36"/>
         <source>Format file</source>
         <translation>Formater le fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1418"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1562"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="135"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="208"/>
         <source>Click on a file in the explorer to open it.</source>
         <translation>Cliquez sur un fichier dans l&apos;explorateur pour l&apos;ouvrir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1487"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="67"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1964"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="316"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2003"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="323"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1493"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="73"/>
         <source>Close folder</source>
         <translation>Fermer le dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1448"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1858"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="26"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="168"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1028"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1497"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="77"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="102"/>
         <source>Close tab</source>
         <translation>Fermer l&apos;onglet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1500"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="80"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1456"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="34"/>
         <source>Find / Replace</source>
         <translation>Rechercher / Remplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1218"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="70"/>
         <source>{n} tab</source>
         <translation>{n} onglet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1218"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="70"/>
         <source>{n} tabs</source>
         <translation>{n} onglets</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1855"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="165"/>
         <source>Unsaved modifications</source>
         <translation>Modifications non sauvegardées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1856"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="166"/>
         <source>« {name} » content unsaved modifications.</source>
         <translation>« {name} » contient des modifications non sauvegardées.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1860"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="169"/>
         <source>Discard</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1862"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="170"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1975"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="218"/>
         <source>Save as</source>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1443"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2106"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2147"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="21"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="74"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="114"/>
         <source>New file</source>
         <translation>Nouveau fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2107"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2178"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="75"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="145"/>
         <source>New folder</source>
         <translation>Nouveau dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2110"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2208"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="78"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="175"/>
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2113"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="81"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2118"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="86"/>
         <source>Copy path</source>
         <translation>Copier le chemin</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2148"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="115"/>
         <source>File name:</source>
         <translation>Nom du fichier :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1996"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2159"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2167"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2188"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2195"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2218"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2234"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2279"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="126"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="134"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="155"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="162"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="185"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="197"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="231"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="235"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1176"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="28"/>
         <source>Cursor position</source>
         <translation>Position du curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1177"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="29"/>
         <source>Language</source>
         <translation>Langage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1178"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="30"/>
         <source>Code analysis server (completion, errors, go to definition)</source>
         <translation>Serveur d&apos;analyse du code (complétion, erreurs, aller à la définition)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1180"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="32"/>
         <source>Encoding</source>
         <translation>Encodage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1208"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="60"/>
         <source>Ln {line}, Col {col}</source>
         <translation>Ln {line}, Col {col}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1225"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="77"/>
         <source>LSP: no folder</source>
         <translation>LSP : aucun dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1226"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="78"/>
         <source>LSP: starting…</source>
         <translation>LSP : démarrage…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1227"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="79"/>
         <source>LSP ✓ pyright</source>
         <translation>LSP ✓ pyright</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1228"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="80"/>
         <source>LSP ✗ {detail}</source>
         <translation>LSP ✗ {detail}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1249"/>
+        <location filename="../ui/tabs/code_editor/widgets/explorer.py" line="109"/>
         <source>Explorer</source>
         <translation>Explorateur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1312"/>
+        <location filename="../ui/tabs/code_editor/widgets/explorer.py" line="181"/>
         <source>No project or folder open.</source>
         <translation>Aucun projet ni dossier ouvert.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1313"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1491"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="71"/>
+        <location filename="../ui/tabs/code_editor/widgets/explorer.py" line="182"/>
         <source>Open folder…</source>
         <translation>Ouvrir un dossier…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1446"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="24"/>
         <source>Open file…</source>
         <translation>Ouvrir un fichier…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1507"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="87"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1790"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1793"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="43"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="45"/>
         <source>Cannot open the file:
 {error}</source>
         <translation>Impossible d&apos;ouvrir le fichier :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1997"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="236"/>
         <source>Could not save the file:
 {error}</source>
         <translation>Impossible d&apos;enregistrer le fichier :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2160"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2189"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2219"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="127"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="156"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="186"/>
         <source>&quot;{name}&quot; already exists.</source>
         <translation>« {name} » existe déjà.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2179"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="146"/>
         <source>Folder name:</source>
         <translation>Nom du dossier :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2209"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="176"/>
         <source>New name:</source>
         <translation>Nouveau nom :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2245"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="208"/>
         <source>the folder</source>
         <translation>le dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2246"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="209"/>
         <source>the file</source>
         <translation>le fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2250"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="213"/>
         <source>Confirm deletion</source>
         <translation>Confirmer la suppression</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2251"/>
+        <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="214"/>
         <source>Delete {kind} &quot;{name}&quot;?</source>
         <translation>Supprimer {kind} « {name} » ?</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2556"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="142"/>
         <source>Find…</source>
         <translation>Rechercher…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2557"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="143"/>
         <source>Replace with…</source>
         <translation>Remplacer par…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2558"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="144"/>
         <source>Match case</source>
         <translation>Respecter la casse</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2559"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="145"/>
         <source>Regular expression</source>
         <translation>Expression régulière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2560"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="146"/>
         <source>Previous</source>
         <translation>Précédent</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2561"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="147"/>
         <source>Next</source>
         <translation>Suivant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2562"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="148"/>
         <source>Replace</source>
         <translation>Remplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2563"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="149"/>
         <source>Replace all</source>
         <translation>Tout remplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2564"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="150"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="2835"/>
+        <location filename="../ui/tabs/code_editor/widgets/find_bar.py" line="421"/>
         <source>No results</source>
         <translation>Aucun résultat</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="1461"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="39"/>
         <location filename="../ui/tabs/code_editor/outline_panel.py" line="216"/>
         <source>File structure</source>
         <extracomment>Type d&apos;élément → (icône, rôle de couleur)</extracomment>
         <translation>Structure du fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/lsp_client.py" line="77"/>
+        <location filename="../ui/tabs/code_editor/lsp/client.py" line="77"/>
         <source>cannot start pyright-langserver (install it: pip install pyright)</source>
         <translation>impossible de démarrer pyright-langserver (l&apos;installer : pip install pyright)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/lsp_client.py" line="304"/>
+        <location filename="../ui/tabs/code_editor/lsp/client.py" line="304"/>
         <source>exit code {code}</source>
         <translation>code de sortie {code}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/lsp_client.py" line="305"/>
+        <location filename="../ui/tabs/code_editor/lsp/client.py" line="305"/>
         <source>pyright stopped: {detail}</source>
         <translation>pyright s&apos;est arrêté : {detail}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/lsp_client.py" line="312"/>
+        <location filename="../ui/tabs/code_editor/lsp/client.py" line="312"/>
         <source>the server stopped unexpectedly ({error})</source>
         <translation>le serveur s&apos;est arrêté brutalement ({error})</translation>
     </message>

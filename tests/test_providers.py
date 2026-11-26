@@ -122,7 +122,7 @@ def test_coded_suit_la_police_des_reglages(qapp, tmp_path, monkeypatch):
     import json
     from orvyx.editor.app import OrvyxApp
     from orvyx.editor.backend import paths
-    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    from orvyx.editor.ui.tabs.code_editor.widgets.code_editor import CodeEditor
     fichier = tmp_path / "settings.json"
     monkeypatch.setattr(paths, "SETTINGS_FILE", fichier)
     # ancien format de fichier (avant SettingsManager) : migré à la lecture

@@ -108,8 +108,8 @@ def test_coded_dialogues_arborescence_suivent_la_langue(app, window, tmp_path, m
                               ("fr", ("Supprimer le fichier « x.py » ?", "« x.py » existe déjà."))]:
             app.set_language(lang)
             vus.clear()
-            tab._tree_delete(str(tmp_path / "x.py"))
-            tab._tree_new_file(str(tmp_path))
+            tab._file_actions.delete(str(tmp_path / "x.py"))
+            tab._file_actions.new_file(str(tmp_path))
             assert [v[1] for v in vus] == list(attendu)
     finally:
         app.set_language("fr")

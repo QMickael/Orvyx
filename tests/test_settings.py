@@ -266,7 +266,7 @@ def _taper_tab(editor):
 
 def test_coded_taille_de_tabulation(app):
     from PySide6.QtGui import QTextCursor
-    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    from orvyx.editor.ui.tabs.code_editor.widgets.code_editor import CodeEditor
     app.settings.set("coded.tab_size", 2)
     ed = CodeEditor(app)
     _taper_tab(ed)
@@ -287,7 +287,7 @@ def test_coded_taille_de_tabulation(app):
 
 
 def test_coded_numeros_de_ligne(app):
-    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    from orvyx.editor.ui.tabs.code_editor.widgets.code_editor import CodeEditor
     ed = CodeEditor(app)
     assert ed.line_number_area_width() > 0 and not ed._gutter.isHidden()
     app.settings.set("coded.line_numbers", False)
@@ -298,7 +298,7 @@ def test_coded_numeros_de_ligne(app):
 
 
 def test_coded_coloration_syntaxique(app):
-    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    from orvyx.editor.ui.tabs.code_editor.widgets.code_editor import CodeEditor
     ed = CodeEditor(app)
     ed.enable_python_highlight()
     assert ed._highlighter is not None
@@ -314,7 +314,7 @@ def test_coded_coloration_syntaxique(app):
 
 
 def test_coded_coloration_desactivee_des_l_ouverture(app):
-    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditor
+    from orvyx.editor.ui.tabs.code_editor.widgets.code_editor import CodeEditor
     app.settings.set("coded.syntax_highlight", False)
     ed = CodeEditor(app)
     ed.enable_python_highlight()

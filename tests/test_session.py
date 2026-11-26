@@ -157,7 +157,7 @@ def test_session_complete_restauree(config, ouverts):
     cur = coded._tabs[0].editor.textCursor()
     cur.setPosition(10)
     coded._tabs[0].editor.setTextCursor(cur)
-    coded._activate_tab(0)
+    coded.docs.activate(0)
 
     carte = tmp / "niveau.tmj"
     doc = TilemapDocument(8, 8)

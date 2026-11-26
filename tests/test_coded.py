@@ -110,7 +110,7 @@ def test_raccourcis_non_ambigus(tab):
 
 def test_sans_projet_ni_dossier(tab):
     """Avant : l'explorateur montrait le dossier personnel."""
-    assert tab.project_root is None and tab._lsp is None
+    assert tab.project_root is None and tab.lsp.client is None
     assert tab._explorer.stack.currentWidget() is tab._explorer.empty
     assert tab.status_bar.field("lsp").text() == "LSP: no folder"
 
@@ -130,7 +130,7 @@ def test_projet_deja_ouvert_a_la_creation(app, projet):
     from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
     t = CodeEditorTab(app)
     try:
-        assert t.project_root == str(projet) and t._lsp is not None
+        assert t.project_root == str(projet) and t.lsp.client is not None
     finally:
         t.shutdown()
         t.deleteLater()                       # sinon abonné au thème pour toute la suite
@@ -138,7 +138,7 @@ def test_projet_deja_ouvert_a_la_creation(app, projet):
 
 def test_fermer_le_projet(app, tab, projet):
     app.project_manager.close()
-    assert tab.project_root is None and tab._lsp is None
+    assert tab.project_root is None and tab.lsp.client is None
     assert tab._explorer.stack.currentWidget() is tab._explorer.empty
 
 
@@ -151,7 +151,7 @@ def test_dossier_choisi_puis_fermer_le_dossier(app, tab, projet, tmp_path):
     app.project_manager.close()
     assert tab.project_root == str(autre)                    # dossier choisi : gardé
     tab._on_close_folder()
-    assert tab.project_root is None and tab._lsp is None
+    assert tab.project_root is None and tab.lsp.client is None
     assert str(Path.home()) not in _FauxLsp.demarrages
     assert _FauxLsp.demarrages == [str(projet), str(autre)]
 
@@ -168,9 +168,9 @@ def test_fermer_le_dossier_revient_au_projet(app, tab, projet, tmp_path):
 
 def test_les_editeurs_suivent_le_lsp(app, tab, projet):
     tab._open_file(str(projet / "scripts" / "joueur.py"))
-    tab._on_lsp_initialized()
+    tab.lsp._on_initialized()
     editeur = tab._tabs[0].editor
-    assert editeur._lsp_client is tab._lsp
+    assert editeur._lsp_client is tab.lsp.client
     assert tab.status_bar.field("lsp").text() == "LSP ✓ pyright"
     app.project_manager.close()
     assert editeur._lsp_client is None                       # détaché du serveur arrêté
@@ -185,7 +185,7 @@ def test_la_structure_montre_le_fichier_affiche(tab, tmp_path):
     b.write_text("def beta():\n    pass\n")
     tab._open_file(str(a))
     tab._open_file(str(b))
-    tab._activate_tab(0)
+    tab.docs.activate(0)
     QTest.qWait(400)                                         # minuteur de la structure
     arbre = tab.outline.tree()
     assert [arbre.topLevelItem(i).text(0) for i in range(arbre.topLevelItemCount())] == ["alpha()"]
@@ -198,7 +198,7 @@ def test_barre_d_etat(tab, tmp_path):
     assert tab.status_bar.field("language").text() == "Python"
     assert tab.status_bar.field("tabs").text() == "1 tab"
     assert tab._toolbar.action("file.save").isEnabled()
-    tab._close_tab_now(0)
+    tab.docs.close_now(0)
     assert not tab._toolbar.action("file.save").isEnabled()
 
 
@@ -207,7 +207,7 @@ def test_onglet_ferme_disparait_tout_de_suite(tab, tmp_path):
         (tmp_path / nom).write_text("")
         tab._open_file(str(tmp_path / nom))
     bouton = tab.tab_bar._btns[0]
-    tab._close_tab_now(0)
+    tab.docs.close_now(0)
     assert bouton.isHidden() and tab.tab_bar.count() == 1
 
 
@@ -397,13 +397,66 @@ def test_fermer_pendant_le_formatage(tab, tmp_path):
     f.write_text("x=1\n")
     tab._open_file(str(f))
     tab._on_save()                                           # lance ruff format
-    ruff = tab._ruff_process
+    ruff = tab._formatter.process
     assert ruff.state() != QProcess.ProcessState.NotRunning
     tab.shutdown()
     assert ruff.state() == QProcess.ProcessState.NotRunning
     onglet = tab._tabs[0]
-    tab._close_tab_now(0)
+    tab.docs.close_now(0)
     from PySide6.QtCore import QEvent
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # éditeur détruit
-    tab._on_ruff_finished(onglet)                            # retour tardif : ignoré
+    tab._formatter._on_finished(onglet)                      # retour tardif : ignoré
 
+
+
+def test_lsp_reel_dans_l_onglet(tmp_path):
+    """Diagnostics, complétion, survol et aller à la définition avec le vrai
+    pyright, à travers l'onglet (LspSession → éditeurs), comme avant le découpage."""
+    pytest.importorskip("pyright")
+    script = f"""
+import sys, pathlib
+from PySide6.QtWidgets import QApplication
+from PySide6.QtTest import QTest
+from orvyx.editor.backend import paths
+tmp = pathlib.Path({str(tmp_path)!r})
+paths.CONFIG_DIR = tmp; paths.SETTINGS_FILE = tmp / "s.json"
+paths.SESSION_FILE = tmp / "se.json"; paths.CODED_SESSION_FILE = tmp / "c.json"
+from orvyx.editor.app import OrvyxApp
+from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
+app = OrvyxApp([])
+racine = tmp / "code"; racine.mkdir()
+(racine / "outils.py").write_text("def aider(n: int) -> int:\\n    return n\\n")
+f = racine / "jeu.py"
+f.write_text("from outils import aider\\nx: int = 'texte'\\naider(1)\\nimport os\\nos.pa")
+tab = CodeEditorTab(app)
+tab.set_root(str(racine))
+tab.open_file(str(f))
+ed = tab.docs.current().editor
+def attendre(cond, s=60):
+    for _ in range(s * 20):
+        if cond(): return True
+        QTest.qWait(50)
+    return False
+ok = {{}}
+ok["pret"] = attendre(lambda: tab.lsp.ready)
+ok["diagnostics"] = attendre(lambda: bool(ed._diag_selections), 30)
+c = ed.textCursor(); c.movePosition(c.MoveOperation.End); ed.setTextCursor(c)
+for _ in range(10):
+    ed._show_completion()
+    if attendre(lambda: "path" in ed._completion_model.stringList(), 2): break
+ok["completion"] = "path" in ed._completion_model.stringList()
+survol = []
+ed.show_hover_result = survol.append
+ed._pending_hover_id = tab.lsp.client.request_hover(str(f), 2, 1)
+ok["survol"] = attendre(lambda: any("aider" in t for t in survol), 15)
+c = ed.textCursor(); c.setPosition(ed.toPlainText().index("aider(1)") + 1); ed.setTextCursor(c)
+ed._request_definition()
+ok["definition"] = attendre(lambda: tab.docs.current().path.endswith("outils.py"), 15)
+tab.shutdown()
+print(ok)
+sys.exit(0 if all(ok.values()) else 1)
+"""
+    r = subprocess.run([sys.executable, "-c", script], cwd=tmp_path, capture_output=True, text=True,
+                       env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()),
+                            "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(RACINE)}, timeout=180)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-1500:]
