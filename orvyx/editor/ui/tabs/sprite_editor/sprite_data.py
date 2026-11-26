@@ -52,9 +52,12 @@ def qimage_to_pil(qimg: QImage) -> PilImage.Image:
     """QImage → PIL RGBA."""
     converted = qimg.convertToFormat(QImage.Format.Format_RGBA8888)
     w, h = converted.width(), converted.height()
-    ptr  = converted.bits()
-    ptr.setsize(w * h * 4)
-    return PilImage.frombytes("RGBA", (w, h), bytes(ptr))
+    # PySide6 : constBits() est un memoryview de tout le tampon (pas de
+    # setsize() comme en PyQt). Les lignes peuvent être complétées jusqu'à
+    # bytesPerLine : on passe ce pas à PIL.
+    data = bytes(converted.constBits())
+    return PilImage.frombuffer("RGBA", (w, h), data, "raw", "RGBA",
+                               converted.bytesPerLine(), 1).copy()
 
 
 # ── Helpers Qt (compatibilité canvas existant) ────────────────────────────────

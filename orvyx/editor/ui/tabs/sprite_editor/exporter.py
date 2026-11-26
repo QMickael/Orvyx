@@ -21,13 +21,13 @@ def _flatten_frame(frame, width: int, height: int) -> Image.Image:
     return result
 
 
-def _qimage_to_pil(qimg) -> Image.Image:
-    """Convertit un QImage RGBA en PIL Image."""
-    from PySide6.QtGui import QImage
-    qimg = qimg.convertToFormat(QImage.Format.Format_RGBA8888)
-    ptr = qimg.bits()
-    ptr.setsize(qimg.sizeInBytes())
-    return Image.frombytes("RGBA", (qimg.width(), qimg.height()), bytes(ptr))
+def _qimage_to_pil(img) -> Image.Image:
+    """Image RGBA PIL : ``doc.composite()`` en renvoie déjà une ; une QImage
+    est convertie."""
+    if isinstance(img, Image.Image):
+        return img.convert("RGBA")
+    from orvyx.editor.ui.tabs.sprite_editor.sprite_data import qimage_to_pil
+    return qimage_to_pil(img)
 
 def export_gif(doc, path: str | Path, loop: int = 0) -> None:
     path = Path(path)
@@ -52,7 +52,12 @@ def export_gif(doc, path: str | Path, loop: int = 0) -> None:
         disposal=2,
         optimize=False,
     )
-    pygifsicle.optimize(str(tmp_path), str(path), options=["--optimize=3", "--colors=256"])
+    # Optimisation par gifsicle (programme système, souvent absent sous Linux
+    # et Windows) : sans lui, le GIF reste valide, simplement plus lourd.
+    try:
+        pygifsicle.optimize(str(tmp_path), str(path), options=["--optimize=3", "--colors=256"])
+    except FileNotFoundError:
+        tmp_path.replace(path)
     tmp_path.unlink(missing_ok=True)
 
 def export_spritesheet(
