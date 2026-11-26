@@ -301,3 +301,125 @@ def test_disposition_des_panneaux_restauree(app, tab):
     finally:
         autre.shutdown()
         autre.deleteLater()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Dessin : les outils modifient vraiment les pixels
+#  (ils passaient des QColor au modèle, qui attend des tuples RGBA : rien ne
+#  se dessinait, l'exception était avalée par Qt)
+# ══════════════════════════════════════════════════════════════════════════════
+
+ROUGE = (255, 0, 0, 255)
+VIDE = (0, 0, 0, 0)
+
+
+@pytest.fixture
+def dessin(tab):
+    """Onglet avec un sprite 16×16 vide et un canevas dimensionné."""
+    tab.create_sprite(16, 16)
+    tab._ctx.fg_color = QColor(*ROUGE)
+    c = tab._canvas
+    c.resize(400, 300)
+    c.grab()
+    return tab, c
+
+
+def _clic(c, x, y, *, vers=None):
+    """Clic (ou glissé jusqu'à ``vers``) au centre des pixels donnés."""
+    from PySide6.QtTest import QTest
+    z = c.zoom
+
+    def pos(px, py):
+        from PySide6.QtCore import QPoint
+        return QPoint(c._ox + px * z + z // 2, c._oy + py * z + z // 2)
+    QTest.mousePress(c, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, pos(x, y))
+    if vers is not None:
+        from PySide6.QtGui import QMouseEvent
+        from PySide6.QtCore import QPointF, QEvent
+        p = QPointF(pos(*vers))
+        c.mouseMoveEvent(QMouseEvent(QEvent.Type.MouseMove, p, p, Qt.MouseButton.NoButton,
+                                     Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+        x, y = vers
+    QTest.mouseRelease(c, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, pos(x, y))
+
+
+def _px(tab, x, y):
+    return tab._doc.get_pixel(0, 0, x, y)
+
+
+def _choisir(tab, outil):
+    from orvyx.editor.ui.tabs.sprite_editor.tools import ToolId
+    tab._set_tool(getattr(ToolId, outil))
+
+
+def test_crayon_dessine(dessin):
+    tab, c = dessin
+    _choisir(tab, "PENCIL")
+    _clic(c, 3, 4)
+    assert _px(tab, 3, 4) == ROUGE
+    _clic(c, 0, 0, vers=(5, 0))
+    assert [_px(tab, x, 0) for x in range(7)] == [ROUGE] * 6 + [VIDE]
+    assert tab._doc.modified
+    tab._undo()
+    assert _px(tab, 3, 0) == VIDE and _px(tab, 3, 4) == ROUGE
+
+
+def test_gomme(dessin):
+    tab, c = dessin
+    _choisir(tab, "PENCIL")
+    _clic(c, 2, 2)
+    _choisir(tab, "ERASER")
+    _clic(c, 2, 2)
+    assert _px(tab, 2, 2) == VIDE
+
+
+def test_remplissage_et_pipette(dessin):
+    tab, c = dessin
+    _choisir(tab, "FILL")
+    _clic(c, 8, 8)
+    assert {_px(tab, x, y) for x in range(16) for y in range(16)} == {ROUGE}
+    tab._ctx.fg_color = QColor(Qt.GlobalColor.blue)
+    _choisir(tab, "EYEDROPPER")
+    _clic(c, 1, 1)
+    assert tab._ctx.fg_color.getRgb() == ROUGE
+
+
+def test_ligne_rectangle_cercle(dessin):
+    tab, c = dessin
+    _choisir(tab, "LINE")
+    _clic(c, 0, 15, vers=(3, 15))
+    assert [_px(tab, x, 15) for x in range(5)] == [ROUGE] * 4 + [VIDE]
+    _choisir(tab, "RECT")
+    _clic(c, 5, 5, vers=(7, 7))
+    assert _px(tab, 5, 5) == _px(tab, 7, 7) == _px(tab, 7, 5) == ROUGE
+    assert _px(tab, 6, 6) == VIDE
+    _choisir(tab, "CIRCLE")
+    _clic(c, 11, 3, vers=(13, 3))
+    assert _px(tab, 13, 3) == _px(tab, 9, 3) == _px(tab, 11, 1) == ROUGE
+    assert _px(tab, 11, 3) == VIDE
+
+
+def test_selection_couper_coller(dessin):
+    tab, c = dessin
+    _choisir(tab, "PENCIL")
+    _clic(c, 1, 1)
+    _choisir(tab, "SELECT")
+    _clic(c, 0, 0, vers=(2, 2))
+    outil = tab._get_select_tool()
+    outil.cut()
+    assert _px(tab, 1, 1) == VIDE
+    outil.sel_rect.moveTo(10, 10)
+    outil.paste()
+    assert _px(tab, 11, 11) == ROUGE
+    _clic(c, 10, 10, vers=(12, 12))
+    outil.delete_selection()
+    assert _px(tab, 11, 11) == VIDE
+
+
+def test_le_canevas_affiche_le_dessin(dessin):
+    tab, c = dessin
+    _choisir(tab, "PENCIL")
+    _clic(c, 4, 4)
+    z = c.zoom
+    assert c.grab().toImage().pixelColor(c._ox + 4 * z + z // 2,
+                                         c._oy + 4 * z + z // 2).getRgb() == ROUGE
