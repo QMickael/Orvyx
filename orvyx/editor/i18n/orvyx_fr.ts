@@ -934,7 +934,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="99"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="377"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="171"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="180"/>
         <source>Add entity</source>
         <translation>Ajouter une entité</translation>
     </message>
@@ -950,7 +950,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="380"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="233"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="242"/>
         <source>Add child entity</source>
         <translation>Ajouter une entité enfant</translation>
     </message>
@@ -970,252 +970,266 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="94"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="101"/>
         <source>Choose a color</source>
         <extracomment>Largeur minimale d&apos;un champ : sans elle, Qt réserve la place du plus grand nombre de la plage (±1e9) et l&apos;inspecteur déborde.</extracomment>
         <translation>Choisir une couleur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="127"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="134"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="140"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="174"/>
         <source>Choose a file</source>
         <translation>Choisir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="135"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="175"/>
         <source>Assets ({patterns})</source>
         <translation>Ressources ({patterns})</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="347"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="394"/>
         <source>Remove component</source>
         <translation>Supprimer le composant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="413"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="461"/>
         <source>Inspector</source>
         <translation>Inspecteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="523"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="571"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="524"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="572"/>
         <source>Entity name</source>
         <translation>Nom de l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="525"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="573"/>
         <source>Visible</source>
         <translation>Visible</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="526"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="574"/>
         <source>Locked</source>
         <translation>Verrouillé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="527"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="575"/>
         <source>Cannot be selected in the view</source>
         <translation>Non sélectionnable dans la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="528"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="576"/>
         <source>Add component</source>
         <translation>Ajouter un composant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="536"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="584"/>
         <source>{count} entities selected</source>
         <translation>{count} entités sélectionnées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="539"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="587"/>
         <source>No entity selected
 Select an entity in the hierarchy or canvas</source>
         <translation>Aucune entité sélectionnée
 Sélectionnez une entité dans la hiérarchie ou le canvas</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_canvas.py" line="1051"/>
+        <location filename="../ui/tabs/scene_editor/scene_canvas.py" line="1138"/>
         <source>No scene loaded
 Create or open a project to get started</source>
         <translation>Aucune scène chargée
 Créez ou ouvrez un projet pour commencer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="158"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="167"/>
         <source>New scene</source>
         <translation>Nouvelle scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="538"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="562"/>
         <source>Open scene</source>
         <translation>Ouvrir une scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="162"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="552"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="171"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="581"/>
         <source>Save scene</source>
         <translation>Sauvegarder la scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="178"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="187"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="180"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="189"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="189"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="198"/>
         <source>Show colliders</source>
         <translation>Afficher les colliders</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="192"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="201"/>
         <source>Show cameras</source>
         <translation>Afficher les caméras</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="197"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="206"/>
         <source>Fit scene in view</source>
         <translation>Ajuster la scène à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="704"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="747"/>
         <source>No scene loaded</source>
         <translation>Aucune scène chargée</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="490"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="514"/>
         <source>Load error</source>
         <translation>Erreur de chargement</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="44"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="47"/>
         <source>Select</source>
         <extracomment>Outil → (texte source, icône, raccourci)</extracomment>
         <translation>Sélection</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="45"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="48"/>
         <source>Move</source>
         <translation>Déplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="46"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="49"/>
         <source>Pan</source>
         <translation>Défiler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="47"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="66"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="50"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="69"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="65"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="68"/>
         <source>Position under the cursor</source>
         <extracomment>Options d&apos;affichage : action → (réglage du canevas, valeur par défaut)</extracomment>
         <translation>Position sous le curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="68"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="224"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="71"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="233"/>
         <source>Scene</source>
         <translation>Scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="160"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="169"/>
         <source>Open scene…</source>
         <translation>Ouvrir une scène…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="173"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="182"/>
         <source>Duplicate entity</source>
         <translation>Dupliquer l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="175"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="184"/>
         <source>Delete entity</source>
         <translation>Supprimer l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="184"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="193"/>
         <source>Show / hide grid</source>
         <translation>Afficher / masquer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="187"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="196"/>
         <source>Snap to grid</source>
         <translation>Aimanter à la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="195"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="204"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="228"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="237"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="239"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="248"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="240"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="249"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="242"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="251"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="491"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="515"/>
         <source>Could not load scene:</source>
         <translation>Impossible de charger la scène :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="510"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="534"/>
         <source>Save error</source>
         <translation>Erreur de sauvegarde</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="511"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="535"/>
         <source>Could not save scene:</source>
         <translation>Impossible de sauvegarder la scène :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="525"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="549"/>
+        <location filename="../ui/tabs/scene_editor/project_panel.py" line="179"/>
         <source>No project open</source>
         <translation>Aucun projet ouvert</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="526"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="550"/>
         <source>Open or create a game project before creating a scene.</source>
         <translation>Ouvrez ou créez un projet de jeu avant de créer une scène.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="539"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="553"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="563"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="582"/>
         <source>Scenes (*.scene *.json)</source>
         <translation>Scènes (*.scene *.json)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="572"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="583"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="601"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="612"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="626"/>
         <source>Entity</source>
         <translation>Entité</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/project_panel.py" line="105"/>
+        <source>Project</source>
+        <translation>Projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/project_panel.py" line="180"/>
+        <source>Double-click a scene to open it.
+Drag an image or a sprite into the view to add it to the scene.</source>
+        <translation>Double-cliquer sur une scène pour l&apos;ouvrir.
+Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</translation>
     </message>
 </context>
 <context>

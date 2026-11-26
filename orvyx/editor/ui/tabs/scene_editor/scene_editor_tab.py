@@ -10,6 +10,8 @@ Architecture (fenêtre interne, pour les panneaux ancrables) :
   ├──────────────┬────────────────────────────┬──────────────────┤
   │  Hiérarchie  │   SceneCanvasWidget        │   Inspecteur     │
   │   (dock)     │   (vue de la scène)        │   (dock)         │
+  │  Projet      │                            │                  │
+  │   (dock)     │                            │                  │
   ├──────────────┴────────────────────────────┴──────────────────┤
   │ OrvyxStatusBar : position, zoom, outil, scène                │
   └──────────────────────────────────────────────────────────────┘
@@ -35,6 +37,7 @@ from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import HierarchyPanel
 from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
+from orvyx.editor.ui.tabs.scene_editor.project_panel import ProjectPanel
 from orvyx.editor.ui.tabs.scene_editor.scene_canvas import SceneCanvasWidget
 
 log = logging.getLogger(__name__)
@@ -135,6 +138,10 @@ class SceneEditorTab(BaseEditorTab):
         self._hierarchy = HierarchyPanel(self._window)
         self._hierarchy.setMinimumWidth(170)
         self._window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self._hierarchy)
+
+        self._project = ProjectPanel(self._window)
+        self._window.splitDockWidget(self._hierarchy, self._project, Qt.Orientation.Vertical)
+        self._window.resizeDocks([self._hierarchy, self._project], [300, 260], Qt.Orientation.Vertical)
 
         self._inspector = InspectorPanel(self._window)
         self._inspector.setMinimumWidth(230)
@@ -249,7 +256,7 @@ class SceneEditorTab(BaseEditorTab):
         for action_id in VIEW_OPTIONS:
             vm.addAction(tb.action(action_id))
         vm.addSeparator()
-        for dock in (self._hierarchy, self._inspector):
+        for dock in (self._hierarchy, self._project, self._inspector):
             vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
         self._refresh_toolbar_state()
 
@@ -266,8 +273,15 @@ class SceneEditorTab(BaseEditorTab):
         h.duplicate_entity_requested.connect(self._on_duplicate_entity_uid)
         h.reparent_requested.connect(self._on_reparent_requested)
 
+        # Projet → onglet
+        self._project.scene_open_requested.connect(self._on_open_scene_path)
+        self._project.asset_activated.connect(
+            lambda path: self._doc and self._add_sprite_entity(path, self._doc.width / 2,
+                                                               self._doc.height / 2))
+
         # Canevas → onglet
         c.selection_changed.connect(self.on_selection_changed)
+        c.asset_dropped.connect(self._add_sprite_entity)
         c.entity_moved.connect(self._on_entity_moved)
         c.coords_changed.connect(self._on_canvas_coords_changed)
 
@@ -410,6 +424,7 @@ class SceneEditorTab(BaseEditorTab):
         """Les chemins des sprites de la scène sont relatifs à la racine du projet."""
         self._canvas.set_asset_root(root)
         self._inspector.set_asset_root(str(root) if root else None)
+        self._project.set_root(root)
 
     # ── Modifications non enregistrées ────────────────────────────────────
 
@@ -549,6 +564,11 @@ class SceneEditorTab(BaseEditorTab):
         if path:
             self._load_scene(path)
 
+    def _on_open_scene_path(self, path: str) -> None:
+        """Scène choisie dans le panneau Projet."""
+        if str(path) != self._scene_path and self.maybe_save():
+            self._load_scene(path)
+
     def _on_save_scene(self) -> None:
         if self._doc is None:
             return
@@ -583,6 +603,20 @@ class SceneEditorTab(BaseEditorTab):
         self._doc.add_entity(entity, parent_uid=None)
         self._refresh_panels()
         self.on_entity_selected(entity.uid)
+
+    def _add_sprite_entity(self, path: str, x: float, y: float) -> None:
+        """Nouvelle entité Sprite affichant ``path`` (image ou .osprite), en (x, y)."""
+        if self._doc is None:
+            return
+        from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset
+        entity = EntityData.create(Path(path).stem or translate("SceneEd", "Entity"), x=x, y=y)
+        sprite = entity.add_component("Sprite")
+        pm = self.app.project_manager
+        sprite.props["asset"] = relative_asset(path, pm.root if pm.is_open else None)
+        self._doc.add_entity(entity, parent_uid=None)
+        self._refresh_panels()
+        self.on_entity_selected(entity.uid)
+        self._canvas.setFocus()
 
     def _on_add_child(self, parent_uid: str) -> None:
         """Nouvelle entité enfant de ``parent_uid``, à la position du parent."""

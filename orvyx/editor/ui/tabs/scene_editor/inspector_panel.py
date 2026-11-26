@@ -19,6 +19,8 @@ Couleurs : rôles du ThemeManager ; textes : contextes « SceneEd » et « Compo
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
@@ -139,6 +141,31 @@ class _AssetField(QWidget):
         self._btn.setFixedSize(FIELD_HEIGHT, FIELD_HEIGHT)
         self._btn.clicked.connect(self._browse)
         lay.addWidget(self._btn)
+        self.setAcceptDrops(True)                  # fichier glissé depuis le panneau Projet
+
+    def _accepts(self, path: str) -> bool:
+        from fnmatch import fnmatch
+        name = Path(path).name.lower()
+        return any(fnmatch(name, pat.lower()) for pat in self._accept.split())
+
+    def _dropped(self, event) -> str | None:
+        mime = event.mimeData()
+        for url in mime.urls() if mime.hasUrls() else []:
+            if url.isLocalFile() and self._accepts(url.toLocalFile()):
+                return url.toLocalFile()
+        return None
+
+    def dragEnterEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        if self._dropped(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        path = self._dropped(event)
+        if path:
+            self.choose(path)
+            event.acceptProposedAction()
 
     def _browse(self):
         current = resolve_asset(self._edit.text(), self._root)
