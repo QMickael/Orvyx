@@ -221,31 +221,54 @@ class OrvyxSettingsDialog(QDialog):
         self.grid_check.toggled.connect(self._on_grid_toggled)
         form.addRow(QLabel(translate("Settings", "Show Grid")), self.grid_check)
 
-        # --- Couleur grille ---
+        # --- Couleur grille ("" = automatique : suit le thème) ---
+        color_row = QWidget()
+        color_lay = QHBoxLayout(color_row)
+        color_lay.setContentsMargins(0, 0, 0, 0)
+        color_lay.setSpacing(4)
         self.grid_color_btn = QPushButton()
         self.grid_color_btn.setFixedWidth(48)
+        self.grid_color_btn.clicked.connect(self._pick_grid_color)
+        self.grid_auto_btn = QPushButton(translate("Settings", "Automatic"))
+        self.grid_auto_btn.setToolTip(translate("Settings", "Use the theme's color"))
+        self.grid_auto_btn.clicked.connect(self._reset_grid_color)
+        color_lay.addWidget(self.grid_color_btn)
+        color_lay.addWidget(self.grid_auto_btn)
+        color_lay.addStretch()
         self.grid_color = s.get("tilemap.grid_color")
         self._update_grid_color_btn()
-        self.grid_color_btn.setEnabled(s.get("tilemap.show_grid"))
-        self.grid_color_btn.clicked.connect(self._pick_grid_color)
-        form.addRow(QLabel(translate("Settings", "Grid Color")), self.grid_color_btn)
+        color_row.setEnabled(s.get("tilemap.show_grid"))
+        self._grid_color_row = color_row
+        form.addRow(QLabel(translate("Settings", "Grid Color")), color_row)
 
         layout.addLayout(form)
         return panel
 
     def _on_grid_toggled(self, checked: bool):
-        self.grid_color_btn.setEnabled(checked)
+        self._grid_color_row.setEnabled(checked)
 
     def _pick_grid_color(self):
-        color = QColorDialog.getColor(QColor(self.grid_color), self)
+        start = QColor(self.grid_color) if self.grid_color else self.app.theme.get_color("text")
+        color = QColorDialog.getColor(start, self)
         if color.isValid():
             self.grid_color = color.name()
             self._update_grid_color_btn()
 
+    def _reset_grid_color(self):
+        self.grid_color = ""
+        self._update_grid_color_btn()
+
     def _update_grid_color_btn(self):
-        self.grid_color_btn.setStyleSheet(
-            f"background-color: {self.grid_color}; border: 1px solid #666; border-radius: 4px;"
-        )
+        """Pastille de la couleur choisie ; « Auto » quand elle suit le thème."""
+        border = self.app.theme.get_css("border")
+        if self.grid_color:
+            self.grid_color_btn.setText("")
+            self.grid_color_btn.setStyleSheet(
+                f"background-color: {self.grid_color}; border: 1px solid {border}; border-radius: 4px;")
+        else:
+            self.grid_color_btn.setText(translate("Settings", "Auto"))
+            self.grid_color_btn.setStyleSheet("")
+        self.grid_auto_btn.setEnabled(bool(self.grid_color))
 
 
 

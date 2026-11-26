@@ -85,11 +85,11 @@ class OrvyxStatusBar(ThemedMixin, QStatusBar):
             QStatusBar {{
                 background: {t.get_css("surface")};
                 border-top: {Metrics.BORDER}px solid {t.get_css("border")};
-                color: {t.get_css("text.dim")};
+                color: {t.get_css("text.secondary")};
             }}
             QStatusBar::item {{ border: none; }}
             QStatusBar QLabel {{
-                color: {t.get_css("text.dim")};
+                color: {t.get_css("text.secondary")};
                 padding: 0 {s.MD}px;
                 border-left: {Metrics.BORDER}px solid {t.get_css("border")};
             }}

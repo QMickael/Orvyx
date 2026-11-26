@@ -185,6 +185,11 @@ ROLES: dict[str, Callable[[Palette], ColorSpec]] = {
     "canvas.border":      lambda p: p.surface2,
     "canvas.grid":        lambda p: _ink_tuple(p, 18, 20),
     "canvas.grid.accent": lambda p: _ink_tuple(p, 40, 45),
+    # Encre opaque (blanc sur sombre, noir sur clair) : grilles, survols dont
+    # l'opacité varie (zoom…) ; l'appelant fixe l'alpha.
+    "canvas.ink":         lambda p: _ink_tuple(p, 255, 255),
+    # Tuile dont l'image est introuvable : magenta, volontairement criard
+    "canvas.missing":     lambda p: "#ff00ff",
 
     # ── Canevas pixel (SpritEd) ───────────────────────────────────────────
     "pixel.border":     lambda p: p.overlay0,

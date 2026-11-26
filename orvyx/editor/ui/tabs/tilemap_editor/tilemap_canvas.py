@@ -25,6 +25,8 @@ from PySide6.QtCore import (
     Qt, QRect, QPoint, QPointF, QRectF, Signal,
 )
 
+from orvyx.editor.ui.common.theme_manager import ThemeManager
+
 if TYPE_CHECKING:
     from orvyx.core.tilemap import TilemapDocument
 
@@ -90,6 +92,7 @@ class TilemapCanvas(QWidget):
     selection_changed = Signal(QRect)          # sélection rectangle (tuiles)
     tile_picked   = Signal(int)                # GID récupéré par eyedropper
     undo_redo_changed = Signal()               # après undo/redo
+    zoom_changed  = Signal(float)              # nouveau facteur de zoom
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -105,6 +108,8 @@ class TilemapCanvas(QWidget):
         self._stamp:       list[list[int]] = [[1]]  # grille stamp
 
         # Vue
+        self._view_size = None       # dernière taille connue (voir resizeEvent)
+        self._needs_center = False
         self._zoom:   float = 1.0
         self._ox:     float = 0.0   # offset pan (pixels canvas)
         self._oy:     float = 0.0
@@ -127,15 +132,8 @@ class TilemapCanvas(QWidget):
 
         self._cache = PixmapCache()
         self._show_grid = True
-        self._bg_color  = QColor("#16161b")
-        self._checker_a      = QColor(40, 40, 46)
-        self._checker_b      = QColor(30, 30, 36)
-        self._border_color   = QColor("#50505a")
-        self._hover_border   = QColor(255, 255, 255, 120)
-        self._hover_fill     = QColor(255, 255, 255, 18)
-        self._missing_tile   = QColor("#ff00ff")
-        self._no_doc_fg      = QColor("#555565")
-        self._accent_color   = QColor("#61afef")
+        self._grid_color = ""          # "" : automatique (encre du thème)
+        self.apply_theme()
 
     # ── document / layer ──────────────────────────────────────────────────
 
@@ -144,7 +142,10 @@ class TilemapCanvas(QWidget):
         self._layer_idx = 0
         self._zoom = 1.0
         self._center_map()
+        # Pas encore de taille réelle (onglet jamais affiché) : recadrer au 1er affichage
+        self._needs_center = self._view_size is None
         self.update()
+        self.zoom_changed.emit(self._zoom)
 
     def set_active_layer(self, idx: int) -> None:
         self._layer_idx = idx
@@ -177,6 +178,15 @@ class TilemapCanvas(QWidget):
         self._show_grid = v
         self.update()
 
+    @property
+    def show_grid(self) -> bool:
+        return self._show_grid
+
+    def set_grid_color(self, color: str) -> None:
+        """``"#rrggbb"`` ou ``""`` (automatique : suit le thème, s'estompe en dézoomant)."""
+        self._grid_color = color
+        self.update()
+
     # ── centrage initial ──────────────────────────────────────────────────
 
     def _center_map(self) -> None:
@@ -188,9 +198,21 @@ class TilemapCanvas(QWidget):
         self._oy = (self.height() - map_h) / 2
 
     def resizeEvent(self, event):
+        """Garde le même point au centre de la vue (sans annuler le
+        déplacement de l'utilisateur, contrairement à un recentrage)."""
         super().resizeEvent(event)
-        if self._doc is not None:
+        # Taille mémorisée ici : event.oldSize() n'est pas fiable (Qt renvoie
+        # une taille invalide aux widgets cachés, à chaque grab()).
+        size, old = event.size(), self._view_size
+        self._view_size = size
+        if self._doc is None:
+            return
+        if old is None or self._needs_center:           # carte pas encore cadrée
+            self._needs_center = False
             self._center_map()
+            return
+        self._ox += (size.width()  - old.width())  / 2
+        self._oy += (size.height() - old.height()) / 2
 
     # ── coordonnées ───────────────────────────────────────────────────────
 
@@ -217,30 +239,32 @@ class TilemapCanvas(QWidget):
 
     # ── thème ────────────────────────────────────────────────────────────
 
-    def apply_theme(self, theme_name: str) -> None:
-        from orvyx.editor.ui.theme import get_editor_theme, is_dark_theme
-        et = get_editor_theme(theme_name)
-        app_t = et["app"]
-        editor_t = et["editor"]
-
-        self._bg_color     = QColor(editor_t.get("bg", "#16161b"))
-        self._border_color = QColor(app_t["border"])
-        self._no_doc_fg    = QColor(app_t["fg_dim"])
-        self._accent_color = QColor(app_t["accent"])
-
-        is_dark = is_dark_theme(theme_name)
-        if is_dark:
-            self._checker_a = QColor(40, 40, 46)
-            self._checker_b = QColor(30, 30, 36)
-            self._hover_border = QColor(255, 255, 255, 120)
-            self._hover_fill   = QColor(255, 255, 255, 18)
-        else:
-            self._checker_a = QColor(225, 225, 230)
-            self._checker_b = QColor(205, 205, 212)
-            self._hover_border = QColor(0, 0, 0, 100)
-            self._hover_fill   = QColor(0, 0, 0, 15)
-
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Relit les couleurs du thème courant (``theme_name`` : ignoré, compatibilité)."""
+        t = ThemeManager.instance()
+        self._bg_color     = t.get_color("canvas.bg")
+        self._border_color = t.get_color("border")
+        self._no_doc_fg    = t.get_color("text.dim")
+        self._accent_color = t.get_color("accent")
+        self._checker_a    = t.get_color("pixel.checker.a")
+        self._checker_b    = t.get_color("pixel.checker.b")
+        self._ink          = t.get_color("canvas.ink")
+        self._missing_tile = t.get_color("canvas.missing")
+        self._hover_border = self._ink_alpha(120 if t.is_dark else 100)
+        self._hover_fill   = self._ink_alpha(18 if t.is_dark else 15)
         self.update()
+
+    def _ink_alpha(self, alpha: int) -> QColor:
+        c = QColor(self._ink)
+        c.setAlpha(alpha)
+        return c
+
+    def grid_pen_color(self) -> QColor:
+        """Couleur de la grille au zoom courant."""
+        if self._grid_color:
+            return QColor(self._grid_color)
+        # Automatique : plus discrète quand on dézoome (lignes rapprochées)
+        return self._ink_alpha(max(8, min(60, int(self._zoom * 12))))
 
     # ══════════════════════════════════════════════════════════════════════
     #  RENDU
@@ -267,18 +291,7 @@ class TilemapCanvas(QWidget):
         self._draw_checker(painter, map_rect, tw, th)
 
         # Couches
-        for i, layer in enumerate(self._doc.layers):
-            if not layer.visible:
-                continue
-            painter.setOpacity(layer.opacity)
-            if hasattr(layer, "data"):           # TileLayer
-                self._draw_tile_layer(painter, layer, tw, th)
-            elif hasattr(layer, "objects"):      # ObjectLayer
-                self._draw_object_layer(painter, layer, tw, th)
-            elif hasattr(layer, "image"):        # ImageLayer
-                self._draw_image_layer(painter, layer)
-
-        painter.setOpacity(1.0)
+        self._draw_layers(painter, tw, th)
 
         # Grille
         if self._show_grid:
@@ -301,6 +314,32 @@ class TilemapCanvas(QWidget):
         if self._tool == TOOL_STAMP and self._mouse_tx >= 0:
             self._draw_stamp_preview(painter, tw, th)
 
+    def _draw_layers(self, painter: QPainter, tw: float, th: float) -> None:
+        for layer in self._doc.layers:
+            if not layer.visible:
+                continue
+            painter.setOpacity(layer.opacity)
+            if hasattr(layer, "data"):           # TileLayer
+                self._draw_tile_layer(painter, layer, tw, th)
+            elif hasattr(layer, "objects"):      # ObjectLayer
+                self._draw_object_layer(painter, layer, tw, th)
+            elif hasattr(layer, "image"):        # ImageLayer
+                self._draw_image_layer(painter, layer)
+        painter.setOpacity(1.0)
+
+    def render_map(self, painter: QPainter) -> None:
+        """Dessine les seules couches de la carte, à l'échelle 1, à partir de
+        (0, 0) : pour l'export PNG (sans fond, damier, grille ni survol)."""
+        if self._doc is None:
+            return
+        saved = self._zoom, self._ox, self._oy
+        self._zoom, self._ox, self._oy = 1.0, 0.0, 0.0
+        try:
+            painter.setClipRect(QRect(0, 0, self._doc.pixel_width, self._doc.pixel_height))
+            self._draw_layers(painter, self._doc.tile_width, self._doc.tile_height)
+        finally:
+            self._zoom, self._ox, self._oy = saved
+
     def _draw_no_doc(self, painter: QPainter) -> None:
         painter.setPen(self._no_doc_fg)
         font = QFont()
@@ -315,24 +354,24 @@ class TilemapCanvas(QWidget):
 
     def _draw_checker(self, painter: QPainter, map_rect: QRectF,
                         tw: float, th: float) -> None:
-            """Damier sous les tuiles vides, suit le thème."""
+            """Damier sous les tuiles vides, suit le thème ; limité à la carte."""
             cw = max(4.0, tw / 2)
             ch = max(4.0, th / 2)
-            cols = int(map_rect.width()  / cw) + 2
-            rows = int(map_rect.height() / ch) + 2
+            cols = int(map_rect.width()  / cw) + 1
+            rows = int(map_rect.height() / ch) + 1
+            painter.save()
+            painter.setClipRect(map_rect)
             for row in range(rows):
                 for col in range(cols):
                     x = map_rect.x() + col * cw
                     y = map_rect.y() + row * ch
                     painter.fillRect(QRectF(x, y, cw, ch),
                                     self._checker_a if (row + col) % 2 == 0 else self._checker_b)
+            painter.restore()
 
     def _draw_tile_layer(self, painter: QPainter, layer, tw: float, th: float) -> None:
         if not self._doc:
             return
-        clip = painter.clipBoundingRect() if not painter.clipBoundingRect().isEmpty() \
-               else QRectF(self.rect())
-
         for ty in range(layer.height):
             for tx in range(layer.width):
                 gid = layer.get(tx, ty)
@@ -364,7 +403,12 @@ class TilemapCanvas(QWidget):
     def _draw_object_layer(self, painter: QPainter, layer, tw: float, th: float) -> None:
         pen = QPen(QColor(layer.color), max(1, self._zoom))
         painter.setPen(pen)
-        painter.setBrush(QColor(layer.color + "44"))
+        # Remplissage translucide de la couleur de la couche (donnée de la
+        # carte, pas du thème). Qt lit « #rrggbb44 » comme #AARRGGBB : on
+        # fixe l'alpha à part.
+        fill = QColor(layer.color)
+        fill.setAlpha(0x44)
+        painter.setBrush(fill)
         for obj in layer.objects:
             if not obj.visible:
                 continue
@@ -404,8 +448,7 @@ class TilemapCanvas(QWidget):
 
     def _draw_grid(self, painter: QPainter, map_rect: QRectF,
                    tw: float, th: float) -> None:
-        alpha = max(8, min(60, int(self._zoom * 12)))
-        pen = QPen(QColor(255, 255, 255, alpha))
+        pen = QPen(self.grid_pen_color())
         pen.setWidth(0)
         painter.setPen(pen)
 
@@ -627,6 +670,7 @@ class TilemapCanvas(QWidget):
         self._oy = my - ratio * (my - self._oy)
         self._zoom = new_zoom
         self.update()
+        self.zoom_changed.emit(self._zoom)
 
     def zoom_in(self)  -> None: self._wheel_step(+1)
     def zoom_out(self) -> None: self._wheel_step(-1)
@@ -638,6 +682,7 @@ class TilemapCanvas(QWidget):
         self._zoom = max(ZOOM_MIN, min(ZOOM_MAX, min(zx, zy) * 0.9))
         self._center_map()
         self.update()
+        self.zoom_changed.emit(self._zoom)
 
     def _wheel_step(self, sign: int) -> None:
         cx, cy = self.width() / 2, self.height() / 2
@@ -648,6 +693,7 @@ class TilemapCanvas(QWidget):
         self._oy = cy - ratio * (cy - self._oy)
         self._zoom = new_zoom
         self.update()
+        self.zoom_changed.emit(self._zoom)
 
     # ── clavier ───────────────────────────────────────────────────────────
 

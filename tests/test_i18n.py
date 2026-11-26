@@ -96,3 +96,16 @@ def test_langue_inconnue_retombe_sur_anglais(i18n):
     i18n.set_language("xx")
     assert i18n.language == "en"
     assert translate("MainWindow", "Game") == "Game"
+
+
+def test_une_seule_langue_active_a_la_fois():
+    """Un second LanguageManager en anglais retire la traduction installée
+    par le premier (les traducteurs Qt sont globaux à l'application)."""
+    QApplication.instance() or QApplication([])
+    premier = LanguageManager("fr")
+    assert translate("MainWindow", "Game") == "Jeu"
+    LanguageManager("en")
+    try:
+        assert translate("MainWindow", "Game") == "Game"
+    finally:
+        premier.set_language("en")

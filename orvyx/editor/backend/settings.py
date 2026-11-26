@@ -34,7 +34,7 @@ from orvyx.editor.backend import paths
 
 log = logging.getLogger(__name__)
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 
 #: Nombre maximal de projets récents conservés.
 MAX_RECENT_PROJECTS = 20
@@ -61,6 +61,7 @@ class Setting:
     minimum: int | None = None
     maximum: int | None = None
     normalize: Callable[[Any], Any] | None = None
+    check: Callable[[Any], bool] | None = None
     doc: str = ""
 
     def validate(self, key: str, value: Any) -> Any:
@@ -77,6 +78,8 @@ class Setting:
             raise ValueError(f"{key} : {value!r} < {self.minimum}")
         if self.maximum is not None and value > self.maximum:
             raise ValueError(f"{key} : {value!r} > {self.maximum}")
+        if self.check is not None and not self.check(value):
+            raise ValueError(f"{key} : valeur invalide {value!r}")
         return value
 
 
@@ -118,6 +121,12 @@ def _normalize_recent(value: Any) -> Any:
     return out[:MAX_RECENT_PROJECTS]
 
 
+def _is_color_or_auto(value: str) -> bool:
+    """``""`` (couleur automatique, suit le thème) ou une couleur ``#rrggbb``."""
+    from PySide6.QtGui import QColor
+    return value == "" or (value.startswith("#") and QColor.isValidColorName(value))
+
+
 def _normalize_dirs(value: Any) -> Any:
     """Dictionnaire ``type de fichier → dernier dossier`` : garde les paires de textes."""
     if not isinstance(value, dict):
@@ -147,8 +156,9 @@ def _build_schema() -> dict[str, Setting]:
         # ── TileMapEd ─────────────────────────────────────────────────────
         "tilemap.tile_size":     Setting(16, choices=(16, 32, 64),
                                          doc="Taille des tuiles d'une nouvelle carte"),
-        "tilemap.show_grid":     Setting(True, doc="Afficher la grille (Sprint 3)"),
-        "tilemap.grid_color":    Setting("#444444", doc="Couleur de la grille (Sprint 3)"),
+        "tilemap.show_grid":     Setting(True, doc="Afficher la grille"),
+        "tilemap.grid_color":    Setting("", check=_is_color_or_auto,
+                                         doc="Couleur de la grille ; \"\" = automatique (thème)"),
 
         # ── CodEd ─────────────────────────────────────────────────────────
         "coded.font":             Setting("Monospace", doc="Police de l'éditeur de code"),
@@ -180,6 +190,14 @@ LEGACY_KEYS: dict[str, str] = {
     "codEd_line_numbers":     "coded.line_numbers",
     "codEd_syntax_highlight": "coded.syntax_highlight",
 }
+
+
+def _migrate_v3(raw: dict) -> None:
+    """Formats 1 et 2 → 3 : la couleur de grille « #444444 » était la valeur
+    par défaut imposée, jamais un choix ; elle devient « automatique »."""
+    for name in ("grid_color", "tilemap.grid_color"):
+        if raw.get(name) == "#444444":
+            raw[name] = ""
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -262,7 +280,9 @@ class SettingsManager(QObject):
             return
         if not isinstance(raw, dict):
             return
-        raw.pop("version", None)
+        version = raw.pop("version", 1)
+        if not isinstance(version, int) or version < 3:
+            _migrate_v3(raw)
         self._extra = {}
         for name, value in raw.items():
             key = LEGACY_KEYS.get(name, name)

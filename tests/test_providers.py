@@ -36,7 +36,7 @@ def test_noms_d_icone():
 
 
 def test_icone_coloree_par_role_et_mise_en_cache(qapp):
-    couleurs = {"text": "#ffffff", "accent": "#ff0000"}
+    couleurs = {"text": "#ffffff", "accent": "#ff0000", "text.dim": "#808080"}
     icons = IconProvider(lambda role: couleurs[role])
     a = icons.get("file.save")
     assert isinstance(a, QIcon) and not a.isNull()
