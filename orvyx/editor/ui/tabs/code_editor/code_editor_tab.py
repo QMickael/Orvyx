@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QFileSystemModel,
     QWidget, QHBoxLayout, QMenuBar, QMessageBox, QPlainTextEdit,
     QSplitter, QTreeView, QScrollArea, QLabel, QPushButton,
-    QFileDialog, QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
+    QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTextEdit, QVBoxLayout, QCompleter,
     QToolTip, QLineEdit, QMenu, QInputDialog
 )
@@ -26,6 +26,7 @@ from PySide6.QtCore import (
     Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
     QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
 )
+from orvyx.core.fileio import atomic_write_json, atomic_write_text
 from orvyx.editor.backend.paths import CODED_SESSION_FILE
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
@@ -1932,8 +1933,8 @@ class CodeEditorTab(BaseEditorTab):
         self._sync()
 
     def _on_open_file(self):
-        file, _ = QFileDialog.getOpenFileName(
-            self, translate("CodEd", "Open file"))
+        file = self.app.file_manager.open_file(
+            self, translate("CodEd", "Open file"), kind="code")
         if file:
             self._open_file(file)
 
@@ -1945,7 +1946,7 @@ class CodeEditorTab(BaseEditorTab):
             return
         tab = self._tabs[idx]
         if tab.path.startswith("__new__"):
-            path, _ = QFileDialog.getSaveFileName(self, translate("CodEd", "Save as"))
+            path = self.app.file_manager.save_file(self, translate("CodEd", "Save as"), kind="code")
             if not path:
                 return
             self._path_to_tab.pop(tab.path)
@@ -1963,8 +1964,7 @@ class CodeEditorTab(BaseEditorTab):
                     self._lsp.did_open(path, tab.editor.toPlainText())
                     tab.editor.set_lsp(self._lsp, path)
         try:
-            with open(tab.path, "w", encoding="utf-8") as f:
-                f.write(tab.editor.toPlainText())
+            atomic_write_text(tab.path, tab.editor.toPlainText())
             tab.editor.document().setModified(False)
         except Exception as e:
             print(f"Erreur de sauvegarde : {e}")
@@ -1972,8 +1972,8 @@ class CodeEditorTab(BaseEditorTab):
         self.format_file_with_ruff()
 
     def _on_open_folder(self):
-        folder = QFileDialog.getExistingDirectory(
-            self, translate("CodEd", "Open folder"))
+        folder = self.app.file_manager.choose_dir(
+            self, translate("CodEd", "Open folder"), kind="code.folder")
         if folder:
             self.set_root(folder)
 
@@ -2239,7 +2239,7 @@ class CodeEditorTab(BaseEditorTab):
         }
         try:
             self._SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
-            self._SESSION_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            atomic_write_json(self._SESSION_FILE, data, ensure_ascii=True)
         except Exception as e:
             print(f"Session save error: {e}")
 

@@ -6,7 +6,7 @@ from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFileDialog, QMessageBox,
+    QPushButton, QMessageBox,
     QSpinBox, QSplitter, QFrame, QToolButton, QButtonGroup, QColorDialog
 )
 from PySide6.QtGui import QColor, QImage, QKeySequence, QShortcut
@@ -649,8 +649,9 @@ class SpriteEditorTab(BaseEditorTab):
         self._sync_document()
 
     def _open_sprite(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, translate("SpritEd", "Open sprite"), "", translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"))
+        path = self.app.file_manager.open_file(
+            self, translate("SpritEd", "Open sprite"),
+            translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"), kind="sprite")
         if not path:
             return
         img = QImage(path)
@@ -670,10 +671,10 @@ class SpriteEditorTab(BaseEditorTab):
         self._sync_document()
 
     def _save_sprite(self):
-        path, _ = QFileDialog.getSaveFileName(
+        path = self.app.file_manager.save_file(
             self, translate("SpritEd", "Save sprite"),
-            self._current_path or "sprite.png",
-            translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"))
+            translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"),
+            kind="sprite", name=self._current_path or "sprite.png")
         if not path:
             return
         try:
@@ -797,13 +798,11 @@ class SpriteEditorTab(BaseEditorTab):
 
     # ── Export gif ─────────────────────────────────────────────────────
     def _on_export_gif(self):
-        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         from .exporter import export_gif
 
-        path, _ = QFileDialog.getSaveFileName(
-            self, translate("SpritEd", "Save animated GIF"),
-            "", "GIF (*.gif)"
-        )
+        path = self.app.file_manager.save_file(
+            self, translate("SpritEd", "Save animated GIF"), "GIF (*.gif)", kind="export")
         if not path:
             return
         try:
@@ -817,7 +816,7 @@ class SpriteEditorTab(BaseEditorTab):
 
 
     def _on_export_spritesheet(self):
-        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         from .exporter import export_spritesheet
         from .export_dialog import SpritesheetExportDialog
 
@@ -825,10 +824,8 @@ class SpriteEditorTab(BaseEditorTab):
         if dlg.exec() != dlg.DialogCode.Accepted:
             return
 
-        path, _ = QFileDialog.getSaveFileName(
-            self, translate("SpritEd", "Save spritesheet"),
-            "", "PNG (*.png)"
-        )
+        path = self.app.file_manager.save_file(
+            self, translate("SpritEd", "Save spritesheet"), "PNG (*.png)", kind="export")
         if not path:
             return
         try:

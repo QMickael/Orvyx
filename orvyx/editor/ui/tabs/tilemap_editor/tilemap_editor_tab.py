@@ -16,20 +16,18 @@ Architecture :
 from __future__ import annotations
 from orvyx.editor.i18n import translate, QT_TRANSLATE_NOOP
 
-import json
-from pathlib import Path
-
 import qtawesome as qta
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
-    QPushButton, QLabel, QMenuBar, QFileDialog, QMessageBox, QDialog,
+    QPushButton, QLabel, QMenuBar, QMessageBox, QDialog,
     QFormLayout, QSpinBox, QDialogButtonBox, QFrame,
 )
 from PySide6.QtGui import QAction, QKeySequence, QColor, QShortcut
 from PySide6.QtCore import Qt, QSize
 
 from orvyx.editor.ui.theme import icon_color, get_editor_theme, get_chrome_colors
+from orvyx.core.fileio import atomic_write_json
 from orvyx.core.tilemap import (
     TilemapDocument,
 )
@@ -685,10 +683,9 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_open(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self, translate("TileMapEd", "Open a map"), "",
-            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)")
-        )
+        path = self.app.file_manager.open_file(
+            self, translate("TileMapEd", "Open a map"),
+            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap")
         if not path:
             return
         try:
@@ -714,10 +711,9 @@ class TilemapEditorTab(BaseEditorTab):
     def _on_save_as(self) -> None:
         if self._doc is None:
             return
-        path, _ = QFileDialog.getSaveFileName(
-            self, translate("TileMapEd", "Save as…"), "",
-            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)")
-        )
+        path = self.app.file_manager.save_file(
+            self, translate("TileMapEd", "Save as…"),
+            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap")
         if not path:
             return
         if not path.endswith((".tmj", ".json")):
@@ -785,16 +781,12 @@ class TilemapEditorTab(BaseEditorTab):
     def _on_export_json(self) -> None:
         if self._doc is None:
             return
-        path, _ = QFileDialog.getSaveFileName(
-            self, translate("TileMapEd", "Export JSON"), "", "JSON (*.json *.tmj)"
-        )
+        path = self.app.file_manager.save_file(
+            self, translate("TileMapEd", "Export JSON"), "JSON (*.json *.tmj)", kind="export")
         if not path:
             return
         try:
-            Path(path).write_text(
-                json.dumps(self._doc.to_tiled_dict(), indent=2, ensure_ascii=False),
-                encoding="utf-8"
-            )
+            atomic_write_json(path, self._doc.to_tiled_dict())
             QMessageBox.information(self, translate("TileMapEd", "Export"),
                                     translate("TileMapEd", "Exported:\n{path}").format(path=path))
         except Exception as e:
@@ -804,10 +796,9 @@ class TilemapEditorTab(BaseEditorTab):
         if self._doc is None:
             return
         from PySide6.QtGui import QPixmap
-        path, _ = QFileDialog.getSaveFileName(
-            self, translate("TileMapEd", "Export PNG"), "",
-            translate("TileMapEd", "PNG images (*.png)")
-        )
+        path = self.app.file_manager.save_file(
+            self, translate("TileMapEd", "Export PNG"),
+            translate("TileMapEd", "PNG images (*.png)"), kind="export")
         if not path:
             return
         pw = self._doc.pixel_width

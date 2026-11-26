@@ -169,6 +169,7 @@ ROLES: dict[str, Callable[[Palette], ColorSpec]] = {
     # ── Texte ─────────────────────────────────────────────────────────────
     "text":             lambda p: p.text,
     "text.dim":         lambda p: p.overlay0,  # libellés secondaires, désactivé
+    "text.secondary":   lambda p: p.subtext1,  # information secondaire qui doit rester lisible
     "text.modified":    lambda p: p.yellow,
 
     # ── Accent et états ───────────────────────────────────────────────────

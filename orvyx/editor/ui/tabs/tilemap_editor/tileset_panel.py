@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
-    QPushButton, QLabel, QTabWidget, QFileDialog, QInputDialog, QMessageBox, QFrame,
+    QPushButton, QLabel, QTabWidget, QInputDialog, QMessageBox, QFrame,
 )
 from PySide6.QtGui import (
     QPainter, QPixmap, QColor, QPen, QMouseEvent,
@@ -367,10 +367,9 @@ class TilesetPanel(QWidget):
     def _on_add_tileset(self) -> None:
         if self._doc is None:
             return
-        path, _ = QFileDialog.getOpenFileName(
-            self, translate("TileMapEd", "Import a PNG tileset"), "",
-            translate("TileMapEd", "Images (*.png *.jpg *.bmp *.gif)")
-        )
+        path = self.app.file_manager.open_file(
+            self, translate("TileMapEd", "Import a PNG tileset"),
+            translate("TileMapEd", "Images (*.png *.jpg *.bmp *.gif)"), kind="tileset")
         if not path:
             return
 

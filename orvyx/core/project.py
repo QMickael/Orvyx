@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from orvyx.core.fileio import atomic_write_json
 from orvyx.core.scene import SceneDocument
 
 PROJECT_EXTENSION = ".orvyx"
@@ -59,9 +60,8 @@ def read_project(path: Path) -> dict:
 
 
 def write_project(path: Path, data: dict) -> None:
-    """Écrit un manifeste ``.orvyx`` (JSON indenté, UTF-8)."""
-    with Path(path).open("w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    """Écrit un manifeste ``.orvyx`` (JSON indenté, UTF-8, écriture atomique)."""
+    atomic_write_json(path, data)
 
 
 # ── Création ──────────────────────────────────────────────────────────────────

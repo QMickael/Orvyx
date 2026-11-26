@@ -27,7 +27,7 @@ import qtawesome as qta
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
     QToolButton, QLabel, QFrame, QSizePolicy,
-    QButtonGroup, QFileDialog, QMessageBox,
+    QButtonGroup, QMessageBox,
 )
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtCore import Qt, QSize, Signal
@@ -600,12 +600,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Open or create a game project before creating a scene."),
             )
             return
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            translate("SceneEd", "Open scene"),
-            "",
-            "Scene (*.scene *.json)",
-        )
+        path = self.app.file_manager.open_file(
+            self, translate("SceneEd", "Open scene"), "Scene (*.scene *.json)", kind="scene")
         if path:
             self._load_scene(path)
 
@@ -617,12 +613,9 @@ class SceneEditorTab(BaseEditorTab):
             path = pm.root / "scenes" / f"{self._doc.name}.scene"
             self._save_scene(str(path))
         else:
-            path, _ = QFileDialog.getSaveFileName(
-                self,
-                translate("SceneEd", "Save scene"),
-                f"{self._doc.name}.scene",
-                "Scene (*.scene *.json)",
-            )
+            path = self.app.file_manager.save_file(
+                self, translate("SceneEd", "Save scene"), "Scene (*.scene *.json)",
+                kind="scene", name=f"{self._doc.name}.scene")
             if path:
                 self._save_scene(path)
 

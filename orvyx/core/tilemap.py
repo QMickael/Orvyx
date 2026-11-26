@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from orvyx.core.fileio import atomic_write_json
 from orvyx.core.undo import UndoCommand, UndoStack  # noqa: F401  (réexportés)
 
 # Version du format natif Orvyx — à incrémenter si le schéma change
@@ -723,10 +724,7 @@ class TilemapDocument:
         if target is None:
             raise ValueError("Pas de chemin de sauvegarde spécifié.")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
-            json.dumps(self.to_tiled_dict(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        atomic_write_json(target, self.to_tiled_dict())
         self._path     = target
         self._modified = False
 
@@ -794,10 +792,7 @@ class TilemapDocument:
         if target is None:
             raise ValueError("Pas de chemin de sauvegarde spécifié.")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
-            json.dumps(self.to_orvyx_dict(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        atomic_write_json(target, self.to_orvyx_dict())
         self._path     = target
         self._modified = False
 

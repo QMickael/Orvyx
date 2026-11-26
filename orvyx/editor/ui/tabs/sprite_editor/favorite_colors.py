@@ -1,5 +1,6 @@
 import json
 
+from orvyx.core.fileio import atomic_write_json
 from orvyx.editor.backend.paths import FAVORITE_COLORS_FILE
 
 CONFIG_PATH = FAVORITE_COLORS_FILE
@@ -16,4 +17,4 @@ def load_favorites() -> list[str]:
 
 def save_favorites(colors: list[str]) -> None:
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps({"favorite_colors": colors}, indent=2), encoding="utf-8")
+    atomic_write_json(CONFIG_PATH, {"favorite_colors": colors}, ensure_ascii=True)

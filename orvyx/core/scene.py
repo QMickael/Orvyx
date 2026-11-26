@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
+from orvyx.core.fileio import atomic_write_json
 from orvyx.core.undo import SnapshotUndo
 
 
@@ -558,9 +559,7 @@ class SceneDocument:
         return doc
 
     def save(self, path: str | Path) -> None:
-        path = Path(path)
-        with path.open("w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+        atomic_write_json(path, self.to_dict())
 
     @classmethod
     def load(cls, path: str | Path) -> "SceneDocument":

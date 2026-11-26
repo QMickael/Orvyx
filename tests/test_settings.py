@@ -170,7 +170,8 @@ def test_ecriture_echouee_garde_l_ancien_fichier(fichier, monkeypatch):
     s.set("ui.theme", "nord")
     def plante(*a, **k):
         raise OSError("disque plein")
-    monkeypatch.setattr(json, "dump", plante)
+    # Échec en plein milieu de l'écriture : le fichier temporaire existe déjà
+    monkeypatch.setattr("orvyx.core.fileio.os.fsync", plante)
     with pytest.raises(OSError):
         s.set("ui.theme", "monokai")
     assert json.loads(fichier.read_text())["ui.theme"] == "nord"
