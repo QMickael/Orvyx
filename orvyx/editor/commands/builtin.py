@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QMessageBox
 
+from orvyx.editor.commands import project
 from orvyx.editor.commands.base import Command, CommandContext
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 
@@ -158,47 +159,69 @@ class TutorialsCommand(_ComingSoon):
 
 
 class _WindowCommand(Command):
-    """Commande qui délègue à une méthode de la fenêtre principale."""
-    method = ""
+    """Commande de la fenêtre principale : ``action(window)`` fait le travail."""
 
     def is_enabled(self, ctx: CommandContext) -> bool:
         return ctx.window is not None
 
     def run(self, ctx: CommandContext) -> None:
-        getattr(ctx.window, self.method)()
+        self.action(ctx.window)
+
+    @staticmethod
+    def action(window) -> None:
+        raise NotImplementedError
 
 
 class LauncherCommand(_WindowCommand):
     id, text = "project.launcher", QT_TRANSLATE_NOOP("MainWindow", "Project Launcher…")
-    shortcut, method = "Ctrl+Alt+O", "open_launcher"
+    shortcut, action = "Ctrl+Alt+O", staticmethod(project.open_launcher)
 
 
 class NewProjectCommand(_WindowCommand):
-    id, text, method = "project.new", QT_TRANSLATE_NOOP("MainWindow", "New Game"), "open_new_game_dialog"
+    id, text = "project.new", QT_TRANSLATE_NOOP("MainWindow", "New Game")
+    action = staticmethod(project.new_project)
 
 
 class OpenProjectCommand(_WindowCommand):
-    id, text, method = "project.open", QT_TRANSLATE_NOOP("MainWindow", "Import Game"), "_on_open_project"
+    id, text = "project.open", QT_TRANSLATE_NOOP("MainWindow", "Import Game")
+    action = staticmethod(project.open_project_folder)
 
 
 class CloseProjectCommand(_WindowCommand):
-    id, text, method = "project.close", QT_TRANSLATE_NOOP("MainWindow", "Close Game"), "_on_close_project"
+    id, text = "project.close", QT_TRANSLATE_NOOP("MainWindow", "Close Game")
+    action = staticmethod(project.close_project)
 
     def is_enabled(self, ctx: CommandContext) -> bool:
         return ctx.window is not None and ctx.app.project_manager.is_open
 
 
+def _preferences(window) -> None:
+    from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
+    OrvyxSettingsDialog(window.app, parent=window).exec()
+
+
+def _about(window) -> None:
+    from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
+    AboutDialog(window.app, parent=window).exec()
+
+
 class PreferencesCommand(_WindowCommand):
-    id, text, method = "app.preferences", QT_TRANSLATE_NOOP("MainWindow", "Preferences"), "_on_settings"
+    id, text = "app.preferences", QT_TRANSLATE_NOOP("MainWindow", "Preferences")
+    action = staticmethod(_preferences)
 
 
 class AboutCommand(_WindowCommand):
-    id, text, method = "help.about", QT_TRANSLATE_NOOP("MainWindow", "About"), "_on_about"
+    id, text = "help.about", QT_TRANSLATE_NOOP("MainWindow", "About")
+    action = staticmethod(_about)
 
 
 class QuitCommand(_WindowCommand):
     id, text = "app.quit", QT_TRANSLATE_NOOP("MainWindow", "Quit")
-    shortcut, method = "Ctrl+Q", "close"
+    shortcut = "Ctrl+Q"
+
+    @staticmethod
+    def action(window) -> None:
+        window.close()
 
 
 BUILTIN_COMMANDS: tuple[type[Command], ...] = (

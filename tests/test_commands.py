@@ -120,10 +120,10 @@ def test_jouer_sans_main_py_previent(window, projet, monkeypatch):
 def test_le_jeu_qui_s_arrete_seul_remet_le_bouton(window, projet, monkeypatch):
     en_cours = [True]
     monkeypatch.setattr(window.play_controller, "is_running", lambda: en_cours[0])
-    window._check_play_process()
+    window.play_controller._poll()
     assert window.commands.action("game.play").text() == "Stop game"
     en_cours[0] = False
-    window._check_play_process()
+    window.play_controller._poll()
     assert window.commands.action("game.play").text() == "Run game"
 
 
@@ -254,3 +254,57 @@ def test_suit_la_langue(app, window):
     assert a("game.play").text() == "Lancer le jeu"
     assert a("game.export").toolTip() == "Bientôt disponible"
     assert a("app.save_all").toolTip().endswith("(Ctrl+Alt+S)")
+
+
+# ── Ticket 4.3 : fenêtre principale réduite à l'assemblage ────────────────────
+
+def test_le_controleur_de_jeu_previent_quand_le_jeu_s_arrete(app, tmp_path):
+    """Avant : la fenêtre interrogeait le processus du jeu toutes les 500 ms."""
+    from orvyx.editor.backend.play_controller import PlayController
+    racine = app.project_manager.create("Jeu", str(tmp_path / "jeux"), 320, 240, "Empty")
+    (racine / "main.py").write_text("import time\ntime.sleep(30)\n")
+    pc = PlayController(app.project_manager)
+    etats = []
+    pc.running_changed.connect(etats.append)
+    assert pc.play()
+    pc._poll()
+    assert etats == [True]
+    pc._poll()
+    assert etats == [True]                                   # pas de changement : rien
+    pc._process.kill()
+    pc._process.wait()
+    pc._poll()
+    assert etats == [True, False]
+
+
+def test_la_fenetre_ne_fait_qu_assembler():
+    """MainWindow : interface, menus, connexions. Dialogues, projet, session et
+    jeu sont dans les commandes, window_session.py et PlayController."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parent.parent / "orvyx" / "editor" / "ui" / "main_window.py").read_text()
+    for interdit in ("QMessageBox", "NewGameDialog", "ProjectLauncher", "OrvyxSettingsDialog",
+                     "AboutDialog", "QTimer", "encode_bytes", "choose_dir"):
+        assert interdit not in src, interdit
+    assert len(src.splitlines()) <= 200
+
+
+def test_cliquer_un_onglet_affiche_l_editeur(window):
+    window.tab_bar.setCurrentIndex(3)
+    assert window.current_editor() is window.code_editor_tab
+    window.tab_bar.setCurrentIndex(0)
+    assert window.current_editor() is window.scene_editor_tab
+
+
+def test_importer_un_jeu(app, window, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    pm = app.project_manager
+    autre = pm.create("Autre", str(tmp_path / "jeux"), 320, 240, "Empty")
+    pm.create("Jeu", str(tmp_path / "jeux"), 320, 240, "Empty")
+    monkeypatch.setattr(app.file_manager, "choose_dir", lambda *a, **k: str(autre))
+    window.commands.run("project.open")
+    assert pm.root == autre
+    messages = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: messages.append(a[2]))
+    monkeypatch.setattr(app.file_manager, "choose_dir", lambda *a, **k: str(tmp_path))
+    window.commands.run("project.open")                      # pas de .orvyx dans ce dossier
+    assert pm.root == autre and messages == ["No .orvyx file found in this folder."]
