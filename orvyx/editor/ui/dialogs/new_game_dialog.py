@@ -43,6 +43,7 @@ class NewGameDialog(QDialog):
         layout.addWidget(buttons)
 
     def show_error(self, text: str) -> None:
+        """Affiche ``text`` sous le formulaire (nom invalide, dossier existant…)."""
         self.error_label.setText(text)
         self.error_label.show()
 
@@ -55,4 +56,5 @@ class NewGameDialog(QDialog):
         self.accept()
 
     def values(self) -> dict:
+        """Valeurs saisies, prêtes pour ``ProjectManager.create(**values)``."""
         return self.form.values()

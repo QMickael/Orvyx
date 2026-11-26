@@ -56,16 +56,20 @@ class CodeStatusBar(OrvyxStatusBar):
         self.set_lsp_state(*self._lsp)
 
     def update_cursor(self, line: int, col: int):
+        """Affiche la position du curseur (« Ln 3, Col 7 »)."""
         self._cursor = (line, col)
         self.set_field("cursor", translate("CodEd", "Ln {line}, Col {col}").format(line=line, col=col))
 
     def update_language(self, lang: str):
+        """Affiche le langage du fichier."""
         self.set_field("language", lang)
 
     def update_encoding(self, enc: str):
+        """Affiche l'encodage du fichier."""
         self.set_field("encoding", enc)
 
     def update_tab_count(self, n: int):
+        """Affiche le nombre de fichiers ouverts."""
         self._tab_count = n
         text = (translate("CodEd", "{n} tab") if n <= 1 else translate("CodEd", "{n} tabs"))
         self.set_field("tabs", text.format(n=n))

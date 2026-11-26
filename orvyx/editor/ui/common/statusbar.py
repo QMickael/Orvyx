@@ -58,12 +58,15 @@ class OrvyxStatusBar(ThemedMixin, QStatusBar):
         return label
 
     def set_field(self, field_id: str, text: str) -> None:
+        """Change le texte du champ ``field_id``."""
         self._fields[field_id].setText(text)
 
     def field(self, field_id: str) -> QLabel:
+        """Le label du champ ``field_id`` (``KeyError`` si absent)."""
         return self._fields[field_id]
 
     def field_ids(self) -> list[str]:
+        """Identifiants des champs, dans l'ordre d'affichage."""
         return list(self._fields)
 
     # ── Messages ──────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
-# orvyx/editor/sprited/exporter.py
+"""Export d'un sprite : GIF animé et planche de sprites (PNG)."""
+
 from __future__ import annotations
 import math
 from pathlib import Path
@@ -30,6 +31,19 @@ def _qimage_to_pil(img) -> Image.Image:
     return qimage_to_pil(img)
 
 def export_gif(doc, path: str | Path, loop: int = 0) -> None:
+    """Enregistre l'animation en GIF (vitesse du sprite, 12 i/s par défaut).
+
+    Le GIF est optimisé par gifsicle s'il est installé ; sinon il reste
+    valide, simplement plus lourd.
+
+    Args:
+        doc: le sprite.
+        path: fichier ``.gif``.
+        loop: nombre de boucles (0 : infini).
+
+    Raises:
+        ValueError: aucune image à exporter.
+    """
     path = Path(path)
     fps = doc.frame_rate if doc.frame_rate > 0 else 12
     duration_ms = max(10, round(1000 / fps))
@@ -66,6 +80,20 @@ def export_spritesheet(
     layout: str = "horizontal",
     columns: int | None = None,
 ) -> tuple[int, int]:
+    """Enregistre toutes les images côte à côte dans un PNG.
+
+    Args:
+        doc: le sprite.
+        path: fichier ``.png``.
+        layout: ``"horizontal"`` (une ligne) ou ``"grid"``.
+        columns: colonnes de la grille (``None`` : grille presque carrée).
+
+    Returns:
+        Le nombre de colonnes et de lignes.
+
+    Raises:
+        ValueError: aucune image à exporter.
+    """
     path = Path(path)
     w, h = doc.width, doc.height
     n = doc.frame_count

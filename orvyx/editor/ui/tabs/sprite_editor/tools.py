@@ -21,17 +21,20 @@ from orvyx.editor.ui.tabs.sprite_editor.sprite_data import (
 
 def set_px(doc: SpriteDocument, layer_idx: int, frame_idx: int,
            x: int, y: int, color: QColor) -> None:
+    """Pose un pixel ``color`` (QColor converti en RGBA pour le modèle)."""
     doc.set_pixel(layer_idx, frame_idx, x, y,
                   (color.red(), color.green(), color.blue(), color.alpha()))
 
 
 def get_px(doc: SpriteDocument, layer_idx: int, frame_idx: int, x: int, y: int) -> QColor:
+    """Couleur d'un pixel du modèle, en ``QColor``."""
     return QColor(*doc.get_pixel(layer_idx, frame_idx, x, y))
 
 
 # ── Tool IDs ─────────────────────────────────────────────────────────────────
 
 class ToolId(Enum):
+    """Identifiants des outils de dessin."""
     PENCIL     = auto()
     ERASER     = auto()
     FILL       = auto()
@@ -63,6 +66,7 @@ class DrawContext:
 # ── Bresenham line ────────────────────────────────────────────────────────────
 
 def bresenham(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
+    """Pixels de la ligne de (x0, y0) à (x1, y1), extrémités comprises (Bresenham)."""
     pts = []
     dx, dy = abs(x1 - x0), -abs(y1 - y0)
     sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
@@ -82,6 +86,11 @@ def bresenham(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
 # ── Base tool ─────────────────────────────────────────────────────────────────
 
 class BaseTool:
+    """Outil de dessin : reçoit les clics du canevas en coordonnées de pixel.
+
+    Args:
+        ctx: le contexte de dessin partagé (document, calque, couleurs…).
+    """
     def __init__(self, ctx: DrawContext):
         self.ctx = ctx
         self._undo_pushed = False
@@ -92,12 +101,15 @@ class BaseTool:
             self._undo_pushed = True
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Bouton pressé sur le pixel (x, y) ; ``right`` : clic droit."""
         self._undo_pushed = False
 
     def on_move(self, x: int, y: int, right: bool = False):
+        """Souris déplacée bouton enfoncé, jusqu'au pixel (x, y)."""
         pass
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Bouton relâché sur le pixel (x, y)."""
         self._undo_pushed = False
 
     def _color(self, right: bool) -> QColor:
@@ -132,12 +144,14 @@ class BaseTool:
 # ── Pencil ────────────────────────────────────────────────────────────────────
 
 class PencilTool(BaseTool):
+    """Crayon : pose la couleur (gauche) ou la couleur secondaire (droite)."""
     def __init__(self, ctx: DrawContext):
         super().__init__(ctx)
         self._last: tuple[int, int] | None = None
         self._right = False
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Pose un point (point d'annulation)."""
         super().on_press(x, y, right)
         self._push_undo()
         self._right = right
@@ -146,6 +160,7 @@ class PencilTool(BaseTool):
         self._notify()
 
     def on_move(self, x: int, y: int, right: bool = False):
+        """Trace une ligne continue depuis le dernier point."""
         if self._last is None or self.ctx.doc is None:
             return
         for px, py in bresenham(*self._last, x, y):
@@ -156,6 +171,7 @@ class PencilTool(BaseTool):
         self._notify()
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Fin du trait."""
         self._last = None
         super().on_release(x, y, right)
 
@@ -172,11 +188,13 @@ class PencilTool(BaseTool):
 # ── Eraser ────────────────────────────────────────────────────────────────────
 
 class EraserTool(BaseTool):
+    """Gomme : rend les pixels transparents."""
     def __init__(self, ctx: DrawContext):
         super().__init__(ctx)
         self._last: tuple[int, int] | None = None
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Efface un point (point d'annulation)."""
         super().on_press(x, y, right)
         self._push_undo()
         self._last = (x, y)
@@ -184,6 +202,7 @@ class EraserTool(BaseTool):
         self._notify()
 
     def on_move(self, x: int, y: int, right: bool = False):
+        """Efface en continu depuis le dernier point."""
         if self._last is None or self.ctx.doc is None:
             return
         for px, py in bresenham(*self._last, x, y):
@@ -192,6 +211,7 @@ class EraserTool(BaseTool):
         self._notify()
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Fin du trait."""
         self._last = None
         super().on_release(x, y, right)
 
@@ -206,7 +226,9 @@ class EraserTool(BaseTool):
 # ── Fill (flood fill) ─────────────────────────────────────────────────────────
 
 class FillTool(BaseTool):
+    """Pot de peinture : remplit la zone de même couleur contiguë au pixel cliqué."""
     def on_press(self, x: int, y: int, right: bool = False):
+        """Remplit la zone (point d'annulation)."""
         super().on_press(x, y, right)
         doc = self.ctx.doc
         if doc is None or not doc.in_bounds(x, y):
@@ -241,7 +263,9 @@ class FillTool(BaseTool):
 # ── Eyedropper ────────────────────────────────────────────────────────────────
 
 class EyedropperTool(BaseTool):
+    """Pipette : la couleur du pixel cliqué devient la couleur de dessin."""
     def on_press(self, x: int, y: int, right: bool = False):
+        """Prend la couleur (pixel transparent : ignoré)."""
         doc = self.ctx.doc
         if doc is None or not doc.in_bounds(x, y):
             return
@@ -256,6 +280,7 @@ class EyedropperTool(BaseTool):
 # ── Line tool ─────────────────────────────────────────────────────────────────
 
 class LineTool(BaseTool):
+    """Ligne droite, du pixel pressé au pixel relâché."""
     def __init__(self, ctx: DrawContext):
         super().__init__(ctx)
         self._start: tuple[int, int] | None = None
@@ -265,15 +290,18 @@ class LineTool(BaseTool):
         self._snapshot_pushed = False
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Point de départ de la ligne."""
         super().on_press(x, y, right)
         self._start = (x, y)
         self._right = right
 
     def on_move(self, x: int, y: int, right: bool = False):
         # preview: repaint only (no pixel mutation yet)
+        """Redessine l'aperçu (aucun pixel modifié)."""
         self._notify()
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Trace la ligne (point d'annulation)."""
         doc = self.ctx.doc
         if doc is None or self._start is None:
             return
@@ -291,17 +319,20 @@ class LineTool(BaseTool):
 # ── Rect tool ─────────────────────────────────────────────────────────────────
 
 class RectTool(BaseTool):
+    """Rectangle (contour), du pixel pressé au pixel relâché."""
     def __init__(self, ctx: DrawContext):
         super().__init__(ctx)
         self._start: tuple[int, int] | None = None
         self._right = False
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Coin de départ."""
         super().on_press(x, y, right)
         self._start = (x, y)
         self._right = right
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Trace le contour (point d'annulation)."""
         doc = self.ctx.doc
         if doc is None or self._start is None:
             return
@@ -325,6 +356,7 @@ class RectTool(BaseTool):
 # ── Circle tool ─────────────────────────────────────────────────────────────────
 
 class CircleTool(BaseTool):
+    """Cercle : centre au pixel pressé, rayon jusqu'au pixel relâché."""
     def __init__(self, ctx: DrawContext):
         super().__init__(ctx)
         self._start: tuple[int, int] | None = None
@@ -332,11 +364,13 @@ class CircleTool(BaseTool):
         self.preview_pts: list[tuple[int, int]] = []  # ← lu par le canvas
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Centre du cercle."""
         super().on_press(x, y, right)
         self._start = (x, y)
         self._right = right
 
     def on_move(self, x: int, y: int, right: bool = False):
+        """Met à jour l'aperçu (``preview_pts``)."""
         if self._start is None:
             return
         r = round(((x - self._start[0]) ** 2 + (y - self._start[1]) ** 2) ** 0.5)
@@ -344,6 +378,7 @@ class CircleTool(BaseTool):
         self._notify()
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Trace le cercle (point d'annulation)."""
         doc = self.ctx.doc
         if doc is None or self._start is None:
             return
@@ -454,6 +489,7 @@ class SelectTool(BaseTool):
     # ── Events ────────────────────────────────────────────────────────────────
 
     def on_press(self, x: int, y: int, right: bool = False):
+        """Dans la sélection : commence à la déplacer ; ailleurs : nouvelle sélection."""
         super().on_press(x, y, right)
         doc = self.ctx.doc
         if doc is None:
@@ -479,6 +515,7 @@ class SelectTool(BaseTool):
             self._notify()
 
     def on_move(self, x: int, y: int, right: bool = False):
+        """Agrandit la sélection, ou la déplace."""
         if self._mode == "drawing" and self._drag_start:
             x0, y0 = self._drag_start
             self.sel_rect = QRect(
@@ -493,6 +530,7 @@ class SelectTool(BaseTool):
             self._notify()
 
     def on_release(self, x: int, y: int, right: bool = False):
+        """Fin du tracé ou du déplacement (un simple clic désélectionne)."""
         if self._mode == "drawing":
             # Normalise le rect final
             if self.sel_rect and (self.sel_rect.width() <= 1 and
@@ -568,11 +606,13 @@ class SelectTool(BaseTool):
 
     @property
     def preview_pts(self) -> list[tuple[int, int]]:
+        """Aucun aperçu par points : le canevas dessine la sélection lui-même."""
         return []   # le canvas gère le rendu SELECT différemment
 
 # ── Registry ──────────────────────────────────────────────────────────────────
 
 def make_tool(tool_id: ToolId, ctx: DrawContext) -> BaseTool:
+    """Crée l'outil ``tool_id`` sur le contexte ``ctx``."""
     return {
         ToolId.PENCIL:     PencilTool,
         ToolId.ERASER:     EraserTool,

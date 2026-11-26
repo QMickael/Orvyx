@@ -114,6 +114,7 @@ class NewSpriteDialog(QDialog):
         return spin
 
     def set_size(self, width: int, height: int) -> None:
+        """Remplit la largeur et la hauteur (taille courante en un clic)."""
         self.width_spin.setValue(width)
         self.height_spin.setValue(height)
 

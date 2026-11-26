@@ -75,6 +75,8 @@ class OrvyxToolBar(ThemedMixin, QToolBar):
             icon: nom d'icône (``"file.save"``, voir ``icons.ICONS``), recoloré à chaque changement de thème.
             slot: appelé sur ``triggered`` (reçoit ``checked`` si l'action est cochable).
             shortcut: raccourci (``"Ctrl+S"``), ajouté à l'infobulle.
+            checkable: l'action est un interrupteur (enfoncé ou non).
+            checked: état initial d'une action cochable.
             tooltip: infobulle source ; par défaut le texte.
             icon_role: rôle de couleur de l'icône (``"text"``, ``"accent"``…).
         """
@@ -130,6 +132,7 @@ class OrvyxToolBar(ThemedMixin, QToolBar):
         return self._actions[action_id]
 
     def action_ids(self) -> list[str]:
+        """Identifiants des actions, dans l'ordre d'ajout."""
         return list(self._actions)
 
     # ── Thème / langue ────────────────────────────────────────────────────

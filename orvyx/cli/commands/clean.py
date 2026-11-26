@@ -1,8 +1,11 @@
+"""``orvyx clean`` : supprime les dossiers produits par la construction."""
+
 import shutil
 from pathlib import Path
 
 
 def clean_cmd(project: str):
+    """Supprime ``build/`` et ``dist/`` du projet ``project``."""
     print(f"🧹 Cleaning {project}...")
 
     for folder in ["build", "dist"]:

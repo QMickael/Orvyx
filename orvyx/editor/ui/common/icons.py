@@ -180,4 +180,5 @@ class IconProvider:
         return self.get(name, role, **options).pixmap(size, size)
 
     def clear_cache(self) -> None:
+        """Oublie les icônes déjà fabriquées (après un changement de thème)."""
         self._cache.clear()

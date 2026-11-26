@@ -21,6 +21,15 @@ from orvyx.editor.ui.common.theme_manager import ThemeManager
 # ═══════════════════════════════════════════════════════════════════════
 
 class OutlineItem:
+    """Élément de la structure : classe, fonction, méthode ou constante.
+
+    Args:
+        name: nom affiché.
+        type_: ``class``, ``function``, ``async_function``, ``method``,
+            ``async_method`` ou ``constant``.
+        line: ligne de la définition (1-based).
+        decorators: noms des décorateurs.
+    """
     def __init__(self, name: str, type_: str, line: int,
                  decorators: list[str] | None = None):
         self.name       = name
@@ -30,6 +39,7 @@ class OutlineItem:
         self.children   : list[OutlineItem] = []
 
     def add_child(self, child: OutlineItem):
+        """Ajoute un élément enfant (méthode d'une classe)."""
         self.children.append(child)
 
 
@@ -38,6 +48,7 @@ class OutlineItem:
 # ═══════════════════════════════════════════════════════════════════════
 
 class PythonOutlineParser:
+    """Structure d'un fichier Python, lue avec ``ast`` (sans l'exécuter)."""
 
     @staticmethod
     def _decorators(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> list[str]:
@@ -69,6 +80,10 @@ class PythonOutlineParser:
 
     @classmethod
     def parse(cls, code: str) -> list[OutlineItem]:
+        """Éléments de premier niveau de ``code`` (méthodes en enfants des classes).
+
+        Code invalide : liste vide.
+        """
         try:
             tree = ast.parse(code)
         except Exception:
@@ -220,12 +235,15 @@ class OutlinePanel(OrvyxDockWidget):
         self.setWidget(self._tree)
 
     def update_outline(self, code: str):
+        """Affiche la structure de ``code``."""
         self._tree.update_outline(code)
 
     def clear_outline(self):
+        """Vide la structure (aucun fichier affiché)."""
         self._tree.clear_outline()
 
     def tree(self) -> _OutlineTree:
+        """L'arbre de la structure (tests, inspection)."""
         return self._tree
 
     def _apply_theme(self) -> None:

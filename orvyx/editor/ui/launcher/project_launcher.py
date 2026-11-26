@@ -244,12 +244,14 @@ class ProjectLauncher(QDialog):
     # ── Pages ─────────────────────────────────────────────────────────────
 
     def show_recent(self) -> None:
+        """Affiche la page des projets récents."""
         self._clear_status()
         self.pages.setCurrentIndex(PAGE_RECENT)
         self.open_btn.setDefault(True)
         self.search_input.setFocus()
 
     def show_create(self) -> None:
+        """Affiche la page « Nouveau projet »."""
         self._clear_status()
         self.pages.setCurrentIndex(PAGE_CREATE)
         self.create_btn.setDefault(True)
@@ -300,6 +302,7 @@ class ProjectLauncher(QDialog):
         self._update_buttons()
 
     def selected_path(self) -> str | None:
+        """Manifeste du projet récent sélectionné (``None`` : aucun, ou masqué par la recherche)."""
         item = self.recent_list.currentItem()
         if item is None or item.isHidden():
             return None
@@ -317,6 +320,7 @@ class ProjectLauncher(QDialog):
     # ── Actions ───────────────────────────────────────────────────────────
 
     def open_selected(self) -> None:
+        """Ouvre le projet récent sélectionné et ferme le lanceur (projet disparu : message)."""
         path = self.selected_path()
         if path is None:
             return
@@ -340,12 +344,14 @@ class ProjectLauncher(QDialog):
                                   "(no readable .orvyx file).").format(path=path))
 
     def remove_selected(self) -> None:
+        """Retire le projet sélectionné de la liste des récents (le dossier reste)."""
         path = self.selected_path()
         if path is not None:
             self._clear_status()
             self.pm.remove_recent(path)       # → recent_changed → refresh()
 
     def create_project(self) -> None:
+        """Crée le projet du formulaire, l'ouvre et ferme le lanceur (erreur : message)."""
         error = self.form.error()
         if error:
             self._show_status(error)
@@ -377,6 +383,7 @@ class ProjectLauncher(QDialog):
 
     def done(self, result: int) -> None:
         # Le lanceur ne doit plus réagir aux projets récents une fois fermé
+        """Qt : à la fermeture, cesse de suivre la liste des projets récents."""
         try:
             self.pm.recent_changed.disconnect(self.refresh)
         except (RuntimeError, TypeError):

@@ -32,6 +32,7 @@ class ColorSlotButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mousePressEvent(self, event):
+        """Qt : clic gauche → ``left_clicked``, clic droit → ``right_clicked``."""
         if event.button() == Qt.MouseButton.RightButton:
             self.right_clicked.emit(self._idx)
         else:
@@ -73,6 +74,7 @@ class PalettePanel(OrvyxDockWidget):
 
     @property
     def colors(self) -> list[str | None]:
+        """Couleurs des cases (``None`` : case vide)."""
         return list(self._colors)
 
     # ── Thème / langue ────────────────────────────────────────────────────
@@ -116,6 +118,7 @@ class PalettePanel(OrvyxDockWidget):
             self.set_color(idx, color.name().upper())
 
     def set_color(self, idx: int, color: str) -> None:
+        """Range ``color`` dans la case ``idx`` et enregistre les favoris."""
         self._colors[idx] = color
         save_favorites([c for c in self._colors if c])
         self._apply_theme()

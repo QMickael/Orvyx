@@ -74,5 +74,10 @@ orvyx = [
     "cli/templates/*.tpl",
 ]
 
+[tool.ruff.lint.pydocstyle]
+# Docstrings en style Google (Args:, Returns:, Raises:) ; textes en français.
+# Couverture vérifiée par tests/test_docstrings.py.
+convention = "google"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

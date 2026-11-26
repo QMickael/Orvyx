@@ -39,6 +39,11 @@ TAB_TITLES = (
 
 class MainWindow(QMainWindow):
     #: Menus : (titre source, identifiants de commandes ; None = séparateur)
+    """Fenêtre principale : menus, barre latérale et les quatre éditeurs.
+
+    Args:
+        app: l'application (``OrvyxApp``).
+    """
     MENUS = (
         (QT_TRANSLATE_NOOP("MainWindow", "Game"), (
             "project.launcher", None, "project.new", "project.open", None,
@@ -117,6 +122,7 @@ class MainWindow(QMainWindow):
         self.commands.refresh()
 
     def create_menus(self) -> None:
+        """Menus Jeu, Paramètres et Aide, à partir de :attr:`MENUS`."""
         menu_bar = self.menuBar()
         for title, command_ids in self.MENUS:
             menu = menu_bar.addMenu(translate("MainWindow", title))
@@ -162,12 +168,14 @@ class MainWindow(QMainWindow):
         return widget if isinstance(widget, BaseEditorTab) else None
 
     def can_leave_project(self) -> bool:
+        """Voir :func:`orvyx.editor.commands.project.can_leave_project`."""
         return can_leave_project(self)
 
     # ── Fermeture et session ──────────────────────────────────────────────
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API Qt)
         # Chaque éditeur peut annuler la fermeture (fichier non enregistré…)
+        """Qt : chaque éditeur peut annuler ; sinon, session enregistrée et éditeurs arrêtés."""
         if not all(tab.can_close() for tab in self.editor_tabs):
             event.ignore()
             return
@@ -177,7 +185,9 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def save_session(self) -> None:
+        """Voir :func:`~orvyx.editor.ui.window_session.save_window_session`."""
         save_window_session(self)
 
     def restore_session(self) -> None:
+        """Voir :func:`~orvyx.editor.ui.window_session.restore_window_session`."""
         restore_window_session(self)

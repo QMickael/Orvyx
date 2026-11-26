@@ -38,6 +38,7 @@ LAYER_TYPES = {
 
 
 def layer_type(layer) -> str:
+    """Type d'un calque : ``"tile"``, ``"object"`` ou ``"image"``."""
     if hasattr(layer, "data"):
         return "tile"
     if hasattr(layer, "objects"):
@@ -136,11 +137,13 @@ class LayerItem(QWidget):
     # ── Apparence ─────────────────────────────────────────────────────────
 
     def retranslate(self) -> None:
+        """Retraduit les infobulles de la ligne."""
         self._vis_btn.setToolTip(translate("TileMapEd", "Visibility"))
         self._lock_btn.setToolTip(translate("TileMapEd", "Lock"))
         self._opacity_slider.setToolTip(translate("TileMapEd", "Opacity"))
 
     def apply_theme(self) -> None:
+        """Recolore la ligne et ses icônes selon le thème."""
         t = self.theme
         icon, role = LAYER_TYPES[self._layer_type()]
         self._type_lbl.setPixmap(t.icons.pixmap(icon, Metrics.ICON_SM, role))
@@ -179,10 +182,12 @@ class LayerItem(QWidget):
                                           "warning" if locked else "text.secondary"))
 
     def set_active(self, v: bool) -> None:
+        """Met la ligne en avant (calque actif) ou non."""
         self._active = v
         self.apply_theme()
 
     def refresh(self) -> None:
+        """Relit le calque : nom, visibilité, verrou, opacité."""
         self._name_lbl.setText(self._layer.name)
         self._vis_btn.setChecked(self._layer.visible)
         self._lock_btn.setChecked(getattr(self._layer, "locked", False))
@@ -207,14 +212,17 @@ class LayerItem(QWidget):
         self.opacity_changed.emit(self.layer_idx, val / 100.0)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Qt : un clic rend le calque actif."""
         self.item_clicked.emit(self.layer_idx)
         super().mousePressEvent(event)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        """Qt : un double-clic demande à renommer le calque."""
         self.rename_requested.emit(self.layer_idx)
         super().mouseDoubleClickEvent(event)
 
     def contextMenuEvent(self, event) -> None:
+        """Qt : menu Renommer / Dupliquer / Supprimer."""
         t = self.theme
         menu = QMenu(self)
         menu.setStyleSheet(context_menu_css(t))
@@ -315,6 +323,7 @@ class LayersPanel(OrvyxDockWidget):
     # ── document ───────────────────────────────────────────────────────────
 
     def set_document(self, doc: "TilemapDocument") -> None:
+        """Affiche les calques de ``doc``."""
         self._doc = doc
         self._active_idx = 0
         self._rebuild()
@@ -359,6 +368,7 @@ class LayersPanel(OrvyxDockWidget):
         self.layer_selected.emit(idx)
 
     def set_active_layer(self, idx: int) -> None:
+        """Rend actif le calque ``idx`` (mise en avant de sa ligne)."""
         if 0 <= idx < len(self._items):
             self._select(idx)
 
@@ -449,4 +459,5 @@ class LayersPanel(OrvyxDockWidget):
 
     @property
     def active_index(self) -> int:
+        """Index du calque actif."""
         return self._active_idx

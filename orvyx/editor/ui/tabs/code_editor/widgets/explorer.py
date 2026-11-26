@@ -56,10 +56,12 @@ class OpenFilesDelegate(QStyledItemDelegate):
         self._BG_SELECT  = t.get_color("surface.selected")
 
     def apply_theme(self, theme_name: str | None = None) -> None:
+        """Relit les couleurs du thème."""
         self._load_colors()
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem,
               index: QModelIndex):
+        """Qt : fond (sélection, fichier ouvert, survol), icône du type, nom."""
         path    = self._model.filePath(index)
         is_open = path in self._open_paths
         is_selected = bool(option.state & QStyle.StateFlag.State_Selected)
@@ -93,6 +95,7 @@ class OpenFilesDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option: QStyleOptionViewItem,
                  index: QModelIndex) -> QSize:
+        """Qt : hauteur de ligne fixe (24 px)."""
         return QSize(super().sizeHint(option, index).width(), 24)
 
 
@@ -152,6 +155,7 @@ class ExplorerPanel(OrvyxDockWidget):
         self._apply_theme()
 
     def show_tree(self, visible: bool) -> None:
+        """Affiche l'arborescence, ou le message « aucun dossier »."""
         self.stack.setCurrentWidget(self.tree if visible else self.empty)
 
     def _apply_theme(self) -> None:

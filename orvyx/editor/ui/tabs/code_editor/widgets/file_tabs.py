@@ -32,6 +32,13 @@ log = logging.getLogger(__name__)
 # ══════════════════════════════════════════════════════════════════════════════
 
 class EditorTab:
+    """Un fichier ouvert : chemin, éditeur, encodage, langage.
+
+    Args:
+        app: l'application (réglages, thème).
+        path: chemin du fichier (``__new__…`` : « Sans titre »).
+        content: texte initial.
+    """
     _LANG = {
         ".py": "Python",    ".js": "JavaScript", ".ts": "TypeScript",
         ".html": "HTML",    ".css": "CSS",        ".json": "JSON",
@@ -61,6 +68,7 @@ class EditorTab:
 
     @property
     def title(self) -> str:
+        """Nom affiché dans l'onglet (nom du fichier, ou « Sans titre »)."""
         return self.path.split("/")[-1] if self.path else translate("CodEd", "Untitled")
 
 
@@ -111,6 +119,7 @@ class TabButton(QWidget):
         self.apply_theme()
 
     def apply_theme(self, theme_name: str | None = None) -> None:
+        """Recolore l'onglet selon le thème."""
         t = ThemeManager.instance()
         self._close_btn.setIcon(t.get_icon("nav.close", "text.dim"))
         self.setStyleSheet(f"""
@@ -133,14 +142,17 @@ class TabButton(QWidget):
         """)
 
     def set_title(self, t: str):
+        """Change le titre (largeur ajustée, entre 100 et 240 px)."""
         self._label.setText(t)
         w = self._label.fontMetrics().horizontalAdvance(t) + 60
         self.setFixedWidth(max(100, min(w, 240)))
 
     def set_modified(self, v: bool):
+        """Affiche le point « modifié » ou non."""
         self._dot.setVisible(v)
 
     def set_active(self, v: bool):
+        """Met l'onglet en avant (fichier affiché) ou non."""
         self._is_active = v
         self.setProperty("active", "true" if v else "false")
         for w in (self, self._label):
@@ -148,6 +160,7 @@ class TabButton(QWidget):
             w.style().polish(w)
 
     def mousePressEvent(self, e):
+        """Qt : clic : affiche le fichier ; clic molette : ferme l'onglet."""
         if e.button() == Qt.MouseButton.MiddleButton:   # clic molette : fermer
             self.close_requested.emit()
             return
@@ -160,6 +173,12 @@ class TabButton(QWidget):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TabBar(QScrollArea):
+    """Barre d'onglets des fichiers ouverts, défilante.
+
+    Signals:
+        tab_selected(int): onglet cliqué.
+        tab_closed(int): fermeture demandée (croix ou clic molette).
+    """
     tab_selected = Signal(int)
     tab_closed   = Signal(int)
 
@@ -182,6 +201,7 @@ class TabBar(QScrollArea):
         self.apply_theme()
 
     def apply_theme(self, theme_name: str | None = None) -> None:
+        """Recolore la barre et ses onglets."""
         t = ThemeManager.instance()
         self.setStyleSheet(f"""
             QScrollArea#code_tab_bar {{
@@ -194,6 +214,11 @@ class TabBar(QScrollArea):
             btn.apply_theme()
 
     def add_tab(self, title: str) -> int:
+        """Ajoute un onglet ``title`` à la fin.
+
+        Returns:
+            Son index.
+        """
         btn = TabButton(title)
         btn.set_title(title)
         idx = len(self._btns)
@@ -204,6 +229,7 @@ class TabBar(QScrollArea):
         return idx
 
     def remove_tab(self, idx: int):
+        """Retire l'onglet ``idx`` (masqué tout de suite)."""
         if 0 <= idx < len(self._btns):
             btn = self._btns.pop(idx)
             self._lo.removeWidget(btn)
@@ -211,20 +237,24 @@ class TabBar(QScrollArea):
             btn.deleteLater()
 
     def set_active(self, idx: int):
+        """Met en avant l'onglet ``idx`` et le fait défiler jusqu'à la vue."""
         for i, b in enumerate(self._btns):
             b.set_active(i == idx)
         if 0 <= idx < len(self._btns):
             self.ensureWidgetVisible(self._btns[idx])
 
     def set_modified(self, idx: int, v: bool):
+        """Point « modifié » de l'onglet ``idx``."""
         if 0 <= idx < len(self._btns):
             self._btns[idx].set_modified(v)
 
     def update_title(self, idx: int, t: str):
+        """Nouveau titre de l'onglet ``idx``."""
         if 0 <= idx < len(self._btns):
             self._btns[idx].set_title(t)
 
     def count(self) -> int:
+        """Nombre d'onglets."""
         return len(self._btns)
 
     def _click(self, idx: int):
@@ -232,6 +262,7 @@ class TabBar(QScrollArea):
         self.tab_selected.emit(idx)
 
     def wheelEvent(self, e: QWheelEvent):
+        """Qt : la molette fait défiler les onglets horizontalement."""
         self.horizontalScrollBar().setValue(
             self.horizontalScrollBar().value() - e.angleDelta().y() // 2)
         e.accept()

@@ -1,3 +1,5 @@
+"""Point d'entrée de l'éditeur (commande ``orvyx-editor`` / ``orvyx open``)."""
+
 import sys
 from pathlib import Path
 
@@ -13,6 +15,7 @@ ICON_PATH = Path(__file__).parent / "assets" / "icons" / "orvyx_256.png"
 app = None
 
 def main():
+    """Démarre l'éditeur : lanceur de projets (ou dernier projet), puis fenêtre principale."""
     global app
     app = OrvyxApp(sys.argv)
     icon = QIcon(str(ICON_PATH))

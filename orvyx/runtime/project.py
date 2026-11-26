@@ -1,3 +1,5 @@
+"""Projet vu par le moteur : manifeste ``.orvyx`` et accès aux réglages du jeu."""
+
 from pathlib import Path
 
 from orvyx.core.project import find_project_file, read_project
@@ -5,6 +7,12 @@ from orvyx.runtime.paths import get_base_path, is_frozen
 
 
 class Project:
+    """Projet chargé par le moteur.
+
+    Args:
+        root: dossier du projet.
+        data: contenu du manifeste ``.orvyx``.
+    """
     def __init__(self, root: Path, data: dict):
         self.root = root
         self.data = data
@@ -13,6 +21,11 @@ class Project:
     def load(cls, path: str) -> "Project":
         # En mode bundlé (PyInstaller), on ignore `path` (souvent ".") et on
         # lit directement depuis le dossier de décompression.
+        """Charge le projet du dossier ``path`` (exécutable : dossier embarqué).
+
+        Raises:
+            FileNotFoundError: aucun manifeste ``.orvyx`` trouvé.
+        """
         source = get_base_path() if is_frozen() else Path(path)
         p = find_project_file(source)
         if p is None:
@@ -25,33 +38,41 @@ class Project:
     # --- accès rapides aux settings ---
     @property
     def engine(self) -> dict:
+        """Section ``engine`` du manifeste (taille, fps, plein écran…)."""
         return self.data["engine"]
 
     @property
     def width(self) -> int:
+        """Largeur de la fenêtre du jeu."""
         return self.engine["width"]
 
     @property
     def height(self) -> int:
+        """Hauteur de la fenêtre du jeu."""
         return self.engine["height"]
 
     @property
     def fps(self) -> int:
+        """Images par seconde visées."""
         return self.engine["fps"]
 
     @property
     def fullscreen(self) -> bool:
+        """Le jeu s'ouvre-t-il en plein écran ?"""
         return self.engine["fullscreen"]
 
     @property
     def title(self) -> str:
+        """Titre de la fenêtre du jeu."""
         return self.data.get("title", self.data.get("name", "Orvyx Game"))
 
     @property
     def gravity_enabled(self) -> bool:
+        """La physique applique-t-elle la gravité ?"""
         return self.engine.get("gravity", False)
 
     def scene_path(self, index: int = 0) -> Path:
+        """Fichier de la scène ``index`` du manifeste (0 : la première)."""
         return self.root / self.data["scenes"][index]
 
     def asset_path(self, relative: str) -> Path:

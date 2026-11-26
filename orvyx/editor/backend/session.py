@@ -78,14 +78,17 @@ class SessionManager:
         self._data[section] = copy.deepcopy(data)
 
     def sections(self) -> list[str]:
+        """Sections présentes dans la session (``"window"``, ``"editors.coded"``…)."""
         return list(self._data)
 
     def clear(self) -> None:
+        """Oublie toute la session (en mémoire ; voir :meth:`save`)."""
         self._data = {}
 
     # ── Fichier ───────────────────────────────────────────────────────────
 
     def load(self) -> None:
+        """Relit le fichier de session ; fichier absent ou illisible : session vide."""
         self._data = {}
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
@@ -101,6 +104,11 @@ class SessionManager:
             self._import_legacy_coded()
 
     def save(self) -> None:
+        """Écrit la session sur le disque (écriture atomique).
+
+        Raises:
+            OSError: écriture impossible.
+        """
         self.path.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_json(self.path, {"version": FORMAT_VERSION, **self._data})
 

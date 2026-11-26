@@ -58,6 +58,7 @@ def _menu_action(tab, text: str, slot, shortcut: str | None = None) -> QAction:
 
 def build_menu(tab) -> None:
     # Actions propres aux menus : recréées à chaque traduction
+    """Menus Fichier, Édition et Vue de l'onglet (actions de menu recréées à chaque traduction)."""
     for a in getattr(tab, "_menu_actions", []):
         tab.removeAction(a)
         a.deleteLater()

@@ -1,4 +1,5 @@
-# orvyx/editor/sprited/export_dialog.py
+"""Dialogue d'export en planche de sprites : en ligne ou en grille."""
+
 from __future__ import annotations
 from orvyx.editor.i18n import translate
 from PySide6.QtWidgets import (
@@ -68,8 +69,10 @@ class SpritesheetExportDialog(QDialog):
     # ------------------------------------------------------------------
     @property
     def layout_mode(self) -> str:
+        """Disposition choisie : ``"horizontal"`` ou ``"grid"``."""
         return "grid" if self._rb_grid.isChecked() else "horizontal"
 
     @property
     def columns(self) -> int:
+        """Nombre de colonnes de la grille."""
         return self._cols_spin.value()

@@ -71,6 +71,7 @@ def blank_image(w: int, h: int) -> QImage:
 
 
 def clone_image(img: QImage) -> QImage:
+    """Copie indépendante d'une ``QImage``."""
     return img.copy()
 
 

@@ -160,6 +160,7 @@ class ProjectPanel(OrvyxDockWidget):
 
     @property
     def root(self) -> Path | None:
+        """Dossier du projet affiché (``None`` : aucun projet)."""
         return self._root
 
     def set_root(self, root: str | Path | None) -> None:
@@ -186,6 +187,7 @@ class ProjectPanel(OrvyxDockWidget):
         return self._proxy.mapFromSource(self._model.index(str(path)))
 
     def path_at(self, index: QModelIndex) -> Path:
+        """Chemin du fichier ou dossier de l'élément ``index`` de la vue."""
         return Path(self._model.filePath(self._proxy.mapToSource(index)))
 
     # ──────────────────────────────────────────────────────────────────────────

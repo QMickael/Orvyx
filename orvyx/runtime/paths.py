@@ -1,3 +1,5 @@
+"""Chemins du jeu, en développement comme dans un exécutable PyInstaller."""
+
 import sys
 from pathlib import Path
 

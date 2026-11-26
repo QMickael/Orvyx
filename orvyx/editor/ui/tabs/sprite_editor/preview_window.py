@@ -121,11 +121,13 @@ class PreviewWindow(QDialog):
         ThemeManager.instance().theme_changed.connect(self.apply_theme)
 
     def apply_theme(self, *_):
+        """Recolore le damier et le fond selon le thème."""
         t = ThemeManager.instance()
         self._lbl_info.setStyleSheet(f"font-size: 10px; color: {t.get_css('text.secondary')};")
         self._canvas.update()
 
     def changeEvent(self, event):
+        """Qt : retraduit le titre au changement de langue."""
         if event.type() == QEvent.Type.LanguageChange:
             self.setWindowTitle(translate("SpritEd", "Preview"))
             self._draw()
@@ -134,6 +136,7 @@ class PreviewWindow(QDialog):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SpriteDocument):
+        """Sprite animé dans l'aperçu."""
         self._doc = doc
         self._fi  = 0
         self._restart_timer()
@@ -144,6 +147,7 @@ class PreviewWindow(QDialog):
         self._draw()
 
     def notify_frame_changed(self, frame_idx: int):
+        """Affiche l'image ``frame_idx`` (choisie dans la ligne de temps)."""
         self._fi = frame_idx
         self._draw()
 
@@ -179,10 +183,12 @@ class PreviewWindow(QDialog):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def closeEvent(self, event):
+        """Qt : arrête l'animation."""
         self._timer.stop()
         super().closeEvent(event)
 
     def showEvent(self, event):
+        """Qt : lance l'animation et prévient (``visibility_changed``)."""
         super().showEvent(event)
         if self._doc:
             self._restart_timer()
@@ -190,6 +196,7 @@ class PreviewWindow(QDialog):
         self.visibility_changed.emit(True)
 
     def hideEvent(self, event):
+        """Qt : arrête l'animation et prévient (``visibility_changed``)."""
         self._timer.stop()
         super().hideEvent(event)
         self.visibility_changed.emit(False)

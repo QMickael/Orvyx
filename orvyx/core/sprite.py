@@ -42,6 +42,7 @@ def blank_image(w: int, h: int) -> Image.Image:
 
 
 def clone_image(img: Image.Image) -> Image.Image:
+    """Copie indépendante d'une image PIL."""
     return img.copy()
 
 
@@ -64,6 +65,15 @@ def b64_to_image(data: str) -> Image.Image:
 
 @dataclass
 class LayerData:
+    """Calque d'un sprite : une image PIL RGBA par image de l'animation.
+
+    Attributes:
+        name: nom affiché.
+        visible: affiché et fusionné dans le rendu.
+        locked: protégé contre le dessin.
+        opacity: opacité de fusion (0 à 1).
+        images: une image par image de l'animation.
+    """
     name:    str
     visible: bool  = True
     locked:  bool  = False
@@ -73,11 +83,13 @@ class LayerData:
     images: list[Image.Image] = field(default_factory=list)
 
     def clone(self) -> "LayerData":
+        """Copie indépendante du calque (images comprises)."""
         c = LayerData(self.name, self.visible, self.locked, self.opacity)
         c.images = [clone_image(img) for img in self.images]
         return c
 
     def to_orvyx(self) -> dict:
+        """Calque au format ``.osprite`` (images en PNG base64)."""
         return {
             "name":    self.name,
             "visible": self.visible,
@@ -88,6 +100,7 @@ class LayerData:
 
     @staticmethod
     def from_orvyx(d: dict) -> "LayerData":
+        """Calque lu depuis :meth:`to_orvyx`."""
         layer = LayerData(
             name    = d.get("name",    "Layer"),
             visible = d.get("visible", True),
@@ -147,6 +160,7 @@ class SpriteDocument:
     @classmethod
     def blank(cls, width: int = DEFAULT_W, height: int = DEFAULT_H,
               frame_count: int = 1) -> "SpriteDocument":
+        """Sprite transparent d'un calque, marqué enregistré."""
         doc = cls(width, height, frame_count)
         layer = LayerData("Layer 0")
         layer.images = [blank_image(width, height) for _ in range(frame_count)]
@@ -158,21 +172,25 @@ class SpriteDocument:
 
     @property
     def frame_count(self) -> int:
+        """Nombre d'images de l'animation."""
         if not self.layers:
             return self._frame_count
         return len(self.layers[0].images)
 
     def add_frame(self) -> None:
+        """Ajoute une image vide à la fin de l'animation (point d'annulation)."""
         self._push_undo()
         for layer in self.layers:
             layer.images.append(blank_image(self.width, self.height))
 
     def duplicate_frame(self, idx: int) -> None:
+        """Insère une copie de l'image ``idx`` juste après elle (point d'annulation)."""
         self._push_undo()
         for layer in self.layers:
             layer.images.insert(idx + 1, clone_image(layer.images[idx]))
 
     def remove_frame(self, idx: int) -> None:
+        """Supprime l'image ``idx`` (jamais la dernière restante)."""
         if self.frame_count <= 1:
             return
         self._push_undo()
@@ -182,6 +200,11 @@ class SpriteDocument:
     # ── Layer helpers ─────────────────────────────────────────────────────────
 
     def add_layer(self, name: str | None = None) -> int:
+        """Ajoute un calque vide au-dessus des autres (point d'annulation).
+
+        Returns:
+            Son index (0 : en haut).
+        """
         self._push_undo()
         n = name or f"Layer {len(self.layers)}"
         layer = LayerData(n)
@@ -191,12 +214,18 @@ class SpriteDocument:
         return 0
 
     def remove_layer(self, idx: int) -> None:
+        """Supprime le calque ``idx`` (jamais le dernier restant)."""
         if len(self.layers) <= 1:
             return
         self._push_undo()
         del self.layers[idx]
 
     def duplicate_layer(self, idx: int) -> int:
+        """Duplique le calque ``idx`` (« … copy ») au-dessus de lui.
+
+        Returns:
+            L'index de la copie.
+        """
         self._push_undo()
         clone = self.layers[idx].clone()
         clone.name = clone.name + " copy"
@@ -204,6 +233,7 @@ class SpriteDocument:
         return idx
 
     def move_layer_up(self, idx: int) -> None:
+        """Monte le calque ``idx`` d'un cran (vers l'avant-plan)."""
         if idx <= 0:
             return
         self._push_undo()
@@ -211,6 +241,7 @@ class SpriteDocument:
             self.layers[idx - 1], self.layers[idx])
 
     def move_layer_down(self, idx: int) -> None:
+        """Descend le calque ``idx`` d'un cran (vers l'arrière-plan)."""
         if idx >= len(self.layers) - 1:
             return
         self._push_undo()
@@ -220,19 +251,23 @@ class SpriteDocument:
     # ── Pixel access ──────────────────────────────────────────────────────────
 
     def image(self, layer_idx: int, frame_idx: int) -> Image.Image:
+        """Image PIL du calque ``layer_idx`` pour l'image ``frame_idx`` (modifiable)."""
         return self.layers[layer_idx].images[frame_idx]
 
     def set_pixel(self, layer_idx: int, frame_idx: int,
                   x: int, y: int, rgba: tuple[int, int, int, int]) -> None:
+        """Change un pixel (RGBA) ; hors du sprite : ignoré."""
         if 0 <= x < self.width and 0 <= y < self.height:
             self.layers[layer_idx].images[frame_idx].putpixel((x, y), rgba)
             self._dirty = True
 
     def get_pixel(self, layer_idx: int, frame_idx: int,
                   x: int, y: int) -> tuple[int, int, int, int]:
+        """Couleur RGBA d'un pixel."""
         return self.layers[layer_idx].images[frame_idx].getpixel((x, y))  # type: ignore
 
     def in_bounds(self, x: int, y: int) -> bool:
+        """Le pixel (x, y) est-il dans le sprite ?"""
         return 0 <= x < self.width and 0 <= y < self.height
 
     # ── Composite ─────────────────────────────────────────────────────────────
@@ -254,12 +289,14 @@ class SpriteDocument:
     # ── Flip ──────────────────────────────────────────────────────────────────
 
     def flip_horizontal(self, frame_idx: int) -> None:
+        """Retourne horizontalement l'image ``frame_idx`` de tous les calques."""
         self._push_undo()
         for layer in self.layers:
             layer.images[frame_idx] = layer.images[frame_idx].transpose(
                 Image.Transpose.FLIP_LEFT_RIGHT)
 
     def flip_vertical(self, frame_idx: int) -> None:
+        """Retourne verticalement l'image ``frame_idx`` de tous les calques."""
         self._push_undo()
         for layer in self.layers:
             layer.images[frame_idx] = layer.images[frame_idx].transpose(
@@ -279,15 +316,21 @@ class SpriteDocument:
         self.layers = [layer.clone() for layer in snapshot]
 
     def undo(self) -> bool:
+        """Annule la dernière modification ; ``False`` s'il n'y en a pas."""
         return self._history.undo()
 
     def redo(self) -> bool:
+        """Rétablit la dernière modification annulée ; ``False`` s'il n'y en a pas."""
         return self._history.redo()
 
     @property
-    def can_undo(self) -> bool: return self._history.can_undo
+    def can_undo(self) -> bool:
+        """Y a-t-il une modification à annuler ?"""
+        return self._history.can_undo
     @property
-    def can_redo(self) -> bool: return self._history.can_redo
+    def can_redo(self) -> bool:
+        """Y a-t-il une modification à rétablir ?"""
+        return self._history.can_redo
 
     # ── Spritesheet ───────────────────────────────────────────────────────────
 
@@ -301,6 +344,7 @@ class SpriteDocument:
     # ── Sérialisation Orvyx (.osprite) ───────────────────────────────────────
 
     def to_orvyx_dict(self) -> dict:
+        """Sprite au format ``.osprite`` (JSON, calques en PNG base64)."""
         return {
             "orvyx_version": ORVYX_FORMAT_VERSION,
             "type":          "orvyx_sprite",
@@ -343,4 +387,6 @@ class SpriteDocument:
         """``True`` si le contenu diffère de la référence (comparaison des pixels)."""
         return self._signature() != self._saved
     @property
-    def path(self) -> Path | None: return self._path
+    def path(self) -> Path | None:
+        """Fichier ``.osprite`` du sprite (``None`` : jamais enregistré)."""
+        return self._path

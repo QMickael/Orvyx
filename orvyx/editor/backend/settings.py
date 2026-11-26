@@ -234,12 +234,15 @@ class SettingsManager(QObject):
         return copy.deepcopy(self._values[key])  # KeyError si clé inconnue
 
     def default(self, key: str) -> Any:
+        """Valeur par défaut du réglage ``key`` (copie)."""
         return copy.deepcopy(self.schema[key].default)
 
     def keys(self) -> list[str]:
+        """Noms de tous les réglages connus."""
         return list(self.schema)
 
     def as_dict(self) -> dict[str, Any]:
+        """Copie de toutes les valeurs courantes."""
         return copy.deepcopy(self._values)
 
     def set(self, key: str, value: Any, *, save: bool = True) -> None:
@@ -265,6 +268,7 @@ class SettingsManager(QObject):
         return modified
 
     def reset(self, key: str) -> None:
+        """Remet le réglage ``key`` à sa valeur par défaut (émet ``changed`` si elle change)."""
         self.set(key, self.schema[key].default)
 
     # ── Fichier ───────────────────────────────────────────────────────────

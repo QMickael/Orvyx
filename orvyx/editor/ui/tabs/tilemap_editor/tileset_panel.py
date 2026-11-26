@@ -59,6 +59,7 @@ class TilesetView(QWidget):
     # ── chargement ────────────────────────────────────────────────────────
 
     def set_tileset(self, ts: "TilesetRef", base_path: Path | None = None) -> None:
+        """Affiche le jeu de tuiles ``ts`` (image relative à ``base_path``)."""
         self._ts = ts
         img_path = ts.image
         if base_path and not img_path.startswith("/"):
@@ -103,6 +104,7 @@ class TilesetView(QWidget):
     # ── rendu ─────────────────────────────────────────────────────────────
 
     def paintEvent(self, event):
+        """Qt : image du jeu, grille, tuile survolée et sélection."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
 
@@ -161,6 +163,7 @@ class TilesetView(QWidget):
     # ── souris ────────────────────────────────────────────────────────────
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        """Qt : commence la sélection d'une tuile (ou d'un motif en glissant)."""
         if event.button() == Qt.MouseButton.LeftButton and self._ts:
             tx, ty = self._widget_to_tile(int(event.position().x()),
                                           int(event.position().y()))
@@ -171,6 +174,7 @@ class TilesetView(QWidget):
             self.update()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        """Qt : tuile survolée ; agrandit la sélection pendant un glissé."""
         if self._ts is None:
             return
         tx, ty = self._widget_to_tile(int(event.position().x()),
@@ -183,10 +187,12 @@ class TilesetView(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """Qt : termine la sélection."""
         if event.button() == Qt.MouseButton.LeftButton:
             self._dragging = False
 
     def leaveEvent(self, event) -> None:
+        """Qt : plus de tuile survolée."""
         self._hover_tx = -1
         self._hover_ty = -1
         self.update()
@@ -311,6 +317,7 @@ class TilesetPanel(OrvyxDockWidget):
     # ── document ──────────────────────────────────────────────────────────
 
     def set_document(self, doc: "TilemapDocument") -> None:
+        """Affiche les jeux de tuiles de ``doc``."""
         self._doc = doc
         self._rebuild_tabs()
 

@@ -48,6 +48,14 @@ log = logging.getLogger(__name__)
 
 
 class CodeEditorTab(BaseEditorTab):
+    """Onglet CodEd : explorateur, structure du fichier, fichiers ouverts.
+
+    Le dossier de travail est celui du projet ouvert, ou un dossier choisi
+    (« Ouvrir un dossier ») ; pyright y démarre.
+
+    Args:
+        app: l'application (``OrvyxApp``).
+    """
     session_key = "coded"
 
     def __init__(self, app):
@@ -203,6 +211,7 @@ class CodeEditorTab(BaseEditorTab):
 
     def retranslate(self, lang: str) -> None:
         # Barre d'outils, barre d'état et panneaux se retraduisent seuls
+        """Reconstruit les menus et les libellés dans la nouvelle langue."""
         self.menu_bar.clear()
         build_menu(self)
         self._placeholder.setText(translate("CodEd", "Click on a file in the explorer to open it."))
@@ -214,6 +223,7 @@ class CodeEditorTab(BaseEditorTab):
         return all(self.docs.confirm_unsaved(i) for i in range(len(self.docs.tabs)))
 
     def shutdown(self):
+        """Arrête le formatage en cours et le serveur pyright."""
         self._formatter.stop()
         self.lsp.stop()
 
@@ -256,12 +266,15 @@ class CodeEditorTab(BaseEditorTab):
     _open_file = open_file                           # ancien nom
 
     def close_files(self, paths: list[str], with_children: bool = False) -> bool:
+        """Voir :meth:`OpenDocuments.close_files`."""
         return self.docs.close_files(paths, with_children)
 
     def has_unsaved_changes(self) -> bool:
+        """Un fichier ouvert a-t-il des modifications non enregistrées ?"""
         return self.docs.has_unsaved()
 
     def save_all_documents(self) -> bool:
+        """Enregistre chaque fichier modifié ; ``False`` si l'utilisateur annule."""
         return self.docs.save_all()
 
     def _on_new(self) -> None:
@@ -399,6 +412,7 @@ class CodeEditorTab(BaseEditorTab):
                 "docks": encode_bytes(self._window.saveState())}
 
     def restore_session_state(self, state: dict) -> None:
+        """Disposition des panneaux, dossier choisi et fichiers de la session précédente."""
         super().restore_session_state(state)
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():
@@ -413,15 +427,19 @@ class CodeEditorTab(BaseEditorTab):
     # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
 
     def open_document(self) -> None:
+        """Ouvre un fichier (dialogue)."""
         self._on_open_file()
 
     def save_document(self) -> None:
+        """Enregistre le fichier affiché (puis le formate avec ruff)."""
         self._on_save()
 
     def undo_edit(self) -> None:
+        """Annule la dernière modification du fichier affiché."""
         self._on_undo()
 
     def redo_edit(self) -> None:
+        """Rétablit la dernière modification annulée."""
         self._on_redo()
 
     def _on_undo(self):

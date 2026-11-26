@@ -65,6 +65,11 @@ class _DemoCanvas(QWidget):
 
 
 class DemoWindow(QMainWindow):
+    """Fenêtre de démonstration des composants du Design System.
+
+    Args:
+        i18n: gestionnaire de langue, pour essayer le changement de langue.
+    """
     def __init__(self, i18n: LanguageManager | None = None):
         super().__init__()
         self.setWindowTitle("Orvyx — Design System")
@@ -136,6 +141,11 @@ class DemoWindow(QMainWindow):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Ouvre la démonstration (``python -m orvyx.editor.ui.common.demo``).
+
+    Returns:
+        Le code de sortie de l'application.
+    """
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
     i18n = LanguageManager("fr")
     ThemeManager.instance().set_theme("dracula")

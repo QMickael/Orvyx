@@ -50,6 +50,7 @@ class LanguageManager(QObject):
 
     @property
     def language(self) -> str:
+        """Code de la langue active (``"fr"``, ``"en"``…)."""
         return self._language
 
     @staticmethod

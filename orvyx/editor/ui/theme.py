@@ -1,3 +1,10 @@
+"""Ancienne API de thème, encore utilisée par les préférences et « À propos ».
+
+Les dictionnaires par éditeur ne contiennent plus de couleurs : chaque clé
+pointe vers un rôle du ``ThemeManager``. Le nouveau code utilise directement
+``ThemeManager`` ; ce module disparaîtra avec ses derniers utilisateurs.
+"""
+
 from PySide6.QtWidgets import QComboBox, QStyledItemDelegate, QStyle
 from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt
@@ -36,12 +43,14 @@ class _HoverDelegate(QStyledItemDelegate):
 
 
 class ThemedComboBox(QComboBox):
+    """Liste déroulante dont le menu s'ouvre sous le champ, avec survol coloré."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.view().setMouseTracking(True)
         self.view().setItemDelegate(_HoverDelegate(self.view()))
 
     def showPopup(self):
+        """Qt : ouvre le menu juste sous le champ."""
         super().showPopup()
         popup = self.view().window()
         pos = self.mapToGlobal(self.rect().bottomLeft())
@@ -155,22 +164,27 @@ def get_editor_theme(theme_name: str) -> dict:
 
 
 def get_outline_theme(theme_name: str) -> dict:
+    """Couleurs du plan du code (ancienne API) pour ``theme_name``."""
     return _theme_dict(_OUTLINE_ROLES, theme_name)
 
 
 def get_sprited_theme(theme_name: str) -> dict:
+    """Couleurs de SpritEd (ancienne API) pour ``theme_name``."""
     return _theme_dict(_SPRITED_ROLES, theme_name)
 
 
 def get_chrome_colors(theme_name: str) -> dict:
+    """Couleurs des barres (ancienne API) pour ``theme_name``."""
     return _theme_dict(_CHROME_ROLES, theme_name)
 
 
 def icon_color(theme_name: str) -> str:
+    """Couleur des icônes (texte) pour ``theme_name``."""
     return get_chrome_colors(theme_name)["fg"]
 
 
 def text_color(theme_name: str) -> str:
+    """Couleur du texte pour ``theme_name``."""
     return get_chrome_colors(theme_name)["fg"]
 
 

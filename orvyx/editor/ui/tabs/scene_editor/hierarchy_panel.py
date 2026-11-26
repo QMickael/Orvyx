@@ -192,6 +192,7 @@ class HierarchyPanel(OrvyxDockWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SceneDocument | None) -> None:
+        """Affiche les entités de ``doc`` (``None`` : arbre vide)."""
         self._doc = doc
         self._rebuild_tree()
 
@@ -223,6 +224,7 @@ class HierarchyPanel(OrvyxDockWidget):
         self._rebuild_tree()
 
     def item_for(self, uid: str) -> QTreeWidgetItem | None:
+        """Élément de l'arbre de l'entité ``uid`` (``None`` : absent ou filtré)."""
         return next((i for i in self._items() if i.data(COL_NAME, UID_ROLE) == uid), None)
 
     # ──────────────────────────────────────────────────────────────────────────

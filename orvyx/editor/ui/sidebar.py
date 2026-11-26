@@ -23,10 +23,12 @@ class HorizontalTabBar(QTabBar):
         self.setShape(QTabBar.Shape.RoundedWest)  # empile verticalement
 
     def tabSizeHint(self, index):  # noqa: N802 (API Qt)
+        """Qt : largeur fixe de la barre latérale, hauteur naturelle."""
         s = super().tabSizeHint(index)
         return QSize(SIDEBAR_WIDTH, s.width())    # largeur fixe, hauteur naturelle d'un onglet
 
     def paintEvent(self, event):  # noqa: N802 (API Qt)
+        """Qt : dessine chaque onglet avec son texte à l'horizontale."""
         painter = QStylePainter(self)
         for i in range(self.count()):
             opt = QStyleOptionTab()

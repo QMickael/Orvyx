@@ -63,6 +63,7 @@ class BuildDialog(QDialog):
     # ── Construction ──────────────────────────────────────────────────────
 
     def is_running(self) -> bool:
+        """Une construction est-elle en cours ?"""
         return self._process.state() != QProcess.ProcessState.NotRunning
 
     def build(self, root: str | Path) -> None:
@@ -82,6 +83,7 @@ class BuildDialog(QDialog):
         self.started.emit()
 
     def stop(self) -> None:
+        """Interrompt la construction en cours (PyInstaller est arrêté)."""
         if self.is_running():
             self._process.kill()
             self._process.waitForFinished(3000)
@@ -135,6 +137,7 @@ class BuildDialog(QDialog):
         self.stop_button.setText(translate("MainWindow", "Stop"))
 
     def changeEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        """Qt : retraduit la fenêtre au changement de langue."""
         from PySide6.QtCore import QEvent
         if event.type() == QEvent.Type.LanguageChange:
             self._retranslate()

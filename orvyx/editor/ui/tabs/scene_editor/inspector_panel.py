@@ -591,6 +591,7 @@ class InspectorPanel(OrvyxDockWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SceneDocument | None) -> None:
+        """Scène des entités affichées (pour enregistrer les points d'annulation)."""
         self._doc = doc
 
     def set_asset_root(self, root: str | None) -> None:
@@ -598,6 +599,10 @@ class InspectorPanel(OrvyxDockWidget):
         self._asset_root = str(root) if root else None
 
     def set_entity(self, entity: EntityData | None) -> None:
+        """Affiche ``entity`` : nom, visibilité, verrou, une section par composant.
+
+        ``None`` : message « aucune entité sélectionnée ».
+        """
         self._entity = entity
         self._multi_count = 0
         self._last_edit = None
@@ -621,6 +626,7 @@ class InspectorPanel(OrvyxDockWidget):
                 self._add_section(comp)
 
     def set_multi_selection(self, count: int) -> None:
+        """Plusieurs entités sélectionnées : affiche seulement leur nombre."""
         self.set_entity(None)
         self._multi_count = count
         self._update_hint()

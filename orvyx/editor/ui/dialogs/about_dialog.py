@@ -1,3 +1,5 @@
+"""Fenêtre « À propos » : version, liens, crédits, ligne de commande, licence, journal des modifications."""
+
 from orvyx.editor.i18n import translate
 import qtawesome as qta
 from PySide6.QtWidgets import (
@@ -43,6 +45,12 @@ def read_project_file(name: str) -> str | None:
     return None
 
 class AboutDialog(QDialog):
+    """Fenêtre « À propos », organisée en pages (liste à gauche).
+
+    Args:
+        app: l'application (thème, version).
+        parent: fenêtre parente.
+    """
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
@@ -101,6 +109,7 @@ class AboutDialog(QDialog):
     # --- Pages ---
 
     def general_page(self):
+        """Page « Général » : logo, version, liens (GitHub…)."""
         page = QWidget()
         layout = QGridLayout()
         color = icon_color(self.app.current_theme)
@@ -175,6 +184,7 @@ class AboutDialog(QDialog):
         return page
 
     def credits_page(self):
+        """Page « Crédits »."""
         page = QWidget()
         layout = QVBoxLayout()
         layout.addWidget(QLabel("Développé par toi"))
@@ -183,6 +193,7 @@ class AboutDialog(QDialog):
         return page
 
     def cli_page(self):
+        """Page « Ligne de commande » : options de ``orvyx``."""
         page = QWidget()
         layout = QVBoxLayout()
         text = QTextEdit()
@@ -194,6 +205,7 @@ class AboutDialog(QDialog):
 
 
     def license_page(self):
+        """Page « Licence » (``LICENSE.md``, voir :func:`read_project_file`)."""
         page = QWidget()
         layout = QVBoxLayout()
 
@@ -209,6 +221,7 @@ class AboutDialog(QDialog):
         return page
 
     def changelog_page(self):
+        """Page « Journal des modifications » (``CHANGELOG.md``)."""
         page = QWidget()
         layout = QVBoxLayout()
 
