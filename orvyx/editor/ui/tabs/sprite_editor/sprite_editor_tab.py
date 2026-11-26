@@ -648,11 +648,15 @@ class SpriteEditorTab(BaseEditorTab):
     # ── File operations ───────────────────────────────────────────────────────
 
     def _new_sprite(self):
+        if not self.maybe_save():
+            return
         self._doc          = SpriteDocument.blank(self._spin_w.value(), self._spin_h.value(), 1)
         self._current_path = None
         self._sync_document()
 
     def _open_sprite(self):
+        if not self.maybe_save():
+            return
         path = self.app.file_manager.open_file(
             self, translate("SpritEd", "Open sprite"),
             translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"), kind="sprite")
@@ -672,12 +676,32 @@ class SpriteEditorTab(BaseEditorTab):
         layer = LayerData("Layer 0")
         layer.images = [qimage_to_pil(img)]
         doc.layers   = [layer]
+        doc.mark_saved()
         self._doc          = doc
         self._current_path = path
         self._spin_w.setValue(img.width())
         self._spin_h.setValue(img.height())
         self._sync_document()
         return True
+
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def maybe_save(self) -> bool:
+        """Sprite modifié : propose de l'enregistrer. ``False`` = annulé."""
+        if not self._doc.modified:
+            return True
+        name = Path(self._current_path).name if self._current_path \
+            else translate("SpritEd", "untitled")
+        choice = self.ask_save_changes(name)
+        if choice == "cancel":
+            return False
+        if choice == "save":
+            self._save_sprite()
+            return not self._doc.modified
+        return True
+
+    def can_close(self) -> bool:
+        return self.maybe_save()
 
     # ── Session ───────────────────────────────────────────────────────────
 
@@ -705,6 +729,7 @@ class SpriteEditorTab(BaseEditorTab):
         except Exception:
             QMessageBox.warning(self, "SpritEd", translate("SpritEd", "Could not save image."))
             return
+        self._doc.mark_saved()
         self._current_path = path
         self._update_doc_label()
 

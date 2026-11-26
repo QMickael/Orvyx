@@ -526,6 +526,27 @@ class SceneEditorTab(BaseEditorTab):
         self._refresh_panels()
         self._refresh_toolbar_state()
 
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def maybe_save(self) -> bool:
+        """Scène modifiée : propose de l'enregistrer. ``False`` = l'utilisateur
+        annule (ou l'enregistrement n'a pas abouti)."""
+        if self._doc is None or not self._doc.modified:
+            return True
+        choice = self.ask_save_changes(self._doc.name)
+        if choice == "cancel":
+            return False
+        if choice == "save":
+            self._on_save_scene()
+            return not self._doc.modified
+        return True
+
+    def can_close(self) -> bool:
+        return self.maybe_save()
+
+    def can_leave_project(self) -> bool:
+        return self.maybe_save()
+
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_splitters(self):
@@ -619,7 +640,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "Open or create a game project before creating a scene."),
             )
             return
-        self._new_scene()
+        if self.maybe_save():
+            self._new_scene()
 
     def _on_open_scene(self) -> None:
         if not self.app.project_manager.is_open:
@@ -628,6 +650,8 @@ class SceneEditorTab(BaseEditorTab):
                 translate("SceneEd", "No project open"),
                 translate("SceneEd", "Open or create a game project before creating a scene."),
             )
+            return
+        if not self.maybe_save():
             return
         path = self.app.file_manager.open_file(
             self, translate("SceneEd", "Open scene"), "Scene (*.scene *.json)", kind="scene")

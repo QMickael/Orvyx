@@ -585,6 +585,24 @@ class TilemapEditorTab(BaseEditorTab):
     #  DOCUMENT
     # ══════════════════════════════════════════════════════════════════════
 
+    # ── Modifications non enregistrées ────────────────────────────────────
+
+    def maybe_save(self) -> bool:
+        """Carte modifiée : propose de l'enregistrer. ``False`` = annulé."""
+        if self._doc is None or not self._doc.modified:
+            return True
+        name = self._doc.path.name if self._doc.path else translate("TileMapEd", "Untitled map")
+        choice = self.ask_save_changes(name)
+        if choice == "cancel":
+            return False
+        if choice == "save":
+            self._on_save()
+            return not self._doc.modified
+        return True
+
+    def can_close(self) -> bool:
+        return self.maybe_save()
+
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_splitters(self):
@@ -708,6 +726,8 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_open(self) -> None:
+        if not self.maybe_save():
+            return
         path = self.app.file_manager.open_file(
             self, translate("TileMapEd", "Open a map"),
             translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap")
@@ -755,6 +775,8 @@ class TilemapEditorTab(BaseEditorTab):
     # ══════════════════════════════════════════════════════════════════════
 
     def _on_new_map(self) -> None:
+        if not self.maybe_save():
+            return
         dlg = NewMapDialog(self, tile_size=self.app.settings.get("tilemap.tile_size"))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return

@@ -4,7 +4,7 @@ import qtawesome as qta
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
                             QVBoxLayout, QStackedWidget, QMessageBox
-from PySide6.QtGui import QAction, QGuiApplication
+from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt, QSize, QTimer
 
 import logging
@@ -65,15 +65,13 @@ class MainWindow(QMainWindow):
         QApplication.instance().aboutToQuit.connect(self._on_quit)
     
     def _build_ui(self):
-        screen = QGuiApplication.primaryScreen()
-        geometry = screen.availableGeometry()
-        
         self.setWindowTitle(f"{APP_NAME} - v{APP_VERSION}")
 
-        # Maximisée par défaut ; la session précédente peut en décider autrement
+        # Maximisée par défaut ; la session précédente peut en décider autrement.
+        # (Pas de move() ici : sur une fenêtre cachée, Qt réappliquerait ensuite
+        # l'état maximisé par-dessus celui de la session.)
         self.setWindowState(Qt.WindowState.WindowMaximized)
         self.setMinimumSize(800, 600)
-        self.move(geometry.x(), geometry.y())
 
         self.create_actions()
         self.create_menus()
@@ -181,9 +179,16 @@ class MainWindow(QMainWindow):
         add_action("help.tuto", QT_TRANSLATE_NOOP("MainWindow", "Tutorials"))
 
 
+    def can_leave_project(self) -> bool:
+        """Chaque éditeur peut empêcher de quitter le projet courant
+        (scène non enregistrée…). Toujours vrai si aucun projet n'est ouvert."""
+        if not self.app.project_manager.is_open:
+            return True
+        return all(tab.can_leave_project() for tab in self.editor_tabs)
+
     def open_new_game_dialog(self):
         dialog = NewGameDialog(self.app, self)
-        if not dialog.exec():
+        if not dialog.exec() or not self.can_leave_project():
             return
         try:
             self.app.project_manager.create(**dialog.values())
@@ -194,12 +199,13 @@ class MainWindow(QMainWindow):
 
     def open_launcher(self):
         """Menu Jeu → Lanceur de projets : choisir un autre projet."""
-        ProjectLauncher(self.app, self).exec()
+        if self.can_leave_project():
+            ProjectLauncher(self.app, self).exec()
  
     def _on_open_project(self):
         folder = self.app.file_manager.choose_dir(
             self, translate("MainWindow", "Select project folder"), kind="project")
-        if folder:
+        if folder and self.can_leave_project():
             ok = self.app.project_manager.open(folder)
             if not ok:
                 QMessageBox.warning(
@@ -219,7 +225,7 @@ class MainWindow(QMainWindow):
         self.app.project_manager.save()
 
     def _on_close_project(self):
-        if not self.app.project_manager.is_open:
+        if not self.app.project_manager.is_open or not self.can_leave_project():
             return
         self.app.project_manager.close()
 

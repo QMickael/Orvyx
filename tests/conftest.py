@@ -25,3 +25,20 @@ def _config_utilisateur_isolee(tmp_path_factory):
         pass
     yield tmp
     mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def _detruire_les_widgets_en_attente():
+    """Après chaque test, détruit les widgets passés à ``deleteLater()``.
+
+    Sans boucle d'événements, Qt ne les détruit jamais : les fenêtres des
+    tests précédents resteraient abonnées au ThemeManager (unique), et chaque
+    changement de thème les restylerait toutes (la suite triplait de durée).
+    """
+    yield
+    try:
+        from PySide6.QtCore import QCoreApplication, QEvent
+    except ImportError:
+        return
+    if QCoreApplication.instance() is not None:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

@@ -1304,6 +1304,10 @@ class CodeEditorTab(BaseEditorTab):
         self.fs_model.setRootPath(QDir.homePath())
 
         self.project_root = self.fs_model.rootPath()
+        # Dossier choisi par l'utilisateur (sinon : dossier personnel par défaut,
+        # à ne pas retenir dans la session, car rouvrir le dossier relance
+        # pyright sur tout le dossier personnel)
+        self._folder_opened = False
 
         self.tree.setModel(self.fs_model)
         self.tree.setRootIndex(self.fs_model.index(QDir.homePath()))
@@ -1995,6 +1999,7 @@ class CodeEditorTab(BaseEditorTab):
 
         # Réinitialiser l'arborescence vers le dossier personnel
         self.set_root(QDir.homePath())
+        self._folder_opened = False
 
     def _on_close_current(self):
         idx = self._current_index()
@@ -2245,7 +2250,8 @@ class CodeEditorTab(BaseEditorTab):
                 "scroll": tab.editor.verticalScrollBar().value(),
             })
         return {**super().session_state(),
-                "root": self.fs_model.rootPath(), "files": files, "active": active}
+                "root": self.fs_model.rootPath() if self._folder_opened else "",
+                "files": files, "active": active}
 
     def restore_session_state(self, state: dict) -> None:
         super().restore_session_state(state)
@@ -2352,6 +2358,7 @@ class CodeEditorTab(BaseEditorTab):
         self.tree.viewport().update()
 
     def set_root(self, path: str):
+        self._folder_opened = True
         self.project_root = path
         self.fs_model.setRootPath(path)
         idx = self.fs_model.index(path)

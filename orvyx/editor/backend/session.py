@@ -110,8 +110,13 @@ class SessionManager:
         except (OSError, ValueError):
             return
         if isinstance(old, dict):
+            root = old.get("root", "")
+            # L'ancienne session retenait le dossier personnel par défaut
+            # (voir CodeEditorTab._folder_opened) : on l'oublie.
+            if isinstance(root, str) and root and Path(root).expanduser() == Path.home():
+                root = ""
             self._data["editors.coded"] = {
-                "root":   old.get("root", ""),
+                "root":   root,
                 "files":  [{"path": p} for p in old.get("paths", []) if isinstance(p, str)],
                 "active": old.get("active", 0),
             }

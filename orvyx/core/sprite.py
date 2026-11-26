@@ -126,6 +126,21 @@ class SpriteDocument:
             limit=MAX_UNDO,
         )
         self._dirty = False
+        self.mark_saved()
+
+    # ── Modifications non enregistrées ────────────────────────────────────────
+
+    def _signature(self) -> tuple:
+        """Contenu comparable du document (dimensions, calques, pixels)."""
+        return (self.width, self.height, self.frame_rate, tuple(
+            (layer.name, layer.visible, layer.locked, layer.opacity,
+             tuple((img.mode, img.size, img.tobytes()) for img in layer.images))
+            for layer in self.layers))
+
+    def mark_saved(self) -> None:
+        """L'état courant devient la référence (fichier chargé ou enregistré)."""
+        self._saved = self._signature()
+        self._dirty = False
 
     # ── Factory ───────────────────────────────────────────────────────────────
 
@@ -136,6 +151,7 @@ class SpriteDocument:
         layer = LayerData("Layer 0")
         layer.images = [blank_image(width, height) for _ in range(frame_count)]
         doc.layers.append(layer)
+        doc.mark_saved()
         return doc
 
     # ── Frame helpers ─────────────────────────────────────────────────────────
@@ -302,7 +318,7 @@ class SpriteDocument:
         target.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_json(target, self.to_orvyx_dict())
         self._path  = target
-        self._dirty = False
+        self.mark_saved()
 
     @staticmethod
     def load_orvyx(path: str | Path) -> "SpriteDocument":
@@ -317,12 +333,14 @@ class SpriteDocument:
         doc.frame_rate = raw.get("frame_rate", 8)
         doc.layers     = [LayerData.from_orvyx(l) for l in raw.get("layers", [])]
         doc._path      = path
-        doc._dirty     = False
+        doc.mark_saved()
         return doc
 
     # ── Propriétés ────────────────────────────────────────────────────────────
 
     @property
-    def modified(self) -> bool:    return self._dirty
+    def modified(self) -> bool:
+        """``True`` si le contenu diffère de la référence (comparaison des pixels)."""
+        return self._signature() != self._saved
     @property
     def path(self) -> Path | None: return self._path

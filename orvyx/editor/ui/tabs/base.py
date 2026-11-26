@@ -43,6 +43,11 @@ class BaseEditorTab(QWidget):
         (ex. l'utilisateur annule l'enregistrement d'un fichier modifié)."""
         return True
 
+    def can_leave_project(self) -> bool:
+        """Appelé avant de fermer ou de changer de projet. Renvoie ``False``
+        pour l'empêcher (document du projet non enregistré…)."""
+        return True
+
     # ── Session (fermer / rouvrir l'éditeur) ──────────────────────────────
 
     #: Nom de la section de session (``"editors.<session_key>"``).
