@@ -30,3 +30,7 @@ def main():
             clean_cmd(args.project)
         case _:
             parser.print_help()
+
+
+if __name__ == "__main__":      # python -m orvyx.cli.main (utilisé par l'éditeur)
+    main()

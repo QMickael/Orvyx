@@ -63,6 +63,12 @@ class OrvyxApp:
         self.file_manager = FileManager(s, self.project_manager)
         self.session = SessionManager()
 
+        # Commandes (enregistrer, annuler, lancer le jeu…) : menus, barres
+        # d'outils et raccourcis passent par elles
+        from orvyx.editor.commands import CommandManager, register_builtin
+        self.commands = CommandManager(self)
+        register_builtin(self.commands)
+
         s.changed.connect(self._on_setting_changed)
 
     def _on_setting_changed(self, key: str, value) -> None:

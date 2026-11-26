@@ -70,6 +70,34 @@ class BaseEditorTab(QWidget):
             for splitter, data in zip(self.session_splitters(), saved):
                 splitter.restoreState(decode_bytes(data))
 
+    # ── Commandes standard (voir orvyx.editor.commands) ───────────────────
+    # Ouvrir, enregistrer, annuler, rétablir : les commandes « file.open »,
+    # « file.save », « edit.undo », « edit.redo » et « app.save_all » passent
+    # par ces méthodes, quel que soit l'endroit d'où elles sont déclenchées.
+
+    def open_document(self) -> None:
+        """Ouvre un document dans l'éditeur (dialogue de fichier)."""
+
+    def save_document(self) -> None:
+        """Enregistre le document affiché."""
+
+    def has_unsaved_changes(self) -> bool:
+        """Au moins un document de l'éditeur a des modifications non enregistrées."""
+        return False
+
+    def save_all_documents(self) -> bool:
+        """Enregistre tous les documents modifiés de l'éditeur. ``False`` si
+        l'utilisateur annule (dialogue « Enregistrer sous » fermé…)."""
+        if self.has_unsaved_changes():
+            self.save_document()
+        return not self.has_unsaved_changes()
+
+    def undo_edit(self) -> None:
+        """Annule la dernière modification du document affiché."""
+
+    def redo_edit(self) -> None:
+        """Rétablit la dernière modification annulée."""
+
     # ── Modifications non enregistrées ────────────────────────────────────
 
     def ask_save_changes(self, name: str) -> str:

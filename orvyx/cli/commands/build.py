@@ -13,12 +13,12 @@ def build_cmd(project_path: str = ".") -> None:
     main_py = root / "main.py"
     if not main_py.exists():
         print(f"Erreur : {main_py} introuvable")
-        return
+        sys.exit(1)                     # code d'erreur : l'éditeur affiche l'échec
 
     import importlib.util
     if importlib.util.find_spec("PyInstaller") is None:
         print("Erreur : PyInstaller n'est pas installé. Installez-le avec : pip install orvyx[build]")
-        return
+        sys.exit(1)
 
     safe_name = root.name.replace(" ", "_")
     sep = ";" if sys.platform.startswith("win") else ":"
@@ -46,7 +46,9 @@ def build_cmd(project_path: str = ".") -> None:
     cmd.append(str(main_py))
 
     print(f"▶ Building {safe_name}...")
-    subprocess.run(cmd, cwd=str(root), check=True)
+    if subprocess.run(cmd, cwd=str(root)).returncode != 0:
+        print("Erreur : la construction a échoué (voir les messages de PyInstaller ci-dessus).")
+        sys.exit(1)
 
     binary_path = root / "dist" / safe_name
     print(f"✔ Build terminé : {binary_path}")

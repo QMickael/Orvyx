@@ -209,13 +209,14 @@ class SpriteEditorTab(BaseEditorTab):
         """Barre d'outils commune ; ses actions servent aussi aux menus."""
         tb = OrvyxToolBar("SpritEd", self._window)
         tb.setObjectName("sprite.toolbar")
+        cmd = self.app.commands                  # ouvrir, enregistrer, annuler : commandes
 
         tb.add_action("file.new", QT_TRANSLATE_NOOP("SpritEd", "New sprite…"), "file.new",
                       self._new_sprite, shortcut="Ctrl+N")
         tb.add_action("file.open", QT_TRANSLATE_NOOP("SpritEd", "Open…"), "file.open",
-                      self._open_sprite, shortcut="Ctrl+O")
+                      cmd.slot("file.open", self), shortcut="Ctrl+O")
         tb.add_action("file.save", QT_TRANSLATE_NOOP("SpritEd", "Save…"), "file.save",
-                      self._save_sprite, shortcut="Ctrl+S")
+                      cmd.slot("file.save", self), shortcut="Ctrl+S")
         tb.add_separator()
 
         tools = tb.add_group([(action_id, text, icon, sc)
@@ -255,8 +256,10 @@ class SpriteEditorTab(BaseEditorTab):
         tb.add_action("draw.dither", QT_TRANSLATE_NOOP("SpritEd", "Dithering"), "tool.dither",
                       self._on_dithering, checkable=True)
         tb.add_separator()
-        tb.add_action("edit.undo", QT_TRANSLATE_NOOP("SpritEd", "Undo"), "edit.undo", self._undo, shortcut="Ctrl+Z")
-        tb.add_action("edit.redo", QT_TRANSLATE_NOOP("SpritEd", "Redo"), "edit.redo", self._redo, shortcut="Ctrl+Y")
+        tb.add_action("edit.undo", QT_TRANSLATE_NOOP("SpritEd", "Undo"), "edit.undo",
+                      cmd.slot("edit.undo", self), shortcut="Ctrl+Z")
+        tb.add_action("edit.redo", QT_TRANSLATE_NOOP("SpritEd", "Redo"), "edit.redo",
+                      cmd.slot("edit.redo", self), shortcut="Ctrl+Y")
 
         tb.add_stretch()
         tb.add_action("view.onion", QT_TRANSLATE_NOOP("SpritEd", "Onion skin"), "view.onion",
@@ -571,6 +574,23 @@ class SpriteEditorTab(BaseEditorTab):
         self._doc          = doc
         self._current_path = None
         self._sync_document()
+
+    # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
+
+    def open_document(self) -> None:
+        self._open_sprite()
+
+    def save_document(self) -> None:
+        self._save_sprite()
+
+    def has_unsaved_changes(self) -> bool:
+        return self._doc.modified
+
+    def undo_edit(self) -> None:
+        self._undo()
+
+    def redo_edit(self) -> None:
+        self._redo()
 
     def _open_sprite(self):
         if not self.maybe_save():
