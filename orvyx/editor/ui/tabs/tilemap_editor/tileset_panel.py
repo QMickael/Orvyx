@@ -4,26 +4,25 @@ tileset_panel.py
 Panneau de sélection du tileset dans TileMapEd.
 
 • TilesetView   — widget de rendu + sélection de tuile(s)
-• TilesetPanel  — conteneur avec onglets tilesets + boutons import/suppr
+• TilesetPanel  — panneau ancrable (OrvyxDockWidget) : un onglet par tileset,
+                  actions importer / supprimer dans l'en-tête
+
+Couleurs : rôles du ThemeManager ; le panneau suit le thème et la langue seul.
 """
 from __future__ import annotations
-from orvyx.editor.i18n import translate
 
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QPoint, QRect, Qt, Signal
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QScrollArea,
-    QPushButton, QLabel, QTabWidget, QInputDialog, QMessageBox, QFrame,
-)
-from PySide6.QtGui import (
-    QPainter, QPixmap, QColor, QPen, QMouseEvent,
-)
-from PySide6.QtCore import (
-    Qt, QRect, Signal, QPoint,
+    QInputDialog, QMessageBox, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from orvyx.editor.ui.theme import get_editor_theme
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 if TYPE_CHECKING:
     from orvyx.core.tilemap import TilemapDocument, TilesetRef
@@ -107,12 +106,18 @@ class TilesetView(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)
 
+        t = ThemeManager.instance()
         if self._pixmap is None or self._ts is None:
-            painter.fillRect(self.rect(), QColor("#1e1e2e"))
-            painter.setPen(QColor("#555565"))
+            painter.fillRect(self.rect(), t.get_color("window.bg"))
+            painter.setPen(t.get_color("text.dim"))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
                              translate("TileMapEd", "No tileset\nloaded"))
             return
+
+        def ink(alpha: int) -> QColor:
+            c = t.get_color("canvas.ink")
+            c.setAlpha(alpha)
+            return c
 
         tw = self._ts.tile_width  * self._zoom
         th = self._ts.tile_height * self._zoom
@@ -121,7 +126,7 @@ class TilesetView(QWidget):
         painter.drawPixmap(self.rect(), self._pixmap)
 
         # Grille
-        pen = QPen(QColor(255, 255, 255, 30))
+        pen = QPen(ink(30))
         pen.setWidth(0)
         painter.setPen(pen)
         cols = self._ts.columns
@@ -137,8 +142,7 @@ class TilesetView(QWidget):
         if self._hover_tx >= 0:
             rx = int(self._hover_tx * tw)
             ry = int(self._hover_ty * th)
-            painter.fillRect(QRect(rx, ry, int(tw), int(th)),
-                             QColor(255, 255, 255, 20))
+            painter.fillRect(QRect(rx, ry, int(tw), int(th)), ink(20))
 
         # Sélection
         sel = self._sel_rect()
@@ -147,8 +151,11 @@ class TilesetView(QWidget):
             ry = int(sel.y()      * th)
             rw = int(sel.width()  * tw)
             rh = int(sel.height() * th)
-            painter.setPen(QPen(QColor("#61afef"), 2))
-            painter.setBrush(QColor(97, 175, 239, 40))
+            accent = t.get_color("accent")
+            painter.setPen(QPen(accent, 2))
+            fill = QColor(accent)
+            fill.setAlpha(40)
+            painter.setBrush(fill)
             painter.drawRect(QRect(rx, ry, rw, rh))
 
     # ── souris ────────────────────────────────────────────────────────────
@@ -226,9 +233,9 @@ class TilesetView(QWidget):
 #  PANNEAU TILESET COMPLET
 # ══════════════════════════════════════════════════════════════════════════════
 
-class TilesetPanel(QWidget):
+class TilesetPanel(OrvyxDockWidget):
     """
-    Panneau latéral : onglets par tileset + boutons d'ajout/suppression.
+    Panneau ancrable : un onglet par tileset, actions d'import / suppression.
     Relaie tile_selected et stamp_selected depuis TilesetView.
     """
 
@@ -236,92 +243,70 @@ class TilesetPanel(QWidget):
     stamp_selected = Signal(list)
 
     def __init__(self, app, parent=None):
-        super().__init__(parent)
         self.app  = app
         self._doc: "TilemapDocument | None" = None
         self._views: list[TilesetView] = []
+        self._content: QWidget | None = None
+        super().__init__("tilemap.tilesets", QT_TRANSLATE_NOOP("TileMapEd", "Tilesets"), parent,
+                         tr_context="TileMapEd", floatable=True, movable=True)
 
-        app.signals.language_changed.connect(self._on_language_changed)
+        self.add_title_action("tileset.add", QT_TRANSLATE_NOOP("TileMapEd", "Add a tileset (PNG)"),
+                              "list.add", self._on_add_tileset)
+        self.add_title_action("tileset.delete",
+                              QT_TRANSLATE_NOOP("TileMapEd", "Delete active tileset"),
+                              "list.remove", self._on_del_tileset)
 
-        lo = QVBoxLayout(self)
+        self._content = QWidget()
+        self._content.setObjectName("tilesets_content")
+        lo = QVBoxLayout(self._content)
         lo.setContentsMargins(0, 0, 0, 0)
         lo.setSpacing(0)
 
-        # ── Header ────────────────────────────────────────────────────────
-        header = QWidget()
-        header.setFixedHeight(32)
-        hlo = QHBoxLayout(header)
-        hlo.setContentsMargins(6, 2, 6, 2)
-        hlo.setSpacing(4)
-        self._title_lbl = QLabel(translate("TileMapEd", "Tilesets"))
-        self._title_lbl.setStyleSheet("color:#abb2bf;font-size:11px;font-weight:600;")
-        hlo.addWidget(self._title_lbl)
-        hlo.addStretch()
-
-        self._btn_add = QPushButton("+")
-        self._btn_add.setFixedSize(22, 22)
-        self._btn_add.setToolTip(translate("TileMapEd", "Add a tileset (PNG)"))
-        self._btn_add.clicked.connect(self._on_add_tileset)
-
-        self._btn_del = QPushButton("−")
-        self._btn_del.setFixedSize(22, 22)
-        self._btn_del.setToolTip(translate("TileMapEd", "Delete active tileset"))
-        self._btn_del.clicked.connect(self._on_del_tileset)
-
-        hlo.addWidget(self._btn_add)
-        hlo.addWidget(self._btn_del)
-        lo.addWidget(header)
-
-        # ── Séparateur ────────────────────────────────────────────────────
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("color:#2a2a30;")
-        lo.addWidget(sep)
-
-        # ── Onglets tilesets ──────────────────────────────────────────────
         self._tabs = QTabWidget()
         self._tabs.setTabPosition(QTabWidget.TabPosition.North)
         self._tabs.setMovable(False)
         self._tabs.setDocumentMode(True)
         self._tabs.currentChanged.connect(self._on_tab_changed)
         lo.addWidget(self._tabs, 1)
+        self.setWidget(self._content)
 
+        self._update_actions()
         self._apply_theme()
 
-    # ── thème ─────────────────────────────────────────────────────────────
+    # ── thème / langue ────────────────────────────────────────────────────
 
     def _apply_theme(self) -> None:
-        et = get_editor_theme(self.app.current_theme)["app"]
-        self.setStyleSheet(f"""
-            QWidget {{ background:{et['bg']}; }}
-            QTabWidget::pane {{ border:none; }}
+        super()._apply_theme()
+        if self._content is None:          # appelé par le constructeur parent
+            return
+        t = self.theme
+        self._content.setStyleSheet(f"""
+            QWidget#tilesets_content {{ background: {t.get_css("window.bg")}; }}
+            QTabWidget::pane {{ border: none; }}
             QTabBar::tab {{
-                background:{et['surface']}; color:{et['fg_dim']};
-                padding:4px 12px; font-size:11px;
-                border:none; border-right:1px solid {et['border']};
+                background: {t.get_css("surface")}; color: {t.get_css("text.secondary")};
+                padding: 4px 12px; border: none;
+                border-right: 1px solid {t.get_css("border")};
             }}
-            QTabBar::tab:selected {{ background:{et['bg']}; color:{et['fg']}; }}
-            QTabBar::tab:hover    {{ color:{et['fg']}; }}
-            QPushButton {{
-                background:{et['surface_alt']}; color:{et['fg_dim']};
-                border:1px solid {et['border']}; border-radius:3px;
-                font-size:14px;
-            }}
-            QPushButton:hover {{ background:{et['hover']}; color:{et['fg']}; }}
-            QScrollArea {{ border:none; background:{et['bg']}; }}
+            QTabBar::tab:selected {{ background: {t.get_css("window.bg")}; color: {t.get_css("text")}; }}
+            QTabBar::tab:hover    {{ color: {t.get_css("text")}; }}
+            QScrollArea {{ border: none; background: {t.get_css("window.bg")}; }}
         """)
+        for view in self._views:
+            view.update()
 
-    def apply_theme(self, theme_name: str) -> None:
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        for view in self._views:
+            view.update()  # redessine « Aucun tileset chargé » si pertinent
+
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Compatibilité : le panneau suit déjà le ThemeManager tout seul."""
         self._apply_theme()
 
-    # ── thème ─────────────────────────────────────────────────────────────
-
-    def _on_language_changed(self, lang: str) -> None:
-        self._title_lbl.setText(translate("TileMapEd", "Tilesets"))
-        self._btn_add.setToolTip(translate("TileMapEd", "Add a tileset (PNG)"))
-        self._btn_del.setToolTip(translate("TileMapEd", "Delete active tileset"))
-        for view in self._views:
-            view.update()  # redessine "Aucun tileset chargé" si pertinent
+    def _update_actions(self) -> None:
+        self.title_action("tileset.add").setEnabled(self._doc is not None)
+        self.title_action("tileset.delete").setEnabled(len(self._views) > 0)
 
     # ── document ──────────────────────────────────────────────────────────
 
@@ -341,7 +326,7 @@ class TilesetPanel(QWidget):
                 self._add_tab_for_tileset(ts, base)
 
         self._tabs.blockSignals(False)
-        self._btn_del.setEnabled(len(self._views) > 0)
+        self._update_actions()
 
     def _add_tab_for_tileset(self, ts: "TilesetRef",
                               base: Path | None = None) -> TilesetView:
@@ -411,9 +396,9 @@ class TilesetPanel(QWidget):
         self._doc.add_tileset(ts)
 
         base = self._doc.path.parent if self._doc.path else None
-        view = self._add_tab_for_tileset(ts, base)
+        self._add_tab_for_tileset(ts, base)
         self._tabs.setCurrentIndex(self._tabs.count() - 1)
-        self._btn_del.setEnabled(True)
+        self._update_actions()
 
     def _on_del_tileset(self) -> None:
         if self._doc is None or not self._views:
@@ -433,7 +418,8 @@ class TilesetPanel(QWidget):
         del self._doc.tilesets[idx]
         self._views.pop(idx)
         self._tabs.removeTab(idx)
-        self._btn_del.setEnabled(len(self._views) > 0)
+        self._doc._mark_modified()
+        self._update_actions()
 
     # ── API publique ──────────────────────────────────────────────────────
 
