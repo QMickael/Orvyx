@@ -193,6 +193,12 @@ ROLES: dict[str, Callable[[Palette], ColorSpec]] = {
     "canvas.ants.dark":   lambda p: (0, 0, 0, 180),
     # Tuile dont l'image est introuvable : magenta, volontairement criard
     "canvas.missing":     lambda p: "#ff00ff",
+    # ScenEd : dessinés sur le fond propre à la scène (le canevas les éclaircit
+    # ou les assombrit selon ce fond)
+    "scene.entity":       lambda p: p.blue,
+    "scene.selection":    lambda p: p.primary,
+    "scene.collider":     lambda p: p.green,
+    "scene.camera":       lambda p: p.orange,
 
     # ── Canevas pixel (SpritEd) ───────────────────────────────────────────
     "pixel.border":     lambda p: p.overlay0,

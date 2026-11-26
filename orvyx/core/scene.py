@@ -516,18 +516,59 @@ class SceneDocument:
         return False
 
     def duplicate_entity(self, uid: str) -> EntityData | None:
-        self.push_undo()
         original = self.find_entity(uid)
         if not original:
             return None
+        self.push_undo()
         clone = original.clone()
-        # Insère juste après l'original dans les racines
-        for i, e in enumerate(self.entities):
-            if e.uid == uid:
-                self.entities.insert(i + 1, clone)
-                return clone
-        self.entities.append(clone)
+        # Juste après l'original, sous le même parent
+        siblings = self.siblings_of(uid)
+        siblings.insert(siblings.index(original) + 1, clone)
         return clone
+
+    def siblings_of(self, uid: str) -> list[EntityData]:
+        """Liste qui contient l'entité ``uid`` : les racines ou les enfants de
+        son parent (liste vide si l'entité n'existe pas)."""
+        def search(entities: list[EntityData]) -> list[EntityData] | None:
+            for e in entities:
+                if e.uid == uid:
+                    return entities
+                found = search(e.children)
+                if found is not None:
+                    return found
+            return None
+        found = search(self.entities)
+        return found if found is not None else []
+
+    def reparent_entity(self, uid: str, parent_uid: str | None,
+                        index: int | None = None) -> bool:
+        """Déplace l'entité sous ``parent_uid`` (``None`` : à la racine), à la
+        position ``index`` parmi ses nouveaux frères (``None`` : en dernier).
+
+        Refusé (``False``) si l'une des entités n'existe pas, si le nouveau
+        parent est l'entité elle-même ou l'un de ses descendants, ou si rien ne
+        change. La position monde (x, y) de l'entité est conservée.
+        """
+        entity = self.find_entity(uid)
+        if entity is None:
+            return False
+        if parent_uid is None:
+            target = self.entities
+        else:
+            parent = self.find_entity(parent_uid)
+            if parent is None or entity.find_by_uid(parent_uid) is not None:
+                return False                     # inconnu, ou boucle dans l'arbre
+            target = parent.children
+        source = self.siblings_of(uid)
+        old_index = next(i for i, e in enumerate(source) if e is entity)
+        size = len(target) - (1 if source is target else 0)
+        new_index = size if index is None else max(0, min(index, size))
+        if source is target and new_index == old_index:
+            return False
+        self.push_undo()
+        source.pop(old_index)
+        target.insert(new_index, entity)
+        return True
 
     # ------------------------------------------------------------------
     # Undo / Redo
