@@ -7,9 +7,11 @@ from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QSizePolicy,
 )
-from PySide6.QtGui import QPainter, QColor, QImage
-from PySide6.QtCore import Qt, QTimer, Slot
+from PySide6.QtGui import QPainter, QImage
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal, Slot
 
+from orvyx.editor.i18n import translate
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, composite_qimage
 
 
@@ -20,8 +22,6 @@ class _PreviewCanvas(QLabel):
     Affiche un QImage étiré pour remplir le widget, sur fond damier.
     Pas de zoom fixe — l'image occupe tout l'espace disponible.
     """
-    CHECKER_A = QColor(40, 40, 46)
-    CHECKER_B = QColor(30, 30, 36)
     CELL      = 8
 
     def __init__(self, parent=None):
@@ -38,12 +38,13 @@ class _PreviewCanvas(QLabel):
         p = QPainter(self)
         w, h = self.width(), self.height()
         c = self.CELL
+        t = ThemeManager.instance()
+        checker = (t.get_color("pixel.checker.a"), t.get_color("pixel.checker.b"))
 
         # Damier sur tout le widget
         for row in range(h // c + 1):
             for col in range(w // c + 1):
-                color = self.CHECKER_A if (row + col) % 2 == 0 else self.CHECKER_B
-                p.fillRect(col * c, row * c, c, c, color)
+                p.fillRect(col * c, row * c, c, c, checker[(row + col) % 2])
 
         if self._img and not self._img.isNull():
             iw, ih = self._img.width(), self._img.height()
@@ -76,14 +77,19 @@ class PreviewWindow(QDialog):
     set_document(doc)           — attache un doc, repart de frame 0
     refresh_frame()             — redessine la frame courante (dessin en cours)
     notify_frame_changed(fi)    — saute à une frame précise (clic timeline)
+
+    Signal ``visibility_changed(bool)`` : fenêtre montrée / cachée (y compris
+    par sa croix), pour garder le bouton « Aperçu » à jour.
     """
+
+    visibility_changed = Signal(bool)
 
     def __init__(self, parent=None):
         super().__init__(
             parent,
             Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint,
         )
-        self.setWindowTitle("Preview")
+        self.setWindowTitle(translate("SpritEd", "Preview"))
         self.resize(280, 320)
         self.setMinimumSize(150, 180)
         self.setSizeGripEnabled(True)
@@ -109,9 +115,21 @@ class PreviewWindow(QDialog):
         bar.setSpacing(4)
         bar.addStretch()
         self._lbl_info = QLabel("—")
-        self._lbl_info.setStyleSheet("font-size: 10px; color: #888;")
         bar.addWidget(self._lbl_info)
         root.addLayout(bar)
+        self.apply_theme()
+        ThemeManager.instance().theme_changed.connect(self.apply_theme)
+
+    def apply_theme(self, *_):
+        t = ThemeManager.instance()
+        self._lbl_info.setStyleSheet(f"font-size: 10px; color: {t.get_css('text.secondary')};")
+        self._canvas.update()
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.LanguageChange:
+            self.setWindowTitle(translate("SpritEd", "Preview"))
+            self._draw()
+        super().changeEvent(event)
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -154,11 +172,9 @@ class PreviewWindow(QDialog):
 
         fi = min(self._fi, self._doc.frame_count - 1)
         self._canvas.set_image(composite_qimage(self._doc, fi))
-        self._lbl_info.setText(
-            f"f{fi + 1}/{self._doc.frame_count}  "
-            f"{self._doc.frame_rate} fps  "
-            f"{self._doc.width}×{self._doc.height}"
-        )
+        self._lbl_info.setText(translate("SpritEd", "{frame}/{count}  {fps} fps  {w}×{h}").format(
+            frame=fi + 1, count=self._doc.frame_count, fps=self._doc.frame_rate,
+            w=self._doc.width, h=self._doc.height))
 
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -171,7 +187,9 @@ class PreviewWindow(QDialog):
         if self._doc:
             self._restart_timer()
             self._draw()
+        self.visibility_changed.emit(True)
 
     def hideEvent(self, event):
         self._timer.stop()
         super().hideEvent(event)
+        self.visibility_changed.emit(False)

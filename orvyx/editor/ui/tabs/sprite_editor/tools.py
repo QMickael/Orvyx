@@ -10,7 +10,7 @@ from enum import Enum, auto
 from typing import Callable
 
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QRect, Qt
 
 from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument
 
@@ -35,8 +35,9 @@ class DrawContext:
         self.doc:          SpriteDocument | None = None
         self.layer_idx:    int = 0
         self.frame_idx:    int = 0
-        self.fg_color:     QColor = QColor(160, 122, 240, 255)
-        self.bg_color:     QColor = QColor(26, 26, 46, 255)
+        # Couleurs de dessin : l'onglet les initialise depuis le thème
+        self.fg_color:     QColor = QColor(Qt.GlobalColor.black)
+        self.bg_color:     QColor = QColor(Qt.GlobalColor.white)
         self.on_changed:   Callable[[], None] | None = None   # repaint
         self.on_pick:      Callable[[QColor], None] | None = None  # eyedropper
         self.brush_size: int = 1
@@ -181,11 +182,11 @@ class EraserTool(BaseTool):
         super().on_release(x, y, right)
 
     def _erase(self, x: int, y: int):
-        self._paint_brush(x, y, QColor(0, 0, 0, 0))
+        self._paint_brush(x, y, QColor(Qt.GlobalColor.transparent))
         doc = self.ctx.doc
         if doc and doc.in_bounds(x, y):
             doc.set_pixel(self.ctx.layer_idx, self.ctx.frame_idx,
-                          x, y, QColor(0, 0, 0, 0))
+                          x, y, QColor(Qt.GlobalColor.transparent))
 
 
 # ── Fill (flood fill) ─────────────────────────────────────────────────────────
