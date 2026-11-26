@@ -132,6 +132,7 @@ def _build_schema() -> dict[str, Setting]:
         "ui.theme":      Setting("dracula", choices=_theme_names(), normalize=_normalize_theme,
                                  doc="Thème qt_themes"),
         "ui.font_size":  Setting("normal", choices=_font_sizes(), doc="Taille du texte"),
+        "ui.show_launcher": Setting(True, doc="Afficher le lanceur de projets au démarrage"),
 
         # ── Projets ───────────────────────────────────────────────────────
         "project.dir":           Setting("", doc="Dossier des projets (lanceur, ticket 2.4)"),

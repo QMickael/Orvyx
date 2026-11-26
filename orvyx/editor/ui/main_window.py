@@ -3,7 +3,7 @@ import qtawesome as qta
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QPushButton, \
                             QTabBar, QStylePainter, QStyleOptionTab, QStyle, \
-                            QVBoxLayout, QStackedWidget
+                            QVBoxLayout, QStackedWidget, QMessageBox
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtCore import Qt, QSize, QTimer
 
@@ -13,6 +13,7 @@ from orvyx.editor.backend.play_controller import PlayController
 from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
 from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
 from orvyx.editor.ui.dialogs.new_game_dialog import NewGameDialog
+from orvyx.editor.ui.launcher import ProjectLauncher
 
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
@@ -47,6 +48,12 @@ class MainWindow(QMainWindow):
         app.signals.font_size_changed.connect(self._on_font_size_changed)
 
         self._build_ui()
+
+        # Projet ouvert avant la fenêtre (lanceur au démarrage) : les éditeurs
+        # n'ont pas reçu le signal, on le leur renvoie.
+        pm = app.project_manager
+        if pm.is_open:
+            pm.project_opened.emit(str(pm.root))
 
         QApplication.instance().aboutToQuit.connect(self._on_quit)
     
@@ -104,6 +111,8 @@ class MainWindow(QMainWindow):
 
         # 🎮 Game
         game_menu = menu_bar.addMenu(translate("MainWindow", "Game"))
+        game_menu.addAction(self.actions["game.launcher"])
+        game_menu.addSeparator()
         game_menu.addAction(self.actions["game.new"])
         game_menu.addAction(self.actions["game.import"])
         game_menu.addSeparator()
@@ -145,6 +154,8 @@ class MainWindow(QMainWindow):
             self.actions[name] = action
 
         # 🎮 Game
+        add_action("game.launcher", QT_TRANSLATE_NOOP("MainWindow", "Project Launcher…"),
+                   self.open_launcher, "Ctrl+Shift+O")
         add_action("game.new", QT_TRANSLATE_NOOP("MainWindow", "New Game"), self.open_new_game_dialog)
         add_action("game.import", QT_TRANSLATE_NOOP("MainWindow", "Import Game"), self._on_open_project)
         add_action("game.compile", QT_TRANSLATE_NOOP("MainWindow", "Build Game"))
@@ -163,25 +174,19 @@ class MainWindow(QMainWindow):
 
 
     def open_new_game_dialog(self):
-            dialog = NewGameDialog(self)
-            if dialog.exec():
-                data = dialog.get_data()
-                self.app.project_manager.create(
-                    name         = data["name"],
-                    location     = data["path"],
-                    width        = data["width"],
-                    height       = data["height"],
-                    template     = data["template"],
-                    title        = data["title"],
-                    author       = data["author"],
-                    icon         = data["icon"],
-                    fullscreen   = data["fullscreen"],
-                    render_mode  = data["render_mode"],
-                    fps          = data["fps"],
-                    gravity      = data["gravity"],
-                    languages    = data["languages"],
-                    default_lang = data["default_lang"],
-                )
+        dialog = NewGameDialog(self.app, self)
+        if not dialog.exec():
+            return
+        try:
+            self.app.project_manager.create(**dialog.values())
+        except (OSError, ValueError) as e:
+            QMessageBox.critical(
+                self, translate("MainWindow", "Error"),
+                translate("ProjectLauncher", "Could not create the project:\n{error}").format(error=e))
+
+    def open_launcher(self):
+        """Menu Jeu → Lanceur de projets : choisir un autre projet."""
+        ProjectLauncher(self.app, self).exec()
  
     def _on_open_project(self):
         folder = self.app.file_manager.choose_dir(
@@ -189,7 +194,6 @@ class MainWindow(QMainWindow):
         if folder:
             ok = self.app.project_manager.open(folder)
             if not ok:
-                from PySide6.QtWidgets import QMessageBox
                 QMessageBox.warning(
                     self,
                     translate("MainWindow", "Error"),

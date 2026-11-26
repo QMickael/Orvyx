@@ -141,3 +141,20 @@ def test_espacements(tm):
 
 def test_tous_les_roles_sont_documentes_dans_roles():
     assert ThemeManager.roles() == list(ROLES)
+
+
+def _contraste(a, b):
+    def lum(c):
+        def ch(v):
+            v /= 255
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        return 0.2126 * ch(c.red()) + 0.7152 * ch(c.green()) + 0.0722 * ch(c.blue())
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+@pytest.mark.parametrize("name", sorted(THEME_DISPLAY_NAMES))
+def test_texte_secondaire_lisible(tm, name):
+    """« text.secondary » reste lisible partout, au seuil AA du WCAG (text.dim, lui, tombe à 1,7)."""
+    for fond in ("surface", "window.bg"):
+        assert _contraste(tm.get_color("text.secondary", name), tm.get_color(fond, name)) >= 4.5, fond

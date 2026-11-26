@@ -66,6 +66,14 @@ ICONS: dict[str, str] = {
     "nav.collapse":   "fa5s.chevron-right",
     "nav.prev":       "fa5s.chevron-left",
     "nav.next":       "fa5s.chevron-right",
+    # Projets (lanceur)
+    "project":            "fa5s.gamepad",
+    "project.new":        "fa5s.folder-plus",
+    "project.missing":    "fa5s.exclamation-triangle",
+    "template.empty":     "fa5s.file",
+    "template.platformer": "fa5s.running",
+    "template.top_down":  "fa5s.map",
+    "template.rpg":       "fa5s.dragon",
     # Divers
     "github":         "fa5b.github",
 }

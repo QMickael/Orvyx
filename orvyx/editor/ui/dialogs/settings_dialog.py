@@ -75,6 +75,7 @@ class OrvyxSettingsDialog(QDialog):
             "ui.language":            self.lang_combo.currentData(),
             "ui.theme":               self.theme_combo.currentData(),
             "ui.font_size":           self.ui_font_size_combo.currentData(),
+            "ui.show_launcher":       self.launcher_check.isChecked(),
             "project.dir":            self.project_dir_input.text(),
             "tilemap.tile_size":      self.tile_size_combo.currentData(),
             "tilemap.show_grid":      self.grid_check.isChecked(),
@@ -133,7 +134,13 @@ class OrvyxSettingsDialog(QDialog):
         self.ui_font_size_combo.addItem(translate("Settings", "Very Large"),  userData="very_big")
         self._select(self.ui_font_size_combo, s.get("ui.font_size"))
         form.addRow(QLabel(translate("Settings", "Font Size")), self.ui_font_size_combo)
-        
+
+        # --- Lanceur de projets ---
+        self.launcher_check = QCheckBox()
+        self.launcher_check.setChecked(s.get("ui.show_launcher"))
+        form.addRow(QLabel(translate("Settings", "Show project launcher at startup")),
+                    self.launcher_check)
+
         layout.addLayout(form)
         return panel
 

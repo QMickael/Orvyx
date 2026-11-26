@@ -2,8 +2,10 @@ import sys
 from pathlib import Path
 
 from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QDialog
 
 from orvyx.editor.app import OrvyxApp
+from orvyx.editor.ui.launcher import ProjectLauncher
 from orvyx.editor.ui.main_window import MainWindow
 
 ICON_PATH = Path(__file__).parent / "assets" / "icons" / "orvyx_256.png"
@@ -15,6 +17,13 @@ def main():
     app = OrvyxApp(sys.argv)
     icon = QIcon(str(ICON_PATH))
     app.qt_app.setWindowIcon(icon)
+
+    # Lanceur de projets d'abord : l'éditeur ne se construit qu'une fois le
+    # projet choisi (fermer le lanceur quitte Orvyx, comme Godot).
+    if app.settings.get("ui.show_launcher"):
+        if ProjectLauncher(app, startup=True).exec() != QDialog.DialogCode.Accepted:
+            return
+
     window = MainWindow(app)
     window.setWindowIcon(icon)
     window.show()
