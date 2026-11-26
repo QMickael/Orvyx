@@ -1,17 +1,19 @@
+"""
+outline_panel.py — Panneau « Structure du fichier » de CodEd (panneau ancrable
+commun) : classes, fonctions, méthodes et constantes du fichier Python affiché.
+Un clic va à la ligne. Icônes et couleurs : rôles du ThemeManager.
+"""
 from __future__ import annotations
-from orvyx.editor.i18n import translate
 
 import ast
 
-import qtawesome as qta
-from PySide6.QtWidgets import (
-    QTreeWidget, QTreeWidgetItem, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton,
-)
-from PySide6.QtCore import Signal, Qt
-from PySide6.QtGui import QColor, QBrush
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QBrush
+from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
-from orvyx.editor.ui.theme import get_outline_theme, icon_color
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -107,73 +109,62 @@ class PythonOutlineParser:
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  ARBRE INTERNE (ex-OutlinePanel)
+#  ARBRE
 # ═══════════════════════════════════════════════════════════════════════
+
+#: Type d'élément → (icône, rôle de couleur)
+KINDS = {
+    "class":          ("outline.class",     "symbol.class"),
+    "function":       ("outline.function",  "symbol.function"),
+    "async_function": ("outline.async",     "symbol.async"),
+    "method":         ("outline.method",    "symbol.method"),
+    "async_method":   ("outline.async",     "symbol.async"),
+    "constant":       ("outline.constant",  "symbol.constant"),
+    "decorator":      ("outline.decorator", "symbol.decorator"),
+}
+
+KIND_ROLE = Qt.ItemDataRole.UserRole
+LINE_ROLE = Qt.ItemDataRole.UserRole + 1
+
 
 class _OutlineTree(QTreeWidget):
     line_selected = Signal(int)
-
-    _ICONS = {
-        "class":          "🏛",
-        "function":       "ƒ",
-        "async_function": "⚡ƒ",
-        "method":         "🔹",
-        "async_method":   "⚡🔹",
-        "constant":       "📌",
-        "decorator":      "@",
-    }
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setHeaderHidden(True)
         self.setIndentation(14)
         self.setObjectName("outline_panel")
-        self._theme = get_outline_theme("dark")
-        self._apply_theme()
         self.itemClicked.connect(self._on_item_clicked)
+        self.apply_theme()
 
-    def apply_theme(self, theme_name: str) -> None:
-        self._theme = get_outline_theme(theme_name)
-        self._apply_theme()
-        self._recolor(self.invisibleRootItem())
-
-    def _apply_theme(self) -> None:
-        t = self._theme
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        t = ThemeManager.instance()
         self.setStyleSheet(f"""
             QTreeWidget {{
-                background: {t['bg']};
-                color: {t['fg']};
-                border: none;
-                outline: none;
+                background: {t.get_css("window.bg")}; color: {t.get_css("text")};
+                border: none; outline: none;
             }}
-            QTreeWidget::item:selected {{
-                background: {t['select_bg']};
-                color: {t['fg']};
-            }}
-            QTreeWidget::item:hover {{
-                background: {t['select_bg']};
-            }}
+            QTreeWidget::item {{ padding: 1px 0; }}
+            QTreeWidget::item:hover {{ background: {t.get_css("surface.hover")}; }}
+            QTreeWidget::item:selected {{ background: {t.get_css("accent.soft")}; color: {t.get_css("text")}; }}
         """)
+        self._restyle(self.invisibleRootItem())
 
-    def _recolor(self, parent: QTreeWidgetItem) -> None:
+    def _style_item(self, item: QTreeWidgetItem) -> None:
+        kind = item.data(0, KIND_ROLE)
+        if kind not in KINDS:
+            return
+        icon, role = KINDS[kind]
+        t = ThemeManager.instance()
+        item.setIcon(0, t.get_icon(icon, role))
+        item.setForeground(0, QBrush(t.get_color(role)))
+
+    def _restyle(self, parent: QTreeWidgetItem) -> None:
         for i in range(parent.childCount()):
             item = parent.child(i)
-            kind = item.data(0, Qt.ItemDataRole.UserRole)
-            if kind:
-                item.setForeground(0, QBrush(QColor(self._color_for(kind))))
-            self._recolor(item)
-
-    def _color_for(self, kind: str) -> str:
-        t = self._theme
-        return {
-            "class":          t["class_fg"],
-            "function":       t["function_fg"],
-            "async_function": t["async_fg"],
-            "method":         t["method_fg"],
-            "async_method":   t["async_fg"],
-            "constant":       t["constant_fg"],
-            "decorator":      t["decorator_fg"],
-        }.get(kind, t["fg"])
+            self._style_item(item)
+            self._restyle(item)
 
     def update_outline(self, code: str):
         self.clear()
@@ -181,101 +172,52 @@ class _OutlineTree(QTreeWidget):
             self.addTopLevelItem(self._create_item(item))
         self.expandAll()
 
-    def clear_outline(self): self.clear()
+    def clear_outline(self):
+        self.clear()
 
     def _create_item(self, item: OutlineItem) -> QTreeWidgetItem:
-        tree_item = QTreeWidgetItem([self._format_label(item)])
-        tree_item.setData(0, Qt.ItemDataRole.UserRole + 1, item.line)
-        tree_item.setData(0, Qt.ItemDataRole.UserRole,     item.type)
-        tree_item.setForeground(0, QBrush(QColor(self._color_for(item.type))))
+        callable_ = item.type in ("function", "async_function", "method", "async_method")
+        tree_item = QTreeWidgetItem([f"{item.name}()" if callable_ else item.name])
+        tree_item.setData(0, LINE_ROLE, item.line)
+        tree_item.setData(0, KIND_ROLE, item.type)
+        self._style_item(tree_item)
 
         for dec in item.decorators:
-            dec_item = QTreeWidgetItem([f"@ {dec}"])
-            dec_item.setData(0, Qt.ItemDataRole.UserRole, "decorator")
-            dec_item.setForeground(0, QBrush(QColor(self._theme["decorator_fg"])))
+            dec_item = QTreeWidgetItem([dec])
+            dec_item.setData(0, KIND_ROLE, "decorator")
+            dec_item.setData(0, LINE_ROLE, item.line)
             f = dec_item.font(0)
             f.setItalic(True)
             dec_item.setFont(0, f)
+            self._style_item(dec_item)
             tree_item.addChild(dec_item)
 
         for child in item.children:
             tree_item.addChild(self._create_item(child))
-
         return tree_item
 
-    def _format_label(self, item: OutlineItem) -> str:
-        icon = self._ICONS.get(item.type, "•")
-        if item.type in ("function", "async_function", "method", "async_method"):
-            return f"{icon} {item.name}()"
-        return f"{icon} {item.name}"
-
     def _on_item_clicked(self, item: QTreeWidgetItem):
-        line = item.data(0, Qt.ItemDataRole.UserRole + 1)
+        line = item.data(0, LINE_ROLE)
         if line:
             self.line_selected.emit(line)
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  PANEL COMPOSITE (en-tête + arbre)
+#  PANNEAU
 # ═══════════════════════════════════════════════════════════════════════
 
-class OutlinePanel(QWidget):
-    """
-    Panel composite : barre de titre (titre + flèche + croix) + arbre outline.
-    Conserve la même API publique que l'ancien OutlinePanel(QTreeWidget) :
-    update_outline(), clear_outline(), apply_theme(), line_selected signal.
-    """
+class OutlinePanel(OrvyxDockWidget):
+    """Panneau « Structure du fichier ». Signal ``line_selected(ligne)`` (1-based)."""
 
-    line_selected     = Signal(int)
-    close_requested   = Signal()   # croix → fermeture complète
-    shrink_requested  = Signal()   # flèche → rétrécissement
+    line_selected = Signal(int)
 
-    def __init__(self, app, parent=None):
-        super().__init__(parent)
-        self.app  = app
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        # ── En-tête ───────────────────────────────────────────────
-        self._header = QWidget()
-        self._header.setFixedHeight(28)
-        h_lo = QHBoxLayout(self._header)
-        h_lo.setContentsMargins(8, 0, 4, 0)
-        h_lo.setSpacing(2)
-
-        self._title_label = QLabel(translate("CodEd", "File structure"))
-        self._title_label.setStyleSheet("font-size: 11px; font-weight: 600;")
-
-        self._shrink_btn = QPushButton()
-        self._shrink_btn.setFixedSize(22, 22)
-        self._shrink_btn.setObjectName("icon_btn")
-        self._shrink_btn.setToolTip(translate("CodEd", "Shrink panel"))
-        self._shrink_btn.clicked.connect(self.shrink_requested.emit)
-
-        self._close_btn = QPushButton()
-        self._close_btn.setFixedSize(22, 22)
-        self._close_btn.setObjectName("icon_btn")
-        self._close_btn.setToolTip(translate("CodEd", "Close panel"))
-        self._close_btn.clicked.connect(self.close_requested.emit)
-
-        h_lo.addWidget(self._title_label)
-        h_lo.addStretch()
-        h_lo.addWidget(self._shrink_btn)
-        h_lo.addWidget(self._close_btn)
-
-        # ── Arbre ─────────────────────────────────────────────────
+    def __init__(self, app=None, parent=None):
+        self._tree: _OutlineTree | None = None
+        super().__init__("code.outline", QT_TRANSLATE_NOOP("CodEd", "File structure"), parent,
+                         tr_context="CodEd", closable=True, floatable=True, movable=True)
         self._tree = _OutlineTree()
         self._tree.line_selected.connect(self.line_selected.emit)
-
-        layout.addWidget(self._header)
-        layout.addWidget(self._tree)
-
-        self._theme_name = "dark"
-        self.apply_theme(self._theme_name)
-
-    # ── API forwardée vers l'arbre ───────────────────────────────────
+        self.setWidget(self._tree)
 
     def update_outline(self, code: str):
         self._tree.update_outline(code)
@@ -283,24 +225,17 @@ class OutlinePanel(QWidget):
     def clear_outline(self):
         self._tree.clear_outline()
 
-    # ── Thème ─────────────────────────────────────────────────────────
+    def tree(self) -> _OutlineTree:
+        return self._tree
 
-    def apply_theme(self, theme_name: str) -> None:
-        self._theme_name = theme_name
-        self._tree.apply_theme(theme_name)
-        t = get_outline_theme(theme_name)
-        color = icon_color(theme_name)
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if self._tree is not None:             # appelé par le constructeur parent
+            self._tree.apply_theme()
 
-        self._header.setStyleSheet(f"background: {t['bg']}; border-bottom: 1px solid {t['fg_dim']};")
-        self._title_label.setStyleSheet(f"font-size: 11px; font-weight: 600; color: {t['fg_dim']};")
-
-        for btn in (self._shrink_btn, self._close_btn):
-            btn.setStyleSheet("")
-
-        self._shrink_btn.setIcon(qta.icon("fa5s.chevron-left", color=color))
-        self._close_btn.setIcon(qta.icon("fa5s.times", color=color))
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Compatibilité : le panneau suit déjà le ThemeManager tout seul."""
+        self._apply_theme()
 
     def retranslate(self) -> None:
-        self._title_label.setText(translate("CodEd", "File structure"))
-        self._shrink_btn.setToolTip(translate("CodEd", "Shrink panel"))
-        self._close_btn.setToolTip(translate("CodEd", "Close panel"))
+        """Compatibilité : le panneau se retraduit tout seul."""

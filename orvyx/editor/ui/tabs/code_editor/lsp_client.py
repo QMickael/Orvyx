@@ -10,10 +10,15 @@ Usage :
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, Signal
+
+from orvyx.editor.i18n import translate
+
+log = logging.getLogger(__name__)
 
 
 class LspClient(QObject):
@@ -69,10 +74,8 @@ class LspClient(QObject):
         # fonctionne aussi quand le venv / pipx n'est pas dans le PATH.
         self._process.start(sys.executable, ["-m", "pyright.langserver", "--stdio"])
         if not self._process.waitForStarted(5_000):
-            self.server_error.emit(
-                "Impossible de démarrer pyright-langserver. "
-                "Vérifiez qu'il est installé : pip install pyright"
-            )
+            self.server_error.emit(translate(
+                "CodEd", "cannot start pyright-langserver (install it: pip install pyright)"))
             return False
         self._send_request("initialize", {
             "processId": None,
@@ -238,7 +241,7 @@ class LspClient(QObject):
             try:
                 self._dispatch(json.loads(body.decode("utf-8")))
             except Exception as e:
-                print(f"[LSP] parse error: {e}")
+                log.warning("Message LSP illisible : %s", e)
 
     def _dispatch(self, msg: dict):
         # Réponse à une requête
@@ -247,7 +250,7 @@ class LspClient(QObject):
             self._active_requests.discard(req_id)
             method = self._pending.pop(req_id, None)
             if msg.get("error"):
-                print(f"[LSP] error on {method}: {msg['error']}")
+                log.warning("Erreur LSP (%s) : %s", method, msg["error"])
                 return
             result = msg.get("result")
 
@@ -298,11 +301,16 @@ class LspClient(QObject):
         if self._ready or self._stopping:
             return
         lines = self._stderr_tail.decode("utf-8", "replace").strip().splitlines()
-        detail = lines[-1] if lines else f"code de sortie {exit_code}"
-        self.server_error.emit(f"pyright s'est arrêté : {detail}")
+        detail = lines[-1] if lines else translate("CodEd", "exit code {code}").format(code=exit_code)
+        self.server_error.emit(translate("CodEd", "pyright stopped: {detail}").format(detail=detail))
 
     def _on_process_error(self, error):
-        self.server_error.emit(f"QProcess error: {error}")
+        if self._stopping:                 # arrêt volontaire (terminate / kill) : pas une erreur
+            return
+        if error == QProcess.ProcessError.FailedToStart:
+            return                         # déjà signalé par start()
+        self.server_error.emit(translate("CodEd", "the server stopped unexpectedly ({error})")
+                               .format(error=error.name))
 
     # ── Utilitaires ──────────────────────────────────────────────────────
 

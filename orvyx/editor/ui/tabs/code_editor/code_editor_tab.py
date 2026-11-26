@@ -1,17 +1,41 @@
-from __future__ import annotations
-from orvyx.editor.i18n import translate
+"""
+code_editor_tab.py — Onglet CodEd : éditeur de code d'Orvyx.
 
-import qtawesome as qta
+Architecture (fenêtre interne, pour les panneaux ancrables) :
+  ┌──────────────────────────────────────────────────────────────┐
+  │ Menu bar : Fichier, Édition, Vue                             │
+  │ OrvyxToolBar : fichier │ annuler │ rechercher, formater │ …  │
+  ├────────────┬────────────┬────────────────────────────────────┤
+  │ Explorateur│ Structure  │ onglets de fichiers                │
+  │  (dock)    │  (dock)    │ barre de recherche                 │
+  │            │            │ CodeEditor                         │
+  ├────────────┴────────────┴────────────────────────────────────┤
+  │ OrvyxStatusBar : position, langage, LSP, encodage, onglets   │
+  └──────────────────────────────────────────────────────────────┘
+
+L'explorateur montre le dossier du projet ouvert (ou un dossier choisi avec
+« Ouvrir un dossier ») ; le serveur pyright (autocomplétion, diagnostics…)
+travaille sur ce dossier. Sans projet ni dossier : pas de serveur.
+
+Apparence : composants communs et rôles du ThemeManager (aucune couleur en
+dur) ; textes traduits dans le contexte « CodEd ».
+"""
+from __future__ import annotations
+
+import logging
 import re
 import sys
+
 import shiboken6
+
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 
 from pathlib import Path
 
 from PySide6.QtWidgets import (
     QFileSystemModel,
     QWidget, QHBoxLayout, QMenuBar, QMessageBox, QPlainTextEdit,
-    QSplitter, QTreeView, QScrollArea, QLabel, QPushButton,
+    QMainWindow, QToolButton, QTreeView, QScrollArea, QLabel, QPushButton,
     QStackedWidget, QSizePolicy, QStyle, QStyledItemDelegate,
     QStyleOptionViewItem, QTextEdit, QVBoxLayout, QCompleter,
     QToolTip, QLineEdit, QMenu, QInputDialog
@@ -22,14 +46,36 @@ from PySide6.QtGui import (
     QTextCursor, QTextFormat, QKeySequence, QShortcut,
 )
 from PySide6.QtCore import (
-    Qt, QDir, QSize, Signal, QModelIndex, QRect, QTimer,
-    QVariantAnimation, QEasingCurve, QProcess, QStringListModel, QPoint
+    Qt, QSize, Signal, QModelIndex, QRect, QTimer,
+    QProcess, QStringListModel, QPoint
 )
 from orvyx.core.fileio import atomic_write_text
+from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.common.file_icons import icon_name_for
+from orvyx.editor.ui.common.metrics import Metrics, Spacing
+from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
+from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
 from orvyx.editor.ui.tabs.code_editor.lsp_client import LspClient
-from orvyx.editor.ui.theme import icon_color, get_editor_theme
+
+log = logging.getLogger(__name__)
+
+#: Clé de coloration → rôle du ThemeManager
+SYNTAX_ROLES = {
+    "keyword": "syntax.keyword", "builtin": "syntax.builtin",
+    "decorator": "syntax.decorator", "classname": "syntax.class",
+    "funcname": "syntax.function", "method": "syntax.method",
+    "string": "syntax.string", "comment": "syntax.comment",
+    "number": "syntax.number", "self_cls": "syntax.self",
+}
+
+
+def _syntax_colors() -> dict[str, QColor]:
+    t = ThemeManager.instance()
+    return {key: t.get_color(role) for key, role in SYNTAX_ROLES.items()}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -69,7 +115,7 @@ class PythonHighlighter(QSyntaxHighlighter):
     def __init__(self, document, app):
         super().__init__(document)
         self.app  = app
-        self._C: dict[str, str] = get_editor_theme(app.current_theme)["syntax"]
+        self._C: dict[str, QColor] = _syntax_colors()
         self._rules: list[tuple[re.Pattern, str]] = [
             (re.compile(r"@[\w\.]+"),                                    "decorator"),
             (re.compile(r"\bdef\s+(\w+)"),                               "funcname"),
@@ -83,13 +129,14 @@ class PythonHighlighter(QSyntaxHighlighter):
             (re.compile(r"#[^\n]*"),                                     "comment"),
         ]
 
-    def update_theme(self, syntax_colors: dict[str, str]) -> None:
-        self._C = syntax_colors
+    def update_theme(self) -> None:
+        """Relit les couleurs du thème courant."""
+        self._C = _syntax_colors()
         self.rehighlight()
 
     def _fmt(self, key: str, bold=False, italic=False) -> QTextCharFormat:
         f = QTextCharFormat()
-        f.setForeground(QColor(self._C[key]))
+        f.setForeground(self._C[key])
         if bold:   f.setFontWeight(QFont.Weight.Bold)
         if italic: f.setFontItalic(True)
         return f
@@ -201,7 +248,7 @@ class CodeEditor(QPlainTextEdit):
         self._wants_python    = False      # fichier Python : coloration si réglage actif
         app.settings.changed.connect(self._on_setting_changed)
 
-        self._load_colors(get_editor_theme(app.current_theme)["editor"])
+        self._load_colors()
 
         self._gutter      = LineNumberArea(self)
         self._highlighter : PythonHighlighter | None = None
@@ -285,11 +332,9 @@ class CodeEditor(QPlainTextEdit):
                 cursor.setPosition(end_cur.position(),
                                    QTextCursor.MoveMode.KeepAnchor)
 
-            dc = get_editor_theme(self.app.current_theme)["diagnostics"]
             severity = diag.get("severity", 1)  # 1=Error 2=Warning 3=Info
-            color = (QColor(dc["error"]) if severity == 1
-                     else QColor(dc["warning"]) if severity == 2
-                     else QColor(dc["info"]))
+            role = {1: "danger", 2: "warning"}.get(severity, "info")
+            color = ThemeManager.instance().get_color(role)
 
             fmt = QTextCharFormat()
             fmt.setUnderlineColor(color)
@@ -372,25 +417,28 @@ class CodeEditor(QPlainTextEdit):
 
     # ── Couleurs / thème ──────────────────────────────────────────────────
 
-    def _load_colors(self, ed: dict) -> None:
-        self._BG            = QColor(ed["bg"])
-        self._FG            = QColor(ed["fg"])
-        self._SELECTION     = QColor(ed["selection"])
-        self._GUTTER_BG     = QColor(ed["gutter_bg"])
-        self._GUTTER_FG     = QColor(ed["gutter_fg"])
-        self._GUTTER_FG_CUR = QColor(ed["gutter_fg_cur"])
-        self._GUTTER_SEP    = QColor(ed["gutter_sep"])
-        self._LINE_HL       = QColor(ed["line_hl"])
+    def _load_colors(self) -> None:
+        t = ThemeManager.instance()
+        self._BG            = t.get_color("window.bg")
+        self._FG            = t.get_color("text")
+        self._SELECTION     = t.get_color("surface.selected")
+        self._GUTTER_BG     = t.get_color("code.gutter.bg")
+        self._GUTTER_FG     = t.get_color("code.gutter.fg")
+        self._GUTTER_FG_CUR = t.get_color("text")
+        self._GUTTER_SEP    = t.get_color("border")
+        # Ligne courante : voile léger de l'encre du thème (un fond plein
+        # masquait les mots-clés en thème clair)
+        self._LINE_HL       = t.get_color("canvas.ink")
+        self._LINE_HL.setAlpha(14 if t.is_dark else 12)
 
-    def apply_theme(self, editor_theme: dict) -> None:
-        self._load_colors(editor_theme)
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Relit les couleurs du thème courant (``theme_name`` : ignoré, compatibilité)."""
+        self._load_colors()
         self._apply_stylesheet()
         self._highlight_current_line()
         self._gutter.update()
         if self._highlighter:
-            self._highlighter.update_theme(
-                get_editor_theme(self.app.current_theme)["syntax"]
-            )
+            self._highlighter.update_theme()
 
     def _apply_stylesheet(self) -> None:
         self.setStyleSheet(f"""
@@ -403,10 +451,9 @@ class CodeEditor(QPlainTextEdit):
             QToolTip {{
                 background-color: {self._GUTTER_BG.name()};
                 color: {self._FG.name()};
-                border: 1px solid {self._GUTTER_SEP.name()};
-                border-radius: 6px;
-                padding: 4px 10px;
-                font-size: 14px;
+                border: {Metrics.BORDER}px solid {self._GUTTER_SEP.name()};
+                border-radius: {Metrics.RADIUS}px;
+                padding: {Spacing.XS}px {Spacing.MD}px;
             }}
         """)
 
@@ -851,7 +898,7 @@ class EditorTab:
     _LANG = {
         ".py": "Python",    ".js": "JavaScript", ".ts": "TypeScript",
         ".html": "HTML",    ".css": "CSS",        ".json": "JSON",
-        ".md": "Markdown",  ".txt": "Texte",      ".sh": "Shell",
+        ".md": "Markdown",  ".txt": "Text",       ".sh": "Shell",
         ".c": "C",          ".cpp": "C++",        ".h": "C/C++ Header",
         ".rs": "Rust",      ".go": "Go",          ".java": "Java",
         ".lua": "Lua",      ".xml": "XML",        ".yaml": "YAML",
@@ -870,7 +917,8 @@ class EditorTab:
         self.editor.document().setModified(False)
 
         ext = ("." + path.rsplit(".", 1)[-1].lower()) if "." in path else ""
-        self.language: str = self._LANG.get(ext, translate("CodEd", "Text"))
+        lang = self._LANG.get(ext, "Text")
+        self.language: str = translate("CodEd", "Text") if lang == "Text" else lang
         if self.language == "Python":
             self.editor.enable_python_highlight()
 
@@ -884,72 +932,56 @@ class EditorTab:
 # ══════════════════════════════════════════════════════════════════════════════
 
 class OpenFilesDelegate(QStyledItemDelegate):
+    """Ligne de l'explorateur : icône du type de fichier, fichiers ouverts
+    en couleur d'accent et en gras."""
 
-    _RADIUS = 4
-
-    def __init__(self, open_paths: set[str], model: QFileSystemModel,
-                 tree_theme: dict, parent=None):
+    def __init__(self, open_paths: set[str], model: QFileSystemModel, parent=None):
         super().__init__(parent)
         self._open_paths = open_paths
         self._model      = model
-        self._load_colors(tree_theme)
+        self._load_colors()
 
-    def _load_colors(self, t: dict) -> None:
-        self._BG_OPEN    = QColor(t["open_bg"])
-        self._FG_OPEN    = QColor(t["open_fg"])
-        self._BG_HOVER   = QColor(t["hover_bg"])
-        self._FG         = QColor(t["fg"])
-        self._BG_SELECT  = QColor(t["select_bg"])
-        self._FG_SELECT  = QColor(t["select_fg"])
+    def _load_colors(self) -> None:
+        t = ThemeManager.instance()
+        self._BG_OPEN    = t.get_color("accent.soft")
+        self._FG_OPEN    = t.get_color("accent")
+        self._BG_HOVER   = t.get_color("surface.hover")
+        self._FG         = t.get_color("text")
+        self._BG_SELECT  = t.get_color("surface.selected")
 
-    def apply_theme(self, tree_theme: dict) -> None:
-        self._load_colors(tree_theme)
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        self._load_colors()
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem,
               index: QModelIndex):
         path    = self._model.filePath(index)
         is_open = path in self._open_paths
+        is_selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        is_hover    = bool(option.state & QStyle.StateFlag.State_MouseOver)
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = option.rect
 
-        is_selected = bool(option.state & QStyle.StateFlag.State_Selected)
-        is_hover    = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        bg = (self._BG_SELECT if is_selected else self._BG_OPEN if is_open
+              else self._BG_HOVER if is_hover else None)
+        if bg is not None:
+            painter.setPen(Qt.PenStyle.NoPen)          # fond seul, sans contour
+            painter.setBrush(bg)
+            painter.drawRoundedRect(rect.adjusted(2, 1, -2, -1), Metrics.RADIUS, Metrics.RADIUS)
 
-        if is_selected:
-            bg = self._BG_SELECT
-        elif is_open:
-            bg = self._BG_OPEN
-        elif is_hover:
-            bg = self._BG_HOVER
-        else:
-            bg = QColor(0, 0, 0, 0)
-
-        if option.state & QStyle.StateFlag.State_Selected:       # type: ignore
-            bg = bg.lighter(140) if is_open else self._BG_SELECT.lighter(115)
-
-        if is_selected:
-            fg = self._FG_SELECT
-        elif is_open:
-            fg = self._FG_OPEN
-        else:
-            fg = self._FG
-
-        painter.setPen(fg)
-        painter.setBrush(bg)
-        painter.drawRoundedRect(rect.adjusted(2, 1, -2, -1),
-                                self._RADIUS, self._RADIUS)
-
-        icon = index.data(Qt.ItemDataRole.DecorationRole)
-        icon_rect = rect.adjusted(4, 2, 0, -2)
-        icon_rect.setWidth(16)
-        if icon and not icon.isNull():
-            icon.paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter)
+        icon_rect = QRect(rect.left() + Spacing.XS, rect.top(), Metrics.ICON_SM, rect.height())
+        is_dir = self._model.isDir(index)
+        icon = ThemeManager.instance().get_icon(
+            icon_name_for(Path(path), is_dir),
+            "accent" if is_open else "text.secondary" if is_dir else "text")
+        icon.paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter)
 
         text      = index.data(Qt.ItemDataRole.DisplayRole) or ""
-        text_rect = rect.adjusted(icon_rect.width() + 8, 0, -4, 0)
+        text_rect = rect.adjusted(icon_rect.width() + Spacing.SM + Spacing.XS, 0, -Spacing.XS, 0)
         painter.setPen(self._FG_OPEN if is_open else self._FG)
-        f = painter.font(); f.setBold(is_open or is_selected); painter.setFont(f)
+        f = painter.font()
+        f.setBold(is_open)
+        painter.setFont(f)
         painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter, text)
         painter.restore()
 
@@ -963,30 +995,37 @@ class OpenFilesDelegate(QStyledItemDelegate):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class TabButton(QWidget):
+    """Onglet de fichier : point « modifié », titre, bouton fermer."""
+
     clicked         = Signal()
     close_requested = Signal()
 
-    def __init__(self, title: str, tabs_theme: dict, parent=None):
+    def __init__(self, title: str, parent=None):
         super().__init__(parent)
         self.setObjectName("tab_btn")
-        self.setFixedHeight(36)
+        self.setFixedHeight(34)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         lo = QHBoxLayout(self)
-        lo.setContentsMargins(10, 0, 4, 0)
-        lo.setSpacing(4)
+        lo.setContentsMargins(Spacing.MD, 0, Spacing.XS, 0)
+        lo.setSpacing(Spacing.XS)
 
         self._dot = QLabel("●")
+        self._dot.setObjectName("tab_dot")
         self._dot.setFixedWidth(12)
         self._dot.hide()
 
         self._label = QLabel(title)
+        self._label.setObjectName("tab_label")
         self._label.setMinimumWidth(60)
         self._label.setMaximumWidth(180)
 
-        self._close_btn = QPushButton("✕")
+        self._close_btn = QToolButton()
+        self._close_btn.setObjectName("tab_close")
+        self._close_btn.setAutoRaise(True)
         self._close_btn.setFixedSize(18, 18)
-        self._close_btn.setObjectName("icon_btn")
+        self._close_btn.setIconSize(QSize(10, 10))
         self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._close_btn.setToolTip(translate("CodEd", "Close tab") + "  Ctrl+W")
         self._close_btn.clicked.connect(self.close_requested.emit)
 
         lo.addWidget(self._dot)
@@ -995,52 +1034,51 @@ class TabButton(QWidget):
 
         self._is_active = False
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.apply_theme(tabs_theme)
+        self.apply_theme()
 
-    def apply_theme(self, t: dict) -> None:
-        self._tabs_theme = t
-        self._ACT = (
-            f"QWidget#tab_btn{{"
-            f"background:{t['active_bg']};"
-            f"border-top:3px solid {t['active_border']};"
-            f"border-right:1px solid {t['bar_border']};}}"
-        )
-        self._INA = (
-            f"QWidget#tab_btn{{"
-            f"background:{t['inactive_bg']};"
-            f"border-top:3px solid transparent;"
-            f"border-right:1px solid {t['bar_border']};}}"
-            f"QWidget#tab_btn:hover{{background:{t['hover_bg']};}}"
-        )
-
-        transparent = "background:transparent;"
-        self._dot.setStyleSheet(f"{transparent}color:{t['modified_fg']};font-size:10px;")
-        self._label.setStyleSheet(f"{transparent}color:{t['fg']};font-size:12px;")
-        self._close_btn.setStyleSheet(
-            f"QPushButton{{background:transparent;color:{t['close_fg']};"
-            f"border:none;font-size:11px;padding:0;}}"
-            f"QPushButton:hover{{color:{t['close_hover']};}}"
-        )
-        self.set_active(self._is_active)
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        t = ThemeManager.instance()
+        self._close_btn.setIcon(t.get_icon("nav.close", "text.dim"))
+        self.setStyleSheet(f"""
+            QWidget#tab_btn {{
+                background: {t.get_css("surface")};
+                border-top: 2px solid transparent;
+                border-right: {Metrics.BORDER}px solid {t.get_css("border")};
+            }}
+            QWidget#tab_btn:hover {{ background: {t.get_css("surface.hover")}; }}
+            QWidget#tab_btn[active="true"] {{
+                background: {t.get_css("window.bg")};
+                border-top: 2px solid {t.get_css("accent")};
+            }}
+            QLabel {{ background: transparent; }}
+            QLabel#tab_dot {{ color: {t.get_css("text.modified")}; font-size: 10px; }}
+            QLabel#tab_label {{ color: {t.get_css("text.secondary")}; }}
+            QWidget#tab_btn[active="true"] QLabel#tab_label {{ color: {t.get_css("text")}; font-weight: 600; }}
+            QToolButton#tab_close {{ border: none; border-radius: 3px; }}
+            QToolButton#tab_close:hover {{ background: {t.get_css("surface.selected")}; }}
+        """)
 
     def set_title(self, t: str):
         self._label.setText(t)
         w = self._label.fontMetrics().horizontalAdvance(t) + 60
         self.setFixedWidth(max(100, min(w, 240)))
 
-    def set_modified(self, v: bool): self._dot.setVisible(v)
+    def set_modified(self, v: bool):
+        self._dot.setVisible(v)
 
     def set_active(self, v: bool):
         self._is_active = v
-        self.setStyleSheet(self._ACT if v else self._INA)
-        color  = self._tabs_theme["active_fg"] if v else self._tabs_theme["fg"]
-        weight = "font-weight:600;" if v else ""
-        self._label.setStyleSheet(
-            f"background:transparent;color:{color};font-size:12px;{weight}"
-        )
+        self.setProperty("active", "true" if v else "false")
+        for w in (self, self._label):
+            w.style().unpolish(w)
+            w.style().polish(w)
 
     def mousePressEvent(self, e):
-        self.clicked.emit(); super().mousePressEvent(e)
+        if e.button() == Qt.MouseButton.MiddleButton:   # clic molette : fermer
+            self.close_requested.emit()
+            return
+        self.clicked.emit()
+        super().mousePressEvent(e)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1051,45 +1089,42 @@ class TabBar(QScrollArea):
     tab_selected = Signal(int)
     tab_closed   = Signal(int)
 
-    def __init__(self, tabs_theme: dict, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self._tabs_theme = tabs_theme
-        self.setFixedHeight(40)
+        self.setObjectName("code_tab_bar")
+        self.setFixedHeight(36)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setWidgetResizable(True)
         self.setFrameShape(self.Shape.NoFrame)
         self._container = QWidget()
+        self._container.setObjectName("code_tab_bar_strip")
         self._lo = QHBoxLayout(self._container)
         self._lo.setContentsMargins(0, 0, 0, 0)
         self._lo.setSpacing(0)
         self._lo.addStretch()
         self.setWidget(self._container)
         self._btns: list[TabButton] = []
-        self._apply_stylesheet(tabs_theme)
+        self.apply_theme()
 
-    def _apply_stylesheet(self, t: dict) -> None:
-        self.setStyleSheet(
-            f"background:{t['bar_bg']};"
-            f"border-bottom:1px solid {t['bar_border']};"
-        )
-        self._container.setStyleSheet(f"background:{t['bar_bg']};")
-
-    def apply_theme(self, tabs_theme: dict) -> None:
-        self._tabs_theme = tabs_theme
-        self._apply_stylesheet(tabs_theme)
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        t = ThemeManager.instance()
+        self.setStyleSheet(f"""
+            QScrollArea#code_tab_bar {{
+                background: {t.get_css("surface")};
+                border-bottom: {Metrics.BORDER}px solid {t.get_css("border")};
+            }}
+            QWidget#code_tab_bar_strip {{ background: {t.get_css("surface")}; }}
+        """)
         for btn in self._btns:
-            btn.apply_theme(tabs_theme)
+            btn.apply_theme()
 
     def add_tab(self, title: str) -> int:
-        btn = TabButton(title, self._tabs_theme)
+        btn = TabButton(title)
         btn.set_title(title)
         idx = len(self._btns)
         btn.clicked.connect(lambda b=btn: self._click(self._btns.index(b)))
-        btn.close_requested.connect(lambda b=btn: (
-            print(f"[DEBUG] close_requested émis pour {self._btns.index(b)}"),
-            self.tab_closed.emit(self._btns.index(b))
-        ))
+        btn.close_requested.connect(lambda b=btn: self.tab_closed.emit(self._btns.index(b)))
         self._btns.append(btn)
         self._lo.insertWidget(self._lo.count() - 1, btn)
         return idx
@@ -1098,31 +1133,29 @@ class TabBar(QScrollArea):
         if 0 <= idx < len(self._btns):
             btn = self._btns.pop(idx)
             self._lo.removeWidget(btn)
+            btn.hide()                       # sinon visible jusqu'à sa destruction différée
             btn.deleteLater()
-            self._rewire()
 
     def set_active(self, idx: int):
-        for i, b in enumerate(self._btns): b.set_active(i == idx)
+        for i, b in enumerate(self._btns):
+            b.set_active(i == idx)
         if 0 <= idx < len(self._btns):
             self.ensureWidgetVisible(self._btns[idx])
 
     def set_modified(self, idx: int, v: bool):
-        if 0 <= idx < len(self._btns): self._btns[idx].set_modified(v)
+        if 0 <= idx < len(self._btns):
+            self._btns[idx].set_modified(v)
 
     def update_title(self, idx: int, t: str):
-        if 0 <= idx < len(self._btns): self._btns[idx].set_title(t)
+        if 0 <= idx < len(self._btns):
+            self._btns[idx].set_title(t)
 
-    def count(self) -> int: return len(self._btns)
+    def count(self) -> int:
+        return len(self._btns)
 
     def _click(self, idx: int):
-        self.set_active(idx); self.tab_selected.emit(idx)
-
-    def _rewire(self):
-        for i, btn in enumerate(self._btns):
-            try: btn.clicked.disconnect(); btn.close_requested.disconnect()
-            except RuntimeError: pass
-            btn.clicked.connect(lambda ii=i: self._click(ii))
-            btn.close_requested.connect(lambda ii=i: self.tab_closed.emit(ii))
+        self.set_active(idx)
+        self.tab_selected.emit(idx)
 
     def wheelEvent(self, e: QWheelEvent):
         self.horizontalScrollBar().setValue(
@@ -1134,82 +1167,151 @@ class TabBar(QScrollArea):
 #  BARRE DE STATUT
 # ══════════════════════════════════════════════════════════════════════════════
 
-class StatusBar(QWidget):
+class CodeStatusBar(OrvyxStatusBar):
+    """Barre d'état commune, avec les champs de CodEd."""
 
-    def __init__(self, status_theme: dict, parent=None):
-        super().__init__(parent)
-        self.setObjectName("status_bar")
-        self.setFixedHeight(24)
-
-        lo = QHBoxLayout(self)
-        lo.setContentsMargins(4, 0, 4, 0)
-        lo.setSpacing(0)
-
-        self._pos      = QLabel()
-        self._lang     = QLabel()
-        self._enc      = QLabel("UTF-8")
-        self._tabs_lbl = QLabel()
-        self._lsp_lbl  = QLabel("LSP: —")   # ← indicateur LSP
-        self._sep1     = QLabel("│")
-        self._sep2     = QLabel("│")
-        self._sep3     = QLabel("│")
-
-        lo.addWidget(self._pos)
-        lo.addWidget(self._sep1)
-        lo.addWidget(self._lang)
-        lo.addStretch()
-        lo.addWidget(self._lsp_lbl)
-        lo.addWidget(self._sep3)
-        lo.addWidget(self._enc)
-        lo.addWidget(self._sep2)
-        lo.addWidget(self._tabs_lbl)
-
-        self.apply_theme(status_theme)
+    def __init__(self, parent=None):
+        super().__init__("CodEd", parent)
+        self.add_field("cursor", "", min_width=110,
+                       tooltip=QT_TRANSLATE_NOOP("CodEd", "Cursor position"))
+        self.add_field("language", "—", tooltip=QT_TRANSLATE_NOOP("CodEd", "Language"))
+        self.add_field("lsp", "", tooltip=QT_TRANSLATE_NOOP(
+            "CodEd", "Code analysis server (completion, errors, go to definition)"))
+        self.add_field("encoding", "UTF-8", tooltip=QT_TRANSLATE_NOOP("CodEd", "Encoding"))
+        self.add_field("tabs", "")
+        self._cursor = (1, 1)
+        self._tab_count = 0
+        self._lsp: tuple[str, str] = ("off", "")
         self.update_cursor(1, 1)
-        self.update_language("—")
         self.update_tab_count(0)
+        self.set_lsp_state("off")
 
-    def apply_theme(self, t: dict) -> None:
-            self._theme = t
-            self.setStyleSheet(
-                f"QWidget#status_bar{{background:{t['bg']};border-top:1px solid {t['border']};}}"
-                f"QLabel{{color:{t['fg']};font-size:11px;padding:0 8px;}}"
-            )
-            hi_style = f"color:{t['fg_hi']};font-size:11px;padding:0 8px;"
-            for w in (self._pos, self._lang, self._enc, self._tabs_lbl):
-                w.setStyleSheet(hi_style)
-            for sep in (self._sep1, self._sep2, self._sep3):
-                sep.setStyleSheet(f"color:{t['fg']};font-size:11px;padding:0 8px;")
-            # Réappliquer le dernier statut LSP connu avec les nouvelles couleurs
-            if hasattr(self, "_lsp_last"):
-                self.set_lsp_status(*self._lsp_last)
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        t = self.theme
+        # État du serveur : couleur selon la propriété « state » du champ
+        self.setStyleSheet(self.styleSheet() + f"""
+            QStatusBar QLabel#field_lsp[state="ok"] {{ color: {t.get_css("success")}; }}
+            QStatusBar QLabel#field_lsp[state="error"] {{ color: {t.get_css("danger")}; }}
+        """)
+
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        if not getattr(self, "_fields", None) or "tabs" not in self._fields:
+            return                                   # constructeur pas fini
+        self.update_cursor(*self._cursor)
+        self.update_tab_count(self._tab_count)
+        self.set_lsp_state(*self._lsp)
 
     def update_cursor(self, line: int, col: int):
-        self._pos.setText(f"Ln {line},  Col {col}")
+        self._cursor = (line, col)
+        self.set_field("cursor", translate("CodEd", "Ln {line}, Col {col}").format(line=line, col=col))
 
     def update_language(self, lang: str):
-        self._lang.setText(lang)
+        self.set_field("language", lang)
 
     def update_encoding(self, enc: str):
-        self._enc.setText(enc)
+        self.set_field("encoding", enc)
 
     def update_tab_count(self, n: int):
-        self._tabs_lbl.setText(f"{n} {'onglet' if n <= 1 else 'onglets'}")
+        self._tab_count = n
+        text = (translate("CodEd", "{n} tab") if n <= 1 else translate("CodEd", "{n} tabs"))
+        self.set_field("tabs", text.format(n=n))
 
-    def set_lsp_status(self, text: str, ok: bool = True) -> None:
-            self._lsp_last = (text, ok)
-            t = getattr(self, "_theme", None)
-            color = (t.get("lsp_ok", "#98c379") if ok else t.get("lsp_error", "#e06c75")) if t else \
-                    ("#98c379" if ok else "#e06c75")
-            self._lsp_lbl.setStyleSheet(
-                f"color:{color};font-size:11px;padding:0 8px;"
-            )
-            self._lsp_lbl.setText(text)
+    def set_lsp_state(self, state: str, detail: str = "") -> None:
+        """``state`` : ``off`` (pas de dossier), ``starting``, ``ok`` ou ``error``."""
+        self._lsp = (state, detail)
+        text = {
+            "off":      translate("CodEd", "LSP: no folder"),
+            "starting": translate("CodEd", "LSP: starting…"),
+            "ok":       translate("CodEd", "LSP ✓ pyright"),
+            "error":    translate("CodEd", "LSP ✗ {detail}").format(detail=detail),
+        }[state]
+        label = self.field("lsp")
+        label.setText(text)
+        label.setProperty("state", state)
+        label.style().unpolish(label)
+        label.style().polish(label)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  WIDGET PRINCIPAL
 # ══════════════════════════════════════════════════════════════════════════════
+
+class ExplorerPanel(OrvyxDockWidget):
+    """Panneau Explorateur : arborescence du dossier de travail (le projet).
+
+    Sans dossier : un message et un bouton « Ouvrir un dossier ».
+    """
+
+    def __init__(self, parent=None):
+        self._content: QWidget | None = None
+        super().__init__("code.explorer", QT_TRANSLATE_NOOP("CodEd", "Explorer"), parent,
+                         tr_context="CodEd", floatable=True, movable=True)
+        self.tree = QTreeView()
+        self.tree.setMouseTracking(True)
+        self.tree.setHeaderHidden(True)
+        self.tree.setIndentation(16)
+        self.tree.setAnimated(True)
+        self.tree.setExpandsOnDoubleClick(False)
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+        self.empty = QWidget()
+        el = QVBoxLayout(self.empty)
+        el.setContentsMargins(Spacing.LG, Spacing.LG, Spacing.LG, Spacing.LG)
+        el.addStretch()
+        self.empty_label = QLabel()
+        self.empty_label.setObjectName("code_explorer_hint")
+        self.empty_label.setWordWrap(True)
+        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.open_button = QPushButton()
+        self.open_button.setObjectName("code_explorer_open")
+        el.addWidget(self.empty_label)
+        el.addWidget(self.open_button, 0, Qt.AlignmentFlag.AlignCenter)
+        el.addStretch()
+
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self.empty)
+        self.stack.addWidget(self.tree)
+        self._content = QWidget()
+        self._content.setObjectName("code_explorer_content")
+        lay = QVBoxLayout(self._content)
+        lay.setContentsMargins(0, Spacing.XS, 0, 0)
+        lay.addWidget(self.stack)
+        self.setWidget(self._content)
+        self._retranslate()
+        self._apply_theme()
+
+    def show_tree(self, visible: bool) -> None:
+        self.stack.setCurrentWidget(self.tree if visible else self.empty)
+
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if self._content is None:               # appelé par le constructeur parent
+            return
+        t = self.theme
+        self._content.setStyleSheet(f"""
+            QWidget#code_explorer_content, QStackedWidget > QWidget {{ background: {t.get_css("window.bg")}; }}
+            QTreeView {{ background: {t.get_css("window.bg")}; color: {t.get_css("text")};
+                         border: none; outline: none; }}
+            QTreeView::branch {{ background: {t.get_css("window.bg")}; }}
+            QLabel#code_explorer_hint {{ color: {t.get_css("text.dim")}; }}
+            QPushButton#code_explorer_open {{
+                background: {t.get_css("surface")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: {Spacing.XS}px {Spacing.MD}px;
+            }}
+            QPushButton#code_explorer_open:hover {{ background: {t.get_css("surface.hover")}; }}
+        """)
+        self.open_button.setIcon(t.get_icon("file.open"))
+        self.tree.viewport().update()
+
+    def _retranslate(self) -> None:
+        super()._retranslate()
+        if self._content is not None:
+            self.empty_label.setText(translate("CodEd", "No project or folder open."))
+            self.open_button.setText(translate("CodEd", "Open folder…"))
+
 
 class CodeEditorTab(BaseEditorTab):
     session_key = "coded"
@@ -1225,6 +1327,11 @@ class CodeEditorTab(BaseEditorTab):
         self._path_to_tab  : dict[str, EditorTab]  = {}
         self._open_paths   : set[str]              = set()
 
+        # Dossier de travail : celui du projet ouvert, ou un dossier choisi
+        # (« Ouvrir un dossier »). Sans dossier : explorateur vide, pas de LSP.
+        self.project_root: str | None = None
+        self._root_source: str | None = None       # "project" | "folder" | None
+
         # ── LSP ───────────────────────────────────────────────────────
         self._lsp       : LspClient | None = None
         self._lsp_ready : bool             = False
@@ -1236,171 +1343,184 @@ class CodeEditorTab(BaseEditorTab):
         self._lsp_change_timer.timeout.connect(self._do_lsp_change)
         self._lsp_pending_change: tuple[str, "CodeEditor"] | None = None
 
-        # ── Menu ──────────────────────────────────────────────────────
+        # ── Menus + fenêtre interne (barre d'outils, panneaux, barre d'état) ─
         self.menu_bar = QMenuBar()
-        self.menu_bar.setMaximumHeight(30)
-        self._build_menu()
-
-        color = icon_color(app.current_theme)
-
-        self._undo_btn = QPushButton()
-        self._undo_btn.setIcon(qta.icon("fa5s.undo", color=color))
-        self._undo_btn.setToolTip(translate("CodEd", "Undo") + "  Ctrl+Z")
-        self._undo_btn.setFixedSize(26, 26)
-        self._undo_btn.setObjectName("icon_btn")
-        self._undo_btn.setEnabled(False)
-        self._undo_btn.clicked.connect(self._on_undo)
-
-        self._redo_btn = QPushButton()
-        self._redo_btn.setIcon(qta.icon("fa5s.redo", color=color))
-        self._redo_btn.setToolTip(translate("CodEd", "Redo") + "  Ctrl+Y")
-        self._redo_btn.setFixedSize(26, 26)
-        self._redo_btn.setObjectName("icon_btn")
-        self._redo_btn.setEnabled(False)
-        self._redo_btn.clicked.connect(self._on_redo)
-
-        self._outline_btn = QPushButton()
-        self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
-        self._outline_btn.setToolTip(
-            translate("CodEd", "Toggle Outline") + "  Ctrl+Shift+O"
-        )
-        self._outline_btn.setFixedSize(26, 26)
-        self._outline_btn.setObjectName("icon_btn")
-        self._outline_btn.setCheckable(True)
-        self._outline_btn.setChecked(True)
-        self._outline_btn.clicked.connect(self._toggle_outline)
-
-        self.format_btn = QPushButton()
-        self.format_btn.setIcon(qta.icon("fa5s.broom", color=color))
-        self.format_btn.setToolTip(translate("CodEd", "Format file") + "   Ctrl+Shift+F")
-        self.format_btn.clicked.connect(self.format_file_with_ruff)
-        self.format_btn.setFixedSize(26, 26)
-        self.format_btn.setObjectName("icon_btn")
-
-        corner = QWidget(self.menu_bar)  # parent requis : PySide6 ne prend pas la propriété
-        corner_lo = QHBoxLayout(corner)
-        corner_lo.setContentsMargins(0, 0, 4, 0)
-        corner_lo.setSpacing(2)
-        corner_lo.addWidget(self._outline_btn)
-        corner_lo.addWidget(self._undo_btn)
-        corner_lo.addWidget(self._redo_btn)
-        corner_lo.addWidget(self.format_btn)
-        self.menu_bar.setCornerWidget(corner, Qt.Corner.TopRightCorner)
-
+        self.menu_bar.setNativeMenuBar(False)
         lo.addWidget(self.menu_bar)
 
-        # ── Splitter ──────────────────────────────────────────────────
-        self._splitter = QSplitter(Qt.Orientation.Horizontal)
-        self._splitter.setHandleWidth(4)
-        self._apply_splitter_style(get_editor_theme(app.current_theme)["splitter"])
+        self._window = QMainWindow()
+        self._window.setWindowFlags(Qt.WindowType.Widget)
+        self._window.setDockOptions(QMainWindow.DockOption.AnimatedDocks |
+                                    QMainWindow.DockOption.AllowTabbedDocks)
+        lo.addWidget(self._window, 1)
 
-        # ── Arborescence ──────────────────────────────────────────────
-        self.tree = QTreeView()
-        self.tree.setMouseTracking(True)
-        self.tree.setMinimumWidth(100)
-        self._apply_tree_style(get_editor_theme(app.current_theme)["tree"])
+        self._toolbar = self._build_toolbar()
+        self._window.addToolBar(Qt.ToolBarArea.TopToolBarArea, self._toolbar)
 
-        self.fs_model = QFileSystemModel()
-        self.fs_model.setRootPath(QDir.homePath())
+        # ── Explorateur ───────────────────────────────────────────────
+        self._explorer = ExplorerPanel(self._window)
+        self._explorer.setMinimumWidth(160)
+        self.tree = self._explorer.tree
+        self._explorer.open_button.clicked.connect(self._on_open_folder)
 
-        self.project_root = self.fs_model.rootPath()
-        # Dossier choisi par l'utilisateur (sinon : dossier personnel par défaut,
-        # à ne pas retenir dans la session, car rouvrir le dossier relance
-        # pyright sur tout le dossier personnel)
-        self._folder_opened = False
-
+        self.fs_model = QFileSystemModel(self)
+        self.fs_model.setReadOnly(False)           # renommer / déplacer depuis le menu
         self.tree.setModel(self.fs_model)
-        self.tree.setRootIndex(self.fs_model.index(QDir.homePath()))
-        self.tree.setHeaderHidden(True)
         for col in range(1, 4):
             self.tree.hideColumn(col)
-        self.tree.setIndentation(16)
-        self.tree.setAnimated(True)
-        self.tree.setExpandsOnDoubleClick(False)
+        self.fs_model.sort(0)
 
-        self._delegate = OpenFilesDelegate(
-            self._open_paths, self.fs_model,
-            get_editor_theme(app.current_theme)["tree"],
-            self.tree,
-        )
+        self._delegate = OpenFilesDelegate(self._open_paths, self.fs_model, self.tree)
         self.tree.setItemDelegate(self._delegate)
         self.tree.clicked.connect(self._on_tree_clicked)
-
-        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._on_tree_context_menu)
+        self._window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self._explorer)
 
-        # ── Zone droite ───────────────────────────────────────────────
+        # ── Structure du fichier ──────────────────────────────────────
+        self.outline = OutlinePanel(app, self._window)
+        self.outline.setMinimumWidth(140)
+        self.outline.line_selected.connect(self._go_to_line)
+        self._window.splitDockWidget(self._explorer, self.outline, Qt.Orientation.Horizontal)
+        self._window.resizeDocks([self._explorer, self.outline], [240, 200], Qt.Orientation.Horizontal)
+        self.outline.visibilityChanged.connect(
+            lambda _v: self._toolbar.action("view.outline").setChecked(not self.outline.isHidden()))
+
+        self._outline_timer = QTimer(self)
+        self._outline_timer.setSingleShot(True)
+        self._outline_timer.timeout.connect(self._update_outline_delayed)
+        self._pending_editor = None
+
+        # ── Zone centrale : onglets, recherche, éditeurs ──────────────
         right = QWidget()
         rlo   = QVBoxLayout(right)
         rlo.setContentsMargins(0, 0, 0, 0)
         rlo.setSpacing(0)
 
-        et = get_editor_theme(app.current_theme)
-        self.tab_bar    = TabBar(et["tabs"])
-        self.status_bar = StatusBar(et["status"])
+        self.tab_bar = TabBar()
         self.tab_bar.tab_selected.connect(self._on_tab_selected)
         self.tab_bar.tab_closed.connect(self._on_tab_closed)
 
-        self._outline_timer = QTimer()
-        self._outline_timer.setSingleShot(True)
-        self._outline_timer.timeout.connect(self._update_outline_delayed)
-        self._pending_editor = None
-
-        self._outline_visible    : bool               = True
-        self._outline_last_width : int                = 240
-        self._outline_anim       : QVariantAnimation  = QVariantAnimation()
-        self._outline_anim.setDuration(200)
-        self._outline_anim.setEasingCurve(QEasingCurve.Type.InOutQuad)
-        self._outline_anim.valueChanged.connect(self._on_outline_anim)
-
-        self._outline_shortcut = QShortcut(QKeySequence("Ctrl+Shift+O"), self)
-        self._outline_shortcut.activated.connect(self._toggle_outline)
-
-        self.outline = OutlinePanel(app)
-        self.outline.line_selected.connect(self._go_to_line)
-        self.outline.close_requested.connect(self._toggle_outline)
-        self.outline.shrink_requested.connect(self._shrink_outline)
-        self.outline.apply_theme(app.current_theme)
-
         self.stack = QStackedWidget()
-
-        # Rechercher / remplacer
         self._find_bar = FindReplaceBar()
         self._find_bar.hide()
-        self._find_bar.apply_theme(app.current_theme)
         self._find_bar.closed.connect(lambda: self._current_editor() and
-                                        self._current_editor().setFocus())
-
+                                      self._current_editor().setFocus())
 
         rlo.addWidget(self.tab_bar)
         rlo.addWidget(self._find_bar)
         rlo.addWidget(self.stack)
+        self._window.setCentralWidget(right)
 
-        self._splitter.addWidget(self.tree)
-        self._splitter.addWidget(self.outline)
-        self._splitter.addWidget(right)
+        self.status_bar = CodeStatusBar()
+        self._window.setStatusBar(self.status_bar)
 
-        w = self.width()
-        self._splitter.setSizes([
-            int(w * 0.25), int(w * 0.25), int(w * 0.50),
-        ])
-        self._splitter.setStretchFactor(0, 0)
-        self._splitter.setStretchFactor(1, 0)
-        self._splitter.setStretchFactor(2, 1)
-        lo.addWidget(self._splitter)
-        lo.addWidget(self.status_bar)
-
-        
-        # Placeholder
+        # Message tant qu'aucun fichier n'est ouvert
         self._placeholder = QLabel(translate("CodEd", "Click on a file in the explorer to open it."))
+        self._placeholder.setObjectName("code_placeholder")
         self._placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._placeholder.setStyleSheet(
-            f"color:{get_editor_theme(app.current_theme)['placeholder_fg']};"
-            f"font-size:13px;"
-        )
         self.stack.addWidget(self._placeholder)
 
         self._wired_editor: CodeEditor | None = None
+        self._build_menu()
+
+        # ── Projet : l'explorateur et le LSP suivent le projet ouvert ──
+        pm = app.project_manager
+        pm.project_opened.connect(self._on_project_opened)
+        pm.project_closed.connect(self._on_project_closed)
+        if pm.is_open:
+            self._on_project_opened(str(pm.root))
+        else:
+            self._show_root(None)
+        self._refresh_actions()
+        self.apply_theme()
+
+    # ── Construction ──────────────────────────────────────────────────────
+
+    def _build_toolbar(self) -> OrvyxToolBar:
+        """Barre d'outils commune ; ses actions servent aussi aux menus."""
+        tb = OrvyxToolBar("CodEd", self._window)
+        tb.setObjectName("code.toolbar")
+        tb.add_action("file.new", QT_TRANSLATE_NOOP("CodEd", "New file"), "file.new",
+                      self._on_new, shortcut="Ctrl+N")
+        tb.add_action("file.open", QT_TRANSLATE_NOOP("CodEd", "Open file…"), "file.open",
+                      self._on_open_file, shortcut="Ctrl+O")
+        tb.add_action("file.save", QT_TRANSLATE_NOOP("CodEd", "Save"), "file.save",
+                      self._on_save, shortcut="Ctrl+S")
+        tb.add_separator()
+        tb.add_action("edit.undo", QT_TRANSLATE_NOOP("CodEd", "Undo"), "edit.undo",
+                      self._on_undo, shortcut="Ctrl+Z")
+        tb.add_action("edit.redo", QT_TRANSLATE_NOOP("CodEd", "Redo"), "edit.redo",
+                      self._on_redo, shortcut="Ctrl+Y")
+        tb.add_separator()
+        tb.add_action("edit.find", QT_TRANSLATE_NOOP("CodEd", "Find / Replace"), "edit.find",
+                      self._on_find, shortcut="Ctrl+F")
+        tb.add_action("edit.format", QT_TRANSLATE_NOOP("CodEd", "Format file"), "edit.format",
+                      self.format_file_with_ruff, shortcut="Ctrl+Shift+F")
+        tb.add_stretch()
+        tb.add_action("view.outline", QT_TRANSLATE_NOOP("CodEd", "File structure"), "view.outline",
+                      self._toggle_outline, shortcut="Ctrl+Shift+O", checkable=True, checked=True)
+        # Raccourcis valables dans tout l'onglet, pas seulement dans la barre
+        for action_id in tb.action_ids():
+            self.addAction(tb.action(action_id))
+        return tb
+
+    def _menu_action(self, text: str, slot, shortcut: str | None = None) -> QAction:
+        """Action de menu seule (absente de la barre d'outils)."""
+        a = QAction(translate("CodEd", text), self)
+        if shortcut:
+            a.setShortcut(QKeySequence(shortcut))
+            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        a.triggered.connect(slot)
+        self.addAction(a)
+        self._menu_actions.append(a)
+        return a
+
+    def _build_menu(self) -> None:
+        # Actions propres aux menus : recréées à chaque traduction
+        for a in getattr(self, "_menu_actions", []):
+            self.removeAction(a)
+            a.deleteLater()
+        self._menu_actions: list[QAction] = []
+        tb, mb = self._toolbar, self.menu_bar
+
+        fm = mb.addMenu(translate("CodEd", "File"))
+        for action_id in ("file.new", "file.open", "file.save"):
+            fm.addAction(tb.action(action_id))
+        fm.addSeparator()
+        fm.addAction(self._menu_action(QT_TRANSLATE_NOOP("CodEd", "Open folder…"),
+                                       self._on_open_folder, "Ctrl+K, Ctrl+O"))
+        self._act_close_folder = self._menu_action(QT_TRANSLATE_NOOP("CodEd", "Close folder"),
+                                                   self._on_close_folder)
+        fm.addAction(self._act_close_folder)
+        fm.addSeparator()
+        fm.addAction(self._menu_action(QT_TRANSLATE_NOOP("CodEd", "Close tab"),
+                                       self._on_close_current, "Ctrl+W"))
+
+        em = mb.addMenu(translate("CodEd", "Edit"))
+        em.addAction(tb.action("edit.undo"))
+        em.addAction(tb.action("edit.redo"))
+        em.addSeparator()
+        em.addAction(tb.action("edit.find"))
+        em.addAction(tb.action("edit.format"))
+
+        vm = mb.addMenu(translate("CodEd", "View"))
+        vm.addAction(self._explorer.toggleViewAction())
+        vm.addAction(tb.action("view.outline"))
+        self._refresh_actions()
+
+    def _refresh_actions(self) -> None:
+        """Actions disponibles selon l'état (fichier ouvert, dossier…)."""
+        if not hasattr(self, "stack"):
+            return
+        has_file = self._current_index() >= 0
+        tb = self._toolbar
+        for action_id in ("file.save", "edit.find", "edit.format"):
+            tb.action(action_id).setEnabled(has_file)
+        if not has_file:
+            tb.action("edit.undo").setEnabled(False)
+            tb.action("edit.redo").setEnabled(False)
+        if hasattr(self, "_act_close_folder"):
+            self._act_close_folder.setEnabled(self._root_source == "folder")
 
     def __del__(self):
         try:
@@ -1411,12 +1531,35 @@ class CodeEditorTab(BaseEditorTab):
 
     # ── Interface BaseEditorTab ───────────────────────────────────────────
 
-    def apply_theme(self, theme_name: str) -> None:
-        self._on_theme_changed(theme_name)
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        """Barre d'outils, barre d'état et panneaux suivent le ThemeManager
+        d'eux-mêmes ; restent les éditeurs, les onglets, la recherche, les menus."""
+        if not shiboken6.isValid(self):
+            return
+        t = self.app.theme
+        self.menu_bar.setStyleSheet(f"""
+            QMenuBar {{ background: {t.get_css("surface")}; color: {t.get_css("text")}; }}
+            QMenuBar::item:selected {{ background: {t.get_css("surface.hover")}; }}
+        """)
+        self._window.setStyleSheet(f"""
+            QMainWindow::separator {{ background: {t.get_css("border")}; width: 1px; height: 1px; }}
+            QMainWindow::separator:hover {{ background: {t.get_css("accent")}; }}
+            QLabel#code_placeholder {{ color: {t.get_css("text.dim")}; background: {t.get_css("window.bg")}; }}
+            QStackedWidget {{ background: {t.get_css("window.bg")}; }}
+        """)
+        self._delegate.apply_theme()
+        self.tree.viewport().update()
+        self.tab_bar.apply_theme()
+        self._find_bar.apply_theme()
+        for tab in self._tabs:
+            tab.editor.apply_theme()
 
     def retranslate(self, lang: str) -> None:
-        self._rebuild_menu()
-        self.outline.retranslate()
+        # Barre d'outils, barre d'état et panneaux se retraduisent seuls
+        self.menu_bar.clear()
+        self._build_menu()
+        self._placeholder.setText(translate("CodEd", "Click on a file in the explorer to open it."))
+        self._find_bar.retranslate()
 
     def can_close(self) -> bool:
         """Propose d'enregistrer chaque fichier modifié. Les onglets restent
@@ -1427,6 +1570,12 @@ class CodeEditorTab(BaseEditorTab):
         return True
 
     def shutdown(self):
+        ruff = getattr(self, "_ruff_process", None)
+        if ruff is not None and shiboken6.isValid(ruff) \
+                and ruff.state() != QProcess.ProcessState.NotRunning:
+            ruff.finished.disconnect()
+            ruff.kill()
+            ruff.waitForFinished(1000)
         if self._lsp:
             self._lsp.stop()
             self._lsp.deleteLater()
@@ -1461,19 +1610,15 @@ class CodeEditorTab(BaseEditorTab):
         client.completion_ready.connect(self._on_lsp_completion)
         client.hover_ready.connect(self._on_lsp_hover)
         client.definition_ready.connect(self._on_lsp_definition)
-        client.server_error.connect(
-            lambda msg: self.status_bar.set_lsp_status(f"LSP ✗  {msg}", ok=False)
-        )
+        client.server_error.connect(lambda msg: self.status_bar.set_lsp_state("error", msg))
 
         self._lsp = client
-        self.status_bar.set_lsp_status("LSP: démarrage…", ok=True)
-
-        if not client.start():
-            self.status_bar.set_lsp_status("LSP: échec", ok=False)
+        self.status_bar.set_lsp_state("starting")
+        client.start()                       # échec : signalé par server_error
 
     def _on_lsp_initialized(self) -> None:
         self._lsp_ready = True
-        self.status_bar.set_lsp_status("LSP ✓  pyright", ok=True)
+        self.status_bar.set_lsp_state("ok")
         # Notifier tous les fichiers .py déjà ouverts
         for tab in self._tabs:
             if tab.path.endswith(".py") and not tab.path.startswith("__new__"):
@@ -1555,53 +1700,6 @@ class CodeEditorTab(BaseEditorTab):
             self._lsp.did_change(path, editor.toPlainText())
 
     # ──────────────────────────────────────────────────────────────────
-    #  Helpers de stylesheet
-    # ──────────────────────────────────────────────────────────────────
-
-    def _apply_splitter_style(self, t: dict) -> None:
-        self._splitter.setStyleSheet(
-            f"QSplitter::handle{{background:{t['handle']};}}"
-            f"QSplitter::handle:hover{{background:{t['hover']};}}"
-            f"QSplitter::handle:pressed{{background:{t['hover']};}}"
-        )
-
-    def _apply_tree_style(self, t: dict) -> None:
-        self.tree.setStyleSheet(
-            f"QTreeView{{background:{t['bg']};border:none;outline:none;color:{t['fg']};}}"
-            f"QTreeView::branch{{background:{t['bg']};}}"
-        )
-
-    # ──────────────────────────────────────────────────────────────────
-    #  Gestion du thème
-    # ──────────────────────────────────────────────────────────────────
-
-    def _on_theme_changed(self, theme_name: str) -> None:
-        if not shiboken6.isValid(self):
-            return
-        et = get_editor_theme(theme_name)
-        color = icon_color(theme_name)
-
-        self.format_btn.setIcon(qta.icon("fa5s.broom",   color=color))
-        self._undo_btn.setIcon(qta.icon("fa5s.undo",     color=color))
-        self._redo_btn.setIcon(qta.icon("fa5s.redo",     color=color))
-        self._outline_btn.setIcon(qta.icon("fa5s.stream", color=color))
-
-        self._apply_splitter_style(et["splitter"])
-        self._apply_tree_style(et["tree"])
-        self._delegate.apply_theme(et["tree"])
-        self.tree.viewport().update()
-        self.tab_bar.apply_theme(et["tabs"])
-        self.status_bar.apply_theme(et["status"])
-        self.outline.apply_theme(theme_name)
-        self._find_bar.apply_theme(theme_name)
-
-        self._placeholder.setStyleSheet(
-            f"color:{et['placeholder_fg']};font-size:13px;"
-        )
-        for tab in self._tabs:
-            tab.editor.apply_theme(et["editor"])
-
-    # ──────────────────────────────────────────────────────────────────
     #  Ruff
     # ──────────────────────────────────────────────────────────────────
 
@@ -1623,11 +1721,15 @@ class CodeEditorTab(BaseEditorTab):
         self._ruff_process.start(sys.executable, ["-m", "ruff", "format", tab.path])
 
     def _on_ruff_finished(self, tab):
+        # Onglet (ou CodEd) fermé pendant le formatage : plus rien à recharger
+        if not (shiboken6.isValid(self) and shiboken6.isValid(self._ruff_process)
+                and shiboken6.isValid(tab.editor)):
+            return
         if self._ruff_process.exitStatus() != QProcess.ExitStatus.NormalExit:
             return
         if self._ruff_process.exitCode() != 0:
             err = bytes(self._ruff_process.readAllStandardError()).decode()
-            print("Ruff error:", err)
+            log.warning("ruff format a échoué (%s) : %s", tab.path, err)
             return
         try:
             with open(tab.path, "r", encoding="utf-8") as f:
@@ -1641,45 +1743,7 @@ class CodeEditorTab(BaseEditorTab):
             tab.editor.setTextCursor(cursor)
             tab.editor.document().setModified(False)
         except Exception as e:
-            print("Ruff reload error:", e)
-
-    # ──────────────────────────────────────────────────────────────────
-    #  Menu
-    # ──────────────────────────────────────────────────────────────────
-
-    def _build_menu(self):
-        fm = self.menu_bar.addMenu(translate("CodEd", "File"))
-        for label, slot, sc in [
-            (translate("CodEd", "New"),        self._on_new,           "Ctrl+N"),
-            (translate("CodEd", "Open file"),   self._on_open_file,     "Ctrl+O"),
-            (translate("CodEd", "Open folder"), self._on_open_folder,   "Ctrl+Shift+O"),
-            (translate("CodEd", "Close folder"), self._on_close_folder,  None),
-            (translate("CodEd", "Save", "codEd.menu.file.save"),       self._on_save,          "Ctrl+S"),
-            (translate("CodEd", "Close tab"),   self._on_close_current, "Ctrl+W"),
-        ]:
-            a = QAction(label, self)
-            if sc:
-                a.setShortcut(sc)
-            a.triggered.connect(slot)
-            fm.addAction(a)
-
-        em = self.menu_bar.addMenu(translate("CodEd", "Edit"))
-        for label, slot, sc in [
-            (translate("CodEd", "Format file"), self.format_file_with_ruff, "Ctrl+Shift+F"),
-            (translate("CodEd", "Find / Replace"), self._on_find, "Ctrl+F"),
-        ]:
-            b = QAction(label, self)
-            b.setShortcut(sc)
-            b.triggered.connect(slot)
-            em.addAction(b)
-
-        self._save_shortcut = QShortcut(QKeySequence("Ctrl+S"), self)
-        self._save_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self._save_shortcut.activated.connect(self._on_save)
-
-    def _rebuild_menu(self):
-        self.menu_bar.clear()
-        self._build_menu()
+            log.warning("Fichier formaté illisible (%s) : %s", tab.path, e)
 
     # ──────────────────────────────────────────────────────────────────
     #  Gestion recherche / remplace
@@ -1722,9 +1786,11 @@ class CodeEditorTab(BaseEditorTab):
                     content = f.read()
                 encoding = "Latin-1"
             except Exception as ex:
-                content = f"Impossible d'ouvrir :\n{ex}"; encoding = "—"
+                content = translate("CodEd", "Cannot open the file:\n{error}").format(error=ex)
+                encoding = "—"
         except Exception as ex:
-            content = f"Impossible d'ouvrir :\n{ex}"; encoding = "—"
+            content = translate("CodEd", "Cannot open the file:\n{error}").format(error=ex)
+            encoding = "—"
 
         tab          = EditorTab(self.app, path, content)
         tab.encoding = encoding
@@ -1769,6 +1835,7 @@ class CodeEditorTab(BaseEditorTab):
         self.outline.update_outline(tab.editor.toPlainText())
         self._wire_undo_redo(tab.editor)
         self._find_bar.set_editor(tab.editor)
+        self._refresh_actions()
 
     def _close_tab(self, idx: int):
         if not (0 <= idx < len(self._tabs)):
@@ -1827,60 +1894,21 @@ class CodeEditorTab(BaseEditorTab):
         if self._tabs:
             self._activate_tab(min(idx, len(self._tabs) - 1))
         else:
-            self._undo_btn.setEnabled(False)
-            self._redo_btn.setEnabled(False)
             self.stack.setCurrentWidget(self._placeholder)
             self.status_bar.update_cursor(1, 1)
             self.status_bar.update_language("—")
             self._pending_editor = None
             self.outline.clear_outline()
+            self._refresh_actions()
         self._sync()
 
-    # ───────────────────────────────────────────────────────
-    # Outline toggle
-    # ───────────────────────────────────────────────────────
+    # ── Structure du fichier ──────────────────────────────────────────────
 
-    def _toggle_outline(self) -> None:
-        if self._outline_anim.state() == QVariantAnimation.State.Running:
-            self._outline_anim.stop()
-        sizes   = self._splitter.sizes()
-        current = sizes[1]
-        if self._outline_visible:
-            if current > 20:
-                self._outline_last_width = current
-            self._outline_anim.setStartValue(current)
-            self._outline_anim.setEndValue(0)
-        else:
-            self._outline_anim.setStartValue(current)
-            self._outline_anim.setEndValue(self._outline_last_width)
-        self._outline_visible = not self._outline_visible
-        self._outline_btn.setChecked(self._outline_visible)
-        self._outline_anim.start()
-
-    def _on_outline_anim(self, value: int) -> None:
-        sizes   = self._splitter.sizes()
-        tree_w  = sizes[0]
-        right_w = max(0, sizes[1] + sizes[2] - value)
-        self._splitter.setSizes([tree_w, value, right_w])
-    
-    def _shrink_outline(self) -> None:
-        if self._outline_anim.state() == QVariantAnimation.State.Running:
-            self._outline_anim.stop()
-        sizes   = self._splitter.sizes()
-        current = sizes[1]
-        SHRUNK_WIDTH = 60
-
-        if current > SHRUNK_WIDTH + 10:
-            # Rétrécir
-            if current > 20:
-                self._outline_last_width = current
-            self._outline_anim.setStartValue(current)
-            self._outline_anim.setEndValue(SHRUNK_WIDTH)
-        else:
-            # Déjà rétréci → revenir à la largeur précédente
-            self._outline_anim.setStartValue(current)
-            self._outline_anim.setEndValue(self._outline_last_width)
-        self._outline_anim.start()
+    def _toggle_outline(self, checked: bool | None = None) -> None:
+        """Affiche ou masque le panneau « Structure du fichier »."""
+        show = self.outline.isHidden() if checked is None else bool(checked)
+        self.outline.setVisible(show)
+        self._toolbar.action("view.outline").setChecked(show)
 
     # ──────────────────────────────────────────────────────────────────
     #  Slots
@@ -1897,7 +1925,6 @@ class CodeEditorTab(BaseEditorTab):
 
     def _on_tab_selected(self, idx: int):  self._activate_tab(idx)
     def _on_tab_closed(self, idx: int):
-        print(f"[DEBUG] _on_tab_closed idx={idx}")
         self._close_tab(idx)
 
     def _on_mod_changed(self, path: str, v: bool):
@@ -1939,7 +1966,6 @@ class CodeEditorTab(BaseEditorTab):
 
 
     def _on_save(self):
-        print("[DEBUG] _on_save appelé")
         idx = self._current_index()
         if idx < 0:
             return
@@ -1966,7 +1992,8 @@ class CodeEditorTab(BaseEditorTab):
             atomic_write_text(tab.path, tab.editor.toPlainText())
             tab.editor.document().setModified(False)
         except Exception as e:
-            print(f"Erreur de sauvegarde : {e}")
+            QMessageBox.warning(self, translate("CodEd", "Error"),
+                                translate("CodEd", "Could not save the file:\n{error}").format(error=e))
             return
         self.format_file_with_ruff()
 
@@ -1977,29 +2004,67 @@ class CodeEditorTab(BaseEditorTab):
             self.set_root(folder)
 
     def _on_close_folder(self):
-        """Ferme le dossier de travail courant et revient à l'état initial."""
-        # Optionnel : avertir si des onglets sont modifiés avant de tout fermer
+        """Ferme le dossier choisi : retour au projet ouvert, ou à aucun dossier."""
+        # Onglets modifiés : proposer d'enregistrer (Annuler : on garde le dossier)
         for i in range(len(self._tabs) - 1, -1, -1):
-            if self._tabs[i].modified:
-                self._activate_tab(i)
-                self._close_tab(i)
-                if i < len(self._tabs) and self._tabs[i].editor.document().isModified():
-                    return  # l'utilisateur a annulé la fermeture
-
-        # Fermer tous les onglets restants proprement
+            if not self._confirm_unsaved(i):
+                return
         while self._tabs:
-            self._close_tab(0)
+            self._close_tab_now(0)
+        pm = self.app.project_manager
+        if pm.is_open:
+            self._set_root(str(pm.root), source="project")
+        else:
+            self._set_root(None, source=None)
 
-        # Arrêter le LSP lié à ce dossier
-        if self._lsp:
-            self._lsp.stop()
-            self._lsp.deleteLater()
-            self._lsp = None
-            self._lsp_ready = False
+    # ── Dossier de travail ────────────────────────────────────────────────
 
-        # Réinitialiser l'arborescence vers le dossier personnel
-        self.set_root(QDir.homePath())
-        self._folder_opened = False
+    def _on_project_opened(self, root: str) -> None:
+        """Un projet s'ouvre : l'explorateur et le LSP passent sur son dossier."""
+        self._set_root(root, source="project")
+
+    def _on_project_closed(self) -> None:
+        """Projet fermé : on quitte son dossier (pas un dossier choisi à la main)."""
+        if self._root_source == "project":
+            self._set_root(None, source=None)
+
+    def set_root(self, path: str) -> None:
+        """Dossier choisi par l'utilisateur (« Ouvrir un dossier »)."""
+        self._set_root(path, source="folder")
+
+    def _set_root(self, path: str | None, *, source: str | None) -> None:
+        same = path is not None and path == self.project_root and self._lsp is not None
+        self.project_root = path
+        self._root_source = source if path else None
+        self._show_root(path)
+        if not same:
+            self._stop_lsp()
+            if path:
+                self._start_lsp(path)
+        for tab in self._tabs:
+            tab.editor.project_root = path
+        self._refresh_actions()
+
+    def _show_root(self, path: str | None) -> None:
+        if path:
+            self.fs_model.setRootPath(path)
+            idx = self.fs_model.index(path)
+            self.tree.setRootIndex(idx)
+            self.tree.expand(idx)
+        else:
+            self.fs_model.setRootPath("")
+            self.status_bar.set_lsp_state("off")
+        self._explorer.show_tree(bool(path))
+
+    def _stop_lsp(self) -> None:
+        if self._lsp is None:
+            return
+        for tab in self._tabs:
+            tab.editor.detach_lsp()
+        self._lsp.stop()
+        self._lsp.deleteLater()
+        self._lsp = None
+        self._lsp_ready = False
 
     def _on_close_current(self):
         idx = self._current_index()
@@ -2021,52 +2086,38 @@ class CodeEditorTab(BaseEditorTab):
             target_dir  = self.fs_model.rootPath()
             target_file = None
 
-        cm = get_editor_theme(self.app.current_theme)["context_menu"]
-
+        t = self.app.theme
         menu = QMenu(self)
         menu.setObjectName("tree_context_menu")
         menu.setStyleSheet(f"""
             QMenu {{
-                background: {cm['bg']};
-                color: {cm['fg']};
-                border: 1px solid {cm['border']};
-                border-radius: 6px;
-                padding: 4px 0;
-                font-size: 12px;
+                background: {t.get_css("surface")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: {Spacing.XS}px 0;
             }}
-            QMenu::item {{
-                padding: 5px 24px 5px 12px;
-                border-radius: 4px;
-            }}
-            QMenu::item:selected {{
-                background: {cm['select_bg']};
-                color: {cm['select_fg']};
-            }}
-            QMenu::item:disabled {{ color: {cm['disabled_fg']}; }}
-            QMenu::separator {{
-                height: 1px;
-                background: {cm['separator']};
-                margin: 3px 8px;
-            }}
+            QMenu::item {{ padding: 5px 24px 5px 12px; border-radius: {Metrics.RADIUS}px; }}
+            QMenu::item:selected {{ background: {t.get_css("accent.soft")}; color: {t.get_css("text")}; }}
+            QMenu::item:disabled {{ color: {t.get_css("text.dim")}; }}
+            QMenu::separator {{ height: 1px; background: {t.get_css("separator")}; margin: 3px 8px; }}
         """)
 
         # ── Actions ───────────────────────────────────────────────────
-        act_new_file   = menu.addAction("📄  " + translate("CodEd", "New file"))
-        act_new_folder = menu.addAction("📁  " + translate("CodEd", "New folder"))
+        act_new_file   = menu.addAction(t.get_icon("file.new"), translate("CodEd", "New file"))
+        act_new_folder = menu.addAction(t.get_icon("file.new_folder"), translate("CodEd", "New folder"))
         menu.addSeparator()
 
-        act_rename = menu.addAction("✏️  " + translate("CodEd", "Rename"))
+        act_rename = menu.addAction(t.get_icon("item.rename"), translate("CodEd", "Rename"))
         act_rename.setEnabled(index.isValid())
 
-        act_delete = menu.addAction("🗑  " + translate("CodEd", "Delete"))
+        act_delete = menu.addAction(t.get_icon("edit.delete", "danger"), translate("CodEd", "Delete"))
         act_delete.setEnabled(index.isValid())
 
         if target_file:
             menu.addSeparator()
-            act_copy_path = menu.addAction("📋  " + translate("CodEd", "Copy path"))
+            act_copy_path = menu.addAction(t.get_icon("file.copy_path"), translate("CodEd", "Copy path"))
         else:
             act_copy_path = None
- 
+
         # ── Exécution ─────────────────────────────────────────────────
         action = menu.exec(self.tree.viewport().mapToGlobal(pos))
  
@@ -2231,9 +2282,6 @@ class CodeEditorTab(BaseEditorTab):
     #  Session
     # ──────────────────────────────────────────────────────────────────
 
-    def session_splitters(self):
-        return [self._splitter]
-
     def session_state(self) -> dict:
         """Dossier, fichiers ouverts (curseur, défilement), onglet actif.
         Les onglets jamais enregistrés (« Sans titre ») ne sont pas retenus."""
@@ -2249,12 +2297,18 @@ class CodeEditorTab(BaseEditorTab):
                 "cursor": tab.editor.textCursor().position(),
                 "scroll": tab.editor.verticalScrollBar().value(),
             })
+        # Seul un dossier choisi à la main est retenu : celui du projet revient avec le projet
         return {**super().session_state(),
-                "root": self.fs_model.rootPath() if self._folder_opened else "",
-                "files": files, "active": active}
+                "root": self.project_root if self._root_source == "folder" else "",
+                "files": files, "active": active,
+                "docks": encode_bytes(self._window.saveState())}
 
     def restore_session_state(self, state: dict) -> None:
         super().restore_session_state(state)
+        docks = decode_bytes(state.get("docks"))
+        if not docks.isEmpty():
+            self._window.restoreState(docks)
+            self._toolbar.action("view.outline").setChecked(not self.outline.isHidden())
         root = state.get("root")
         if isinstance(root, str) and root and Path(root).is_dir():
             self.set_root(root)
@@ -2302,19 +2356,18 @@ class CodeEditorTab(BaseEditorTab):
     def _wire_undo_redo(self, editor: CodeEditor) -> None:
         if self._wired_editor is editor:
             return
+        undo, redo = self._toolbar.action("edit.undo"), self._toolbar.action("edit.redo")
         if self._wired_editor is not None:
             try:
-                self._wired_editor.document().undoAvailable.disconnect(
-                    self._undo_btn.setEnabled)
-                self._wired_editor.document().redoAvailable.disconnect(
-                    self._redo_btn.setEnabled)
+                self._wired_editor.document().undoAvailable.disconnect(undo.setEnabled)
+                self._wired_editor.document().redoAvailable.disconnect(redo.setEnabled)
             except (RuntimeError, TypeError):
                 pass
             self._wired_editor = None
-        editor.document().undoAvailable.connect(self._undo_btn.setEnabled)
-        editor.document().redoAvailable.connect(self._redo_btn.setEnabled)
-        self._undo_btn.setEnabled(editor.document().isUndoAvailable())
-        self._redo_btn.setEnabled(editor.document().isRedoAvailable())
+        editor.document().undoAvailable.connect(undo.setEnabled)
+        editor.document().redoAvailable.connect(redo.setEnabled)
+        undo.setEnabled(editor.document().isUndoAvailable())
+        redo.setEnabled(editor.document().isRedoAvailable())
         self._wired_editor = editor
 
     # ──────────────────────────────────────────────────────────────────
@@ -2339,12 +2392,15 @@ class CodeEditorTab(BaseEditorTab):
         self._outline_timer.start(300)
 
     def _update_outline_delayed(self):
-        if self._pending_editor is None:
+        editor, self._pending_editor = self._pending_editor, None
+        # Seul l'éditeur affiché compte : un fichier ouvert en arrière-plan
+        # remplaçait la structure du fichier courant
+        if editor is None or editor is not self._current_editor():
             return
         try:
-            self.outline.update_outline(self._pending_editor.toPlainText())
+            self.outline.update_outline(editor.toPlainText())
         except RuntimeError:
-            self._pending_editor = None
+            pass
 
     def _current_index(self) -> int:
         cur = self.stack.currentWidget()
@@ -2357,19 +2413,10 @@ class CodeEditorTab(BaseEditorTab):
         self.status_bar.update_tab_count(len(self._tabs))
         self.tree.viewport().update()
 
-    def set_root(self, path: str):
-        self._folder_opened = True
-        self.project_root = path
-        self.fs_model.setRootPath(path)
-        idx = self.fs_model.index(path)
-        self.tree.setRootIndex(idx)
-        self.tree.expand(idx)
-        # (Re)démarrer LSP sur le nouveau dossier
-        self._start_lsp(path)
-        # Mettre à jour project_root sur les éditeurs ouverts
-        for tab in self._tabs:
-            tab.editor.project_root = path
 
+# ══════════════════════════════════════════════════════════════════════════════
+#  RECHERCHE / REMPLACEMENT
+# ══════════════════════════════════════════════════════════════════════════════
 
 class FindReplaceBar(QWidget):
     """
@@ -2394,12 +2441,6 @@ class FindReplaceBar(QWidget):
         self._matches    : list[int]            = []   # positions des occurrences
         self._cur_idx    : int                  = -1
 
-        self._MATCH_BG = QColor("#3d5a23")
-        self._MATCH_FG = QColor("#c8e6a0")
-        self._CUR_BG   = QColor("#e5c07b")
-        self._CUR_FG   = QColor("#1e2127")
-        self._count_ok_color  = "#636d83"
-        self._count_err_color = "#e06c75"
  
         lo = QHBoxLayout(self)
         lo.setContentsMargins(8, 4, 8, 4)
@@ -2407,7 +2448,6 @@ class FindReplaceBar(QWidget):
  
         # ── Champ recherche ───────────────────────────────────────────────
         self._search = QLineEdit()
-        self._search.setPlaceholderText("Rechercher…")
         self._search.setFixedHeight(28)
         self._search.setMinimumWidth(180)
         self._search.textChanged.connect(self._on_search_changed)
@@ -2415,28 +2455,25 @@ class FindReplaceBar(QWidget):
  
         # ── Champ remplacement ────────────────────────────────────────────
         self._replace = QLineEdit()
-        self._replace.setPlaceholderText("Remplacer par…")
         self._replace.setFixedHeight(28)
         self._replace.setMinimumWidth(160)
  
         # ── Options ───────────────────────────────────────────────────────
-        self._case_btn  = self._make_toggle("Aa", "Respecter la casse")
-        self._regex_btn = self._make_toggle(".*", "Expression régulière")
+        self._case_btn  = self._make_toggle("Aa")
+        self._regex_btn = self._make_toggle(".*")
  
         # ── Naviguation ───────────────────────────────────────────────────
-        self._prev_btn = QPushButton("▲")
-        self._next_btn = QPushButton("▼")
+        self._prev_btn = QPushButton()
+        self._next_btn = QPushButton()
         for b in (self._prev_btn, self._next_btn):
             b.setFixedSize(26, 26)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._prev_btn.setToolTip("Précédent  Shift+Entrée")
-        self._next_btn.setToolTip("Suivant  Entrée")
         self._prev_btn.clicked.connect(self._prev)
         self._next_btn.clicked.connect(self._next)
  
         # ── Remplacement ──────────────────────────────────────────────────
-        self._rep_one_btn = QPushButton("Remplacer")
-        self._rep_all_btn = QPushButton("Tout remplacer")
+        self._rep_one_btn = QPushButton()
+        self._rep_all_btn = QPushButton()
         for b in (self._rep_one_btn, self._rep_all_btn):
             b.setFixedHeight(26)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2449,9 +2486,9 @@ class FindReplaceBar(QWidget):
         self._count_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
  
         # ── Fermer ────────────────────────────────────────────────────────
-        self._close_btn = QPushButton("✕")
+        self._close_btn = QToolButton()
+        self._close_btn.setAutoRaise(True)
         self._close_btn.setFixedSize(22, 22)
-        self._close_btn.setObjectName("icon_btn")
         self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_btn.clicked.connect(self._close)
  
@@ -2480,70 +2517,74 @@ class FindReplaceBar(QWidget):
         # Relier les toggles à la mise à jour
         self._case_btn.toggled.connect(lambda _: self._on_search_changed())
         self._regex_btn.toggled.connect(lambda _: self._on_search_changed())
+        self.apply_theme()
+        self.retranslate()
+
+    def retranslate(self) -> None:
+        self._search.setPlaceholderText(translate("CodEd", "Find…"))
+        self._replace.setPlaceholderText(translate("CodEd", "Replace with…"))
+        self._case_btn.setToolTip(translate("CodEd", "Match case"))
+        self._regex_btn.setToolTip(translate("CodEd", "Regular expression"))
+        self._prev_btn.setToolTip(translate("CodEd", "Previous") + "  Shift+Enter")
+        self._next_btn.setToolTip(translate("CodEd", "Next") + "  Enter")
+        self._rep_one_btn.setText(translate("CodEd", "Replace"))
+        self._rep_all_btn.setText(translate("CodEd", "Replace all"))
+        self._close_btn.setToolTip(translate("CodEd", "Close") + "  Esc")
+        self._update_count()
  
     # ── Construction ──────────────────────────────────────────────────────
  
     @staticmethod
-    def _make_toggle(label: str, tip: str) -> QPushButton:
+    def _make_toggle(label: str) -> QPushButton:
         btn = QPushButton(label)
         btn.setCheckable(True)
         btn.setFixedSize(28, 26)
-        btn.setToolTip(tip)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         return btn
  
-    def apply_theme(self, theme_name: str) -> None:
-        et  = get_editor_theme(theme_name)
-        app = et["app"]
-        cm  = et["context_menu"]
-        pal = et["palette"]
-
-        self._MATCH_BG = QColor(pal["green"])
+    def apply_theme(self, theme_name: str | None = None) -> None:
+        t = ThemeManager.instance()
+        self._MATCH_BG = t.get_color("palette.green")
         self._MATCH_BG.setAlpha(70)
-        self._MATCH_FG = QColor(et["editor"]["fg"])
-        self._CUR_BG   = QColor(pal["yellow"])
-        self._CUR_FG   = QColor(et["editor"]["bg"])
-        self._count_ok_color  = et["placeholder_fg"]
-        self._count_err_color = pal["red"]
+        self._MATCH_FG = t.get_color("text")
+        self._CUR_BG   = t.get_color("palette.yellow")
+        self._CUR_FG   = t.get_color("window.bg")
+        self._count_ok_color  = t.get_css("text.dim")
+        self._count_err_color = t.get_css("danger")
+        self._prev_btn.setIcon(t.get_icon("fa5s.chevron-up"))
+        self._next_btn.setIcon(t.get_icon("fa5s.chevron-down"))
+        self._close_btn.setIcon(t.get_icon("nav.close", "text.dim"))
 
         self.setStyleSheet(f"""
             QWidget#find_bar {{
-                background: {cm['bg']};
-                border-bottom: 1px solid {app['border']};
+                background: {t.get_css("surface")};
+                border-bottom: {Metrics.BORDER}px solid {t.get_css("border")};
             }}
             QLineEdit {{
-                background: {app['surface_alt']};
-                color: {app['fg']};
-                border: 1px solid {app['border']};
-                border-radius: 4px;
-                padding: 0 6px;
-                font-size: 12px;
+                background: {t.get_css("window.bg")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: 0 {Spacing.SM}px;
             }}
-            QLineEdit:focus {{
-                border-color: {app['accent']};
-            }}
+            QLineEdit:focus {{ border-color: {t.get_css("accent")}; }}
             QPushButton {{
-                background: {app['surface_alt']};
-                color: {app['fg']};
-                border: 1px solid {app['border']};
-                border-radius: 4px;
-                font-size: 11px;
-                padding: 0 6px;
+                background: {t.get_css("window.bg")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: 0 {Spacing.SM}px;
             }}
-            QPushButton:hover   {{ background: {app['hover']}; }}
-            QPushButton:pressed {{ background: {app['checked']}; }}
+            QPushButton:hover   {{ background: {t.get_css("surface.hover")}; }}
+            QPushButton:pressed {{ background: {t.get_css("surface.selected")}; }}
             QPushButton:checked {{
-                background: {cm['select_bg']};
-                border-color: {app['accent']};
-                color: {app['accent']};
+                background: {t.get_css("accent.soft")};
+                border-color: {t.get_css("accent")}; color: {t.get_css("accent")};
             }}
-            QLabel {{ color: {et['placeholder_fg']}; font-size: 11px; }}
+            QToolButton {{ border: none; border-radius: 3px; }}
+            QToolButton:hover {{ background: {t.get_css("surface.hover")}; }}
+            QLabel {{ color: {t.get_css("text.dim")}; }}
         """)
-
         self._update_count()
         if self._editor:
             self._apply_highlights()
- 
+
     # ── API publique ──────────────────────────────────────────────────────
     def set_editor(self, editor: "CodeEditor | None") -> None:
         """Attache la barre à l'éditeur actif."""
@@ -2758,7 +2799,8 @@ class FindReplaceBar(QWidget):
     def _update_count(self) -> None:
         n = len(self._matches)
         if n == 0:
-            self._count_lbl.setText("Aucun")
+            # Rien de saisi : pas de compteur ; sinon « aucun résultat » en rouge
+            self._count_lbl.setText(translate("CodEd", "No results") if self._search.text() else "")
             self._count_lbl.setStyleSheet(f"color:{self._count_err_color};font-size:11px;")
         else:
             cur = self._cur_idx + 1 if self._cur_idx >= 0 else "?"

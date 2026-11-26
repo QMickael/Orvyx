@@ -27,6 +27,23 @@ def _config_utilisateur_isolee(tmp_path_factory):
     mp.undo()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _pas_de_vrai_pyright():
+    """CodEd démarre pyright dès qu'un projet est ouvert : dans les tests
+    d'interface, le démarrage est simulé (sinon un serveur Node.js par test).
+    L'autocomplétion réelle est testée dans un processus à part
+    (``test_coded.py::test_autocompletion_reelle``)."""
+    try:
+        from orvyx.editor.ui.tabs.code_editor.lsp_client import LspClient
+    except ImportError:
+        yield
+        return
+    mp = pytest.MonkeyPatch()
+    mp.setattr(LspClient, "start", lambda self: True)
+    yield
+    mp.undo()
+
+
 @pytest.fixture(autouse=True)
 def _detruire_les_widgets_en_attente():
     """Après chaque test, détruit les widgets passés à ``deleteLater()``.
