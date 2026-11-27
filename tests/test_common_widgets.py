@@ -161,8 +161,8 @@ def test_dock_titre_actions_et_traduction(theme, i18n):
     assert appels == [1]
     i18n.set_language("fr")
     _process()
-    assert dock.windowTitle() == "Couches" and dock.title_label().text() == "COUCHES"
-    assert dock.title_action("layer.add").toolTip() == "Ajouter une couche"
+    assert dock.windowTitle() == "Calques" and dock.title_label().text() == "CALQUES"
+    assert dock.title_action("layer.add").toolTip() == "Ajouter un calque"
 
 
 def test_dock_fonctionnalites(theme):
@@ -203,7 +203,7 @@ def test_fenetre_de_demo(theme, i18n):
     w.lang_combo.setCurrentIndex(w.lang_combo.findData("fr"))
     _process()
     assert w.toolbar.action("tool.pencil").text() == "Crayon"
-    assert w.layers.windowTitle() == "Couches"
+    assert w.layers.windowTitle() == "Calques"
     w.close()
 
 

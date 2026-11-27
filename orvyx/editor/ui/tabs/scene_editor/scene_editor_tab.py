@@ -26,7 +26,6 @@ import logging
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QMenuBar, QMessageBox, QVBoxLayout
 
 from orvyx.core.scene import EntityData, SceneDocument
@@ -84,6 +83,7 @@ class SceneEditorTab(BaseEditorTab):
     """
 
     session_key = "scened"
+    tr_context = "SceneEd"
 
     # Signal émis quand la sélection change (uid ou None)
     entity_selected = Signal(object)
@@ -212,44 +212,32 @@ class SceneEditorTab(BaseEditorTab):
             self.addAction(tb.action(action_id))
         return tb
 
-    def _menu_action(self, text: str, slot, shortcut: str | None = None) -> QAction:
-        """Action de menu seule (absente de la barre d'outils)."""
-        a = QAction(translate("SceneEd", text), self)
-        if shortcut:
-            a.setShortcut(shortcut)
-            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        a.triggered.connect(slot)
-        self.addAction(a)
-        self._menu_actions.append(a)
-        return a
-
     def _build_menu(self) -> None:
-        # Actions propres aux menus : recréées à chaque traduction
-        for a in getattr(self, "_menu_actions", []):
-            self.removeAction(a)
-            a.deleteLater()
-        self._menu_actions: list[QAction] = []
+        self.reset_menu_actions()       # actions de menu : recréées à chaque traduction
         tb, mb = self._toolbar, self.menu_bar
 
         fm = mb.addMenu(translate("SceneEd", "Scene"))
         for action_id in ("file.new", "file.open", "file.save"):
             fm.addAction(tb.action(action_id))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Save as…"),
+                                          self.app.commands.slot("file.save_as", self),
+                                          "Ctrl+Shift+S"))
 
         em = mb.addMenu(translate("SceneEd", "Edit"))
         em.addAction(tb.action("edit.undo"))
         em.addAction(tb.action("edit.redo"))
         em.addSeparator()
         em.addAction(tb.action("entity.add"))
-        self._act_add_child = self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Add child entity"),
+        self._act_add_child = self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Add child entity"),
                                                 self._on_add_child_to_selection)
         em.addAction(self._act_add_child)
         em.addAction(tb.action("entity.duplicate"))
         em.addAction(tb.action("entity.delete"))
 
         vm = mb.addMenu(translate("SceneEd", "View"))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom in"),
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom in"),
                                        lambda: self._canvas.zoom_in(), "Ctrl+="))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom out"),
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom out"),
                                        lambda: self._canvas.zoom_out(), "Ctrl+-"))
         vm.addAction(tb.action("zoom.actual"))
         vm.addAction(tb.action("zoom.fit"))
@@ -437,8 +425,31 @@ class SceneEditorTab(BaseEditorTab):
         self._on_open_scene()
 
     def save_document(self) -> None:
-        """Enregistre la scène dans le dossier ``scenes`` du projet."""
+        """Enregistre la scène dans son fichier (nouvelle scène : dossier ``scenes`` du projet)."""
         self._on_save_scene()
+
+    def save_document_as(self) -> None:
+        """Enregistre la scène sous un autre fichier ; son nom devient celui du fichier."""
+        if self._doc is None:
+            return
+        pm = self.app.project_manager
+        default = self._scene_path or (str(pm.root / "scenes" / f"{self._doc.name}.scene")
+                                       if pm.is_open else f"{self._doc.name}.scene")
+        path = self.app.file_manager.save_file(
+            self, translate("SceneEd", "Save scene as"),
+            translate("SceneEd", "Scenes (*.scene *.json)"), kind="scene", name=default)
+        if not path:
+            return
+        if not path.endswith((".scene", ".json")):
+            path += ".scene"
+        self._doc.name = Path(path).stem
+        self._save_scene(path)
+        if pm.is_open and Path(path).resolve().is_relative_to(Path(pm.root).resolve()):
+            rel = Path(path).resolve().relative_to(Path(pm.root).resolve()).as_posix()
+            if rel not in pm.data.get("scenes", []):
+                pm.data.setdefault("scenes", []).append(rel)
+                pm.save()
+        self._update_scene_label()
 
     def has_unsaved_changes(self) -> bool:
         """La scène a-t-elle des modifications non enregistrées ?"""
@@ -601,7 +612,9 @@ class SceneEditorTab(BaseEditorTab):
         if self._doc is None:
             return
         pm = self.app.project_manager
-        if pm.is_open:
+        if self._scene_path:                     # scène ouverte ou déjà enregistrée
+            self._save_scene(self._scene_path)
+        elif pm.is_open:
             path = pm.root / "scenes" / f"{self._doc.name}.scene"
             self._save_scene(str(path))
         else:

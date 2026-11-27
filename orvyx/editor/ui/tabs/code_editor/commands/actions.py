@@ -7,8 +7,6 @@ actions appellent l'onglet. Les menus sont reconstruits à chaque traduction.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QKeySequence
 
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
@@ -44,38 +42,24 @@ def build_toolbar(tab) -> OrvyxToolBar:
     return tb
 
 
-def _menu_action(tab, text: str, slot, shortcut: str | None = None) -> QAction:
-    """Action de menu seule (absente de la barre d'outils)."""
-    a = QAction(translate("CodEd", text), tab)
-    if shortcut:
-        a.setShortcut(QKeySequence(shortcut))
-        a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-    a.triggered.connect(slot)
-    tab.addAction(a)
-    tab._menu_actions.append(a)
-    return a
-
-
 def build_menu(tab) -> None:
-    # Actions propres aux menus : recréées à chaque traduction
     """Menus Fichier, Édition et Vue de l'onglet (actions de menu recréées à chaque traduction)."""
-    for a in getattr(tab, "_menu_actions", []):
-        tab.removeAction(a)
-        a.deleteLater()
-    tab._menu_actions: list[QAction] = []
+    tab.reset_menu_actions()
     tb, mb = tab._toolbar, tab.menu_bar
 
     fm = mb.addMenu(translate("CodEd", "File"))
     for action_id in ("file.new", "file.open", "file.save"):
         fm.addAction(tb.action(action_id))
+    fm.addAction(tab.add_menu_action(QT_TRANSLATE_NOOP("CodEd", "Save as…"),
+                                     tab.app.commands.slot("file.save_as", tab), "Ctrl+Shift+S"))
     fm.addSeparator()
-    fm.addAction(_menu_action(tab, QT_TRANSLATE_NOOP("CodEd", "Open folder…"),
+    fm.addAction(tab.add_menu_action(QT_TRANSLATE_NOOP("CodEd", "Open folder…"),
                                    tab._on_open_folder, "Ctrl+K, Ctrl+O"))
-    tab._act_close_folder = _menu_action(tab, QT_TRANSLATE_NOOP("CodEd", "Close folder"),
+    tab._act_close_folder = tab.add_menu_action(QT_TRANSLATE_NOOP("CodEd", "Close folder"),
                                                tab._on_close_folder)
     fm.addAction(tab._act_close_folder)
     fm.addSeparator()
-    fm.addAction(_menu_action(tab, QT_TRANSLATE_NOOP("CodEd", "Close tab"),
+    fm.addAction(tab.add_menu_action(QT_TRANSLATE_NOOP("CodEd", "Close tab"),
                                    tab._on_close_current, "Ctrl+W"))
 
     em = mb.addMenu(translate("CodEd", "Edit"))

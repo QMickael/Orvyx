@@ -4,7 +4,7 @@ orvyx/editor/commands/builtin.py
 Commandes de base de l'éditeur.
 
 Commandes d'éditeur (agissent sur l'onglet visé, via ``BaseEditorTab``) :
-    file.open, file.save, edit.undo, edit.redo
+    file.open, file.save, file.save_as, edit.undo, edit.redo
 
 Commandes de fenêtre (menu principal, barre latérale, raccourcis globaux) :
     app.save_all, game.play, game.build, game.export,
@@ -47,6 +47,15 @@ class SaveCommand(_EditorCommand):
     def run(self, ctx: CommandContext) -> None:
         """Appelle ``save_document`` de l'éditeur."""
         ctx.editor.save_document()
+
+
+class SaveAsCommand(_EditorCommand):
+    """Enregistre le document affiché sous un autre nom (dialogue)."""
+    id, text = "file.save_as", QT_TRANSLATE_NOOP("MainWindow", "Save as…")
+
+    def run(self, ctx: CommandContext) -> None:
+        """Appelle ``save_document_as`` de l'éditeur."""
+        ctx.editor.save_document_as()
 
 
 class UndoCommand(_EditorCommand):
@@ -253,7 +262,7 @@ class QuitCommand(_WindowCommand):
 
 
 BUILTIN_COMMANDS: tuple[type[Command], ...] = (
-    OpenCommand, SaveCommand, UndoCommand, RedoCommand,
+    OpenCommand, SaveCommand, SaveAsCommand, UndoCommand, RedoCommand,
     SaveAllCommand, PlayCommand, BuildCommand, ExportCommand,
     LauncherCommand, NewProjectCommand, OpenProjectCommand, CloseProjectCommand,
     GameSettingsCommand, PreferencesCommand, AboutCommand, DocumentationCommand,

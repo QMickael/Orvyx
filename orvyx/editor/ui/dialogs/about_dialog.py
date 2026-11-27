@@ -1,7 +1,6 @@
 """Fenêtre « À propos » : version, liens, crédits, ligne de commande, licence, journal des modifications."""
 
 from orvyx.editor.i18n import translate
-import qtawesome as qta
 from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QVBoxLayout,
     QListWidget, QStackedWidget, QWidget,
@@ -14,7 +13,7 @@ from PySide6.QtGui import QDesktopServices, QTextCursor
 from pathlib import Path
 
 from orvyx.editor.backend.constants import APP_VERSION
-from orvyx.editor.ui.theme import icon_color, text_color
+from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPOSITORY_URL = "https://github.com/QMickael/orvyx"
@@ -93,9 +92,16 @@ class AboutDialog(QDialog):
 
         self.setLayout(main_layout)
 
-    def _on_theme_changed(self, theme: str):
-        color = icon_color(theme)
-        self.github_btn.setIcon(qta.icon("fa5b.github", color=color))
+    def _on_theme_changed(self, theme: str | None = None):
+        """Recolore le titre et l'icône GitHub selon le thème courant."""
+        tm = ThemeManager.instance()
+        self.github_btn.setIcon(tm.get_icon("github"))
+        self._title.setStyleSheet(f"""
+            font-size: 32px;
+            font-weight: 700;
+            color: {tm.get_css("text")};
+            padding: 10px 0px;
+        """)
 
     # charger fichier license et changelog
     
@@ -112,11 +118,6 @@ class AboutDialog(QDialog):
         """Page « Général » : logo, version, liens (GitHub…)."""
         page = QWidget()
         layout = QGridLayout()
-        color = icon_color(self.app.current_theme)
-
-        self.github_btn = QPushButton(" GitHub")
-        self.github_btn.setIcon(qta.icon("fa5b.github", color=icon_color(self.app.current_theme)))
-
         # Helper pour créer un lien url cliquable
         def link_label(text, url):
             label = QLabel(f'<a href="{url}">{text}</a>')
@@ -126,16 +127,7 @@ class AboutDialog(QDialog):
 
         row = 0
 
-        title = QLabel("Orvyx")
-
-        font = title.font()
-        title.setStyleSheet(f"""
-            font-size: 32px;
-            font-weight: 700;
-            color: {text_color(self.app.current_theme)};
-            padding: 10px 0px;
-            text-align: center;
-        """)
+        title = self._title = QLabel("Orvyx")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title, row, 0)
         row += 1
@@ -157,23 +149,16 @@ class AboutDialog(QDialog):
         row += 1
 
         # --- Github button ---
-        github_btn = QPushButton(" GitHub")
-        github_btn.setIcon(qta.icon("fa5b.github", color=color))
+        # Un seul bouton, gardé pour suivre le thème (_on_theme_changed)
+        github_btn = self.github_btn = QPushButton(" GitHub")
         github_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-
         github_btn.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl("https://github.com/QMickael/orvyx"))
         )
-
-        social_widget = QWidget()
-        social_layout = QHBoxLayout(social_widget)
-        social_layout.setContentsMargins(0, 0, 0, 0)
-
-        social_layout.addWidget(github_btn)
-        social_layout.addStretch()
+        self._on_theme_changed()
 
         layout.addWidget(QLabel("Repo"), row, 0)
-        layout.addWidget(github_btn, row, 1)
+        layout.addWidget(github_btn, row, 1, Qt.AlignmentFlag.AlignLeft)
         row += 1
         ##########################################
 

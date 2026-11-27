@@ -36,7 +36,7 @@ Toutes les modifications s'annulent (++ctrl+z++).
 
 ## TileMapEd
 
-Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Couches**
+Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**
 (tuiles, objets, images), panneau **Tilesets** (images découpées en tuiles),
 outils crayon, gomme, remplissage, sélection, pipette, tampon. Voir le
 [tutoriel](../tutoriels/carte-de-tuiles.md).

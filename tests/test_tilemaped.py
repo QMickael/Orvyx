@@ -104,7 +104,10 @@ def test_menus_et_barre_partagent_les_actions(tab):
     entrees = tab.menu_bar.actions()          # garder la liste en vie (wrappers PySide)
     menus = {a.text(): a.menu() for a in entrees}
     vue = menus["View"].actions()
-    assert tab._toolbar.action("zoom.in") in vue
+    assert tab._toolbar.action("zoom.fit") in vue
+    assert tab._toolbar.action("zoom.actual") in vue
+    assert {"Zoom in", "Zoom out"} <= {a.text() for a in vue}
+    assert tab._toolbar.action("file.save") in menus["File"].actions()
     assert tab._toolbar.action("view.grid") in vue
     assert tab._layers_panel.toggleViewAction() in vue
     assert tab._toolbar.action("edit.undo") in menus["Edit"].actions()
@@ -124,7 +127,13 @@ def test_annuler_retablir(tab, tmp_path):
 
 def test_zoom_dans_la_barre_d_etat(tab, tmp_path):
     tab._load_doc(_carte(tmp_path))
-    tab._toolbar.action("zoom.in").trigger()
+    tab._toolbar.action("zoom.fit").trigger()
+    assert tab._status.field("zoom").text() == f"{round(tab._canvas.zoom * 100)} %"
+    tab._toolbar.action("zoom.actual").trigger()
+    assert tab._status.field("zoom").text() == "100 %"
+    entrees = tab.menu_bar.actions()
+    vue = {a.text(): a.menu() for a in entrees}["View"].actions()
+    next(a for a in vue if a.text() == "Zoom in").trigger()
     assert tab._status.field("zoom").text() == f"{round(tab._canvas.zoom * 100)} %"
     assert tab._status.field("zoom").text() != "100 %"
 
@@ -201,7 +210,7 @@ def test_suit_la_langue(app, tab, tmp_path):
     assert tab._toolbar.action("tool.pencil").text() == "Crayon"
     assert tab._status.field("tool").text() == "Crayon"
     assert "tuiles" in tab._status.field("size").text()
-    assert tab._layers_panel.windowTitle() == "Couches"
+    assert tab._layers_panel.windowTitle() == "Calques"
     assert [a.text() for a in tab.menu_bar.actions()] == ["Fichier", "Édition", "Carte", "Vue"]
 
 

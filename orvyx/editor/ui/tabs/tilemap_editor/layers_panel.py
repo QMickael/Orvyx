@@ -87,7 +87,7 @@ class LayerItem(QWidget):
         self._active   = False
         self.theme     = ThemeManager.instance()
 
-        self.setFixedHeight(36)
+        self.setFixedHeight(Metrics.ROW_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setObjectName("layer_item")
@@ -114,7 +114,7 @@ class LayerItem(QWidget):
         self._opacity_slider = QSlider(Qt.Orientation.Horizontal)
         self._opacity_slider.setRange(0, 100)
         self._opacity_slider.setValue(int(layer.opacity * 100))
-        self._opacity_slider.setFixedWidth(56)
+        self._opacity_slider.setFixedWidth(Metrics.SLIDER_SM)
         self._opacity_slider.valueChanged.connect(self._on_opacity)
         lo.addWidget(self._opacity_slider)
 
@@ -126,7 +126,7 @@ class LayerItem(QWidget):
         btn.setCheckable(True)
         btn.setChecked(checked)
         btn.setAutoRaise(True)
-        btn.setFixedSize(20, 20)
+        btn.setFixedSize(Metrics.BUTTON_SM, Metrics.BUTTON_SM)
         btn.setIconSize(QSize(Metrics.ICON_SM, Metrics.ICON_SM))
         btn.clicked.connect(slot)
         return btn

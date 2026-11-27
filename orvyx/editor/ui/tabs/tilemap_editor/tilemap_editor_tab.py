@@ -23,7 +23,7 @@ import logging
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QFormLayout, QMainWindow, QMenuBar, QMessageBox,
     QSpinBox, QVBoxLayout,
@@ -235,6 +235,7 @@ class TilemapEditorTab(BaseEditorTab):
     """Widget racine de TileMapEd, instancié dans MainWindow."""
 
     session_key = "tilemaped"
+    tr_context = "TileMapEd"
 
     def __init__(self, app):
         super().__init__(app)
@@ -297,60 +298,45 @@ class TilemapEditorTab(BaseEditorTab):
         self._select_tool(TOOL_PENCIL, emit=False)
         self._build_menu()
         self._refresh_undo_redo()
-        self.apply_theme(app.current_theme)
+        self.apply_theme()
 
     # ══════════════════════════════════════════════════════════════════════
     #  CONSTRUCTION UI
     # ══════════════════════════════════════════════════════════════════════
 
     def _build_menu(self):
-        # Actions des menus : recréées à chaque traduction. Les anciennes sont
-        # retirées : sinon chaque raccourci existait en double (ambigu, inopérant)
-        for a in getattr(self, "_menu_actions", []):
-            self.removeAction(a)
-            a.deleteLater()
-        self._menu_actions: list[QAction] = []
-        tb, cmd = self._toolbar, self.app.commands
+        self.reset_menu_actions()       # actions de menu : recréées à chaque traduction
+        tb = self._toolbar
         fm = self.menu_bar.addMenu(translate("TileMapEd", "File"))
-        for label, slot, sc in [
-            (translate("TileMapEd", "New map…"),    self._on_new_map, "Ctrl+N"),
-            (translate("TileMapEd", "Open…"),   cmd.slot("file.open", self), "Ctrl+O"),
-            (translate("TileMapEd", "Save"),   cmd.slot("file.save", self), "Ctrl+S"),
-            (translate("TileMapEd", "Save as…"), self._on_save_as, "Ctrl+Shift+S"),
-        ]:
-            a = QAction(label, self)
-            a.setShortcut(sc)
-            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            a.triggered.connect(slot)
-            fm.addAction(a)
-            self.addAction(a)                # raccourci actif dans tout l'onglet
-            self._menu_actions.append(a)
+        for action_id in ("file.new", "file.open", "file.save"):
+            fm.addAction(tb.action(action_id))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Save as…"),
+                                          self.app.commands.slot("file.save_as", self),
+                                          "Ctrl+Shift+S"))
         fm.addSeparator()
         exp = fm.addMenu(translate("TileMapEd", "Export", "tilemapEd.menu.file.export"))
-        for label, slot in [
-            (translate("TileMapEd", "Export PNG…"),  self._on_export_png),
-            (translate("TileMapEd", "Export JSON…"), self._on_export_json),
-        ]:
-            a = QAction(label, self)
-            a.triggered.connect(slot)
-            exp.addAction(a)
+        exp.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Export PNG…"),
+                                           self._on_export_png))
+        exp.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Export JSON…"),
+                                           self._on_export_json))
 
         em = self.menu_bar.addMenu(translate("TileMapEd", "Edit"))
         em.addAction(tb.action("edit.undo"))
         em.addAction(tb.action("edit.redo"))
 
         mm = self.menu_bar.addMenu(translate("TileMapEd", "Map"))
-        for label, slot in [
-            (translate("TileMapEd", "Resize…"),     self._on_resize_map),
-            (translate("TileMapEd", "Properties…"), self._on_map_properties),
-        ]:
-            a = QAction(label, self)
-            a.triggered.connect(slot)
-            mm.addAction(a)
+        mm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Resize…"),
+                                          self._on_resize_map))
+        mm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Properties…"),
+                                          self._on_map_properties))
 
         vm = self.menu_bar.addMenu(translate("TileMapEd", "View"))
-        for action_id in ("zoom.in", "zoom.out", "zoom.fit"):
-            vm.addAction(tb.action(action_id))
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Zoom in"),
+                                          lambda: self._canvas.zoom_in(), "Ctrl+="))
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Zoom out"),
+                                          lambda: self._canvas.zoom_out(), "Ctrl+-"))
+        vm.addAction(tb.action("zoom.actual"))
+        vm.addAction(tb.action("zoom.fit"))
         vm.addSeparator()
         vm.addAction(tb.action("view.grid"))
         vm.addSeparator()
@@ -361,21 +347,30 @@ class TilemapEditorTab(BaseEditorTab):
         """Barre d'outils commune ; ses actions servent aussi aux menus."""
         tb = OrvyxToolBar("TileMapEd", self._window)
         tb.setObjectName("tilemap.toolbar")
+        cmd = self.app.commands                  # ouvrir, enregistrer, annuler : commandes
+
+        tb.add_action("file.new", QT_TRANSLATE_NOOP("TileMapEd", "New map…"), "file.new",
+                      self._on_new_map, shortcut="Ctrl+N")
+        tb.add_action("file.open", QT_TRANSLATE_NOOP("TileMapEd", "Open…"), "file.open",
+                      cmd.slot("file.open", self), shortcut="Ctrl+O")
+        tb.add_action("file.save", QT_TRANSLATE_NOOP("TileMapEd", "Save"), "file.save",
+                      cmd.slot("file.save", self), shortcut="Ctrl+S")
+        tb.add_separator()
+
         tools = tb.add_group([(f"tool.{tid}", text, icon, sc)
                               for tid, (text, icon, sc) in TOOLS.items()])
         tools.triggered.connect(lambda a: self._select_tool(a.data().removeprefix("tool.")))
         tb.add_separator()
-        tb.add_action("zoom.in", QT_TRANSLATE_NOOP("TileMapEd", "Zoom in"), "zoom.in",
-                      lambda: self._canvas.zoom_in(), shortcut="Ctrl+=")
-        tb.add_action("zoom.out", QT_TRANSLATE_NOOP("TileMapEd", "Zoom out"), "zoom.out",
-                      lambda: self._canvas.zoom_out(), shortcut="Ctrl+-")
-        tb.add_action("zoom.fit", QT_TRANSLATE_NOOP("TileMapEd", "Fit"), "zoom.fit",
+        # Ni « − » ni « + » : la molette et Ctrl+= / Ctrl+− (menu Vue) suffisent
+        tb.add_action("zoom.actual", QT_TRANSLATE_NOOP("TileMapEd", "Actual size"), "zoom.actual",
+                      lambda: self._canvas.zoom_reset(), shortcut="Ctrl+1")
+        tb.add_action("zoom.fit", QT_TRANSLATE_NOOP("TileMapEd", "Fit to view"), "zoom.fit",
                       lambda: self._canvas.zoom_fit(), shortcut="Ctrl+0")
         tb.add_stretch()
         tb.add_action("edit.undo", QT_TRANSLATE_NOOP("TileMapEd", "Undo"), "edit.undo",
-                      self.app.commands.slot("edit.undo", self), shortcut="Ctrl+Z")
+                      cmd.slot("edit.undo", self), shortcut="Ctrl+Z")
         tb.add_action("edit.redo", QT_TRANSLATE_NOOP("TileMapEd", "Redo"), "edit.redo",
-                      self.app.commands.slot("edit.redo", self), shortcut="Ctrl+Y")
+                      cmd.slot("edit.redo", self), shortcut="Ctrl+Y")
         tb.add_separator()
         tb.add_action("view.grid", QT_TRANSLATE_NOOP("TileMapEd", "Show / hide grid"),
                       "view.grid", self._on_toggle_grid, shortcut="G", checkable=True)
@@ -450,6 +445,10 @@ class TilemapEditorTab(BaseEditorTab):
     def open_document(self) -> None:
         """Ouvre une carte (dialogue)."""
         self._on_open()
+
+    def save_document_as(self) -> None:
+        """Enregistre la carte sous un autre fichier (dialogue)."""
+        self._on_save_as()
 
     def save_document(self) -> None:
         """Enregistre la carte (« Enregistrer sous » si elle n'a pas de fichier)."""
@@ -631,7 +630,8 @@ class TilemapEditorTab(BaseEditorTab):
             return
         path = self.app.file_manager.save_file(
             self, translate("TileMapEd", "Save as…"),
-            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap")
+            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap",
+            name=str(self._doc.path) if self._doc.path else "map.tmj")
         if not path:
             return
         if not path.endswith((".tmj", ".json")):

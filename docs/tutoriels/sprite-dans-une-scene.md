@@ -19,8 +19,10 @@ Les couleurs que vous réutilisez souvent se rangent dans le panneau
 
 ## 2. L'enregistrer dans le projet
 
-**Fichier → Enregistrer…** (++ctrl+s++) et choisissez
-`assets/sprites/piece.png` dans le dossier du projet.
+**Fichier → Enregistrer** (++ctrl+s++) et choisissez
+`assets/sprites/piece.png` dans le dossier du projet. Ensuite, ++ctrl+s++
+réécrit ce fichier sans rien demander ; **Fichier → Enregistrer sous…**
+(++ctrl+shift+s++) en crée un autre.
 
 !!! warning "Ce qui est enregistré"
     L'enregistrement produit un **PNG de l'image affichée**, tous calques

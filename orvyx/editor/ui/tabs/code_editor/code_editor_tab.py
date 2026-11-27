@@ -57,6 +57,7 @@ class CodeEditorTab(BaseEditorTab):
         app: l'application (``OrvyxApp``).
     """
     session_key = "coded"
+    tr_context = "CodEd"
 
     def __init__(self, app):
         super().__init__(app)
@@ -433,6 +434,10 @@ class CodeEditorTab(BaseEditorTab):
     def save_document(self) -> None:
         """Enregistre le fichier affiché (puis le formate avec ruff)."""
         self._on_save()
+
+    def save_document_as(self) -> None:
+        """Enregistre le fichier affiché sous un autre nom ; l'onglet suit le nouveau fichier."""
+        self.docs.save_current(ask=True)
 
     def undo_edit(self) -> None:
         """Annule la dernière modification du fichier affiché."""

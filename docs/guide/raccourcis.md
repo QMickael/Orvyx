@@ -19,6 +19,7 @@ partout.
 | Nouveau | ++ctrl+n++ |
 | Ouvrir | ++ctrl+o++ |
 | Enregistrer le document affiché | ++ctrl+s++ |
+| Enregistrer sous (le document suit ensuite le nouveau fichier) | ++ctrl+shift+s++ |
 | Annuler / rétablir | ++ctrl+z++ / ++ctrl+y++ |
 
 ## ScenEd
@@ -38,9 +39,9 @@ partout.
 | Action | Raccourci |
 |---|---|
 | Crayon, Gomme, Remplissage, Sélection, Pipette, Tampon | ++b++, ++e++, ++f++, ++s++, ++i++, ++t++ |
-| Enregistrer sous | ++ctrl+shift+s++ |
 | Grille | ++g++ |
-| Zoom avant / arrière / ajuster | ++ctrl+equal++ / ++ctrl+minus++ / ++ctrl+0++ |
+| Zoom avant / arrière | ++ctrl+equal++ / ++ctrl+minus++ |
+| Taille réelle / ajuster à la vue | ++ctrl+1++ / ++ctrl+0++ |
 | Défiler | clic milieu, ou ++space++ + clic |
 
 ## SpritEd

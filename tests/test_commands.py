@@ -3,7 +3,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtGui import QKeySequence, QShortcut  # noqa: E402
+from PySide6.QtGui import QShortcut  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from orvyx.core.scene import EntityData  # noqa: E402
@@ -184,11 +184,7 @@ def test_fenetre_de_construction_affiche_l_echec(app, tmp_path):
 # ── Éditeurs : ouvrir, enregistrer, annuler, rétablir passent par les commandes ─
 
 def _action(tab, command_id):
-    """Action de l'éditeur pour la commande (TileMapEd : ouvrir / enregistrer dans le menu)."""
-    from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
-    if isinstance(tab, TilemapEditorTab) and command_id.startswith("file."):
-        touche = QKeySequence({"file.open": "Ctrl+O", "file.save": "Ctrl+S"}[command_id])
-        return next(a for a in tab._menu_actions if a.shortcut() == touche)
+    """Action de la barre d'outils de l'éditeur pour la commande."""
     return tab._toolbar.action(command_id)
 
 

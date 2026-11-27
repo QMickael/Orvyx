@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image as PilImage
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QImage
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import (
     QColorDialog, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QMainWindow,
     QMenuBar, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
@@ -75,6 +75,7 @@ class SpriteEditorTab(BaseEditorTab):
     """Main SpritEd widget, embeddable as a tab in Orvyx MainWindow."""
 
     session_key = "sprited"
+    tr_context = "SpritEd"
 
     def __init__(self, app):
         super().__init__(app)
@@ -216,7 +217,7 @@ class SpriteEditorTab(BaseEditorTab):
                       self._new_sprite, shortcut="Ctrl+N")
         tb.add_action("file.open", QT_TRANSLATE_NOOP("SpritEd", "Open…"), "file.open",
                       cmd.slot("file.open", self), shortcut="Ctrl+O")
-        tb.add_action("file.save", QT_TRANSLATE_NOOP("SpritEd", "Save…"), "file.save",
+        tb.add_action("file.save", QT_TRANSLATE_NOOP("SpritEd", "Save"), "file.save",
                       cmd.slot("file.save", self), shortcut="Ctrl+S")
         tb.add_separator()
 
@@ -231,10 +232,10 @@ class SpriteEditorTab(BaseEditorTab):
         lay.setContentsMargins(Spacing.XS, 0, Spacing.XS, 0)
         lay.setSpacing(Spacing.XS)
         self._fg_btn = QPushButton()
-        self._fg_btn.setFixedSize(22, 22)
+        self._fg_btn.setFixedSize(Metrics.SWATCH, Metrics.SWATCH)
         self._fg_btn.clicked.connect(self._pick_fg)
         self._bg_btn = QPushButton()
-        self._bg_btn.setFixedSize(22, 22)
+        self._bg_btn.setFixedSize(Metrics.SWATCH, Metrics.SWATCH)
         self._bg_btn.clicked.connect(self._pick_bg)
         lay.addWidget(self._fg_btn)
         lay.addWidget(self._bg_btn)
@@ -282,33 +283,19 @@ class SpriteEditorTab(BaseEditorTab):
         self._retranslate_widgets()
         return tb
 
-    def _menu_action(self, text: str, slot, shortcut: str | None = None,
-                     checkable: bool = False) -> QAction:
-        """Action de menu seule (absente de la barre d'outils)."""
-        a = QAction(translate("SpritEd", text), self)
-        if shortcut:
-            a.setShortcut(shortcut)
-            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        a.setCheckable(checkable)
-        a.triggered.connect(slot)
-        self.addAction(a)
-        self._menu_actions.append(a)
-        return a
-
     def _build_menu(self):
-        # Actions propres aux menus : recréées à chaque traduction
-        for a in getattr(self, "_menu_actions", []):
-            self.removeAction(a)
-            a.deleteLater()
-        self._menu_actions: list[QAction] = []
+        self.reset_menu_actions()       # actions de menu : recréées à chaque traduction
         tb, mb = self._toolbar, self.menu_bar
 
         fm = mb.addMenu(translate("SpritEd", "File"))
         for action_id in ("file.new", "file.open", "file.save"):
             fm.addAction(tb.action(action_id))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Save as…"),
+                                          self.app.commands.slot("file.save_as", self),
+                                          "Ctrl+Shift+S"))
         fm.addSeparator()
-        fm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export GIF…"), self._on_export_gif))
-        fm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export spritesheet…"),
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export GIF…"), self._on_export_gif))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export spritesheet…"),
                                        self._on_export_spritesheet))
 
         em = mb.addMenu(translate("SpritEd", "Edit"))
@@ -320,21 +307,21 @@ class SpriteEditorTab(BaseEditorTab):
                                (QT_TRANSLATE_NOOP("SpritEd", "Paste"), self._sel_paste, "Ctrl+V"),
                                (QT_TRANSLATE_NOOP("SpritEd", "Delete selection"), self._sel_delete, "Delete"),
                                (QT_TRANSLATE_NOOP("SpritEd", "Deselect"), self._sel_deselect, "Escape")):
-            em.addAction(self._menu_action(text, slot, sc))
+            em.addAction(self.add_menu_action(text, slot, sc))
 
         im = mb.addMenu(translate("SpritEd", "Image"))
-        im.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip horizontal"),
+        im.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip horizontal"),
                                        self._flip_horizontal, "H"))
-        im.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip vertical"),
+        im.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip vertical"),
                                        self._flip_vertical, "V"))
 
         vm = mb.addMenu(translate("SpritEd", "View"))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom in"), self._zoom_in, "Ctrl+="))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom out"), self._zoom_out, "Ctrl+-"))
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom in"), self._zoom_in, "Ctrl+="))
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom out"), self._zoom_out, "Ctrl+-"))
         vm.addAction(tb.action("zoom.actual"))
         vm.addAction(tb.action("zoom.fit"))
         vm.addSeparator()
-        grid = self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Pixel grid"), self._toggle_pixel_grid,
+        grid = self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Pixel grid"), self._toggle_pixel_grid,
                                  "G", checkable=True)
         grid.setChecked(self._canvas._show_grid)
         vm.addAction(grid)
@@ -583,8 +570,12 @@ class SpriteEditorTab(BaseEditorTab):
         self._open_sprite()
 
     def save_document(self) -> None:
-        """Enregistre le sprite (dialogue « Enregistrer sous »)."""
-        self._save_sprite()
+        """Enregistre le sprite dans son fichier (pas encore de fichier : dialogue)."""
+        self._save_sprite(ask=self._current_path is None)
+
+    def save_document_as(self) -> None:
+        """Enregistre le sprite sous un autre fichier (dialogue)."""
+        self._save_sprite(ask=True)
 
     def has_unsaved_changes(self) -> bool:
         """Le sprite a-t-il des modifications non enregistrées ?"""
@@ -663,11 +654,13 @@ class SpriteEditorTab(BaseEditorTab):
         if isinstance(path, str) and path and Path(path).is_file():
             self._load_image(path)
 
-    def _save_sprite(self):
-        path = self.app.file_manager.save_file(
-            self, translate("SpritEd", "Save sprite"),
-            translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"),
-            kind="sprite", name=self._current_path or "sprite.png")
+    def _save_sprite(self, ask: bool = True):
+        path = self._current_path
+        if ask or not path:
+            path = self.app.file_manager.save_file(
+                self, translate("SpritEd", "Save sprite"),
+                translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"),
+                kind="sprite", name=self._current_path or "sprite.png")
         if not path:
             return
         try:

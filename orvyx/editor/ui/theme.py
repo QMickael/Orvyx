@@ -1,71 +1,18 @@
-"""Ancienne API de thème, encore utilisée par les préférences et « À propos ».
+"""Ancienne API de thème (dictionnaires par éditeur), gardée pour la compatibilité.
 
-Les dictionnaires par éditeur ne contiennent plus de couleurs : chaque clé
-pointe vers un rôle du ``ThemeManager``. Le nouveau code utilise directement
-``ThemeManager`` ; ce module disparaîtra avec ses derniers utilisateurs.
+Les dictionnaires ne contiennent plus de couleurs : chaque clé pointe vers un
+rôle du ``ThemeManager``. Plus aucun code de l'éditeur ne l'utilise ; le
+nouveau code passe directement par ``ThemeManager``.
 """
-
-from PySide6.QtWidgets import QComboBox, QStyledItemDelegate, QStyle
-from PySide6.QtGui import QColor
-from PySide6.QtCore import Qt
-
-
-class _HoverDelegate(QStyledItemDelegate):
-    def paint(self, painter, option, index):
-        painter.save()
-
-        is_hover    = bool(option.state & QStyle.StateFlag.State_MouseOver)
-        is_selected = bool(option.state & QStyle.StateFlag.State_Selected)
-
-        if is_hover:
-            painter.fillRect(option.rect, QColor("#3a3a4a"))
-        elif is_selected:
-            painter.fillRect(option.rect, QColor("#44445a"))
-        else:
-            painter.fillRect(option.rect, QColor("#2b2b2b"))
-
-        # Accent bar gauche
-        if is_hover or is_selected:
-            color = QColor("#7070cc") if is_hover else QColor("#9090ee")
-            painter.fillRect(option.rect.x(), option.rect.y(),
-                             3, option.rect.height(), color)
-
-        # Texte
-        text_color = QColor("#ffffff") if (is_hover or is_selected) else QColor("#aaaaaa")
-        painter.setPen(text_color)
-        painter.drawText(
-            option.rect.adjusted(10, 0, 0, 0),
-            Qt.AlignmentFlag.AlignVCenter,
-            index.data()
-        )
-
-        painter.restore()
-
-
-class ThemedComboBox(QComboBox):
-    """Liste déroulante dont le menu s'ouvre sous le champ, avec survol coloré."""
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.view().setMouseTracking(True)
-        self.view().setItemDelegate(_HoverDelegate(self.view()))
-
-    def showPopup(self):
-        """Qt : ouvre le menu juste sous le champ."""
-        super().showPopup()
-        popup = self.view().window()
-        pos = self.mapToGlobal(self.rect().bottomLeft())
-        popup.move(pos)
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  ANCIENNE API (dictionnaires par éditeur)
 # ══════════════════════════════════════════════════════════════════════════════
 #
-# Les éditeurs lisent encore ces dictionnaires. Ils ne contiennent plus aucune
-# couleur : chaque clé pointe vers un rôle du ThemeManager, qui reste la seule
-# source de vérité. Le nouveau code utilise directement ThemeManager.
+# Ces dictionnaires ne contiennent aucune couleur : chaque clé pointe vers un
+# rôle du ThemeManager, qui reste la seule source de vérité.
 
-from orvyx.editor.ui.common.theme_manager import (  # noqa: E402
+from orvyx.editor.ui.common.theme_manager import (
     THEME_DISPLAY_NAMES,
     ThemeManager,
     normalize_theme_name,
@@ -73,7 +20,7 @@ from orvyx.editor.ui.common.theme_manager import (  # noqa: E402
 )
 
 __all__ = [
-    "ThemedComboBox", "THEME_DISPLAY_NAMES", "normalize_theme_name", "is_dark_theme",
+    "THEME_DISPLAY_NAMES", "normalize_theme_name", "is_dark_theme",
     "get_editor_theme", "get_outline_theme", "get_sprited_theme", "get_chrome_colors",
     "icon_color", "text_color", "ThemeManager",
 ]

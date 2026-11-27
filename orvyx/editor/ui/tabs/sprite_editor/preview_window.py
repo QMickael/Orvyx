@@ -11,6 +11,7 @@ from PySide6.QtGui import QPainter, QImage
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal, Slot
 
 from orvyx.editor.i18n import translate
+from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.sprite_editor.sprite_data import SpriteDocument, composite_qimage
 
@@ -105,14 +106,14 @@ class PreviewWindow(QDialog):
 
     def _build_ui(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(6, 6, 6, 6)
-        root.setSpacing(4)
+        root.setContentsMargins(Spacing.SM, Spacing.SM, Spacing.SM, Spacing.SM)
+        root.setSpacing(Spacing.SM)
 
         self._canvas = _PreviewCanvas()
         root.addWidget(self._canvas, 1)
 
         bar = QHBoxLayout()
-        bar.setSpacing(4)
+        bar.setSpacing(Spacing.SM)
         bar.addStretch()
         self._lbl_info = QLabel("—")
         bar.addWidget(self._lbl_info)
