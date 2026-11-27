@@ -57,6 +57,7 @@ class CodeEditorTab(BaseEditorTab):
         app: l'application (``OrvyxApp``).
     """
     session_key = "coded"
+    tr_context = "CodEd"
 
     def __init__(self, app):
         super().__init__(app)

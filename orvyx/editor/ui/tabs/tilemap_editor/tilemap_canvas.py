@@ -705,6 +705,13 @@ class TilemapCanvas(QWidget):
         """Zoom arrière d'un cran."""
         self._wheel_step(-1)
 
+    def zoom_reset(self) -> None:
+        """Zoom 1:1, carte centrée."""
+        self._zoom = 1.0
+        self._center_map()
+        self.update()
+        self.zoom_changed.emit(self._zoom)
+
     def zoom_fit(self) -> None:
         """Ajuste le zoom pour voir toute la carte."""
         if not self._doc:
@@ -734,18 +741,6 @@ class TilemapCanvas(QWidget):
         if event.key() == Qt.Key.Key_Space:
             self._space_held = True
             self.setCursor(Qt.CursorShape.OpenHandCursor)
-        elif event.key() == Qt.Key.Key_Z and \
-                event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            if self._doc:
-                self._doc.undo()
-                self.undo_redo_changed.emit()
-                self.update()
-        elif event.key() == Qt.Key.Key_Y and \
-                event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            if self._doc:
-                self._doc.redo()
-                self.undo_redo_changed.emit()
-                self.update()
         elif event.key() == Qt.Key.Key_Escape:
             self._sel_rect   = None
             self._sel_start  = None

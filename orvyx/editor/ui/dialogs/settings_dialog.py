@@ -12,7 +12,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
 
 from orvyx.editor.i18n.language import LANGUAGES
-from orvyx.editor.ui.theme import ThemedComboBox, THEME_DISPLAY_NAMES
+from orvyx.editor.ui.common.combobox import OrvyxComboBox
+from orvyx.editor.ui.common.theme_manager import THEME_DISPLAY_NAMES
 
 
 class OrvyxSettingsDialog(QDialog):
@@ -122,21 +123,21 @@ class OrvyxSettingsDialog(QDialog):
         s = self.settings
 
         # --- Langue ---
-        self.lang_combo = ThemedComboBox()
+        self.lang_combo = OrvyxComboBox()
         for code, nom in LANGUAGES.items():
             self.lang_combo.addItem(nom, userData=code)
         self._select(self.lang_combo, s.get("ui.language"))
         form.addRow(QLabel(translate("Settings", "Language")), self.lang_combo)
 
         # --- Thème ---
-        self.theme_combo = ThemedComboBox()
+        self.theme_combo = OrvyxComboBox()
         for key, label in THEME_DISPLAY_NAMES.items():
             self.theme_combo.addItem(label, userData=key)
         self._select(self.theme_combo, s.get("ui.theme"))
         form.addRow(QLabel(translate("Settings", "Theme")), self.theme_combo)
 
         # --- Taille de police interface ---
-        self.ui_font_size_combo = ThemedComboBox()
+        self.ui_font_size_combo = OrvyxComboBox()
         self.ui_font_size_combo.addItem(translate("Settings", "Normal"),    userData="normal")
         self.ui_font_size_combo.addItem(translate("Settings", "Large"),       userData="big")
         self.ui_font_size_combo.addItem(translate("Settings", "Very Large"),  userData="very_big")
@@ -216,7 +217,7 @@ class OrvyxSettingsDialog(QDialog):
         form.setSpacing(12)
 
         # --- Taille de tile ---
-        self.tile_size_combo = ThemedComboBox()
+        self.tile_size_combo = OrvyxComboBox()
         self.tile_size_combo.addItem("16x16", userData=16)
         self.tile_size_combo.addItem("32x32", userData=32)
         self.tile_size_combo.addItem("64x64", userData=64)

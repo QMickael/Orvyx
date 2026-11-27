@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image as PilImage
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QImage
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import (
     QColorDialog, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QMainWindow,
     QMenuBar, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
@@ -75,6 +75,7 @@ class SpriteEditorTab(BaseEditorTab):
     """Main SpritEd widget, embeddable as a tab in Orvyx MainWindow."""
 
     session_key = "sprited"
+    tr_context = "SpritEd"
 
     def __init__(self, app):
         super().__init__(app)
@@ -282,33 +283,16 @@ class SpriteEditorTab(BaseEditorTab):
         self._retranslate_widgets()
         return tb
 
-    def _menu_action(self, text: str, slot, shortcut: str | None = None,
-                     checkable: bool = False) -> QAction:
-        """Action de menu seule (absente de la barre d'outils)."""
-        a = QAction(translate("SpritEd", text), self)
-        if shortcut:
-            a.setShortcut(shortcut)
-            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        a.setCheckable(checkable)
-        a.triggered.connect(slot)
-        self.addAction(a)
-        self._menu_actions.append(a)
-        return a
-
     def _build_menu(self):
-        # Actions propres aux menus : recréées à chaque traduction
-        for a in getattr(self, "_menu_actions", []):
-            self.removeAction(a)
-            a.deleteLater()
-        self._menu_actions: list[QAction] = []
+        self.reset_menu_actions()       # actions de menu : recréées à chaque traduction
         tb, mb = self._toolbar, self.menu_bar
 
         fm = mb.addMenu(translate("SpritEd", "File"))
         for action_id in ("file.new", "file.open", "file.save"):
             fm.addAction(tb.action(action_id))
         fm.addSeparator()
-        fm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export GIF…"), self._on_export_gif))
-        fm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export spritesheet…"),
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export GIF…"), self._on_export_gif))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export spritesheet…"),
                                        self._on_export_spritesheet))
 
         em = mb.addMenu(translate("SpritEd", "Edit"))
@@ -320,21 +304,21 @@ class SpriteEditorTab(BaseEditorTab):
                                (QT_TRANSLATE_NOOP("SpritEd", "Paste"), self._sel_paste, "Ctrl+V"),
                                (QT_TRANSLATE_NOOP("SpritEd", "Delete selection"), self._sel_delete, "Delete"),
                                (QT_TRANSLATE_NOOP("SpritEd", "Deselect"), self._sel_deselect, "Escape")):
-            em.addAction(self._menu_action(text, slot, sc))
+            em.addAction(self.add_menu_action(text, slot, sc))
 
         im = mb.addMenu(translate("SpritEd", "Image"))
-        im.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip horizontal"),
+        im.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip horizontal"),
                                        self._flip_horizontal, "H"))
-        im.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip vertical"),
+        im.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip vertical"),
                                        self._flip_vertical, "V"))
 
         vm = mb.addMenu(translate("SpritEd", "View"))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom in"), self._zoom_in, "Ctrl+="))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom out"), self._zoom_out, "Ctrl+-"))
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom in"), self._zoom_in, "Ctrl+="))
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom out"), self._zoom_out, "Ctrl+-"))
         vm.addAction(tb.action("zoom.actual"))
         vm.addAction(tb.action("zoom.fit"))
         vm.addSeparator()
-        grid = self._menu_action(QT_TRANSLATE_NOOP("SpritEd", "Pixel grid"), self._toggle_pixel_grid,
+        grid = self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Pixel grid"), self._toggle_pixel_grid,
                                  "G", checkable=True)
         grid.setChecked(self._canvas._show_grid)
         vm.addAction(grid)

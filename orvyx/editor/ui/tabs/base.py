@@ -8,6 +8,8 @@ Interface commune des 4 sous-éditeurs (SceneEd, TileMapEd, SpritEd, CodEd).
 """
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QMessageBox, QSplitter, QWidget
 
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
@@ -35,6 +37,51 @@ class BaseEditorTab(QWidget):
 
     def retranslate(self, lang: str) -> None:
         """La langue de l'interface a changé (``"fr"``, ``"en"``…)."""
+
+    # ── Menus de l'onglet ─────────────────────────────────────────────────
+
+    #: Contexte de traduction de l'éditeur (``"SceneEd"``, ``"CodEd"``…).
+    tr_context: str = ""
+
+    def reset_menu_actions(self) -> None:
+        """Supprime les actions créées par :meth:`add_menu_action`.
+
+        À appeler avant de reconstruire les menus (à chaque changement de
+        langue) : sinon chaque raccourci existerait en double, donc ambigu et
+        inopérant.
+        """
+        for action in getattr(self, "_menu_actions", []):
+            self.removeAction(action)
+            action.deleteLater()
+        self._menu_actions: list[QAction] = []
+
+    def add_menu_action(self, text: str, slot, shortcut: str | None = None, *,
+                        checkable: bool = False) -> QAction:
+        """Crée une action de menu propre à l'onglet (absente de la barre d'outils).
+
+        Son raccourci vaut dans tout l'onglet, et seulement quand il est affiché.
+
+        Args:
+            text: texte source (anglais, ``QT_TRANSLATE_NOOP``), traduit dans
+                :attr:`tr_context`.
+            slot (Callable): fonction appelée au déclenchement.
+            shortcut: raccourci (``"Ctrl+Shift+S"``), ou ``None``.
+            checkable: action à cocher.
+
+        Returns:
+            L'action, à placer dans un menu.
+        """
+        if not hasattr(self, "_menu_actions"):
+            self._menu_actions = []
+        action = QAction(translate(self.tr_context, text), self)
+        if shortcut:
+            action.setShortcut(QKeySequence(shortcut))
+            action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        action.setCheckable(checkable)
+        action.triggered.connect(slot)
+        self.addAction(action)
+        self._menu_actions.append(action)
+        return action
 
     # ── Fermeture de l'application ────────────────────────────────────────
 

@@ -28,12 +28,38 @@ thème : `t.is_dark` dit si le fond est sombre.
 | `OrvyxToolBar` | barre d'outils ; actions identifiées (`tb.action("file.save")`), groupes exclusifs (outils), icônes et textes qui suivent thème et langue |
 | `OrvyxStatusBar` | barre d'état à champs nommés (`add_field`, `set_field`) |
 | `OrvyxDockWidget` | panneau ancrable : en-tête avec titre et boutons (`add_title_action`), identifiant stable pour la session |
+| `OrvyxComboBox` | liste déroulante : menu ouvert sous le champ, survol aux couleurs du thème |
 | `Metrics`, `Spacing` | tailles et espacements communs |
 | `icons.ICONS` | noms d'icônes sémantiques (`"tool.pencil"`, `"file.folder"`…) |
 
 Les textes passés à ces composants sont des **textes sources** (anglais) écrits
 `QT_TRANSLATE_NOOP("Contexte", "Texte")` : le composant les traduit et les
 retraduit seul au changement de langue.
+
+## Menus d'un éditeur
+
+Les menus reprennent les actions de la barre d'outils (`tb.action("file.save")`).
+Une action propre aux menus passe par `BaseEditorTab.add_menu_action` : texte
+source traduit dans le contexte de l'éditeur (`tr_context`), raccourci limité à
+l'onglet. Les menus sont reconstruits à chaque changement de langue :
+`reset_menu_actions()` retire d'abord les anciennes actions, sans quoi chaque
+raccourci existerait en double (ambigu, donc inopérant).
+
+```python
+def _build_menu(self):
+    self.reset_menu_actions()
+    fm = self.menu_bar.addMenu(translate("TileMapEd", "File"))
+    for action_id in ("file.new", "file.open", "file.save"):
+        fm.addAction(self._toolbar.action(action_id))
+    fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Save as…"),
+                                      self._on_save_as, "Ctrl+Shift+S"))
+```
+
+Les quatre éditeurs ont les mêmes actions communes dans leur barre : nouveau,
+ouvrir, enregistrer, annuler, rétablir ; et, pour les éditeurs à canevas,
+taille réelle (++ctrl+1++) et ajuster à la vue (++ctrl+0++), le zoom ± restant
+au menu **Vue**. `tests/test_coherence.py` le vérifie, comme l'absence de
+couleur en dur et d'ancienne API de thème dans tous les fichiers des éditeurs.
 
 ## Un panneau qui suit le thème
 

@@ -26,7 +26,6 @@ import logging
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QMenuBar, QMessageBox, QVBoxLayout
 
 from orvyx.core.scene import EntityData, SceneDocument
@@ -84,6 +83,7 @@ class SceneEditorTab(BaseEditorTab):
     """
 
     session_key = "scened"
+    tr_context = "SceneEd"
 
     # Signal émis quand la sélection change (uid ou None)
     entity_selected = Signal(object)
@@ -212,23 +212,8 @@ class SceneEditorTab(BaseEditorTab):
             self.addAction(tb.action(action_id))
         return tb
 
-    def _menu_action(self, text: str, slot, shortcut: str | None = None) -> QAction:
-        """Action de menu seule (absente de la barre d'outils)."""
-        a = QAction(translate("SceneEd", text), self)
-        if shortcut:
-            a.setShortcut(shortcut)
-            a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        a.triggered.connect(slot)
-        self.addAction(a)
-        self._menu_actions.append(a)
-        return a
-
     def _build_menu(self) -> None:
-        # Actions propres aux menus : recréées à chaque traduction
-        for a in getattr(self, "_menu_actions", []):
-            self.removeAction(a)
-            a.deleteLater()
-        self._menu_actions: list[QAction] = []
+        self.reset_menu_actions()       # actions de menu : recréées à chaque traduction
         tb, mb = self._toolbar, self.menu_bar
 
         fm = mb.addMenu(translate("SceneEd", "Scene"))
@@ -240,16 +225,16 @@ class SceneEditorTab(BaseEditorTab):
         em.addAction(tb.action("edit.redo"))
         em.addSeparator()
         em.addAction(tb.action("entity.add"))
-        self._act_add_child = self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Add child entity"),
+        self._act_add_child = self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Add child entity"),
                                                 self._on_add_child_to_selection)
         em.addAction(self._act_add_child)
         em.addAction(tb.action("entity.duplicate"))
         em.addAction(tb.action("entity.delete"))
 
         vm = mb.addMenu(translate("SceneEd", "View"))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom in"),
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom in"),
                                        lambda: self._canvas.zoom_in(), "Ctrl+="))
-        vm.addAction(self._menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom out"),
+        vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Zoom out"),
                                        lambda: self._canvas.zoom_out(), "Ctrl+-"))
         vm.addAction(tb.action("zoom.actual"))
         vm.addAction(tb.action("zoom.fit"))
