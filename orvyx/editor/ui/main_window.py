@@ -38,12 +38,13 @@ TAB_TITLES = (
 
 
 class MainWindow(QMainWindow):
-    #: Menus : (titre source, identifiants de commandes ; None = séparateur)
     """Fenêtre principale : menus, barre latérale et les quatre éditeurs.
 
     Args:
-        app: l'application (``OrvyxApp``).
+        app (OrvyxApp): l'application.
     """
+
+    #: Menus : (titre source, identifiants de commandes ; None = séparateur)
     MENUS = (
         (QT_TRANSLATE_NOOP("MainWindow", "Game"), (
             "project.launcher", None, "project.new", "project.open", None,

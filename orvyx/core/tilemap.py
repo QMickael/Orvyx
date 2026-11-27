@@ -671,9 +671,14 @@ class TilemapDocument:
 
     def paint_stamp(self, layer_idx: int, origin_x: int, origin_y: int,
                     stamp: list[list[int]]) -> None:
-        """
-        Pose un stamp (grille 2-D de GID) à l'origine donnée.
-        stamp[row][col], 0 = ne pas écraser.
+        """Pose un stamp (grille 2-D de GID) à l'origine donnée.
+
+        Args:
+            layer_idx: indice du calque (ignoré si ce n'est pas un calque de tuiles).
+            origin_x: colonne de la case en haut à gauche du stamp.
+            origin_y: ligne de la case en haut à gauche du stamp.
+            stamp: grille indexée ``stamp[row][col]`` ; un GID 0 n'écrase pas
+                la case.
         """
         layer = self.layer_at(layer_idx)
         if not isinstance(layer, TileLayer):

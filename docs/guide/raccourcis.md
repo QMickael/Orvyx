@@ -1,0 +1,71 @@
+# Raccourcis clavier
+
+Les raccourcis d'un éditeur valent quand il est affiché ; ceux de la fenêtre,
+partout.
+
+## Fenêtre
+
+| Action | Raccourci |
+|---|---|
+| Lanceur de projets | ++ctrl+alt+o++ |
+| Tout enregistrer (éditeurs et projet) | ++ctrl+alt+s++ |
+| Lancer / arrêter le jeu | ++f5++ |
+| Quitter | ++ctrl+q++ |
+
+## Commun aux éditeurs
+
+| Action | Raccourci |
+|---|---|
+| Nouveau | ++ctrl+n++ |
+| Ouvrir | ++ctrl+o++ |
+| Enregistrer le document affiché | ++ctrl+s++ |
+| Annuler / rétablir | ++ctrl+z++ / ++ctrl+y++ |
+
+## ScenEd
+
+| Action | Raccourci |
+|---|---|
+| Outils Sélection, Déplacement, Défilement, Zoom | ++q++, ++w++, ++h++, ++z++ |
+| Ajouter une entité | ++ctrl+a++ |
+| Dupliquer / supprimer la sélection | ++ctrl+d++ / ++delete++ |
+| Renommer (hiérarchie) | ++f2++ |
+| Grille | ++g++ |
+| Zoom avant / arrière | ++ctrl+equal++ / ++ctrl+minus++ |
+| Taille réelle / ajuster la scène | ++ctrl+1++ / ++ctrl+0++ |
+
+## TileMapEd
+
+| Action | Raccourci |
+|---|---|
+| Crayon, Gomme, Remplissage, Sélection, Pipette, Tampon | ++b++, ++e++, ++f++, ++s++, ++i++, ++t++ |
+| Enregistrer sous | ++ctrl+shift+s++ |
+| Grille | ++g++ |
+| Zoom avant / arrière / ajuster | ++ctrl+equal++ / ++ctrl+minus++ / ++ctrl+0++ |
+| Défiler | clic milieu, ou ++space++ + clic |
+
+## SpritEd
+
+| Action | Raccourci |
+|---|---|
+| Crayon, Gomme, Remplissage, Pipette | ++p++, ++e++, ++f++, ++i++ |
+| Ligne, Rectangle, Cercle, Sélection | ++l++, ++r++, ++c++, ++s++ |
+| Échanger les couleurs | ++x++ |
+| Couper / copier / coller la sélection | ++ctrl+x++ / ++ctrl+c++ / ++ctrl+v++ |
+| Supprimer la sélection / désélectionner | ++delete++ / ++escape++ |
+| Retourner horizontalement / verticalement | ++h++ / ++v++ |
+| Grille des pixels | ++g++ |
+| Zoom avant / arrière | ++ctrl+equal++ / ++ctrl+minus++ |
+| Taille réelle / ajuster à la vue | ++ctrl+1++ / ++ctrl+0++ |
+
+## CodEd
+
+| Action | Raccourci |
+|---|---|
+| Ouvrir un dossier | ++ctrl+k++ puis ++ctrl+o++ |
+| Fermer l'onglet | ++ctrl+w++ (ou clic molette sur l'onglet) |
+| Rechercher / remplacer | ++ctrl+f++ |
+| Formater le fichier (ruff) | ++ctrl+shift+f++ |
+| Structure du fichier | ++ctrl+shift+o++ |
+| Aller à la définition | ++f12++ |
+| Commenter / décommenter | ++ctrl+slash++ |
+| Indenter / désindenter | ++tab++ / ++shift+tab++ |

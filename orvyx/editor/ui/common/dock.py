@@ -60,7 +60,9 @@ class OrvyxDockWidget(ThemedMixin, QDockWidget):
         dock_id: identifiant stable (``objectName``) pour sauver/restaurer la disposition.
         title: titre source (anglais), traduit dans ``tr_context``.
         tr_context: contexte de traduction (``None`` : pas de traduction).
-        closable / floatable / movable: fonctionnalités Qt du dock.
+        closable: le dock peut être fermé.
+        floatable: le dock peut être détaché de la fenêtre.
+        movable: le dock peut être déplacé.
     """
 
     def __init__(self, dock_id: str, title: str, parent: QWidget | None = None, *,

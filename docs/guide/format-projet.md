@@ -1,0 +1,56 @@
+# Format d'un projet
+
+Un projet Orvyx est un dossier ; aucun fichier n'est caché ni binaire, tout se
+versionne avec git.
+
+## Le manifeste `.orvyx`
+
+Fichier JSON à la racine, nommé d'après le projet :
+
+```json
+{
+  "name": "aventure",
+  "title": "aventure",
+  "author": "",
+  "version": "0.1",
+  "template": "Platformer",
+  "icon": "",
+  "engine": {
+    "width": 1280, "height": 720, "fps": 60,
+    "fullscreen": false, "render_mode": "linear", "gravity": true
+  },
+  "i18n": {"default": "en", "languages": ["en"]},
+  "scenes": ["scenes/main.scene"],
+  "assets": {"sprites": [], "tilemaps": [], "sounds": []}
+}
+```
+
+`render_mode` vaut `linear` (mise à l'échelle lisse) ou `nearest` (pixel art).
+La première scène de `scenes` est celle que charge le jeu.
+
+## Les scènes `.scene`
+
+JSON : nom, taille, couleur de fond et arbre des entités. Chaque entité a un
+identifiant stable (`uid`), un nom, des drapeaux (visible, verrouillé), des
+composants (`type_id` + propriétés) et des enfants.
+
+Les chemins de fichiers (image d'un sprite…) sont **relatifs à la racine du
+projet** quand le fichier est dans le projet : `assets/sprites/joueur.png`.
+
+## Les cartes `.tmj`
+
+Format JSON de [Tiled](https://doc.mapeditor.org/fr/latest/reference/json-map-format/),
+lisible par Tiled et par la plupart des moteurs.
+
+## Les sprites
+
+SpritEd enregistre des PNG (voir l'avertissement du
+[tutoriel](../tutoriels/sprite-dans-une-scene.md)) et exporte des GIF et des
+planches PNG. Le modèle connaît aussi un format natif `.osprite` (calques et
+animation), que l'éditeur n'utilise pas encore.
+
+## `main.py`
+
+Point d'entrée du jeu, créé avec le projet : il charge le projet et ouvre la
+fenêtre du moteur. C'est lui que lancent `orvyx run`, le bouton
+**Lancer le jeu** et l'exécutable construit.

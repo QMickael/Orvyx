@@ -1,0 +1,8 @@
+# Construction de la documentation (Read the Docs, ou en local :
+#   pip install -r docs/requirements.txt && mkdocs serve)
+# Versions figées : une mise à jour de griffe/mkdocstrings peut faire
+# apparaître de nouveaux avertissements, qui font échouer le build strict.
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.11
