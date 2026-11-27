@@ -85,7 +85,7 @@ class TabButton(QWidget):
     def __init__(self, title: str, parent=None):
         super().__init__(parent)
         self.setObjectName("tab_btn")
-        self.setFixedHeight(34)
+        self.setFixedHeight(Metrics.TOOLBAR_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         lo = QHBoxLayout(self)
         lo.setContentsMargins(Spacing.MD, 0, Spacing.XS, 0)
@@ -93,7 +93,7 @@ class TabButton(QWidget):
 
         self._dot = QLabel("●")
         self._dot.setObjectName("tab_dot")
-        self._dot.setFixedWidth(12)
+        self._dot.setFixedWidth(Metrics.ICON_SM)
         self._dot.hide()
 
         self._label = QLabel(title)
@@ -104,8 +104,8 @@ class TabButton(QWidget):
         self._close_btn = QToolButton()
         self._close_btn.setObjectName("tab_close")
         self._close_btn.setAutoRaise(True)
-        self._close_btn.setFixedSize(18, 18)
-        self._close_btn.setIconSize(QSize(10, 10))
+        self._close_btn.setFixedSize(Metrics.BUTTON_XS, Metrics.BUTTON_XS)
+        self._close_btn.setIconSize(QSize(Metrics.ICON_XS, Metrics.ICON_XS))
         self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_btn.setToolTip(translate("CodEd", "Close tab") + "  Ctrl+W")
         self._close_btn.clicked.connect(self.close_requested.emit)
@@ -185,7 +185,7 @@ class TabBar(QScrollArea):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("code_tab_bar")
-        self.setFixedHeight(36)
+        self.setFixedHeight(Metrics.TOOLBAR_HEIGHT + 2 * Metrics.BORDER)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setWidgetResizable(True)

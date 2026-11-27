@@ -2159,44 +2159,44 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <location filename="../ui/common/demo.py" line="126"/>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="261"/>
         <source>Layers</source>
-        <translation>Couches</translation>
+        <translation>Calques</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="264"/>
         <source>Move layer up</source>
-        <translation>Monter la couche</translation>
+        <translation>Monter le calque</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="266"/>
         <source>Move layer down</source>
-        <translation>Descendre la couche</translation>
+        <translation>Descendre le calque</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="127"/>
         <location filename="../ui/common/demo.py" line="128"/>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="268"/>
         <source>Add layer</source>
-        <translation>Ajouter une couche</translation>
+        <translation>Ajouter un calque</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="270"/>
         <source>Delete active layer</source>
-        <translation>Supprimer la couche active</translation>
+        <translation>Supprimer le calque actif</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="384"/>
         <source>Tile layer</source>
-        <translation>Couche de tuiles</translation>
+        <translation>Calque de tuiles</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="386"/>
         <source>Object layer</source>
-        <translation>Couche d&apos;objets</translation>
+        <translation>Calque d&apos;objets</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="388"/>
         <source>Image layer</source>
-        <translation>Couche image</translation>
+        <translation>Calque d&apos;images</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="416"/>
@@ -2206,7 +2206,7 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="431"/>
         <source>Rename layer</source>
-        <translation>Renommer la couche</translation>
+        <translation>Renommer le calque</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="432"/>
@@ -2349,7 +2349,7 @@ Fichier → Nouvelle carte</translation>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="175"/>
         <source>Active layer</source>
-        <translation>Couche active</translation>
+        <translation>Calque actif</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="177"/>
@@ -2487,7 +2487,7 @@ Fichier → Nouvelle carte</translation>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="688"/>
         <source>Layers: {count}</source>
-        <translation>Couches : {count}</translation>
+        <translation>Calques : {count}</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="689"/>
@@ -2634,7 +2634,7 @@ chargé</translation>
     <message>
         <location filename="../ui/common/demo.py" line="129"/>
         <source>Delete layer</source>
-        <translation>Supprimer la couche</translation>
+        <translation>Supprimer le calque</translation>
     </message>
 </context>
 </TS>

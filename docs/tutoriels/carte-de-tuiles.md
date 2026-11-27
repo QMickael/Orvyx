@@ -33,12 +33,12 @@ choisissez un **motif** à poser d'un coup avec le **Tampon** (++t++).
 Pour se déplacer dans la carte : clic milieu, ou ++space++ + clic gauche. La
 molette zoome autour du curseur ; ++g++ affiche ou masque la grille.
 
-## 4. Les couches
+## 4. Les calques
 
-Le panneau **Couches** empile les calques : calques de tuiles, d'objets (zones,
-points) et d'images. Chaque couche a sa visibilité, son verrou et son opacité ;
-un double-clic la renomme, le clic droit la duplique ou la supprime. Les
-outils dessinent sur la couche active.
+Le panneau **Calques** les empile : calques de tuiles, d'objets (zones,
+points) et d'images. Chaque calque a sa visibilité, son verrou et son opacité ;
+un double-clic le renomme, le clic droit le duplique ou le supprime. Les
+outils dessinent sur le calque actif.
 
 ## 5. Enregistrer et exporter
 

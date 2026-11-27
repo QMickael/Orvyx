@@ -28,7 +28,7 @@ class ColorSlotButton(QPushButton):
     def __init__(self, idx: int, parent=None):
         super().__init__(parent)
         self._idx = idx
-        self.setFixedSize(22, 22)
+        self.setFixedSize(Metrics.SWATCH, Metrics.SWATCH)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mousePressEvent(self, event):
@@ -64,7 +64,7 @@ class PalettePanel(OrvyxDockWidget):
             self._btns.append(btn)
         grid.setColumnStretch(COLUMNS, 1)
         grid.setRowStretch(self.MAX_COLORS // COLUMNS, 1)
-        content.setMinimumHeight(2 * 22 + Spacing.SM + 2 * Spacing.MD)
+        content.setMinimumHeight(2 * Metrics.SWATCH + Spacing.SM + 2 * Spacing.MD)
         self.setWidget(content)
         self._apply_theme()
 

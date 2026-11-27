@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from orvyx.editor.ui.common.metrics import Metrics, Spacing
+
 SIDEBAR_WIDTH = 120
 
 
@@ -45,15 +47,15 @@ class EditorSidebar(QWidget):
         super().__init__(parent)
         self.setFixedWidth(SIDEBAR_WIDTH)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 4)
+        lay.setContentsMargins(0, 0, 0, Spacing.SM)
         lay.setSpacing(0)
         self.tab_bar = HorizontalTabBar()
         lay.addWidget(self.tab_bar)
         buttons = QWidget()
         buttons.setFixedHeight(80)
         self._buttons = QHBoxLayout(buttons)
-        self._buttons.setContentsMargins(4, 4, 4, 4)
-        self._buttons.setSpacing(4)
+        self._buttons.setContentsMargins(Spacing.SM, Spacing.SM, Spacing.SM, Spacing.SM)
+        self._buttons.setSpacing(Spacing.SM)
         lay.addWidget(buttons)
         lay.addStretch()
 
@@ -62,7 +64,7 @@ class EditorSidebar(QWidget):
         button = QToolButton()
         button.setDefaultAction(action)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        button.setIconSize(QSize(20, 20))
+        button.setIconSize(QSize(Metrics.ICON_MD, Metrics.ICON_MD))
         button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         button.setMinimumHeight(30)
         self._buttons.addWidget(button)

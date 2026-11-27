@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from orvyx.editor.i18n import translate
+from orvyx.editor.ui.common.metrics import Spacing
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QRadioButton, QButtonGroup, QSpinBox,
@@ -23,7 +24,7 @@ class SpritesheetExportDialog(QDialog):
     # ------------------------------------------------------------------
     def _build_ui(self):
         lay = QVBoxLayout(self)
-        lay.setSpacing(12)
+        lay.setSpacing(Spacing.LG)
 
         # --- Layout choice ---
         lay.addWidget(QLabel(translate("SpritEd", "Layout")))

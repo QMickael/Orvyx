@@ -60,7 +60,7 @@ class LayerItem(QWidget):
 
         self.setObjectName("sprite_layer_item")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setFixedHeight(40)
+        self.setFixedHeight(Metrics.ROW_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -80,14 +80,14 @@ class LayerItem(QWidget):
 
         self._vis_btn = QToolButton()
         self._vis_btn.setAutoRaise(True)
-        self._vis_btn.setFixedSize(22, 22)
+        self._vis_btn.setFixedSize(Metrics.BUTTON_SM, Metrics.BUTTON_SM)
         self._vis_btn.setIconSize(QSize(Metrics.ICON_SM, Metrics.ICON_SM))
         self._vis_btn.clicked.connect(lambda: self.vis_toggled.emit(self._idx))
 
         self._opacity_slider = QSlider(Qt.Orientation.Horizontal)
         self._opacity_slider.setRange(0, 100)
         self._opacity_slider.setValue(int(opacity * 100))
-        self._opacity_slider.setFixedWidth(48)
+        self._opacity_slider.setFixedWidth(Metrics.SLIDER_SM)
         self._opacity_slider.setToolTip(f"{int(opacity * 100)}%")
         self._opacity_slider.valueChanged.connect(self._on_opacity_changed)
 

@@ -56,36 +56,67 @@ barre, zoom ± retiré au profit du menu) n'y avaient pas été reportés.
 `theme.py` (ancienne API) n'a plus aucun utilisateur dans l'éditeur ; seul
 `tests/test_theme_manager.py` s'en sert comme référence de non-régression.
 
+## Corrigé ensuite (même ticket, 2e passe)
+
+### Tailles en pixels → `Metrics`
+
+Relevé initial : valeurs codées en dur et différentes d'un éditeur à l'autre
+pour le même usage — petit bouton d'icône 18, 20 ou 22 ; ligne de calque 36
+(TileMapEd) ou 40 (SpritEd) ; curseur d'opacité 56 ou 48 ; barres de CodEd
+34, 36, 40 ; barre latérale en icônes de 20.
+
+Nouvelles valeurs de `Metrics` : `ICON_XS`, `BUTTON_XS` (en-tête de ligne),
+`BUTTON_SM` (ligne de panneau), `BUTTON_MD` (barre secondaire), `SWATCH`
+(case de couleur), `ROW_HEIGHT`, `INPUT_HEIGHT`, `SLIDER_SM`. Les quatre
+éditeurs, l'aperçu de SpritEd et la barre latérale les utilisent.
+`test_tailles_par_metrics_et_spacing` interdit désormais, dans les éditeurs,
+toute hauteur ou taille fixe, marge, espacement ou taille d'icône en dur (les
+largeurs minimales de panneaux et de textes, propres à leur contenu, restent
+libres).
+
+Changements visibles (captures avant / après comparées) : lignes de calques
+de TileMapEd à 40 px comme SpritEd, boutons visibilité / verrou à 22 px ;
+icônes de la barre latérale à 18 px comme les barres d'outils ; marges de la
+fenêtre d'aperçu de SpritEd à 4 px. Le reste est identique au pixel près.
+
+### « Enregistrer sous » → commande standard
+
+Avant : TileMapEd seul (++ctrl+shift+s++), CodEd pour un fichier sans titre.
+Désormais `file.save_as` / `BaseEditorTab.save_document_as`, ++ctrl+shift+s++
+dans les quatre éditeurs ; le document suit ensuite le nouveau fichier.
+Au passage :
+
+- ScenEd « Enregistrer » écrivait toujours `scenes/<nom>.scene`, même pour
+  une scène ouverte depuis un autre fichier : il écrit maintenant dans le
+  fichier ouvert ;
+- SpritEd « Enregistrer » redemandait le fichier à chaque fois ;
+- CodEd refuse d'enregistrer sous le nom d'un fichier ouvert dans un autre
+  onglet.
+
+### Vocabulaire : « couche » / « calque »
+
+Les captures ont montré la même notion traduite « Couches » dans TileMapEd et
+« Calques » dans SpritEd. Tout est en « calque » (terme de Tiled et des
+logiciels de dessin) ; « Couche » reste dans ScenEd, où il désigne l'ordre
+d'affichage d'un composant.
+
 ## Restant, non corrigé (par priorité)
 
-### 1. Tailles en pixels hors `Metrics` (effort moyen, impact visuel)
+### 1. Noms de calques par défaut
 
-Petits boutons, lignes de liste et barres codés en dur, avec des valeurs qui
-diffèrent d'un éditeur à l'autre pour le même usage :
+« Layer 1 » dans TileMapEd, « Layer 0 » dans SpritEd, non traduits : ils
+viennent des modèles de `orvyx/core` et sont écrits dans les fichiers.
 
-| Usage | Valeurs relevées |
-|---|---|
-| Petit bouton d'icône dans un panneau | 18 (`scene_editor/inspector_panel.py`), 20 (`tilemap_editor/layers_panel.py`), 22 (`sprite_editor/layers_widget.py`, `palette_panel.py`, `sprite_editor_tab.py`), 22–28 (`code_editor/widgets/find_bar.py`) |
-| Ligne d'un calque | 36 (TileMapEd) / 40 (SpritEd) |
-| Barre d'onglets / de recherche CodEd | 34, 36, 40 (`file_tabs.py`, `find_bar.py`) |
-| Curseur d'opacité | 56 (TileMapEd) / 48 (SpritEd) |
-| Barre latérale | icônes 20, hauteur 80, marges 4 (`sidebar.py`) |
+### 2. Largeurs minimales des panneaux
 
-Proposition : `Metrics.BUTTON_SM`, `Metrics.LIST_ROW_HEIGHT`, `Metrics.ICON_XL`,
-puis remplacement et capture avant/après — à faire avec validation visuelle,
-c'est un changement d'apparence.
-
-### 2. « Enregistrer sous » inégal (fonctionnel)
-
-TileMapEd (++ctrl+shift+s++) et CodEd (premier enregistrement) l'ont ;
-ScenEd et SpritEd non. À trancher : l'ajouter à `BaseEditorTab` comme
-commande standard (`file.save_as`) ?
+Panneaux de gauche entre 160 et 190 px, de droite entre 140 et 230 px : à
+uniformiser (`Metrics.PANEL_MIN_WIDTH`) si l'on veut des dispositions
+identiques d'un éditeur à l'autre.
 
 ### 3. Dialogues hors Design System (faible)
 
-`dialogs/settings_dialog.py`, `dialogs/about_dialog.py`,
-`sprite_editor/export_dialog.py`, `sprite_editor/preview_window.py` :
-espacements et tailles fixes en dur (`setSpacing(12)`, `setFixedWidth(140)`…).
+`dialogs/settings_dialog.py`, `dialogs/about_dialog.py` : espacements et
+tailles fixes en dur (`setSpacing(12)`, `setFixedWidth(140)`…).
 « À propos » garde aussi des textes non traduits et une date figée.
 
 ### 4. Polices des canevas (faible)

@@ -30,6 +30,10 @@ ANCIENNE_API = re.compile(r"orvyx\.editor\.ui\.theme\b|get_editor_theme|get_outl
                           r"is_dark_theme|current_theme|import qtawesome|qta\.")
 #: Composants que le Design System fournit déjà (common/)
 COMPOSANT_RECREE = re.compile(r"\bQ(ToolBar|StatusBar|DockWidget)\(")
+#: Tailles, marges, espacements et icônes : Metrics et Spacing (les largeurs
+#: minimales des panneaux et des textes, propres à leur contenu, restent libres)
+TAILLE_EN_DUR = re.compile(r"setFixed(?:Size|Height)\(\s*\d|setContentsMargins\([^)]*\b[1-9]|"
+                           r"setSpacing\(\s*[1-9]|setIconSize\(QSize\(\s*\d")
 #: Actions de menu : BaseEditorTab.add_menu_action, ou les actions de la barre
 ACTION_DIRECTE = re.compile(r"\bQAction\(")
 
@@ -49,6 +53,11 @@ def test_ni_ancienne_api_de_theme_ni_qtawesome_direct(editeur):
 @pytest.mark.parametrize("editeur", EDITEURS)
 def test_composants_du_design_system(editeur):
     assert _ecarts(COMPOSANT_RECREE, UI / "tabs" / editeur) == {}
+
+
+@pytest.mark.parametrize("editeur", EDITEURS)
+def test_tailles_par_metrics_et_spacing(editeur):
+    assert _ecarts(TAILLE_EN_DUR, UI / "tabs" / editeur) == {}
 
 
 @pytest.mark.parametrize("editeur", EDITEURS)

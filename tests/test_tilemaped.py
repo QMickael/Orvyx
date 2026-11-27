@@ -210,7 +210,7 @@ def test_suit_la_langue(app, tab, tmp_path):
     assert tab._toolbar.action("tool.pencil").text() == "Crayon"
     assert tab._status.field("tool").text() == "Crayon"
     assert "tuiles" in tab._status.field("size").text()
-    assert tab._layers_panel.windowTitle() == "Couches"
+    assert tab._layers_panel.windowTitle() == "Calques"
     assert [a.text() for a in tab.menu_bar.actions()] == ["Fichier", "Édition", "Carte", "Vue"]
 
 

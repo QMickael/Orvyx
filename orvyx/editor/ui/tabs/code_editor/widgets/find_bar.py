@@ -54,26 +54,26 @@ class FindReplaceBar(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("find_bar")
-        self.setFixedHeight(40)
+        self.setFixedHeight(Metrics.ROW_HEIGHT)
         self._editor     : "CodeEditor | None" = None
         self._matches    : list[int]            = []   # positions des occurrences
         self._cur_idx    : int                  = -1
 
  
         lo = QHBoxLayout(self)
-        lo.setContentsMargins(8, 4, 8, 4)
-        lo.setSpacing(4)
+        lo.setContentsMargins(Spacing.MD, Spacing.SM, Spacing.MD, Spacing.SM)
+        lo.setSpacing(Spacing.SM)
  
         # ── Champ recherche ───────────────────────────────────────────────
         self._search = QLineEdit()
-        self._search.setFixedHeight(28)
+        self._search.setFixedHeight(Metrics.INPUT_HEIGHT)
         self._search.setMinimumWidth(180)
         self._search.textChanged.connect(self._on_search_changed)
         self._search.returnPressed.connect(self._next)
  
         # ── Champ remplacement ────────────────────────────────────────────
         self._replace = QLineEdit()
-        self._replace.setFixedHeight(28)
+        self._replace.setFixedHeight(Metrics.INPUT_HEIGHT)
         self._replace.setMinimumWidth(160)
  
         # ── Options ───────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ class FindReplaceBar(QWidget):
         self._prev_btn = QPushButton()
         self._next_btn = QPushButton()
         for b in (self._prev_btn, self._next_btn):
-            b.setFixedSize(26, 26)
+            b.setFixedSize(Metrics.BUTTON_MD, Metrics.BUTTON_MD)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self._prev_btn.clicked.connect(self._prev)
         self._next_btn.clicked.connect(self._next)
@@ -93,7 +93,7 @@ class FindReplaceBar(QWidget):
         self._rep_one_btn = QPushButton()
         self._rep_all_btn = QPushButton()
         for b in (self._rep_one_btn, self._rep_all_btn):
-            b.setFixedHeight(26)
+            b.setFixedHeight(Metrics.BUTTON_MD)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
         self._rep_one_btn.clicked.connect(self._replace_one)
         self._rep_all_btn.clicked.connect(self._replace_all)
@@ -106,7 +106,7 @@ class FindReplaceBar(QWidget):
         # ── Fermer ────────────────────────────────────────────────────────
         self._close_btn = QToolButton()
         self._close_btn.setAutoRaise(True)
-        self._close_btn.setFixedSize(22, 22)
+        self._close_btn.setFixedSize(Metrics.BUTTON_SM, Metrics.BUTTON_SM)
         self._close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_btn.clicked.connect(self._close)
  
@@ -157,7 +157,7 @@ class FindReplaceBar(QWidget):
     def _make_toggle(label: str) -> QPushButton:
         btn = QPushButton(label)
         btn.setCheckable(True)
-        btn.setFixedSize(28, 26)
+        btn.setFixedSize(Metrics.BUTTON_MD + Spacing.XS, Metrics.BUTTON_MD)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         return btn
  

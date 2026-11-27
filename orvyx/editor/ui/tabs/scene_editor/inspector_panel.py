@@ -86,7 +86,7 @@ class _ColorButton(QPushButton):
 
     def __init__(self, hex_value: str = "", parent=None):
         super().__init__(parent)
-        self.setFixedSize(32, 20)
+        self.setFixedSize(Metrics.SWATCH + Spacing.MD + Spacing.XS, Metrics.SWATCH - Spacing.XS)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._color = QColor(hex_value)
         self._refresh()
@@ -268,7 +268,7 @@ class _ComponentSection(QWidget):
 
         self._btn_expand = QToolButton()
         self._btn_expand.setAutoRaise(True)
-        self._btn_expand.setFixedSize(18, 18)
+        self._btn_expand.setFixedSize(Metrics.BUTTON_XS, Metrics.BUTTON_XS)
         self._btn_expand.clicked.connect(self._toggle_expand)
 
         self._lbl_name = QLabel()
@@ -281,7 +281,7 @@ class _ComponentSection(QWidget):
         if self._comp.type_id != "Transform":       # Transform est obligatoire
             self._btn_remove = QToolButton()
             self._btn_remove.setAutoRaise(True)
-            self._btn_remove.setFixedSize(18, 18)
+            self._btn_remove.setFixedSize(Metrics.BUTTON_XS, Metrics.BUTTON_XS)
             self._btn_remove.clicked.connect(lambda: self.remove_requested.emit(self._comp.type_id))
             hlay.addWidget(self._btn_remove)
         root.addWidget(self._header_widget)
