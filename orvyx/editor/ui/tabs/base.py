@@ -119,7 +119,8 @@ class BaseEditorTab(QWidget):
 
     # ── Commandes standard (voir orvyx.editor.commands) ───────────────────
     # Ouvrir, enregistrer, annuler, rétablir : les commandes « file.open »,
-    # « file.save », « edit.undo », « edit.redo » et « app.save_all » passent
+    # « file.save », « file.save_as », « edit.undo », « edit.redo » et
+    # « app.save_all » passent
     # par ces méthodes, quel que soit l'endroit d'où elles sont déclenchées.
 
     def open_document(self) -> None:
@@ -127,6 +128,12 @@ class BaseEditorTab(QWidget):
 
     def save_document(self) -> None:
         """Enregistre le document affiché."""
+
+    def save_document_as(self) -> None:
+        """Enregistre le document affiché sous un autre nom (dialogue de fichier).
+
+        Le document suit ensuite ce nouveau fichier : « Enregistrer » y écrit.
+        """
 
     def has_unsaved_changes(self) -> bool:
         """Au moins un document de l'éditeur a des modifications non enregistrées."""

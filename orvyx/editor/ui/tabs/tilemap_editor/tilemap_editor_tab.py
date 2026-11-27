@@ -311,7 +311,8 @@ class TilemapEditorTab(BaseEditorTab):
         for action_id in ("file.new", "file.open", "file.save"):
             fm.addAction(tb.action(action_id))
         fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Save as…"),
-                                          self._on_save_as, "Ctrl+Shift+S"))
+                                          self.app.commands.slot("file.save_as", self),
+                                          "Ctrl+Shift+S"))
         fm.addSeparator()
         exp = fm.addMenu(translate("TileMapEd", "Export", "tilemapEd.menu.file.export"))
         exp.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Export PNG…"),
@@ -444,6 +445,10 @@ class TilemapEditorTab(BaseEditorTab):
     def open_document(self) -> None:
         """Ouvre une carte (dialogue)."""
         self._on_open()
+
+    def save_document_as(self) -> None:
+        """Enregistre la carte sous un autre fichier (dialogue)."""
+        self._on_save_as()
 
     def save_document(self) -> None:
         """Enregistre la carte (« Enregistrer sous » si elle n'a pas de fichier)."""
@@ -625,7 +630,8 @@ class TilemapEditorTab(BaseEditorTab):
             return
         path = self.app.file_manager.save_file(
             self, translate("TileMapEd", "Save as…"),
-            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap")
+            translate("TileMapEd", "Tiled maps (*.tmj *.json);;All files (*)"), kind="tilemap",
+            name=str(self._doc.path) if self._doc.path else "map.tmj")
         if not path:
             return
         if not path.endswith((".tmj", ".json")):

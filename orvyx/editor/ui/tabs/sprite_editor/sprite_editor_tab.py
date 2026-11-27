@@ -217,7 +217,7 @@ class SpriteEditorTab(BaseEditorTab):
                       self._new_sprite, shortcut="Ctrl+N")
         tb.add_action("file.open", QT_TRANSLATE_NOOP("SpritEd", "Open…"), "file.open",
                       cmd.slot("file.open", self), shortcut="Ctrl+O")
-        tb.add_action("file.save", QT_TRANSLATE_NOOP("SpritEd", "Save…"), "file.save",
+        tb.add_action("file.save", QT_TRANSLATE_NOOP("SpritEd", "Save"), "file.save",
                       cmd.slot("file.save", self), shortcut="Ctrl+S")
         tb.add_separator()
 
@@ -290,6 +290,9 @@ class SpriteEditorTab(BaseEditorTab):
         fm = mb.addMenu(translate("SpritEd", "File"))
         for action_id in ("file.new", "file.open", "file.save"):
             fm.addAction(tb.action(action_id))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Save as…"),
+                                          self.app.commands.slot("file.save_as", self),
+                                          "Ctrl+Shift+S"))
         fm.addSeparator()
         fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export GIF…"), self._on_export_gif))
         fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Export spritesheet…"),
@@ -567,8 +570,12 @@ class SpriteEditorTab(BaseEditorTab):
         self._open_sprite()
 
     def save_document(self) -> None:
-        """Enregistre le sprite (dialogue « Enregistrer sous »)."""
-        self._save_sprite()
+        """Enregistre le sprite dans son fichier (pas encore de fichier : dialogue)."""
+        self._save_sprite(ask=self._current_path is None)
+
+    def save_document_as(self) -> None:
+        """Enregistre le sprite sous un autre fichier (dialogue)."""
+        self._save_sprite(ask=True)
 
     def has_unsaved_changes(self) -> bool:
         """Le sprite a-t-il des modifications non enregistrées ?"""
@@ -647,11 +654,13 @@ class SpriteEditorTab(BaseEditorTab):
         if isinstance(path, str) and path and Path(path).is_file():
             self._load_image(path)
 
-    def _save_sprite(self):
-        path = self.app.file_manager.save_file(
-            self, translate("SpritEd", "Save sprite"),
-            translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"),
-            kind="sprite", name=self._current_path or "sprite.png")
+    def _save_sprite(self, ask: bool = True):
+        path = self._current_path
+        if ask or not path:
+            path = self.app.file_manager.save_file(
+                self, translate("SpritEd", "Save sprite"),
+                translate("SpritEd", "PNG (*.png);;BMP (*.bmp)"),
+                kind="sprite", name=self._current_path or "sprite.png")
         if not path:
             return
         try:

@@ -50,6 +50,8 @@ def build_menu(tab) -> None:
     fm = mb.addMenu(translate("CodEd", "File"))
     for action_id in ("file.new", "file.open", "file.save"):
         fm.addAction(tb.action(action_id))
+    fm.addAction(tab.add_menu_action(QT_TRANSLATE_NOOP("CodEd", "Save as…"),
+                                     tab.app.commands.slot("file.save_as", tab), "Ctrl+Shift+S"))
     fm.addSeparator()
     fm.addAction(tab.add_menu_action(QT_TRANSLATE_NOOP("CodEd", "Open folder…"),
                                    tab._on_open_folder, "Ctrl+K, Ctrl+O"))

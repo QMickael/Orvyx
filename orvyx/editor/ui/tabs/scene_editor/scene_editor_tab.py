@@ -219,6 +219,9 @@ class SceneEditorTab(BaseEditorTab):
         fm = mb.addMenu(translate("SceneEd", "Scene"))
         for action_id in ("file.new", "file.open", "file.save"):
             fm.addAction(tb.action(action_id))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Save as…"),
+                                          self.app.commands.slot("file.save_as", self),
+                                          "Ctrl+Shift+S"))
 
         em = mb.addMenu(translate("SceneEd", "Edit"))
         em.addAction(tb.action("edit.undo"))
@@ -422,8 +425,31 @@ class SceneEditorTab(BaseEditorTab):
         self._on_open_scene()
 
     def save_document(self) -> None:
-        """Enregistre la scène dans le dossier ``scenes`` du projet."""
+        """Enregistre la scène dans son fichier (nouvelle scène : dossier ``scenes`` du projet)."""
         self._on_save_scene()
+
+    def save_document_as(self) -> None:
+        """Enregistre la scène sous un autre fichier ; son nom devient celui du fichier."""
+        if self._doc is None:
+            return
+        pm = self.app.project_manager
+        default = self._scene_path or (str(pm.root / "scenes" / f"{self._doc.name}.scene")
+                                       if pm.is_open else f"{self._doc.name}.scene")
+        path = self.app.file_manager.save_file(
+            self, translate("SceneEd", "Save scene as"),
+            translate("SceneEd", "Scenes (*.scene *.json)"), kind="scene", name=default)
+        if not path:
+            return
+        if not path.endswith((".scene", ".json")):
+            path += ".scene"
+        self._doc.name = Path(path).stem
+        self._save_scene(path)
+        if pm.is_open and Path(path).resolve().is_relative_to(Path(pm.root).resolve()):
+            rel = Path(path).resolve().relative_to(Path(pm.root).resolve()).as_posix()
+            if rel not in pm.data.get("scenes", []):
+                pm.data.setdefault("scenes", []).append(rel)
+                pm.save()
+        self._update_scene_label()
 
     def has_unsaved_changes(self) -> bool:
         """La scène a-t-elle des modifications non enregistrées ?"""
@@ -586,7 +612,9 @@ class SceneEditorTab(BaseEditorTab):
         if self._doc is None:
             return
         pm = self.app.project_manager
-        if pm.is_open:
+        if self._scene_path:                     # scène ouverte ou déjà enregistrée
+            self._save_scene(self._scene_path)
+        elif pm.is_open:
             path = pm.root / "scenes" / f"{self._doc.name}.scene"
             self._save_scene(str(path))
         else:

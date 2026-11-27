@@ -212,26 +212,27 @@ class OpenDocuments(QObject):
 
     # ── Enregistrer ───────────────────────────────────────────────────────
 
-    def save_current(self) -> None:
-        """Enregistre le fichier affiché (« Sans titre » : « Enregistrer sous »)."""
+    def save_current(self, ask: bool = False) -> None:
+        """Enregistre le fichier affiché.
+
+        Args:
+            ask: demander où l'enregistrer (« Enregistrer sous »), même si le
+                fichier a déjà un chemin. Un fichier « Sans titre » le demande
+                toujours.
+        """
         idx = self.current_index()
         if idx < 0:
             return
         tab = self.tabs[idx]
-        if tab.path.startswith(UNTITLED_PREFIX):
-            path = self.app.file_manager.save_file(self._owner, translate("CodEd", "Save as"), kind="code")
+        untitled = tab.path.startswith(UNTITLED_PREFIX)
+        if ask or untitled:
+            path = self.app.file_manager.save_file(
+                self._owner, translate("CodEd", "Save as"), kind="code",
+                name="" if untitled else tab.path)
             if not path:
                 return
-            self.path_to_tab.pop(tab.path)
-            tab.path = path
-            self.path_to_tab[path] = tab
-            self.open_paths.add(path)
-            self._tab_bar.update_title(idx, tab.title)
-            if path.endswith(".py"):
-                tab.editor.enable_python_highlight()
-                tab.language = "Python"
-                self.current_changed.emit(tab)
-                self._lsp.document_opened(path, tab.editor)   # suivi maintenant qu'il a un vrai chemin
+            if path != tab.path and not self._move_tab(idx, path):
+                return
         try:
             atomic_write_text(tab.path, tab.editor.toPlainText())
             tab.editor.document().setModified(False)
@@ -240,6 +241,31 @@ class OpenDocuments(QObject):
                                 translate("CodEd", "Could not save the file:\n{error}").format(error=e))
             return
         self.saved.emit(tab)
+
+    def _move_tab(self, idx: int, path: str) -> bool:
+        """L'onglet ``idx`` suit désormais ``path``. ``False`` si ce fichier est
+        déjà ouvert dans un autre onglet (on ne l'écrase pas)."""
+        tab = self.tabs[idx]
+        if path in self.path_to_tab:
+            QMessageBox.warning(self._owner, translate("CodEd", "Error"),
+                                translate("CodEd", "{name} is already open in another tab.")
+                                .format(name=Path(path).name))
+            return False
+        old = tab.path
+        if not old.startswith(UNTITLED_PREFIX):
+            self._lsp.document_closed(old, tab.editor)
+        self.path_to_tab.pop(old)
+        self.open_paths.discard(old)
+        tab.path = path
+        self.path_to_tab[path] = tab
+        self.open_paths.add(path)
+        self._tab_bar.update_title(idx, tab.title)
+        if path.endswith(".py"):
+            tab.editor.enable_python_highlight()
+            tab.language = "Python"
+            self._lsp.document_opened(path, tab.editor)   # suivi sous son nouveau chemin
+        self.current_changed.emit(tab)
+        return True
 
     def save_all(self) -> bool:
         """Enregistre chaque fichier modifié ; ``False`` si l'utilisateur annule."""

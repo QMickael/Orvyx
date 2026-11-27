@@ -136,3 +136,87 @@ def test_changer_de_langue_ne_double_pas_les_raccourcis(app, onglet):
     assert len(t.actions()) == avant
     raccourcis = [a.shortcut().toString() for a in t.actions() if not a.shortcut().isEmpty()]
     assert len(raccourcis) == len(set(raccourcis)), sorted(raccourcis)
+
+
+# ── « Enregistrer sous » : commande standard des quatre éditeurs ─────────────
+
+def _enregistrer_sous(t):
+    from PySide6.QtGui import QKeySequence
+    entrees = t.menu_bar.actions()
+    premier = [a.menu() for a in entrees if a.menu()][0].actions()
+    return next(a for a in premier if a.shortcut() == QKeySequence("Ctrl+Shift+S"))
+
+
+def test_enregistrer_sous_passe_par_la_commande(app, onglet, monkeypatch):
+    _, t = onglet
+    appels = []
+    monkeypatch.setattr(t, "save_document_as", lambda: appels.append("save_as"))
+    _enregistrer_sous(t).trigger()
+    assert appels == ["save_as"]
+
+
+def _choisir(app, monkeypatch, chemin):
+    monkeypatch.setattr(app.file_manager, "save_file", lambda *a, **k: str(chemin))
+
+
+def test_scened_enregistrer_sous_puis_enregistrer(app, tmp_path, monkeypatch):
+    from orvyx.core.scene import SceneDocument
+    t = _onglet(app, "scene_editor")
+    t._doc = SceneDocument.from_template("Empty", width=64, height=64)
+    _choisir(app, monkeypatch, tmp_path / "niveau2.scene")
+    t.save_document_as()
+    assert (tmp_path / "niveau2.scene").is_file() and t._doc.name == "niveau2"
+    monkeypatch.setattr(app.file_manager, "save_file", lambda *a, **k: pytest.fail("dialogue"))
+    t._doc.name = "autre"                    # le fichier ne suit pas le nom affiché
+    t.save_document()
+    assert SceneDocument.load(tmp_path / "niveau2.scene").name == "autre"
+    assert not (tmp_path / "autre.scene").exists()
+    t.shutdown()
+    t.deleteLater()
+
+
+def test_sprited_enregistrer_n_ouvre_le_dialogue_qu_une_fois(app, tmp_path, monkeypatch):
+    t = _onglet(app, "sprite_editor")
+    _choisir(app, monkeypatch, tmp_path / "a.png")
+    t.save_document()
+    assert (tmp_path / "a.png").is_file()
+    monkeypatch.setattr(app.file_manager, "save_file", lambda *a, **k: pytest.fail("dialogue"))
+    t.save_document()
+    _choisir(app, monkeypatch, tmp_path / "b.png")
+    t.save_document_as()
+    assert (tmp_path / "b.png").is_file() and t._current_path == str(tmp_path / "b.png")
+    t._preview_win.hide()
+    t.shutdown()
+    t.deleteLater()
+
+
+def test_tilemaped_enregistrer_sous(app, tmp_path, monkeypatch):
+    from orvyx.core.tilemap import TilemapDocument
+    t = _onglet(app, "tilemap_editor")
+    t._load_doc(TilemapDocument(width=4, height=4, tile_width=16, tile_height=16))
+    _choisir(app, monkeypatch, tmp_path / "carte")
+    t.save_document_as()
+    assert (tmp_path / "carte.tmj").is_file() and t._doc.path == tmp_path / "carte.tmj"
+    t.shutdown()
+    t.deleteLater()
+
+
+def test_coded_enregistrer_sous_deplace_l_onglet(app, tmp_path, monkeypatch):
+    t = _onglet(app, "code_editor")
+    ancien = tmp_path / "a.py"
+    ancien.write_text("x = 1\n")
+    t.docs.open(str(ancien))
+    _choisir(app, monkeypatch, tmp_path / "b.py")
+    t.save_document_as()
+    assert (tmp_path / "b.py").read_text() == "x = 1\n"
+    assert str(tmp_path / "b.py") in t.docs.path_to_tab and str(ancien) not in t.docs.path_to_tab
+    # un fichier déjà ouvert dans un autre onglet n'est pas écrasé
+    monkeypatch.setattr("orvyx.editor.ui.tabs.code_editor.documents.QMessageBox.warning",
+                        lambda *a, **k: None)
+    autre = tmp_path / "c.py"
+    autre.write_text("y = 2\n")
+    t.docs.open(str(autre))
+    t.save_document_as()                     # vers b.py, déjà ouvert
+    assert (tmp_path / "b.py").read_text() == "x = 1\n"
+    t.shutdown()
+    t.deleteLater()

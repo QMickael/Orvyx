@@ -435,6 +435,10 @@ class CodeEditorTab(BaseEditorTab):
         """Enregistre le fichier affiché (puis le formate avec ruff)."""
         self._on_save()
 
+    def save_document_as(self) -> None:
+        """Enregistre le fichier affiché sous un autre nom ; l'onglet suit le nouveau fichier."""
+        self.docs.save_current(ask=True)
+
     def undo_edit(self) -> None:
         """Annule la dernière modification du fichier affiché."""
         self._on_undo()
