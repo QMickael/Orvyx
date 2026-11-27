@@ -39,8 +39,8 @@ class ProjectManager(QObject):
         recent_changed: la liste des projets récents a changé.
 
     Args:
-        settings: ``SettingsManager`` où ranger les projets récents (``None`` :
-        pas de liste de projets récents).
+        settings (SettingsManager | None): où ranger les projets récents
+            (``None`` : pas de liste de projets récents).
         parent: parent Qt.
     """
     project_opened  = Signal(str)   # émet le chemin racine du projet

@@ -19,7 +19,8 @@ class PlayController(QObject):
     il change (le jeu peut s'arrêter seul).
 
     Args:
-        project_manager: le ``ProjectManager`` de l'application.
+        project_manager (ProjectManager): le gestionnaire de projet de
+            l'application.
         parent: parent Qt.
     """
     running_changed = Signal(bool)

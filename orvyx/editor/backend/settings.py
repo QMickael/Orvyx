@@ -51,9 +51,12 @@ class Setting:
     Args:
         default: valeur par défaut ; son type est le type attendu.
         choices: valeurs autorisées (liste fermée), ou ``None``.
-        minimum / maximum: bornes pour un entier.
+        minimum: borne inférieure pour un entier, ou ``None``.
+        maximum: borne supérieure pour un entier, ou ``None``.
         normalize: transformation appliquée avant validation (ex. ancien nom
             de thème → nom actuel).
+        check: validation supplémentaire (renvoie ``False`` si la valeur
+            est refusée), ou ``None``.
         doc: description courte.
     """
     default: Any
