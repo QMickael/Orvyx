@@ -4,7 +4,7 @@ orvyx/editor/ui/tabs/scene_editor/scene_canvas.py
 Canvas de SceneEd — rendu 2D de la scène avec QPainter.
 
 Fonctionnalités :
-  - Rendu des entités (sprite placeholder, colliders, caméras)
+  - Rendu des entités (cartes, sprites, colliders, caméras)
   - Grille réglable avec snap
   - Sélection par clic / rectangle de sélection
   - Déplacement d'entité au drag
@@ -40,6 +40,7 @@ from orvyx.core.scene import (
 )
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import SpriteImageCache
+from orvyx.editor.ui.tabs.scene_editor.tilemap_images import TilemapImageCache
 
 if TYPE_CHECKING:
     pass
@@ -114,6 +115,7 @@ class SceneCanvasWidget(QWidget):
         # ── Images des sprites (chemins relatifs à la racine du projet) ─────
         self._asset_root: Path | None = None
         self._sprite_images = SpriteImageCache()
+        self._tilemap_images = TilemapImageCache()
 
         # ── État souris ───────────────────────────────────────────────────────
         self._tool              = TOOL_SELECT
@@ -169,6 +171,7 @@ class SceneCanvasWidget(QWidget):
         """Racine du projet : les chemins relatifs des sprites en partent."""
         self._asset_root = Path(root) if root else None
         self._sprite_images.clear()
+        self._tilemap_images.clear()
         self.update()
 
     def set_selection(self, uids: list[str]) -> None:
@@ -368,6 +371,11 @@ class SceneCanvasWidget(QWidget):
     def _entity_world_rect(self, entity: EntityData) -> QRectF:
         """Bounding box monde de l'entité (utilisée pour la sélection)."""
         w, h = ENTITY_RADIUS * 2, ENTITY_RADIUS * 2
+
+        tilemap = self._tilemap_image(entity)
+        if tilemap is not None:                # carte : coin haut-gauche à la position
+            mw, mh = self._sprite_size(entity, tilemap)
+            return QRectF(entity.x, entity.y, mw, mh)
 
         sprite = entity.get_component("Sprite")
         if sprite:
@@ -851,9 +859,13 @@ class SceneCanvasWidget(QWidget):
     def _draw_entities(self, painter: QPainter) -> None:
         if self._doc is None:
             return
-        for entity in self._doc.all_entities():
-            if not entity.visible:
-                continue
+        entities = [e for e in self._doc.all_entities() if e.visible]
+        # Les cartes d'abord : elles servent de fond aux autres entités
+        for entity in entities:
+            img = self._tilemap_image(entity)
+            if img is not None:
+                self._draw_tilemap_image(painter, entity, img)
+        for entity in entities:
             self._draw_entity(painter, entity)
 
     def _draw_entity(self, painter: QPainter, entity: EntityData) -> None:
@@ -868,6 +880,7 @@ class SceneCanvasWidget(QWidget):
         has_sprite = entity.has_component("Sprite")
         has_bc     = entity.has_component("BoxCollider")
         has_cc     = entity.has_component("CircleCollider")
+        has_map    = self._tilemap_image(entity) is not None   # déjà dessinée
 
         t = entity.get_component("Transform")
         rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
@@ -892,7 +905,7 @@ class SceneCanvasWidget(QWidget):
             self._draw_sprite_placeholder(painter, entity, sx, sy, is_selected, alpha)
 
         # ── Entité générique ──────────────────────────────────────────────────
-        elif not has_sprite:
+        elif not has_sprite and not has_map:
             self._draw_generic_entity(painter, sx, sy, is_selected, alpha)
 
         # ── Colliders ─────────────────────────────────────────────────────────
@@ -926,6 +939,32 @@ class SceneCanvasWidget(QWidget):
         painter.setPen(QPen(color, 1))
         painter.drawLine(QPointF(sx - cs, sy), QPointF(sx + cs, sy))
         painter.drawLine(QPointF(sx, sy - cs), QPointF(sx, sy + cs))
+
+    # ── Images des cartes ─────────────────────────────────────────────────────
+
+    def _tilemap_image(self, entity: EntityData) -> QImage | None:
+        """Image du composant TilemapRenderer, ``None`` si absente ou masquée."""
+        tm = entity.get_component("TilemapRenderer")
+        if tm is None or not tm.props.get("visible", True):
+            return None
+        return self._tilemap_images.image(str(tm.props.get("asset", "") or ""), self._asset_root)
+
+    def _draw_tilemap_image(self, painter: QPainter, entity: EntityData, img: QImage) -> None:
+        """Carte posée par son coin haut-gauche sur la position de l'entité,
+        à l'échelle et à la rotation du Transform. Verrouillée, elle n'est pas
+        estompée comme les autres entités : c'est le fond de la scène."""
+        w, h = self._sprite_size(entity, img)
+        origin = self.world_to_screen(entity.x, entity.y)
+        t = entity.get_component("Transform")
+        rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
+        painter.save()
+        if rotation:
+            painter.translate(origin)
+            painter.rotate(rotation)
+            painter.translate(-origin)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)   # pixel art net
+        painter.drawImage(QRectF(origin.x(), origin.y(), w * self._zoom, h * self._zoom), img)
+        painter.restore()
 
     # ── Images des sprites ────────────────────────────────────────────────────
 

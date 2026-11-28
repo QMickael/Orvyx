@@ -55,3 +55,16 @@ def test_aller_retour_orvyx(tmp_path):
     relu = TilemapDocument.load_orvyx(chemin)
     assert [layer.name for layer in relu.layers] == [layer.name for layer in doc.layers]
     assert _cellules(relu) == _cellules(doc)
+
+
+def test_charger_selon_l_extension(tmp_path):
+    """Le composant TilemapRenderer lit les cartes de TileMapEd (.tmj) comme
+    le format natif (.omap)."""
+    from orvyx.core.scene import ComponentData
+    doc = _doc_peint()
+    doc.save(tmp_path / "carte.tmj")
+    doc.save_orvyx(tmp_path / "carte.omap")
+    for nom in ("carte.tmj", "carte.omap"):
+        assert _cellules(TilemapDocument.load_file(tmp_path / nom)) == _cellules(doc)
+    champ = next(f for f in ComponentData.REGISTRY["TilemapRenderer"] if f["key"] == "asset")
+    assert {"*.tmj", "*.omap"} <= set(champ["accept"].split())

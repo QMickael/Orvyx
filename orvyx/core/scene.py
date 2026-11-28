@@ -170,7 +170,7 @@ ComponentData.register_builtin("AudioSource", [
 
 ComponentData.register_builtin("TilemapRenderer", [
     {"key": "asset",    "label": QT_TRANSLATE_NOOP("Components", "Tilemap file"),    "type": "asset", "default": "",
-     "accept": "*.omap"},
+     "accept": "*.tmj *.json *.omap"},
     {"key": "layer",    "label": QT_TRANSLATE_NOOP("Components", "Layer"),    "type": "str",   "default": "world"},
     {"key": "visible",  "label": QT_TRANSLATE_NOOP("Components", "Visible"),  "type": "bool",  "default": True},
 ])

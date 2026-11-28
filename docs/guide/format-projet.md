@@ -40,7 +40,11 @@ projet** quand le fichier est dans le projet : `assets/sprites/joueur.png`.
 ## Les cartes `.tmj`
 
 Format JSON de [Tiled](https://doc.mapeditor.org/fr/latest/reference/json-map-format/),
-lisible par Tiled et par la plupart des moteurs.
+lisible par Tiled et par la plupart des moteurs. Les chemins des jeux de
+tuiles sont **relatifs au fichier de la carte** (`../tilesets/village.png`).
+
+Le composant *Rendu de tilemap* d'une scène lit les `.tmj`, les `.json` de
+Tiled et le format natif `.omap`.
 
 ## Les sprites
 

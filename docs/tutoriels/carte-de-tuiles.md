@@ -48,3 +48,18 @@ outils dessinent sur le calque actif.
 
 **Carte → Redimensionner…** change la taille de la carte (les tuiles qui
 sortent de la nouvelle taille sont perdues).
+
+## 6. Placer la carte dans une scène
+
+Dans ScenEd, ajoutez une entité, puis le composant **Rendu de tilemap** dans
+l'inspecteur ; choisissez le fichier `.tmj` (ou glissez-le depuis le panneau
+Projet sur le champ). La carte s'affiche dans la vue, **coin haut-gauche sur
+la position de l'entité**, à l'échelle du Transform, derrière les autres
+entités. Elle se met à jour quand vous l'enregistrez dans TileMapEd.
+
+Seuls les calques de tuiles et d'images sont dessinés : les calques d'objets
+(collisions, événements) ne se voient pas en jeu.
+
+!!! tip
+    Verrouillez l'entité de la carte (cadenas de la hiérarchie) : un clic
+    dans la vue sélectionnera alors les entités posées dessus, pas la carte.
