@@ -423,3 +423,89 @@ def test_le_canevas_affiche_le_dessin(dessin):
     z = c.zoom
     assert c.grab().toImage().pixelColor(c._ox + 4 * z + z // 2,
                                          c._oy + 4 * z + z // 2).getRgb() == ROUGE
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Planches de sprites
+#  (une planche s'ouvrait comme une seule image, et « Enregistrer » n'écrivait
+#  que l'image affichée : les autres images de l'animation étaient perdues)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _planche_png(path, cols=3, rows=4, taille=16):
+    from PIL import Image
+    sheet = Image.new("RGBA", (cols * taille, rows * taille), (0, 0, 0, 0))
+    for i in range(cols * rows):
+        x, y = (i % cols) * taille, (i // cols) * taille
+        sheet.paste((i * 20, 100, 0, 255), (x, y, x + taille, y + taille))
+    sheet.save(path)
+    return path
+
+
+def test_taille_d_image_devinee():
+    from orvyx.editor.ui.tabs.sprite_editor.import_sheet_dialog import guess_frame_size
+    assert guess_frame_size(48, 64) == (16, 16)          # 3 × 4 images de 16
+    assert guess_frame_size(128, 32) == (32, 32)         # une ligne
+    assert guess_frame_size(24, 96) == (24, 24)          # une colonne
+    assert guess_frame_size(30, 20) == (30, 20)          # rien de probable : l'image
+
+
+def test_dialogue_importer_une_planche(app):
+    from orvyx.editor.ui.tabs.sprite_editor.import_sheet_dialog import ImportSheetDialog
+    dlg = ImportSheetDialog(48, 64)
+    assert dlg.frame_size() == (16, 16) and dlg.preset_buttons[16].isChecked()
+    assert "3 × 4 = 12" in dlg.summary.text()
+    assert not dlg.preset_buttons[64].isEnabled()          # plus grand que la planche
+    dlg.set_frame_size(32, 32)
+    assert "1 × 2 = 2" in dlg.summary.text() and "\n" in dlg.summary.text()   # pixels en trop
+
+
+def test_importer_puis_enregistrer_la_planche(app, tab, tmp_path, monkeypatch):
+    from PIL import Image
+    from orvyx.editor.ui.tabs.sprite_editor import import_sheet_dialog
+    png = _planche_png(tmp_path / "heros_marche.png")
+    avant = Image.open(png).convert("RGBA").tobytes()
+    monkeypatch.setattr(app.file_manager, "open_file", lambda *a, **k: str(png))
+    monkeypatch.setattr(import_sheet_dialog.ImportSheetDialog, "exec",
+                        lambda self: QDialog.DialogCode.Accepted)
+    tab._import_sheet()
+    doc = tab._doc
+    assert (doc.width, doc.height, doc.frame_count) == (16, 16, 12)
+    assert doc.get_pixel(0, 5, 0, 0) == (100, 100, 0, 255)
+    assert "12 frame(s)" in tab._status.field("doc").text()
+    doc.push_undo()
+    doc.set_pixel(0, 11, 0, 0, (1, 2, 3, 255))           # dernière image modifiée
+    monkeypatch.setattr(app.file_manager, "save_file", lambda *a, **k: pytest.fail("dialogue"))
+    tab.save_document()
+    relu = Image.open(png).convert("RGBA")
+    assert relu.size == (48, 64)                           # même disposition, toutes les images
+    assert relu.getpixel((32, 48)) == (1, 2, 3, 255)
+    assert relu.getpixel((16, 16)) == (80, 100, 0, 255)
+    assert relu.tobytes() != avant and not doc.modified
+
+
+def test_plusieurs_images_enregistrees_en_planche(app, tab, tmp_path, monkeypatch):
+    """Sprite animé créé dans SpritEd : « Enregistrer » écrit une ligne d'images."""
+    from PIL import Image
+    tab.create_sprite(8, 8, frames=3)
+    chemin = tmp_path / "anim.png"
+    monkeypatch.setattr(app.file_manager, "save_file", lambda *a, **k: str(chemin))
+    tab.save_document()
+    assert Image.open(chemin).size == (24, 8)
+    assert tab.session_state()["frame"] == [8, 8]
+
+
+def test_la_planche_est_redecoupee_a_la_session_suivante(app, tab, tmp_path):
+    from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
+    png = _planche_png(tmp_path / "p.png")
+    assert tab.load_sheet(str(png), 16, 16)
+    etat = tab.session_state()
+    autre = SpriteEditorTab(app)
+    try:
+        autre.restore_session_state(etat)
+        assert (autre._doc.width, autre._doc.frame_count) == (16, 12)
+        autre.restore_session_state({**etat, "frame": [999, 999]})   # plus valable : image entière
+        assert (autre._doc.width, autre._doc.frame_count) == (48, 1)
+    finally:
+        autre._preview_win.hide()
+        autre.shutdown()
+        autre.deleteLater()

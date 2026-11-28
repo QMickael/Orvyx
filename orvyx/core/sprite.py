@@ -132,6 +132,9 @@ class SpriteDocument:
         self.layers: list[LayerData] = []
         self._frame_count = frame_count
         self._path: Path | None = None
+        #: Colonnes de la planche d'origine (:meth:`from_spritesheet`), reprises
+        #: par :meth:`to_spritesheet` ; ``None`` : une seule ligne.
+        self.sheet_columns: int | None = None
 
         self._history: SnapshotUndo[list[LayerData]] = SnapshotUndo(
             capture=lambda: [layer.clone() for layer in self.layers],
@@ -334,11 +337,54 @@ class SpriteDocument:
 
     # ── Spritesheet ───────────────────────────────────────────────────────────
 
-    def to_spritesheet(self) -> Image.Image:
-        """Strip horizontal : toutes les frames composites côte à côte."""
-        sheet = blank_image(self.width * self.frame_count, self.height)
-        for fi in range(self.frame_count):
-            sheet.paste(self.composite(fi), (fi * self.width, 0))
+    @classmethod
+    def sheet_grid(cls, sheet_size: tuple[int, int], frame_w: int, frame_h: int) -> tuple[int, int]:
+        """Colonnes et lignes d'images de ``frame_w``×``frame_h`` dans une planche
+        (les pixels qui dépassent à droite et en bas sont ignorés)."""
+        if frame_w <= 0 or frame_h <= 0:
+            return 0, 0
+        return sheet_size[0] // frame_w, sheet_size[1] // frame_h
+
+    @classmethod
+    def from_spritesheet(cls, sheet: Image.Image, frame_w: int, frame_h: int) -> "SpriteDocument":
+        """Découpe une planche en images d'animation, de gauche à droite puis
+        de haut en bas, sur un calque ; marqué enregistré.
+
+        Les images entièrement transparentes à la fin de la planche (dernière
+        ligne incomplète) sont retirées.
+
+        Raises:
+            ValueError: l'image est plus petite qu'une image d'animation.
+        """
+        cols, rows = cls.sheet_grid(sheet.size, frame_w, frame_h)
+        if cols == 0 or rows == 0:
+            raise ValueError("Planche plus petite qu'une image d'animation.")
+        sheet = sheet.convert("RGBA")
+        frames = [sheet.crop((c * frame_w, r * frame_h, (c + 1) * frame_w, (r + 1) * frame_h))
+                  for r in range(rows) for c in range(cols)]
+        while len(frames) > 1 and frames[-1].getbbox() is None:
+            frames.pop()
+        doc = cls(frame_w, frame_h, len(frames))
+        layer = LayerData("Layer 0")
+        layer.images = frames
+        doc.layers = [layer]
+        doc.sheet_columns = cols
+        doc.mark_saved()
+        return doc
+
+    def to_spritesheet(self, columns: int | None = None) -> Image.Image:
+        """Planche des images composites, de gauche à droite puis de haut en bas.
+
+        Args:
+            columns: colonnes ; ``None`` : celles de la planche d'origine
+                (:attr:`sheet_columns`), sinon une seule ligne.
+        """
+        n = self.frame_count
+        cols = max(1, min(n, columns or self.sheet_columns or n))
+        rows = -(-n // cols)
+        sheet = blank_image(self.width * cols, self.height * rows)
+        for fi in range(n):
+            sheet.paste(self.composite(fi), ((fi % cols) * self.width, (fi // cols) * self.height))
         return sheet
 
     # ── Sérialisation Orvyx (.osprite) ───────────────────────────────────────
