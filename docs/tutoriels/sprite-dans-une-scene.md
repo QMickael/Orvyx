@@ -25,10 +25,20 @@ réécrit ce fichier sans rien demander ; **Fichier → Enregistrer sous…**
 (++ctrl+shift+s++) en crée un autre.
 
 !!! warning "Ce qui est enregistré"
-    L'enregistrement produit un **PNG de l'image affichée**, tous calques
-    fusionnés : les calques et les autres images de l'animation ne sont pas
-    conservés. Pour une animation, utilisez **Fichier → Exporter en GIF…** ou
-    **Exporter la planche…** (toutes les images côte à côte).
+    L'enregistrement produit un **PNG, tous calques fusionnés** : les calques
+    ne sont pas conservés. Un sprite d'une seule image donne un PNG de cette
+    image ; un sprite animé, une **planche** (toutes les images côte à côte,
+    sur la même grille que la planche importée s'il en vient une).
+
+### Retoucher une planche existante
+
+**Fichier → Ouvrir** ouvre une image comme un sprite d'une seule image. Pour
+une planche (par exemple 3 images × 4 directions de 16 px),
+**Fichier → Importer une planche…** demande la taille d'une image —
+devinée d'après la taille de la planche — et la découpe en images de
+l'animation, de gauche à droite puis de haut en bas. ++ctrl+s++ réécrit
+ensuite la planche avec la même disposition, et SpritEd la redécoupe à
+l'ouverture suivante de l'éditeur.
 
 ## 3. Le placer dans la scène
 

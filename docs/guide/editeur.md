@@ -46,7 +46,8 @@ outils crayon, gomme, remplissage, sélection, pipette, tampon. Voir le
 Dessine en pixel art : **Calques** (visibilité, opacité, ordre), **Images** de
 l'animation (vitesse en images par seconde, pelure d'oignon), **Couleurs
 favorites**, symétries, tramage, grille de tuiles pour les planches, aperçu
-animé. Exporte en GIF ou en planche PNG. Voir le
+animé. Importe une planche PNG (découpée en images de l'animation) ;
+exporte en GIF ou en planche PNG. Voir le
 [tutoriel](../tutoriels/sprite-dans-une-scene.md).
 
 ## CodEd

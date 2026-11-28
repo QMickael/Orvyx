@@ -48,9 +48,9 @@ Tiled et le format natif `.omap`.
 
 ## Les sprites
 
-SpritEd enregistre des PNG (voir l'avertissement du
-[tutoriel](../tutoriels/sprite-dans-une-scene.md)) et exporte des GIF et des
-planches PNG. Le modèle connaît aussi un format natif `.osprite` (calques et
+SpritEd enregistre des PNG : une image, ou une planche pour un sprite animé
+(voir le [tutoriel](../tutoriels/sprite-dans-une-scene.md)). Il exporte aussi
+des GIF et des planches PNG. Le modèle connaît aussi un format natif `.osprite` (calques et
 animation), que l'éditeur n'utilise pas encore.
 
 ## `main.py`

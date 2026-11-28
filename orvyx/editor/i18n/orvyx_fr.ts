@@ -1280,7 +1280,7 @@ Select an entity in the hierarchy or canvas</source>
 Sélectionnez une entité dans la hiérarchie ou le canvas</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_canvas.py" line="1170"/>
+        <location filename="../ui/tabs/scene_editor/scene_canvas.py" line="1209"/>
         <source>No scene loaded
 Create or open a project to get started</source>
         <translation>Aucune scène chargée
@@ -1640,27 +1640,27 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
 <context>
     <name>SpritEd</name>
     <message>
-        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="18"/>
+        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="19"/>
         <source>Export Spritesheet</source>
         <translation>Exporter la spritesheet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="29"/>
+        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="30"/>
         <source>Layout</source>
         <translation>Disposition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="32"/>
+        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="33"/>
         <source>Horizontal (1 row)</source>
         <translation>Horizontale (1 ligne)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="33"/>
+        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="34"/>
         <source>Grid (N × M)</source>
         <translation>Grille (N × M)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="49"/>
+        <location filename="../ui/tabs/sprite_editor/export_dialog.py" line="50"/>
         <source>Columns:</source>
         <translation>Colonnes :</translation>
     </message>
@@ -1690,7 +1690,7 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <translation>Supprimer le calque</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="390"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="394"/>
         <source>Foreground color</source>
         <translation>Couleur de premier plan</translation>
     </message>
@@ -1700,334 +1700,348 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <translation>Vitesse d&apos;animation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="150"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="151"/>
         <source>Brush size in pixels</source>
         <translation>Taille du pinceau en pixels</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/preview_window.py" line="92"/>
-        <location filename="../ui/tabs/sprite_editor/preview_window.py" line="132"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="271"/>
+        <location filename="../ui/tabs/sprite_editor/preview_window.py" line="93"/>
+        <location filename="../ui/tabs/sprite_editor/preview_window.py" line="133"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="272"/>
         <source>Preview</source>
         <translation>Prévisualisation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/preview_window.py" line="179"/>
+        <location filename="../ui/tabs/sprite_editor/preview_window.py" line="180"/>
         <source>{frame}/{count}  {fps} fps  {w}×{h}</source>
         <translation>{frame}/{count}  {fps} ips  {w}×{h}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="48"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="49"/>
         <source>Pencil</source>
         <extracomment>Outil → (identifiant d&apos;action, texte source, icône, raccourci)</extracomment>
         <translation>Crayon</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="49"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="50"/>
         <source>Eraser</source>
         <translation>Gomme</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="50"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="51"/>
         <source>Fill</source>
         <translation>Remplissage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="51"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="52"/>
         <source>Eyedropper</source>
         <translation>Pipette</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="52"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="53"/>
         <source>Line</source>
         <translation>Ligne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="53"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="54"/>
         <source>Rectangle</source>
         <translation>Rectangle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="54"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="55"/>
         <source>Circle</source>
         <translation>Cercle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="55"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="56"/>
         <source>Selection</source>
         <translation>Sélection</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="66"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="67"/>
         <source>Pixel under the cursor</source>
         <translation>Pixel sous le curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="67"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="68"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="69"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="70"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="148"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="149"/>
         <source>Foreground color (left click)</source>
         <translation>Couleur principale (clic gauche)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="149"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="150"/>
         <source>Background color (right click)</source>
         <translation>Couleur secondaire (clic droit)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="216"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="217"/>
         <source>New sprite…</source>
         <translation>Nouveau sprite…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="218"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="219"/>
         <source>Open…</source>
         <translation>Ouvrir…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="220"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="221"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="243"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="244"/>
         <source>Swap colors</source>
         <translation>Échanger les couleurs</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="254"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="255"/>
         <source>Horizontal symmetry</source>
         <translation>Symétrie horizontale</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="256"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="257"/>
         <source>Vertical symmetry</source>
         <translation>Symétrie verticale</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="258"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="259"/>
         <source>Dithering</source>
         <translation>Tramage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="261"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="262"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="263"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="264"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="267"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="268"/>
         <source>Onion skin</source>
         <translation>Pelure d&apos;oignon</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="269"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="270"/>
         <source>Tileset grid…</source>
         <translation>Grille de tuiles…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="275"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="276"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="277"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="278"/>
         <source>Fit to view</source>
         <translation>Ajuster à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="290"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="291"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="293"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="294"/>
+        <source>Import sprite sheet…</source>
+        <translation>Importer une planche…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="297"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="297"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="301"/>
         <source>Export GIF…</source>
         <translation>Exporter en GIF…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="298"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="302"/>
         <source>Export spritesheet…</source>
         <translation>Exporter la planche…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="301"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="305"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="305"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="309"/>
         <source>Cut</source>
         <translation>Couper</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="306"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="310"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="307"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="311"/>
         <source>Paste</source>
         <translation>Coller</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="308"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="312"/>
         <source>Delete selection</source>
         <translation>Effacer la sélection</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="309"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="313"/>
         <source>Deselect</source>
         <translation>Désélectionner</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="312"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="316"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="313"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="317"/>
         <source>Flip horizontal</source>
         <translation>Retourner horizontalement</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="315"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="319"/>
         <source>Flip vertical</source>
         <translation>Retourner verticalement</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="318"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="322"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="319"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="323"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="320"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="324"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="324"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="328"/>
         <source>Pixel grid</source>
         <translation>Grille des pixels</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="353"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="627"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="357"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="667"/>
         <source>untitled</source>
         <translation>sans titre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="354"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="358"/>
         <source>{name}  {w}×{h}  {frames} frame(s)</source>
         <translation>{name}  {w}×{h}  {frames} image(s)</translation>
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="74"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="397"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="401"/>
         <source>Background color</source>
         <translation>Couleur d&apos;arrière-plan</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="596"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="600"/>
         <source>Open sprite</source>
         <translation>Ouvrir un sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="597"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="601"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="629"/>
         <source>Images (*.png *.bmp *.jpg *.jpeg)</source>
         <translation>Images (*.png *.bmp *.jpg *.jpeg)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="601"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="605"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="634"/>
         <source>SpritEd</source>
         <translation>SpritEd</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="601"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="605"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="634"/>
         <source>Could not load image.</source>
         <translation>Impossible de charger l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="661"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="628"/>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="45"/>
+        <source>Import sprite sheet</source>
+        <translation>Importer une planche</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="708"/>
         <source>Save sprite</source>
         <translation>Enregistrer le sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="662"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="709"/>
         <source>PNG (*.png);;BMP (*.bmp)</source>
         <translation>PNG (*.png);;BMP (*.bmp)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="669"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="722"/>
         <source>Could not save image.</source>
         <translation>Impossible d&apos;enregistrer l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="737"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="790"/>
         <source>Configure grid</source>
         <translation>Configurer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="745"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="798"/>
         <source>Tile width (px)</source>
         <translation>Largeur tuile (px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="746"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="799"/>
         <source>Tile height (px)</source>
         <translation>Hauteur tuile (px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="802"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="855"/>
         <source>Save animated GIF</source>
         <translation>Enregistrer le GIF animé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="808"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="835"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="861"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="888"/>
         <source>Export successful</source>
         <translation>Export réussi</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="809"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="862"/>
         <source>GIF saved: {path}</source>
         <translation>GIF enregistré : {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="812"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="841"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="865"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="894"/>
         <source>Export error</source>
         <translation>Erreur d&apos;export</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="825"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="878"/>
         <source>Save spritesheet</source>
         <translation>Enregistrer la spritesheet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="836"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="889"/>
         <source>Spritesheet saved: {path}
 ({cols} col × {rows} row)</source>
         <translation>Spritesheet enregistrée : {path}
@@ -2093,6 +2107,7 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="64"/>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="78"/>
         <source>Common sizes</source>
         <translation>Tailles courantes</translation>
     </message>
@@ -2120,6 +2135,36 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="122"/>
         <source>{w}×{h} px, {frames} frame(s)</source>
         <translation>{w}×{h} px, {frames} image(s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="53"/>
+        <source>Sheet: {w}×{h} px</source>
+        <translation>Planche : {w}×{h} px</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="61"/>
+        <source>Frame width</source>
+        <translation>Largeur d&apos;une image</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="62"/>
+        <source>Frame height</source>
+        <translation>Hauteur d&apos;une image</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="88"/>
+        <source>Import</source>
+        <translation>Importer</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="113"/>
+        <source>{cols} × {rows} = {frames} frame(s)</source>
+        <translation>{cols} × {rows} = {frames} image(s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="116"/>
+        <source>The sheet is not a multiple of this size: the extra pixels are ignored.</source>
+        <translation>La planche n&apos;est pas un multiple de cette taille : les pixels en trop sont ignorés.</translation>
     </message>
 </context>
 <context>

@@ -36,6 +36,7 @@ from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.canvas_widget import CanvasWidget
 from orvyx.editor.ui.tabs.sprite_editor.layers_widget import LayersPanel
+from orvyx.editor.ui.tabs.sprite_editor.import_sheet_dialog import ImportSheetDialog
 from orvyx.editor.ui.tabs.sprite_editor.new_sprite_dialog import NewSpriteDialog
 from orvyx.editor.ui.tabs.sprite_editor.palette_panel import PalettePanel
 from orvyx.editor.ui.tabs.sprite_editor.preview_window import PreviewWindow
@@ -288,8 +289,11 @@ class SpriteEditorTab(BaseEditorTab):
         tb, mb = self._toolbar, self.menu_bar
 
         fm = mb.addMenu(translate("SpritEd", "File"))
-        for action_id in ("file.new", "file.open", "file.save"):
+        for action_id in ("file.new", "file.open"):
             fm.addAction(tb.action(action_id))
+        fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Import sprite sheet…"),
+                                          self._import_sheet))
+        fm.addAction(tb.action("file.save"))
         fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Save as…"),
                                           self.app.commands.slot("file.save_as", self),
                                           "Ctrl+Shift+S"))
@@ -617,6 +621,42 @@ class SpriteEditorTab(BaseEditorTab):
         self._sync_document()
         return True
 
+    def _import_sheet(self):
+        if not self.maybe_save():
+            return
+        path = self.app.file_manager.open_file(
+            self, translate("SpritEd", "Import sprite sheet"),
+            translate("SpritEd", "Images (*.png *.bmp *.jpg *.jpeg)"), kind="sprite")
+        if not path:
+            return
+        img = QImage(path)
+        if img.isNull():
+            QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
+            return
+        dlg = ImportSheetDialog(img.width(), img.height(), self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        self.load_sheet(path, *dlg.frame_size())
+
+    def load_sheet(self, path: str, frame_w: int, frame_h: int) -> bool:
+        """Charge une planche découpée en images de ``frame_w``×``frame_h`` ;
+        ``False`` si illisible.
+
+        « Enregistrer » réécrit ensuite toute la planche, même disposition.
+        """
+        img = QImage(path)
+        if img.isNull():
+            return False
+        from .sprite_data import qimage_to_pil
+        try:
+            doc = SpriteDocument.from_spritesheet(qimage_to_pil(img), frame_w, frame_h)
+        except ValueError:
+            return False
+        self._doc          = doc
+        self._current_path = path
+        self._sync_document()
+        return True
+
     # ── Modifications non enregistrées ────────────────────────────────────
 
     def maybe_save(self) -> bool:
@@ -641,8 +681,11 @@ class SpriteEditorTab(BaseEditorTab):
 
     def session_state(self) -> dict:
         """Image ouverte et disposition des panneaux."""
-        return {**super().session_state(), "image": self._current_path or "",
-                "docks": encode_bytes(self._window.saveState())}
+        state = {**super().session_state(), "image": self._current_path or "",
+                 "docks": encode_bytes(self._window.saveState())}
+        if self._doc.sheet_columns is not None:          # planche : la redécouper pareil
+            state["frame"] = [self._doc.width, self._doc.height]
+        return state
 
     def restore_session_state(self, state: dict) -> None:
         """Disposition des panneaux et sprite de la session précédente."""
@@ -652,7 +695,11 @@ class SpriteEditorTab(BaseEditorTab):
             self._window.restoreState(docks)
         path = state.get("image")
         if isinstance(path, str) and path and Path(path).is_file():
-            self._load_image(path)
+            frame = state.get("frame")
+            sheet = (isinstance(frame, list) and len(frame) == 2
+                     and all(isinstance(v, int) and v > 0 for v in frame))
+            if not (sheet and self.load_sheet(path, frame[0], frame[1])):
+                self._load_image(path)
 
     def _save_sprite(self, ask: bool = True):
         path = self._current_path
@@ -664,7 +711,13 @@ class SpriteEditorTab(BaseEditorTab):
         if not path:
             return
         try:
-            self._doc.composite(self._ctx.frame_idx).save(path)
+            # Plusieurs images : toute la planche (une seule image perdrait les autres)
+            if self._doc.frame_count > 1:
+                image = self._doc.to_spritesheet()
+                self._doc.sheet_columns = self._doc.sheet_columns or self._doc.frame_count
+            else:
+                image = self._doc.composite(0)
+            image.save(path)
         except Exception:
             QMessageBox.warning(self, "SpritEd", translate("SpritEd", "Could not save image."))
             return
