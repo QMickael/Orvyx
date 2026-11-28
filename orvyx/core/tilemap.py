@@ -838,6 +838,17 @@ class TilemapDocument:
         return doc
 
     @staticmethod
+    def load_file(path: str | Path) -> "TilemapDocument":
+        """Charge une carte quel que soit son format, d'après l'extension.
+
+        ``.omap`` : format natif (:meth:`load_orvyx`) ; ``.tmj``, ``.json`` ou
+        autre : JSON de Tiled (:meth:`load`), le format de TileMapEd.
+        """
+        if Path(path).suffix.lower() == ".omap":
+            return TilemapDocument.load_orvyx(path)
+        return TilemapDocument.load(path)
+
+    @staticmethod
     def _layer_from_tiled(ld: dict) -> AnyLayer:
         ltype = ld.get("type", "tilelayer")
         if ltype == "tilelayer":

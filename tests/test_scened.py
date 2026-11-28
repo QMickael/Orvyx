@@ -649,3 +649,113 @@ def test_la_vue_revient_sur_le_dossier_du_projet(projet):
             signal.emit()
         QApplication.processEvents()                          # recalcul différé
         assert panneau.path_at(panneau._tree.rootIndex()) == racine, signal
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Cartes (TilemapRenderer)
+#  (la vue n'affichait pas la carte référencée par la scène)
+# ══════════════════════════════════════════════════════════════════════════════
+
+BLEU = (40, 40, 230, 255)
+
+
+def _carte(tmp_path):
+    """Carte 3×2 de tuiles 8 px enregistrée par TileMapEd (.tmj) : jeu de deux
+    tuiles (rouge, bleue) dans ``assets/``, chemin relatif à la carte."""
+    from PySide6.QtGui import QColor, QImage
+    from orvyx.core.tilemap import TilemapDocument, TilesetRef
+    (tmp_path / "assets").mkdir(exist_ok=True)
+    jeu = QImage(16, 8, QImage.Format.Format_ARGB32)
+    jeu.fill(QColor(*ROUGE))
+    for x in range(8, 16):
+        for y in range(8):
+            jeu.setPixelColor(x, y, QColor(*BLEU))
+    jeu.save(str(tmp_path / "assets" / "jeu.png"))
+    carte = TilemapDocument(width=3, height=2, tile_width=8, tile_height=8)
+    carte.add_tileset(TilesetRef(1, "jeu", "../assets/jeu.png", 8, 8,
+                                 image_width=16, image_height=8))
+    for x in range(3):
+        for y in range(2):
+            carte.paint_tile(0, x, y, 1)
+    carte.paint_tile(0, 2, 1, 2)
+    chemin = tmp_path / "maps" / "carte.tmj"
+    carte.save(chemin)
+    return carte, chemin
+
+
+def _scene_avec_carte(asset):
+    doc = SceneDocument.blank(width=200, height=200)
+    doc.bg_color = "#000000"
+    carte = EntityData.create("Carte", 40, 40)
+    carte.add_component("TilemapRenderer").props["asset"] = asset
+    doc.entities.append(carte)
+    return doc, carte
+
+
+def _couleur_monde(c, x, y):
+    p = c.world_to_screen(x, y)
+    return c.grab().toImage().pixelColor(int(p.x()), int(p.y())).getRgb()
+
+
+def test_la_vue_dessine_la_carte(app, tmp_path):
+    _carte(tmp_path)
+    doc, carte = _scene_avec_carte("maps/carte.tmj")
+    c = _canevas(400, 400, doc)
+    c.set_asset_root(tmp_path)
+    # coin haut-gauche de la carte sur la position de l'entité
+    assert _couleur_monde(c, 41, 41) == ROUGE
+    assert _couleur_monde(c, 40 + 20, 40 + 12) == BLEU       # tuile (2, 1)
+    assert _couleur_monde(c, 39, 39)[:3] == (0, 0, 0)         # hors de la carte
+    r = c._entity_world_rect(carte)                            # sélection = la carte
+    assert (r.x(), r.y(), r.width(), r.height()) == (40, 40, 24, 16)
+    carte.get_component("TilemapRenderer").props["visible"] = False
+    assert _couleur_monde(c, 41, 41)[:3] != ROUGE[:3]
+
+
+def test_la_carte_sert_de_fond(app, tmp_path):
+    """Dessinée avant les autres entités, même placée après elles."""
+    _carte(tmp_path)
+    _png(tmp_path / "assets" / "blanc.png", rgba=(255, 255, 255, 255))
+    doc, carte = _scene_avec_carte("maps/carte.tmj")
+    heros = EntityData.create("Héros", 50, 50)
+    heros.add_component("Sprite").props["asset"] = "assets/blanc.png"
+    doc.entities.insert(0, heros)
+    c = _canevas(400, 400, doc)
+    c.set_asset_root(tmp_path)
+    assert _couleur_monde(c, 50, 50) == (255, 255, 255, 255)
+
+
+def test_la_carte_suit_tilemaped(app, tmp_path):
+    """Carte ou jeu de tuiles modifiés sur le disque : la vue suit."""
+    import os
+    from PySide6.QtGui import QColor, QImage
+    from orvyx.core.tilemap import TilemapDocument
+    _, chemin = _carte(tmp_path)
+    doc, _ = _scene_avec_carte("maps/carte.tmj")
+    c = _canevas(400, 400, doc)
+    c.set_asset_root(tmp_path)
+    assert _couleur_monde(c, 41, 41) == ROUGE
+    relue = TilemapDocument.load(chemin)
+    relue.paint_tile(0, 0, 0, 2)
+    relue.save(chemin)
+    st = chemin.stat()
+    os.utime(chemin, (st.st_atime, st.st_mtime + 5))
+    assert _couleur_monde(c, 41, 41) == BLEU
+    jeu = QImage(16, 8, QImage.Format.Format_ARGB32)
+    jeu.fill(QColor(40, 230, 40))
+    png = tmp_path / "assets" / "jeu.png"
+    jeu.save(str(png))
+    st = png.stat()
+    os.utime(png, (st.st_atime, st.st_mtime + 5))
+    assert _couleur_monde(c, 41, 41) == (40, 230, 40, 255)
+
+
+def test_carte_absente_ou_abimee(app, tmp_path):
+    """Pas de carte lisible : l'entité reste visible (rond générique)."""
+    (tmp_path / "abimee.tmj").write_text("{pas du json", encoding="utf-8")
+    for asset in ("", "absente.tmj", "abimee.tmj"):
+        doc, carte = _scene_avec_carte(asset)
+        c = _canevas(400, 400, doc)
+        c.set_asset_root(tmp_path)
+        assert c._tilemap_image(carte) is None
+        assert _couleur_monde(c, 40, 40)[:3] != (0, 0, 0)

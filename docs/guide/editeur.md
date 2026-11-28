@@ -23,7 +23,7 @@ Compose les scènes du jeu.
   ou l'ordre ; un clic sur l'œil ou le cadenas masque ou verrouille une entité ;
   double-clic ou ++f2++ pour renommer ; clic droit pour ajouter un enfant,
   dupliquer, supprimer.
-- **Vue** : la scène et ses entités (sprites, colliders, caméras). Outils
+- **Vue** : la scène et ses entités (cartes, sprites, colliders, caméras). Outils
   Sélection, Déplacement, Défilement, Zoom ; grille, aimant, affichage des
   colliders et des caméras.
 - **Inspecteur** : les composants de l'entité sélectionnée — Transform, Sprite,
