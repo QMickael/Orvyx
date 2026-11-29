@@ -36,7 +36,8 @@ class CameraManager(Manager):
 
     Au chargement d'une scène, reprend la caméra principale (composant
     ``Camera`` marqué « Main camera », sinon la première) : position, zoom
-    et couleur de fond (sinon celle de la scène).
+    et couleur de fond (sinon celle de la scène). La vue suit ensuite cette
+    entité ; si elle est une sous-entité du joueur, elle suit le joueur.
 
     Événements écoutés : ``"scene.loaded"``, ``"world.loaded"`` (limites de la
     carte : la vue n'en sort pas ; publié à chaque scène, ``None`` sans carte).
@@ -158,6 +159,8 @@ class CameraManager(Manager):
             return
         props = _camera_props(main)
         self.position = (main.x, main.y)
+        # La caméra suit son entité : sous-entité du joueur, elle le suit.
+        self.follow(lambda: (main.x, main.y))
         self.zoom = float(props.get("zoom", 1.0))
         self.background = parse_color(str(props.get("bg_color", "")), scene.bg_color)
 

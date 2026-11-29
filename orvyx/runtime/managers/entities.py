@@ -1,0 +1,154 @@
+"""EntityManager : joueur, PNJ et ennemis de la scène.
+
+Le rôle de chaque entité est lu dans la scène (voir :mod:`orvyx.runtime.roles`).
+Le joueur se déplace avec les actions ``move_*`` de l'InputManager, à la
+vitesse de son ``PlayerController`` ; ses sous-entités (caméra…) le suivent.
+Tant que la physique n'est pas branchée sur les entités (ticket 7.3), le
+déplacement est direct, sans collision.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.runtime import roles
+from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.render import Drawable
+from orvyx.runtime.sprites import create_sprite, sync_sprite
+
+#: Vitesse du joueur sans PlayerController (pixels par seconde).
+DEFAULT_SPEED = 64.0
+
+
+@dataclass
+class Actor:
+    """Une entité animée par le moteur.
+
+    Attributes:
+        entity: l'entité de la scène (sa position est modifiée en jeu).
+        kind: ``"player"``, ``"npc"`` ou ``"enemy"``.
+        drawable: son image, ``None`` si elle n'en a pas.
+        speed: vitesse en pixels par seconde.
+        facing: direction regardée (``"down"``, ``"left"``, ``"right"``, ``"up"``).
+        moving: se déplace-t-elle pendant cette image ?
+    """
+
+    entity: EntityData
+    kind: str
+    drawable: Drawable | None = None
+    speed: float = DEFAULT_SPEED
+    facing: str = "down"
+    moving: bool = False
+
+
+class EntityManager(Manager):
+    """Entités de la scène courante.
+
+    Événements : écoute ``"scene.loaded"`` (reconstruit les entités).
+
+    Attributes:
+        actors: entités, dans l'ordre de la scène.
+    """
+
+    name = "entities"
+
+    def __init__(self, engine) -> None:
+        super().__init__(engine)
+        self.actors: list[Actor] = []
+
+    def setup(self) -> None:
+        """S'abonne au chargement des scènes."""
+        self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+
+    def shutdown(self) -> None:
+        """Retire les entités."""
+        self.clear()
+
+    def clear(self) -> None:
+        """Retire les entités et leurs images."""
+        animation = getattr(self.engine, "animation", None)
+        for actor in self.actors:
+            if animation is not None:
+                animation.detach(actor.entity)
+        render = getattr(self.engine, "render", None)
+        if render is not None:
+            render.remove_owner(self)
+        self.actors.clear()
+
+    def update(self, dt: float) -> None:
+        """Déplace les joueurs, choisit leurs animations, recale les images."""
+        for actor in self.actors:
+            if actor.kind == "player":
+                self._drive(actor, dt)
+            if actor.drawable is not None:
+                sync_sprite(actor.drawable, actor.entity)
+
+    # --- API --------------------------------------------------------------
+
+    @property
+    def players(self) -> list[Actor]:
+        """Les entités pilotées par le joueur."""
+        return [a for a in self.actors if a.kind == "player"]
+
+    @property
+    def player(self) -> Actor | None:
+        """Le premier joueur, ``None`` s'il n'y en a pas."""
+        players = self.players
+        return players[0] if players else None
+
+    def find(self, uid: str) -> Actor | None:
+        """Entité d'uid ``uid``."""
+        return next((a for a in self.actors if a.entity.uid == uid), None)
+
+    def move(self, actor: Actor, dx: float, dy: float) -> None:
+        """Déplace ``actor`` et ses sous-entités de ``(dx, dy)``."""
+        for entity in _with_descendants(actor.entity):
+            entity.x += dx
+            entity.y += dy
+
+    # --- interne ----------------------------------------------------------
+
+    def _on_scene_loaded(self, scene: SceneDocument) -> None:
+        self.clear()
+        for entity in scene.all_entities():
+            if not roles.is_actor(entity):
+                continue
+            actor = Actor(entity=entity, kind=roles.kind(entity))
+            controller = entity.get_component("PlayerController")
+            if controller is not None:
+                actor.speed = float(controller.props.get("speed", DEFAULT_SPEED))
+            actor.drawable = create_sprite(self.engine, self, entity)
+            self.actors.append(actor)
+
+    def _drive(self, actor: Actor, dt: float) -> None:
+        dx, dy = self.engine.input.axis()
+        actor.moving = (dx, dy) != (0.0, 0.0)
+        if actor.moving:
+            self.move(actor, dx * actor.speed * dt, dy * actor.speed * dt)
+            actor.facing = facing(dx, dy, actor.facing)
+        animation = getattr(self.engine, "animation", None)
+        if animation is not None:
+            animation.play(actor.entity, "walk" if actor.moving else "idle", actor.facing)
+
+
+def facing(dx: float, dy: float, current: str) -> str:
+    """Direction regardée pour un déplacement ``(dx, dy)`` (y vers le bas).
+
+    L'axe dominant l'emporte ; en diagonale parfaite, la direction actuelle
+    est gardée si elle fait partie des deux, sinon la verticale.
+    """
+    horizontal = "right" if dx > 0 else "left"
+    vertical = "down" if dy > 0 else "up"
+    if abs(dx) > abs(dy):
+        return horizontal
+    if abs(dy) > abs(dx):
+        return vertical
+    return current if current in (horizontal, vertical) else vertical
+
+
+def _with_descendants(entity: EntityData) -> list[EntityData]:
+    result = [entity]
+    for child in entity.children:
+        result.extend(_with_descendants(child))
+    return result
