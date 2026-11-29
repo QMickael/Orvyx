@@ -138,12 +138,80 @@ class Drawable:
             self.sprite.position = (self.x, -(self.y + self.height), 0)
 
 
+class Widget:
+    """Élément d'interface (rectangle ou texte), en coordonnées de l'écran :
+    pixels, origine en haut à gauche, y vers le bas ; dessiné par-dessus le monde,
+    sans caméra.
+
+    Créé par :meth:`RenderManager.add_rect` ou :meth:`RenderManager.add_text` ;
+    :meth:`set` change ses attributs et met à jour le dessin.
+
+    Attributes:
+        kind: ``"rect"`` ou ``"text"``.
+        x: position (bord gauche, ou point d'ancrage du texte).
+        y: position (bord haut, ou point d'ancrage du texte).
+        width: largeur (rectangle).
+        height: hauteur (rectangle).
+        color: ``(r, g, b, a)``.
+        text: texte affiché.
+        font_size: taille du texte en points.
+        anchor_x: ``"left"``, ``"center"`` ou ``"right"`` (texte).
+        anchor_y: ``"top"``, ``"center"`` ou ``"bottom"`` (texte).
+        layer: ordre de dessin parmi les éléments d'interface.
+        visible: affiché ?
+        shape: l'objet pyglet (``None`` si le rendu est inactif).
+    """
+
+    def __init__(self, render: RenderManager, owner: object, kind: str, **attrs) -> None:
+        self._render = render
+        self.owner = owner
+        self.kind = kind
+        self.x = self.y = 0.0
+        self.width = self.height = 0.0
+        self.color: tuple[int, int, int, int] = (255, 255, 255, 255)
+        self.text = ""
+        self.font_size = 16.0
+        self.anchor_x = "left"
+        self.anchor_y = "top"
+        self.layer = 0
+        self.visible = True
+        self.shape = None
+        for name, value in attrs.items():
+            setattr(self, name, value)
+        self.color = _rgba(self.color)
+        self.shape = render._create_widget(self)
+
+    def set(self, **changes) -> None:
+        """Change des attributs (``x``, ``text``, ``color``…) ; sans effet s'ils sont identiques."""
+        if "color" in changes:
+            changes["color"] = _rgba(changes["color"])
+        if all(getattr(self, k) == v for k, v in changes.items()):
+            return
+        for name, value in changes.items():
+            setattr(self, name, value)
+        if self.shape is not None:
+            self._render._sync_widget(self)
+
+    def delete(self) -> None:
+        """Retire l'élément."""
+        self._render._forget(self)
+        if self.shape is not None:
+            self.shape.delete()
+            self.shape = None
+
+
+def _rgba(color) -> tuple[int, int, int, int]:
+    color = tuple(int(c) for c in color)
+    return color if len(color) == 4 else (*color[:3], 255)
+
+
 class RenderManager(Manager):
     """Dessine tout ce que les autres managers lui confient, dans un seul Batch.
 
     Attributes:
         active: une fenêtre est là, le rendu fonctionne.
         batch: le Batch pyglet du monde (``None`` si inactif).
+        ui_batch: le Batch de l'interface, dessiné après le monde, sans caméra.
     """
 
     name = "render"
@@ -152,6 +220,8 @@ class RenderManager(Manager):
         super().__init__(engine)
         self.active = False
         self.batch = None
+        self.ui_batch = None
+        self._ui_layers: dict[int, Any] = {}
         self._camera = None
         self._world_group = None
         self._layers: dict[int, Any] = {}
@@ -174,6 +244,7 @@ class RenderManager(Manager):
         self.batch = pyglet.graphics.Batch()
         self._world_group = pyglet.graphics.Group()
         self._world_group.set_camera(self._camera)
+        self.ui_batch = pyglet.graphics.Batch()
         self.active = True
 
     def update(self, dt: float) -> None:
@@ -195,6 +266,7 @@ class RenderManager(Manager):
             self._camera.zoom = zoom
             self._camera.position = (round(x * zoom) / zoom, -round(y * zoom) / zoom)
         self.batch.draw()
+        self.ui_batch.draw()
 
     def shutdown(self) -> None:
         """Supprime les images et oublie les textures."""
@@ -205,8 +277,10 @@ class RenderManager(Manager):
         self._regions.clear()
         self._textures.clear()
         self._layers.clear()
+        self._ui_layers.clear()
         self.active = False
         self.batch = None
+        self.ui_batch = None
 
     # --- API --------------------------------------------------------------
 
@@ -231,6 +305,23 @@ class RenderManager(Manager):
         drawable = Drawable(self, owner, image, region, x, y, size, anchor, layer, opacity)
         self._owned[id(owner)].append(drawable)
         return drawable
+
+    def add_rect(self, owner: object, x: float, y: float, width: float, height: float,
+                 color=(255, 255, 255, 255), *, layer: int = 0) -> Widget:
+        """Ajoute un rectangle plein à l'interface (coordonnées de l'écran, voir :class:`Widget`)."""
+        widget = Widget(self, owner, "rect", x=x, y=y, width=width, height=height,
+                        color=color, layer=layer)
+        self._owned[id(owner)].append(widget)
+        return widget
+
+    def add_text(self, owner: object, text: str, x: float, y: float, *,
+                 font_size: float = 16.0, color=(255, 255, 255, 255),
+                 anchor_x: str = "left", anchor_y: str = "top", layer: int = 0) -> Widget:
+        """Ajoute un texte à l'interface (coordonnées de l'écran, voir :class:`Widget`)."""
+        widget = Widget(self, owner, "text", text=text, x=x, y=y, font_size=font_size,
+                        color=color, anchor_x=anchor_x, anchor_y=anchor_y, layer=layer)
+        self._owned[id(owner)].append(widget)
+        return widget
 
     def owned(self, owner: object) -> list[Drawable]:
         """Les images ajoutées par ``owner``."""
@@ -269,6 +360,41 @@ class RenderManager(Manager):
         drawable._sync_position()
         drawable._sync_style()
         return sprite
+
+    def _create_widget(self, widget: Widget) -> Any | None:
+        if not self.active:
+            return None
+        import pyglet
+
+        group = self._ui_layer(widget.layer)
+        if widget.kind == "rect":
+            shape = pyglet.shapes.Rectangle(0, 0, 1, 1, batch=self.ui_batch, group=group)
+        else:
+            shape = pyglet.text.Label("", batch=self.ui_batch, group=group)
+        widget.shape = shape
+        self._sync_widget(widget)
+        return shape
+
+    def _sync_widget(self, widget: Widget) -> None:
+        shape = widget.shape
+        screen_height = self.engine.view_size[1]
+        if widget.kind == "rect":
+            shape.position = (widget.x, screen_height - widget.y - widget.height)
+            shape.width, shape.height = widget.width, widget.height
+        else:
+            shape.text = widget.text
+            shape.font_size = widget.font_size
+            shape.anchor_x, shape.anchor_y = widget.anchor_x, widget.anchor_y
+            shape.position = (widget.x, screen_height - widget.y, 0)
+        shape.color = widget.color
+        shape.visible = widget.visible
+
+    def _ui_layer(self, order: int) -> Any:
+        if order not in self._ui_layers:
+            import pyglet
+
+            self._ui_layers[order] = pyglet.graphics.Group(order=order)
+        return self._ui_layers[order]
 
     def _forget(self, drawable: Drawable) -> None:
         owned = self._owned.get(id(drawable.owner))

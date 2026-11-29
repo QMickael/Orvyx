@@ -12,10 +12,13 @@ move_left      ←, A (QWERTY), Q (AZERTY)        stick gauche, croix
 move_right     →, D                             stick gauche, croix
 confirm        Entrée, Espace                   A
 cancel         Retour arrière, X                B
-pause          P                                Start
+pause          P, Échap                         Start
 =============  ===============================  ==================
 
-Échap ferme la fenêtre (comportement de pyglet).
+Échap ouvre donc la pause au lieu de fermer la fenêtre (comportement par
+défaut de pyglet) ; on quitte par le menu. Le stick et la croix déclenchent
+aussi les actions ``move_*`` (pour parcourir les menus), sans fausser
+:meth:`InputManager.axis`, qui garde l'inclinaison analogique.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ DEFAULT_KEYS: dict[str, tuple[int, ...]] = {
     "move_right": (key.RIGHT, key.D),
     "confirm": (key.ENTER, key.RETURN, key.SPACE),
     "cancel": (key.BACKSPACE, key.X),
-    "pause": (key.P,),
+    "pause": (key.P, key.ESCAPE),
 }
 
 DEFAULT_BUTTONS: dict[str, tuple[str, ...]] = {
@@ -47,6 +50,9 @@ DEFAULT_BUTTONS: dict[str, tuple[str, ...]] = {
 
 #: En dessous, l'inclinaison du stick est ignorée.
 DEADZONE = 0.3
+
+#: Au-delà, le stick déclenche l'action ``move_*`` de sa direction.
+STICK_ACTION = 0.5
 
 
 class InputManager(Manager):
@@ -67,6 +73,7 @@ class InputManager(Manager):
         self._held: set[int] = set()
         self._incoming: set[int] = set()
         self._down: set[str] = set()
+        self._keys_down: set[str] = set()
         self._previous: set[str] = set()
         self._stick = (0.0, 0.0)
 
@@ -97,6 +104,12 @@ class InputManager(Manager):
         down = {action for action, keys in self.keys.items() if keys & held}
         buttons, stick = self._read_controllers()
         down |= {action for action, names in self.buttons.items() if names & buttons}
+        self._keys_down = set(down)
+        sx, sy = stick
+        for action, active in (("move_left", sx < -STICK_ACTION), ("move_right", sx > STICK_ACTION),
+                               ("move_up", sy < -STICK_ACTION), ("move_down", sy > STICK_ACTION)):
+            if active:
+                down.add(action)
         self._down = down
         self._stick = stick
 
@@ -112,11 +125,16 @@ class InputManager(Manager):
 
     # --- événements de la fenêtre -----------------------------------------
 
-    def on_key_press(self, symbol: int, modifiers: int) -> None:
-        """pyglet : une touche est enfoncée."""
+    def on_key_press(self, symbol: int, modifiers: int) -> bool | None:
+        """pyglet : une touche est enfoncée.
+
+        Returns:
+            ``True`` (événement traité) pour Échap : la fenêtre ne se ferme pas.
+        """
         self._held.add(symbol)
         # Une touche enfoncée puis relâchée entre deux images compte quand même.
         self._incoming.add(symbol)
+        return True if symbol == key.ESCAPE else None
 
     def on_key_release(self, symbol: int, modifiers: int) -> None:
         """pyglet : une touche est relâchée."""
@@ -147,8 +165,9 @@ class InputManager(Manager):
         Clavier, croix et stick s'additionnent ; la longueur est au plus 1,
         diagonales comprises.
         """
-        dx = float(self.is_down("move_right")) - float(self.is_down("move_left"))
-        dy = float(self.is_down("move_down")) - float(self.is_down("move_up"))
+        held = self._keys_down
+        dx = float("move_right" in held) - float("move_left" in held)
+        dy = float("move_down" in held) - float("move_up" in held)
         dx += self._stick[0]
         dy += self._stick[1]
         length = math.hypot(dx, dy)

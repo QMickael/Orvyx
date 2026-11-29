@@ -197,6 +197,13 @@ ComponentData.register_builtin("PlayerController", [
      "min": 0.0, "step": 1.0},
 ])
 
+ComponentData.register_builtin("Health", [
+    {"key": "maximum",    "label": QT_TRANSLATE_NOOP("Components", "Maximum"),    "type": "int",   "default": 10,
+     "min": 1},
+    {"key": "current",    "label": QT_TRANSLATE_NOOP("Components", "Current"),    "type": "int",   "default": 10,
+     "min": 0},
+])
+
 # Noms affichables pour les composants (clés i18n)
 COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Transform":       QT_TRANSLATE_NOOP("Components", "Transform"),
@@ -210,6 +217,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "TilemapRenderer": QT_TRANSLATE_NOOP("Components", "Tilemap Renderer"),
     "Animation":       QT_TRANSLATE_NOOP("Components", "Animation"),
     "PlayerController": QT_TRANSLATE_NOOP("Components", "Player Controller"),
+    "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -224,6 +232,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "TilemapRenderer",
     "Animation",
     "PlayerController",
+    "Health",
 ]
 
 

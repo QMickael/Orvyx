@@ -606,59 +606,74 @@
         <translation>Vitesse</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="202"/>
+        <location filename="../../core/scene.py" line="201"/>
+        <source>Maximum</source>
+        <translation>Maximum</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="203"/>
+        <source>Current</source>
+        <translation>Actuelle</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="209"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="203"/>
+        <location filename="../../core/scene.py" line="210"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="204"/>
+        <location filename="../../core/scene.py" line="211"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="205"/>
+        <location filename="../../core/scene.py" line="212"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="206"/>
+        <location filename="../../core/scene.py" line="213"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="207"/>
+        <location filename="../../core/scene.py" line="214"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="208"/>
+        <location filename="../../core/scene.py" line="215"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="209"/>
+        <location filename="../../core/scene.py" line="216"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="210"/>
+        <location filename="../../core/scene.py" line="217"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="211"/>
+        <location filename="../../core/scene.py" line="218"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="212"/>
+        <location filename="../../core/scene.py" line="219"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="220"/>
+        <source>Health</source>
+        <translation>Santé</translation>
     </message>
 </context>
 <context>
