@@ -11,7 +11,8 @@ from orvyx.core.sprite import SpriteDocument
 from orvyx.core.tilemap import ImageLayer, TilemapDocument, TilesetRef
 from orvyx.runtime.engine import Engine
 from orvyx.runtime.managers import (
-    CameraManager, PhysicsManager, RenderManager, ResourceManager, WorldManager,
+    AnimationManager, CameraManager, EntityManager, InputManager, ObjectManager,
+    PhysicsManager, RenderManager, ResourceManager, WorldManager,
 )
 from orvyx.runtime.managers.camera import parse_color
 from orvyx.runtime.project import Project
@@ -95,7 +96,8 @@ def _engine(root, **kw):
 def test_engine_managers_par_defaut_dans_l_ordre(root):
     engine = Engine(Project.load(str(root)))
     assert [type(m) for m in engine.managers] == [
-        ResourceManager, PhysicsManager, WorldManager, CameraManager, RenderManager]
+        ResourceManager, InputManager, PhysicsManager, WorldManager, EntityManager,
+        ObjectManager, AnimationManager, CameraManager, RenderManager]
     assert engine.window is None
     assert engine.view_size == (320.0, 240.0)
 
@@ -297,7 +299,11 @@ def test_rendu_inactif_sans_fenetre(root):
     _scene(root)
     engine = _engine(root)
     assert not engine.render.active
-    assert engine.render.add_image(engine.world, root / "assets" / "tiles.png", 0, 0) is None
+    image = engine.render.add_image(engine.world, root / "assets" / "tiles.png", 3, 4)
+    assert image.sprite is None
+    assert (image.x, image.y, image.width, image.height) == (3, 4, 64, 32)
+    image.move(5, 6)
+    assert (image.x, image.y) == (5, 6)
     engine.draw()                                         # sans effet, sans erreur
 
 
@@ -321,8 +327,9 @@ def test_rendu_cree_les_sprites_en_coordonnees_pyglet(root, fenetre):
     render = engine.render
     assert render.active
 
-    sprites = render._owned[id(engine.world)]
-    assert len(sprites) == len(engine.world.draws) == 4 * 3 + 1 + 1
+    images = render.owned(engine.world)
+    assert len(images) == len(engine.world.draws) == 4 * 3 + 1 + 1
+    sprites = [i.sprite for i in images]
     premier = sprites[0]                                  # tuile (0, 0) de 16 px en (100, 50)
     assert (premier.x, premier.y) == (100, -(50 + 16))
     assert (premier.width, premier.height) == (16, 16)
@@ -334,9 +341,9 @@ def test_rendu_cree_les_sprites_en_coordonnees_pyglet(root, fenetre):
     engine.draw()
     assert fenetre.context.clear_color[:3] == pytest.approx((0x10 / 255, 0x20 / 255, 0x30 / 255))
 
-    # Rechargement : les anciens sprites disparaissent.
+    # Rechargement : les anciennes images disparaissent.
     engine.load_scene(0)
-    assert len(render._owned[id(engine.world)]) == len(sprites)
-    assert all(s not in render._owned[id(engine.world)] for s in sprites)
+    assert len(render.owned(engine.world)) == len(images)
+    assert all(i not in render.owned(engine.world) and i.sprite is None for i in images)
     engine.stop()
-    assert not render._owned
+    assert not any(render._owned.values())

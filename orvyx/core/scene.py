@@ -175,6 +175,28 @@ ComponentData.register_builtin("TilemapRenderer", [
     {"key": "visible",  "label": QT_TRANSLATE_NOOP("Components", "Visible"),  "type": "bool",  "default": True},
 ])
 
+# Animation par planche : une ligne par direction, une colonne par image.
+# Les clips (« idle », « walk »…) listent les colonnes à enchaîner.
+ComponentData.register_builtin("Animation", [
+    {"key": "sheet",      "label": QT_TRANSLATE_NOOP("Components", "Sprite sheet"), "type": "asset", "default": "",
+     "accept": "*.png *.osprite"},
+    {"key": "columns",    "label": QT_TRANSLATE_NOOP("Components", "Columns"),    "type": "int",   "default": 3,
+     "min": 1},
+    {"key": "rows",       "label": QT_TRANSLATE_NOOP("Components", "Rows"),       "type": "int",   "default": 4,
+     "min": 1},
+    {"key": "fps",        "label": QT_TRANSLATE_NOOP("Components", "Frames per second"), "type": "float", "default": 8.0,
+     "min": 0.1, "step": 1.0},
+    {"key": "directions", "label": QT_TRANSLATE_NOOP("Components", "Row directions"), "type": "str",
+     "default": "down,left,right,up"},
+    {"key": "idle",       "label": QT_TRANSLATE_NOOP("Components", "Idle frames"), "type": "str", "default": "0"},
+    {"key": "walk",       "label": QT_TRANSLATE_NOOP("Components", "Walk frames"), "type": "str", "default": "1,2"},
+])
+
+ComponentData.register_builtin("PlayerController", [
+    {"key": "speed",      "label": QT_TRANSLATE_NOOP("Components", "Speed"),      "type": "float", "default": 64.0,
+     "min": 0.0, "step": 1.0},
+])
+
 # Noms affichables pour les composants (clés i18n)
 COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Transform":       QT_TRANSLATE_NOOP("Components", "Transform"),
@@ -186,6 +208,8 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Script":          QT_TRANSLATE_NOOP("Components", "Script"),
     "AudioSource":     QT_TRANSLATE_NOOP("Components", "Audio Source"),
     "TilemapRenderer": QT_TRANSLATE_NOOP("Components", "Tilemap Renderer"),
+    "Animation":       QT_TRANSLATE_NOOP("Components", "Animation"),
+    "PlayerController": QT_TRANSLATE_NOOP("Components", "Player Controller"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -198,6 +222,8 @@ ADDABLE_COMPONENTS: list[str] = [
     "Script",
     "AudioSource",
     "TilemapRenderer",
+    "Animation",
+    "PlayerController",
 ]
 
 

@@ -1,10 +1,11 @@
 """RenderManager : textures, couches de dessin et caméra pyglet 3.
 
-Seul manager qui touche à OpenGL. Sans fenêtre (tests, outils), il reste
-inactif : :meth:`RenderManager.add_image` ne crée rien et renvoie ``None``.
+Seul manager qui touche à OpenGL. Les autres managers manipulent des
+:class:`Drawable` en coordonnées du monde de l'éditeur (y vers le bas) ; la
+conversion vers pyglet (y vers le haut) se fait ici.
 
-Les autres managers parlent en coordonnées du monde de l'éditeur (y vers
-le bas) ; la conversion vers pyglet (y vers le haut) se fait ici.
+Sans fenêtre (tests, outils), le rendu est inactif : les ``Drawable`` gardent
+leur état mais ne dessinent rien.
 """
 
 from __future__ import annotations
@@ -19,6 +20,122 @@ from orvyx.runtime.managers.base import Manager
 log = logging.getLogger(__name__)
 
 Region = tuple[int, int, int, int]
+
+#: Ancres d'un Drawable : coin haut-gauche (cartes) ou centre (sprites).
+ANCHOR_TOPLEFT = "topleft"
+ANCHOR_CENTER = "center"
+
+
+class Drawable:
+    """Une image placée dans le monde.
+
+    Créé par :meth:`RenderManager.add_image`. Chaque modification est
+    reportée sur le sprite pyglet quand le rendu est actif.
+
+    Attributes:
+        owner: manager propriétaire.
+        image: fichier de l'image.
+        region: ``(x, y, largeur, hauteur)`` dans l'image (origine en haut à
+            gauche), ``None`` : l'image entière.
+        x: position dans le monde (selon :attr:`anchor`).
+        y: position dans le monde, y vers le bas.
+        width: largeur dans le monde.
+        height: hauteur dans le monde.
+        anchor: ``"topleft"`` ou ``"center"``.
+        layer: ordre de dessin.
+        opacity: de 0 à 1.
+        rotation: degrés, sens horaire, autour de l'ancre.
+        color: teinte ``(r, g, b)``.
+        visible: dessiné ou non.
+        sprite: sprite pyglet, ``None`` si le rendu est inactif.
+    """
+
+    def __init__(self, render: RenderManager, owner: object, image: Path,
+                 region: Region | None, x: float, y: float,
+                 size: tuple[float, float] | None, anchor: str, layer: int,
+                 opacity: float) -> None:
+        self._render = render
+        self.owner = owner
+        self.image = image
+        self.region = region
+        self.x, self.y = float(x), float(y)
+        self.width, self.height = size if size is not None else render.image_size(image, region)
+        self.anchor = anchor
+        self.layer = layer
+        self.opacity = max(0.0, min(1.0, opacity))
+        self.rotation = 0.0
+        self.color = (255, 255, 255)
+        self.visible = True
+        self.sprite = render._create_sprite(self)
+
+    def move(self, x: float, y: float) -> None:
+        """Place l'image en ``(x, y)`` (coordonnées du monde)."""
+        self.x, self.y = float(x), float(y)
+        self._sync_position()
+
+    def set_image(self, image: Path, region: Region | None = None,
+                  size: tuple[float, float] | None = None) -> None:
+        """Change d'image ou de région (image d'une animation)."""
+        if (image, region) == (self.image, self.region) and size in (None, (self.width, self.height)):
+            return
+        self.image, self.region = image, region
+        if size is not None:
+            self.width, self.height = size
+        if self.sprite is not None:
+            texture = self._render._region(image, region, self.anchor)
+            if texture is not None:
+                self.sprite.image = texture
+            self._sync_scale()
+            self._sync_position()
+
+    def set_layer(self, layer: int) -> None:
+        """Change l'ordre de dessin."""
+        if layer == self.layer:
+            return
+        self.layer = layer
+        if self.sprite is not None:
+            self.sprite.group = self._render._layer(layer)
+
+    def set_style(self, *, opacity: float | None = None, rotation: float | None = None,
+                  color: tuple[int, int, int] | None = None, visible: bool | None = None) -> None:
+        """Change l'opacité, la rotation, la teinte ou la visibilité."""
+        if opacity is not None:
+            self.opacity = max(0.0, min(1.0, opacity))
+        if rotation is not None:
+            self.rotation = float(rotation)
+        if color is not None:
+            self.color = tuple(color)
+        if visible is not None:
+            self.visible = bool(visible)
+        if self.sprite is not None:
+            self._sync_style()
+
+    def delete(self) -> None:
+        """Retire l'image du rendu."""
+        self._render._forget(self)
+        if self.sprite is not None:
+            self.sprite.delete()
+            self.sprite = None
+
+    # --- interne ----------------------------------------------------------
+
+    def _sync_style(self) -> None:
+        # La couleur porte l'opacité : une couleur RGB seule la remettrait à 255.
+        self.sprite.color = (*self.color, round(self.opacity * 255))
+        self.sprite.rotation = self.rotation
+        self.sprite.visible = self.visible
+
+    def _sync_scale(self) -> None:
+        texture = self.sprite.image
+        self.sprite.update(scale_x=self.width / texture.width, scale_y=self.height / texture.height)
+
+    def _sync_position(self) -> None:
+        if self.sprite is None:
+            return
+        if self.anchor == ANCHOR_CENTER:
+            self.sprite.position = (self.x, -self.y, 0)
+        else:
+            self.sprite.position = (self.x, -(self.y + self.height), 0)
 
 
 class RenderManager(Manager):
@@ -39,8 +156,8 @@ class RenderManager(Manager):
         self._world_group = None
         self._layers: dict[int, Any] = {}
         self._textures: dict[Path, Any] = {}
-        self._regions: dict[tuple[Path, Region], Any] = {}
-        self._owned: dict[int, list[Any]] = defaultdict(list)
+        self._regions: dict[tuple[Path, Region | None, str], Any] = {}
+        self._owned: dict[int, list[Drawable]] = defaultdict(list)
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -80,10 +197,10 @@ class RenderManager(Manager):
         self.batch.draw()
 
     def shutdown(self) -> None:
-        """Supprime les sprites et oublie les textures."""
-        for sprites in self._owned.values():
-            for sprite in sprites:
-                sprite.delete()
+        """Supprime les images et oublie les textures."""
+        for drawables in list(self._owned.values()):
+            for drawable in list(drawables):
+                drawable.delete()
         self._owned.clear()
         self._regions.clear()
         self._textures.clear()
@@ -95,44 +212,65 @@ class RenderManager(Manager):
 
     def add_image(self, owner: object, image: Path, x: float, y: float, *,
                   region: Region | None = None, size: tuple[float, float] | None = None,
-                  layer: int = 0, opacity: float = 1.0) -> Any | None:
+                  anchor: str = ANCHOR_TOPLEFT, layer: int = 0,
+                  opacity: float = 1.0) -> Drawable:
         """Ajoute une image au monde.
 
         Args:
             owner: manager propriétaire (voir :meth:`remove_owner`).
             image: fichier de l'image.
-            x: bord gauche dans le monde.
-            y: bord haut dans le monde (y vers le bas).
+            x: position dans le monde (coin haut-gauche ou centre, selon ``anchor``).
+            y: position dans le monde, y vers le bas.
             region: ``(x, y, largeur, hauteur)`` dans l'image, origine en haut
                 à gauche ; ``None`` : l'image entière.
             size: taille dans le monde ; ``None`` : taille en pixels.
+            anchor: ``"topleft"`` ou ``"center"``.
             layer: ordre de dessin (les plus grands par-dessus).
             opacity: de 0 à 1.
-
-        Returns:
-            Le sprite pyglet, ou ``None`` (rendu inactif, image illisible).
         """
+        drawable = Drawable(self, owner, image, region, x, y, size, anchor, layer, opacity)
+        self._owned[id(owner)].append(drawable)
+        return drawable
+
+    def owned(self, owner: object) -> list[Drawable]:
+        """Les images ajoutées par ``owner``."""
+        return list(self._owned.get(id(owner), ()))
+
+    def remove_owner(self, owner: object) -> None:
+        """Supprime toutes les images ajoutées par ``owner``."""
+        for drawable in self.owned(owner):
+            drawable.delete()
+        self._owned.pop(id(owner), None)
+
+    def image_size(self, image: Path, region: Region | None = None) -> tuple[float, float]:
+        """Taille en pixels de ``region`` (ou de l'image), ``(0, 0)`` si illisible."""
+        if region is not None:
+            return float(region[2]), float(region[3])
+        data = self.engine.resources.image(image)
+        return (float(data.width), float(data.height)) if data is not None else (0.0, 0.0)
+
+    # --- interne ----------------------------------------------------------
+
+    def _create_sprite(self, drawable: Drawable) -> Any | None:
         if not self.active:
             return None
-        texture = self._region(image, region)
+        texture = self._region(drawable.image, drawable.region, drawable.anchor)
         if texture is None:
             return None
         import pyglet
 
-        width, height = size if size is not None else (texture.width, texture.height)
-        sprite = pyglet.sprite.Sprite(texture, x, -(y + height),
-                                      batch=self.batch, group=self._layer(layer))
-        sprite.update(scale_x=width / texture.width, scale_y=height / texture.height)
-        sprite.opacity = round(max(0.0, min(1.0, opacity)) * 255)
-        self._owned[id(owner)].append(sprite)
+        sprite = pyglet.sprite.Sprite(texture, 0, 0, batch=self.batch,
+                                      group=self._layer(drawable.layer))
+        drawable.sprite = sprite
+        drawable._sync_scale()
+        drawable._sync_position()
+        drawable._sync_style()
         return sprite
 
-    def remove_owner(self, owner: object) -> None:
-        """Supprime toutes les images ajoutées par ``owner``."""
-        for sprite in self._owned.pop(id(owner), []):
-            sprite.delete()
-
-    # --- textures ---------------------------------------------------------
+    def _forget(self, drawable: Drawable) -> None:
+        owned = self._owned.get(id(drawable.owner))
+        if owned and drawable in owned:
+            owned.remove(drawable)
 
     def _layer(self, order: int) -> Any:
         if order not in self._layers:
@@ -155,13 +293,20 @@ class RenderManager(Manager):
                 self._textures[image] = Texture.create_from_image(data, filters=filters)
         return self._textures[image]
 
-    def _region(self, image: Path, region: Region | None) -> Any | None:
+    def _region(self, image: Path, region: Region | None, anchor: str = ANCHOR_TOPLEFT) -> Any | None:
+        """Texture de ``region`` (ancre au centre si demandé), gardée en cache."""
         texture = self._texture(image)
-        if texture is None or region is None:
-            return texture
-        key = (image, region)
+        if texture is None:
+            return None
+        key = (image, region, anchor)
         if key not in self._regions:
-            rx, ry, rw, rh = region
-            # pyglet compte les lignes depuis le bas de l'image.
-            self._regions[key] = texture.get_region(rx, texture.height - ry - rh, rw, rh)
+            if region is None and anchor == ANCHOR_TOPLEFT:
+                result = texture
+            else:
+                rx, ry, rw, rh = region if region is not None else (0, 0, texture.width, texture.height)
+                # pyglet compte les lignes depuis le bas de l'image.
+                result = texture.get_region(rx, texture.height - ry - rh, rw, rh)
+                if anchor == ANCHOR_CENTER:
+                    result.anchor_x, result.anchor_y = rw / 2, rh / 2
+            self._regions[key] = result
         return self._regions[key]

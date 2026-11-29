@@ -566,49 +566,99 @@
         <translation>Couche</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="180"/>
+        <location filename="../../core/scene.py" line="181"/>
+        <source>Sprite sheet</source>
+        <translation>Planche</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="183"/>
+        <source>Columns</source>
+        <translation>Colonnes</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="185"/>
+        <source>Rows</source>
+        <translation>Lignes</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="187"/>
+        <source>Frames per second</source>
+        <translation>Images par seconde</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="189"/>
+        <source>Row directions</source>
+        <translation>Directions des lignes</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="191"/>
+        <source>Idle frames</source>
+        <translation>Images à l&apos;arrêt</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="192"/>
+        <source>Walk frames</source>
+        <translation>Images de marche</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="196"/>
+        <source>Speed</source>
+        <translation>Vitesse</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="202"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="181"/>
+        <location filename="../../core/scene.py" line="203"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="182"/>
+        <location filename="../../core/scene.py" line="204"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="183"/>
+        <location filename="../../core/scene.py" line="205"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="184"/>
+        <location filename="../../core/scene.py" line="206"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="185"/>
+        <location filename="../../core/scene.py" line="207"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="186"/>
+        <location filename="../../core/scene.py" line="208"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="187"/>
+        <location filename="../../core/scene.py" line="209"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="188"/>
+        <location filename="../../core/scene.py" line="210"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="211"/>
+        <source>Animation</source>
+        <translation>Animation</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="212"/>
+        <source>Player Controller</source>
+        <translation>Contrôle du joueur</translation>
     </message>
 </context>
 <context>
@@ -1978,8 +2028,8 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <translation>Impossible de charger l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="628"/>
         <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="45"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="628"/>
         <source>Import sprite sheet</source>
         <translation>Importer une planche</translation>
     </message>
@@ -2106,8 +2156,8 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="64"/>
         <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="78"/>
+        <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="64"/>
         <source>Common sizes</source>
         <translation>Tailles courantes</translation>
     </message>

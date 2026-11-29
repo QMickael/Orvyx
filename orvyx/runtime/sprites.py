@@ -1,0 +1,75 @@
+"""Image d'une entité de la scène : son composant ``Sprite``, comme dans ScenEd.
+
+L'image est centrée sur la position de l'entité, à l'échelle et à la rotation
+de son Transform, avec l'opacité et la teinte du Sprite. Les entités sont
+dessinées au-dessus des cartes et triées par y : plus bas à l'écran, plus
+devant.
+
+Partagé par l'EntityManager et l'ObjectManager.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from orvyx.core.scene import EntityData
+from orvyx.runtime.managers.camera import parse_color
+from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
+
+if TYPE_CHECKING:
+    from orvyx.runtime.engine import Engine
+
+#: Ordre de dessin des entités (au-dessus des calques de cartes).
+SPRITE_LAYER_BASE = 1000
+
+
+def sorted_layer(y: float) -> int:
+    """Ordre de dessin d'une image dont le centre est à ``y`` (tri par y)."""
+    return SPRITE_LAYER_BASE + max(0, int(y))
+
+
+def transform(entity: EntityData) -> tuple[float, float, float]:
+    """``(scale_x, scale_y, rotation)`` du Transform de ``entity``."""
+    t = entity.get_component("Transform")
+    if t is None:
+        return 1.0, 1.0, 0.0
+    return (float(t.props.get("scale_x", 1.0)), float(t.props.get("scale_y", 1.0)),
+            float(t.props.get("rotation", 0.0)))
+
+
+def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable | None:
+    """Image de ``entity`` : son composant Sprite, ou la planche de son
+    composant Animation (l'AnimationManager choisit alors l'image affichée).
+
+    Returns:
+        L'image, ``None`` si l'entité est masquée ou n'a aucune image lisible.
+    """
+    sprite = entity.get_component("Sprite")
+    props = sprite.props if sprite is not None else {}
+    animated = entity.has_component("Animation")
+    if not entity.visible or not props.get("visible", True) or (sprite is None and not animated):
+        return None
+    sx, sy, rotation = transform(entity)
+    drawable = None
+    asset = str(props.get("asset", "") or "")
+    image = engine.resources.resolve(asset) if asset else None
+    if image is not None and engine.resources.image(image) is not None:
+        width, height = engine.render.image_size(image)
+        drawable = engine.render.add_image(
+            owner, image, entity.x, entity.y, size=(width * sx, height * sy),
+            anchor=ANCHOR_CENTER, layer=sorted_layer(entity.y))
+    animation = getattr(engine, "animation", None)
+    if animated and animation is not None:
+        drawable = animation.attach(owner, entity, drawable)
+    if drawable is None:
+        return None
+    drawable.set_style(opacity=float(props.get("opacity", 1.0)), rotation=rotation,
+                       color=parse_color(str(props.get("tint", "")), "#ffffff"))
+    return drawable
+
+
+def sync_sprite(drawable: Drawable, entity: EntityData) -> None:
+    """Remet ``drawable`` à la position de ``entity`` et à son rang de tri."""
+    if (drawable.x, drawable.y) != (entity.x, entity.y):
+        drawable.move(entity.x, entity.y)
+    drawable.set_layer(sorted_layer(entity.y))

@@ -9,6 +9,12 @@
 ::: orvyx.runtime.managers.world
 ::: orvyx.runtime.managers.camera
 ::: orvyx.runtime.managers.render
+::: orvyx.runtime.managers.input
+::: orvyx.runtime.managers.entities
+::: orvyx.runtime.managers.objects
+::: orvyx.runtime.managers.animation
+::: orvyx.runtime.roles
+::: orvyx.runtime.sprites
 ::: orvyx.runtime.window
 ::: orvyx.runtime.launcher
 ::: orvyx.cli.commands.init
