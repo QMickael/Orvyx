@@ -85,7 +85,7 @@ def test_bus_desabonnement_pendant_la_publication():
 def test_engine_par_defaut_expose_la_physique(projet):
     engine = Engine(projet)
     assert isinstance(engine.physics, PhysicsManager)
-    assert engine.managers == [engine.physics]
+    assert engine.physics in engine.managers
 
 
 def test_engine_cycle_de_vie_et_ordre(projet):

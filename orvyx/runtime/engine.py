@@ -18,6 +18,9 @@ class Engine:
 
     Chaque manager est accessible par son nom : ``engine.physics``.
 
+    La fenêtre (:attr:`window`) est facultative : sans elle, le moteur tourne
+    sans rendu, ce qui sert aux tests.
+
     Événements publiés :
 
     - ``"engine.started"`` () : tous les managers sont prêts ;
@@ -36,6 +39,8 @@ class Engine:
         self.events = EventBus()
         self.scene: SceneDocument | None = None
         self.running = False
+        #: Fenêtre pyglet, attachée par :class:`~orvyx.runtime.window.GameWindow`.
+        self.window = None
         self._managers: list[Manager] = []
         for cls in DEFAULT_MANAGERS if managers is None else managers:
             self.add_manager(cls(self))
@@ -62,6 +67,13 @@ class Engine:
     def managers(self) -> list[Manager]:
         """Les managers, dans l'ordre de mise à jour."""
         return list(self._managers)
+
+    @property
+    def view_size(self) -> tuple[float, float]:
+        """Taille de l'affichage en pixels : la fenêtre, sinon celle du projet."""
+        if self.window is not None:
+            return tuple(map(float, self.window.get_size()))
+        return float(self.project.width), float(self.project.height)
 
     # --- cycle de vie -----------------------------------------------------
 

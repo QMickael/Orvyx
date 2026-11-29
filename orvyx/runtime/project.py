@@ -62,6 +62,11 @@ class Project:
         return self.engine["fullscreen"]
 
     @property
+    def render_mode(self) -> str:
+        """Filtrage des images : ``"nearest"`` (pixel art net) ou ``"linear"``."""
+        return self.engine.get("render_mode", "linear")
+
+    @property
     def title(self) -> str:
         """Titre de la fenêtre du jeu."""
         return self.data.get("title", self.data.get("name", "Orvyx Game"))

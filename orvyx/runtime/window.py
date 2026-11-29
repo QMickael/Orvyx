@@ -9,7 +9,9 @@ from orvyx.runtime.project import Project
 class GameWindow(pyglet.window.Window):
     """Fenêtre du jeu : dimensions et titre du projet, rendu confié au moteur.
 
-    Pour l'instant aucun manager ne dessine : la fenêtre reste vide.
+    S'attache au moteur (``engine.window``) : à créer avant
+    :meth:`Engine.start <orvyx.runtime.engine.Engine.start>`, pour que le
+    RenderManager trouve la fenêtre.
 
     Args:
         engine: le moteur, pas encore démarré.
@@ -25,6 +27,7 @@ class GameWindow(pyglet.window.Window):
             vsync=True,
         )
         self.engine = engine
+        engine.window = self
 
     def on_draw(self) -> None:
         """pyglet : efface la fenêtre puis fait dessiner les managers."""
