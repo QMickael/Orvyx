@@ -5,6 +5,7 @@
 ::: orvyx.runtime.events
 ::: orvyx.runtime.managers.base
 ::: orvyx.runtime.managers.physics
+::: orvyx.runtime.managers.collision
 ::: orvyx.runtime.managers.resources
 ::: orvyx.runtime.managers.world
 ::: orvyx.runtime.managers.camera
@@ -15,6 +16,7 @@
 ::: orvyx.runtime.managers.animation
 ::: orvyx.runtime.roles
 ::: orvyx.runtime.sprites
+::: orvyx.runtime.tree
 ::: orvyx.runtime.window
 ::: orvyx.runtime.launcher
 ::: orvyx.cli.commands.init

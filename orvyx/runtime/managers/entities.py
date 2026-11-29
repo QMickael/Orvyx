@@ -3,8 +3,9 @@
 Le rôle de chaque entité est lu dans la scène (voir :mod:`orvyx.runtime.roles`).
 Le joueur se déplace avec les actions ``move_*`` de l'InputManager, à la
 vitesse de son ``PlayerController`` ; ses sous-entités (caméra…) le suivent.
-Tant que la physique n'est pas branchée sur les entités (ticket 7.3), le
-déplacement est direct, sans collision.
+S'il a un corps physique dynamique (``RigidBody``), c'est sa vitesse qui est
+réglée et la physique l'arrête contre les murs ; sinon il est déplacé
+directement, sans collision.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.render import Drawable
 from orvyx.runtime.sprites import create_sprite, sync_sprite
+from orvyx.runtime.tree import translate
 
 #: Vitesse du joueur sans PlayerController (pixels par seconde).
 DEFAULT_SPEED = 64.0
@@ -102,10 +104,8 @@ class EntityManager(Manager):
         return next((a for a in self.actors if a.entity.uid == uid), None)
 
     def move(self, actor: Actor, dx: float, dy: float) -> None:
-        """Déplace ``actor`` et ses sous-entités de ``(dx, dy)``."""
-        for entity in _with_descendants(actor.entity):
-            entity.x += dx
-            entity.y += dy
+        """Déplace ``actor`` et ses sous-entités de ``(dx, dy)``, sans collision."""
+        translate(actor.entity, dx, dy)
 
     # --- interne ----------------------------------------------------------
 
@@ -124,8 +124,12 @@ class EntityManager(Manager):
     def _drive(self, actor: Actor, dt: float) -> None:
         dx, dy = self.engine.input.axis()
         actor.moving = (dx, dy) != (0.0, 0.0)
+        vx, vy = dx * actor.speed, dy * actor.speed
+        physics = getattr(self.engine, "physics", None)
+        if physics is None or not physics.set_velocity(actor.entity, vx, vy):
+            if actor.moving:
+                self.move(actor, vx * dt, vy * dt)
         if actor.moving:
-            self.move(actor, dx * actor.speed * dt, dy * actor.speed * dt)
             actor.facing = facing(dx, dy, actor.facing)
         animation = getattr(self.engine, "animation", None)
         if animation is not None:
@@ -146,9 +150,3 @@ def facing(dx: float, dy: float, current: str) -> str:
         return vertical
     return current if current in (horizontal, vertical) else vertical
 
-
-def _with_descendants(entity: EntityData) -> list[EntityData]:
-    result = [entity]
-    for child in entity.children:
-        result.extend(_with_descendants(child))
-    return result
