@@ -1,11 +1,12 @@
-"""Lancement d'un jeu : charge le projet et ouvre sa fenêtre."""
+"""Lancement d'un jeu : charge le projet, démarre le moteur, ouvre sa fenêtre."""
 
 from pathlib import Path
 
 import pyglet
 
+from orvyx.runtime.engine import Engine
 from orvyx.runtime.project import Project
-from orvyx.runtime.window import App
+from orvyx.runtime.window import GameWindow
 
 
 def launch_project(path: str = ".") -> None:
@@ -20,8 +21,19 @@ def launch_project(path: str = ".") -> None:
     if p.is_file():
         p = p.parent
 
-    project = Project.load(p)
+    engine = Engine(Project.load(p))
+    window = GameWindow(engine)
+    engine.start()
 
-    app = App(project)
-    pyglet.clock.schedule_interval(app.update, 1 / app.fps)
-    pyglet.app.run()
+    scene = engine.scene
+    print(f"[Orvyx] Projet : {engine.project.data['name']}")
+    print(f"[Orvyx] Scène  : {scene.name}")
+    print(f"[Orvyx] Entités: {[e.name for e in scene.all_entities()]}")
+
+    pyglet.clock.schedule_interval(engine.update, 1 / engine.project.fps)
+    try:
+        pyglet.app.run()
+    finally:
+        engine.stop()
+        pyglet.clock.unschedule(engine.update)
+        window.close()

@@ -3,7 +3,7 @@
 ```text
 orvyx/
 ├── core/        modèle partagé, sans Qt : projet, scène, sprite, carte, annulation, écriture atomique
-├── runtime/     moteur du jeu (pyglet + pymunk)
+├── runtime/     moteur du jeu (pyglet 3 + pymunk 7) : Engine, bus d'événements, managers/
 ├── cli/         commande `orvyx`
 └── editor/
     ├── app.py           OrvyxApp : l'application et ses services

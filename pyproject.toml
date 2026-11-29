@@ -29,8 +29,9 @@ dependencies = [
     "qt-themes==0.4.1",
     "platformdirs>=4.0",
     # Moteur / runtime
-    "pyglet>=2.0",
-    "pymunk>=6.6",
+    # pyglet 3 n'existe qu'en préversion : version exacte, son API bouge encore.
+    "pyglet==3.0.dev13",
+    "pymunk>=7.0,<8",
     # Images (SpritEd)
     "Pillow>=10.0",
     "pygifsicle>=1.0",

@@ -84,10 +84,18 @@ def check_qt() -> int:
         return 1
 
 def check_opengl() -> int:
-    """Contrôle OpenGL, pas encore réel : n'importe pas ``pyglet.gl`` et réussit toujours."""
+    """Contrôle OpenGL : ouvre une fenêtre pyglet cachée et lit la version du pilote."""
     print("\n🎮 OpenGL check:")
     try:
-        print("  ✅ pyglet.gl importé")
+        import pyglet
+
+        window = pyglet.window.Window(visible=False)
+        try:
+            info = window.context.get_info()
+            print(f"  ✅ pyglet {pyglet.version}, OpenGL {info.version}")
+            print(f"     {info.renderer} ({info.vendor})")
+        finally:
+            window.close()
         return 0
     except Exception as e:
         print(f"  ❌ OpenGL error: {e}")

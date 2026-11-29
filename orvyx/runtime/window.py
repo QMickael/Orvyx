@@ -1,21 +1,22 @@
-"""Fenêtre du jeu (pyglet) : charge la scène et fait avancer la physique."""
+"""Fenêtre du jeu (pyglet 3) : relaie l'affichage et l'horloge à l'``Engine``."""
 
 import pyglet
-import pymunk
 
+from orvyx.runtime.engine import Engine
 from orvyx.runtime.project import Project
-from orvyx.core.scene import SceneDocument
 
 
-class App(pyglet.window.Window):
-    """Fenêtre du jeu : scène du projet et espace physique pymunk.
+class GameWindow(pyglet.window.Window):
+    """Fenêtre du jeu : dimensions et titre du projet, rendu confié au moteur.
 
-    Pour l'instant, la scène est chargée mais pas encore dessinée.
+    Pour l'instant aucun manager ne dessine : la fenêtre reste vide.
 
     Args:
-        project: le projet chargé.
+        engine: le moteur, pas encore démarré.
     """
-    def __init__(self, project: Project):
+
+    def __init__(self, engine: Engine) -> None:
+        project = engine.project
         super().__init__(
             width=project.width,
             height=project.height,
@@ -23,28 +24,36 @@ class App(pyglet.window.Window):
             fullscreen=project.fullscreen,
             vsync=True,
         )
+        self.engine = engine
 
+    def on_draw(self) -> None:
+        """pyglet : efface la fenêtre puis fait dessiner les managers."""
+        self.clear()
+        self.engine.draw()
+
+    def on_close(self) -> None:
+        """pyglet : arrête le moteur avant de fermer la fenêtre."""
+        self.engine.stop()
+        super().on_close()
+
+
+class App(GameWindow):
+    """Compatibilité avec les ``main.py`` générés avant le Sprint 7.
+
+    Ces fichiers font ``App(project)``, planifient ``app.update`` à
+    ``1 / app.fps`` puis lancent ``pyglet.app.run()``. Les nouveaux projets
+    appellent :func:`orvyx.runtime.launcher.launch_project`.
+
+    Args:
+        project: le projet chargé.
+    """
+
+    def __init__(self, project: Project) -> None:
+        super().__init__(Engine(project))
         self.project = project
         self.fps = project.fps
+        self.engine.start()
 
-        # Physique
-        self.space = pymunk.Space()
-        if project.gravity_enabled:
-            self.space.gravity = (0, -900)
-        else:
-            self.space.gravity = (0, 0)
-
-        # Scène
-        self.scene = SceneDocument.load(project.scene_path())
-
-        print(f"[Orvyx] Projet : {project.data['name']}")
-        print(f"[Orvyx] Scène  : {self.scene.name}")
-        print(f"[Orvyx] Entités: {[e.name for e in self.scene.all_entities()]}")
-
-    def on_draw(self):
-        """pyglet : efface la fenêtre (rendu de la scène à venir)."""
-        self.clear()
-
-    def update(self, dt):
-        """pyglet : fait avancer la physique d'un pas (``1 / fps``)."""
-        self.space.step(1 / self.fps)
+    def update(self, dt: float) -> None:
+        """Fait avancer le moteur de ``dt`` secondes."""
+        self.engine.update(dt)
