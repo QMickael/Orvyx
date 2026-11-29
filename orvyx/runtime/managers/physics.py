@@ -1,11 +1,158 @@
-"""PhysicsManager : l'espace pymunk 7 et son pas de temps fixe."""
+"""PhysicsManager : l'espace pymunk 7, ses corps et son pas de temps fixe.
+
+L'espace utilise les coordonnées du monde (y vers le bas, comme l'éditeur) :
+la gravité, quand le projet l'active, pointe donc vers les y croissants.
+
+Corps créés à partir de la scène :
+
+- une entité avec un ``RigidBody`` non statique a un corps **dynamique**,
+  sans rotation (vue de dessus comme plateforme) ; sa position est recopiée
+  dans l'entité après chaque pas, et ses sous-entités la suivent ;
+- une autre entité avec un ``BoxCollider`` ou un ``CircleCollider`` a un
+  corps **cinématique** : immobile pour la physique, il suit l'entité si un
+  script la déplace ;
+- les colliders sont centrés sur l'entité, décalés de leur offset, sans
+  l'échelle du Transform (comme ScenEd les dessine).
+
+Chaque carte du monde apporte ses calques d'objets (voir :func:`is_collision_layer`) :
+
+- les objets d'un calque de collisions deviennent des **murs** ;
+- les zones des autres calques deviennent des **zones** (capteurs), que le
+  CollisionManager transforme en événements ; les points sont ignorés ;
+- le bord du monde (rectangle couvrant les cartes) est un mur.
+
+Pour piloter un corps dynamique, :meth:`PhysicsManager.set_velocity` fixe sa
+vitesse *pendant* le pas, avant la résolution des contacts : imposée avant le
+pas, elle ferait entrer le corps dans les murs.
+
+Chaque forme renvoie à un :class:`Collidable` (:meth:`PhysicsManager.collidable`).
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from dataclasses import dataclass, field
 
 import pymunk
+from pymunk.autogeometry import convex_decomposition
 
+from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.core.tilemap import ObjectLayer, TilemapObject
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.tree import translate
 
-#: Gravité appliquée quand le projet l'active (pixels / s², vers le bas).
-DEFAULT_GRAVITY = (0.0, -900.0)
+log = logging.getLogger(__name__)
+
+#: Gravité appliquée quand le projet l'active (pixels / s², y vers le bas).
+DEFAULT_GRAVITY = (0.0, 900.0)
+
+#: Noms (casse ignorée) des calques d'objets qui bloquent.
+COLLISION_LAYER_NAMES = frozenset({"collision", "collisions", "colliders", "murs", "walls"})
+
+#: Frottement des murs (multiplié par celui du corps qui les touche).
+WALL_FRICTION = 1.0
+
+#: Côtés d'un polygone qui approche une ellipse.
+ELLIPSE_SEGMENTS = 16
+
+#: Épaisseur des murs posés autour du monde.
+EDGE_THICKNESS = 32.0
+
+#: Nom du mur qui entoure le monde.
+EDGE_NAME = "Bord du monde"
+
+KIND_ENTITY = "entity"
+KIND_WALL = "wall"
+KIND_ZONE = "zone"
+
+
+def is_collision_layer(layer: ObjectLayer) -> bool:
+    """Le calque d'objets bloque-t-il ? Oui s'il s'appelle « Collisions »
+    (ou collision, colliders, murs, walls) ou porte la propriété ``collision``."""
+    if layer.name.strip().lower() in COLLISION_LAYER_NAMES:
+        return True
+    return bool(_properties(layer.properties).get("collision", False))
+
+
+def _properties(raw) -> dict:
+    """Propriétés Tiled (liste de ``{name, type, value}``) ou dict, en dict."""
+    if isinstance(raw, dict):
+        return dict(raw)
+    if isinstance(raw, list):
+        return {p.get("name", ""): p.get("value") for p in raw if isinstance(p, dict)}
+    return {}
+
+
+@dataclass(eq=False)
+class Collidable:
+    """Ce qu'une forme représente dans le jeu.
+
+    Attributes:
+        kind: ``"entity"``, ``"wall"`` (mur de carte) ou ``"zone"`` (zone de carte).
+        name: nom de l'entité ou de l'objet de carte.
+        entity: l'entité de la scène, ``None`` pour un objet de carte.
+        map_object: l'objet de carte, ``None`` pour une entité.
+        layer: nom du calque de l'objet de carte (``""`` pour une entité).
+        sensor: capteur (détecte sans bloquer) ?
+    """
+
+    kind: str
+    name: str
+    entity: EntityData | None = None
+    map_object: TilemapObject | None = None
+    layer: str = ""
+    sensor: bool = False
+
+    @property
+    def properties(self) -> dict:
+        """Propriétés de l'objet de carte (vide pour une entité)."""
+        return _properties(self.map_object.properties) if self.map_object else {}
+
+    @property
+    def tags(self) -> list[str]:
+        """Tags de l'entité (vide pour un objet de carte)."""
+        return list(self.entity.tags) if self.entity else []
+
+    def __repr__(self) -> str:
+        return f"Collidable({self.kind}, {self.name!r})"
+
+
+@dataclass
+class PhysicsBody:
+    """Corps d'une entité.
+
+    Attributes:
+        entity: l'entité.
+        body: le corps pymunk.
+        shapes: ses formes (colliders).
+        collidable: ce que ses formes représentent.
+        last: position recopiée en dernier dans l'entité ; si l'entité n'y
+            est plus, un script l'a déplacée et le corps la rejoint.
+        target: vitesse imposée à chaque pas (:meth:`PhysicsManager.set_velocity`),
+            ``None`` pour laisser faire la physique.
+        gravity_scale: part de la gravité subie.
+    """
+
+    entity: EntityData
+    body: pymunk.Body
+    collidable: Collidable
+    shapes: list[pymunk.Shape] = field(default_factory=list)
+    last: tuple[float, float] = (0.0, 0.0)
+    target: tuple[float, float] | None = None
+    gravity_scale: float = 1.0
+
+    def _velocity(self, body, gravity, damping, dt) -> None:
+        """Rappel pymunk : intègre la vitesse, puis impose :attr:`target`."""
+        scale = self.gravity_scale
+        pymunk.Body.update_velocity(body, (gravity[0] * scale, gravity[1] * scale), damping, dt)
+        if self.target is not None:
+            body.velocity = self.target
+
+    @property
+    def dynamic(self) -> bool:
+        """Le corps est-il mû par la physique ?"""
+        return self.body.body_type == pymunk.Body.DYNAMIC
 
 
 class PhysicsManager(Manager):
@@ -16,14 +163,26 @@ class PhysicsManager(Manager):
     cadence d'affichage ; au plus :attr:`MAX_STEPS` pas par image, pour ne
     pas s'emballer après un gel de la fenêtre.
 
-    Les réactions aux contacts (déclencheurs, zones) reviendront au
-    CollisionManager.
+    Événements : écoute ``"scene.loaded"`` (corps des entités) et
+    ``"world.loaded"`` (murs et zones des cartes).
+
+    Attributes:
+        bodies: corps des entités, par uid.
+        map_collidables: murs et zones des cartes.
     """
 
     name = "physics"
     MAX_STEPS = 5
     #: Tolérance d'arrondi : 0,03 - 0,02 + 0,01 vaut 0,0199… et sauterait un pas.
     _EPSILON = 1e-9
+
+    def __init__(self, engine) -> None:
+        super().__init__(engine)
+        self.bodies: dict[str, PhysicsBody] = {}
+        self.map_collidables: list[Collidable] = []
+        self._shapes: dict[pymunk.Shape, Collidable] = {}
+
+    # --- cycle de vie -----------------------------------------------------
 
     def setup(self) -> None:
         """Crée l'espace, avec la gravité si le projet l'active."""
@@ -32,9 +191,13 @@ class PhysicsManager(Manager):
         self._accumulator = 0.0
         self.space = pymunk.Space()
         self.space.gravity = DEFAULT_GRAVITY if project.gravity_enabled else (0.0, 0.0)
+        self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("world.loaded", self._on_world_loaded)
 
     def update(self, dt: float) -> None:
-        """Consomme ``dt`` par pas fixes de :attr:`step` secondes."""
+        """Suit les entités déplacées, consomme ``dt`` par pas fixes de
+        :attr:`step` secondes, puis recopie les corps dynamiques dans les entités."""
+        self._follow_entities()
         self._accumulator += dt
         steps = 0
         while self._accumulator >= self.step - self._EPSILON and steps < self.MAX_STEPS:
@@ -43,7 +206,243 @@ class PhysicsManager(Manager):
             steps += 1
         if steps == self.MAX_STEPS or self._accumulator < 0.0:
             self._accumulator = 0.0
+        if steps:
+            self._write_back()
 
     def shutdown(self) -> None:
         """Vide l'espace."""
-        self.space.remove(*self.space.bodies, *self.space.shapes, *self.space.constraints)
+        self.clear()
+
+    def clear(self) -> None:
+        """Retire tous les corps et toutes les formes.
+
+        Le registre est vidé d'abord : les fins de contact que pymunk signale
+        pendant le retrait ne renvoient plus à rien et sont ignorées.
+        """
+        self.bodies.clear()
+        self.map_collidables.clear()
+        self._shapes.clear()
+        self.space.remove(*self.space.shapes, *self.space.constraints, *self.space.bodies)
+
+    # --- API --------------------------------------------------------------
+
+    def collidable(self, shape: pymunk.Shape) -> Collidable | None:
+        """Ce que représente ``shape``, ``None`` si elle n'est plus dans le jeu."""
+        return self._shapes.get(shape)
+
+    def body_of(self, entity: EntityData | str) -> PhysicsBody | None:
+        """Corps de ``entity`` (ou de l'uid donné), ``None`` s'il n'en a pas."""
+        uid = entity if isinstance(entity, str) else entity.uid
+        return self.bodies.get(uid)
+
+    def set_velocity(self, entity: EntityData, vx: float | None, vy: float = 0.0) -> bool:
+        """Impose la vitesse ``(vx, vy)`` (pixels par seconde) au corps de ``entity``,
+        à chaque pas jusqu'au prochain appel ; ``vx=None`` rend le corps à la physique.
+
+        Returns:
+            ``False`` si l'entité n'a pas de corps dynamique (rien n'est fait).
+        """
+        body = self.body_of(entity)
+        if body is None or not body.dynamic:
+            return False
+        body.target = None if vx is None else (float(vx), float(vy))
+        return True
+
+    def collidables_at(self, x: float, y: float) -> list[Collidable]:
+        """Ce qui se trouve au point ``(x, y)`` du monde."""
+        found = []
+        for info in self.space.point_query((x, y), 0.0, pymunk.ShapeFilter()):
+            collidable = self._shapes.get(info.shape)
+            if collidable is not None and collidable not in found:
+                found.append(collidable)
+        return found
+
+    # --- entités ----------------------------------------------------------
+
+    def _on_scene_loaded(self, scene: SceneDocument) -> None:
+        self.clear()
+        for entity in scene.all_entities():
+            body = self._entity_body(entity)
+            if body is not None:
+                self.bodies[entity.uid] = body
+
+    def _entity_body(self, entity: EntityData) -> PhysicsBody | None:
+        rigid = entity.get_component("RigidBody")
+        box = entity.get_component("BoxCollider")
+        circle = entity.get_component("CircleCollider")
+        if rigid is None and box is None and circle is None:
+            return None
+        props = rigid.props if rigid is not None else {}
+        if rigid is not None and not props.get("is_static", False):
+            mass = max(0.001, float(props.get("mass", 1.0)))
+            body = pymunk.Body(mass, math.inf)          # pas de rotation
+        else:
+            body = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
+        body.position = (entity.x, entity.y)
+        collidable = Collidable(KIND_ENTITY, entity.name, entity=entity)
+        physics_body = PhysicsBody(entity, body, collidable, last=(entity.x, entity.y),
+                                   gravity_scale=float(props.get("gravity_scale", 1.0)))
+        if physics_body.dynamic:
+            body.velocity_func = physics_body._velocity
+        friction = float(props.get("friction", 0.0))
+        elasticity = float(props.get("restitution", 0.0))
+        if box is not None:
+            w, h = float(box.props.get("width", 32.0)), float(box.props.get("height", 32.0))
+            ox, oy = float(box.props.get("offset_x", 0.0)), float(box.props.get("offset_y", 0.0))
+            shape = pymunk.Poly(body, [(ox - w / 2, oy - h / 2), (ox + w / 2, oy - h / 2),
+                                       (ox + w / 2, oy + h / 2), (ox - w / 2, oy + h / 2)])
+            physics_body.shapes.append(self._configure(shape, box.props, friction, elasticity))
+        if circle is not None:
+            shape = pymunk.Circle(body, float(circle.props.get("radius", 16.0)),
+                                  (float(circle.props.get("offset_x", 0.0)),
+                                   float(circle.props.get("offset_y", 0.0))))
+            physics_body.shapes.append(self._configure(shape, circle.props, friction, elasticity))
+        # Un capteur ne bloque rien : l'entité n'est un capteur que si tous ses colliders le sont.
+        collidable.sensor = bool(physics_body.shapes) and all(s.sensor for s in physics_body.shapes)
+        self.space.add(body, *physics_body.shapes)
+        for shape in physics_body.shapes:
+            self._shapes[shape] = collidable
+        return physics_body
+
+    @staticmethod
+    def _configure(shape: pymunk.Shape, props: dict, friction: float,
+                   elasticity: float) -> pymunk.Shape:
+        shape.sensor = bool(props.get("is_sensor", False))
+        shape.friction = friction
+        shape.elasticity = elasticity
+        return shape
+
+    def _follow_entities(self) -> None:
+        """Les entités déplacées hors de la physique (script, téléportation)
+        emmènent leur corps."""
+        for physics_body in self.bodies.values():
+            entity = physics_body.entity
+            if (entity.x, entity.y) != physics_body.last:
+                physics_body.body.position = (entity.x, entity.y)
+                physics_body.last = (entity.x, entity.y)
+                if not physics_body.dynamic:
+                    self.space.reindex_shapes_for_body(physics_body.body)
+
+    def _write_back(self) -> None:
+        """Recopie la position des corps dynamiques dans leurs entités."""
+        for physics_body in self.bodies.values():
+            if not physics_body.dynamic:
+                continue
+            x, y = physics_body.body.position
+            lx, ly = physics_body.last
+            if (x, y) != (lx, ly):
+                translate(physics_body.entity, x - lx, y - ly, skip=self._has_dynamic_body)
+                physics_body.last = (physics_body.entity.x, physics_body.entity.y)
+
+    def _has_dynamic_body(self, entity: EntityData) -> bool:
+        body = self.bodies.get(entity.uid)
+        return body is not None and body.dynamic
+
+    # --- cartes -----------------------------------------------------------
+
+    def _on_world_loaded(self, bounds) -> None:
+        world = getattr(self.engine, "world", None)
+        if world is None:
+            return
+        for loaded in world.maps:
+            sx, sy = _scale(loaded.entity)
+            origin = (loaded.bounds[0], loaded.bounds[1])
+            for layer in loaded.object_layers:
+                walls = is_collision_layer(layer)
+                for obj in layer.objects:
+                    self._add_map_object(obj, layer.name, walls, origin, (sx, sy))
+        if bounds is not None:
+            self._add_edges(bounds)
+
+    def _add_edges(self, bounds) -> None:
+        """Murs autour du rectangle ``bounds``, à l'extérieur."""
+        x, y, w, h = bounds
+        t = EDGE_THICKNESS
+        collidable = Collidable(KIND_WALL, EDGE_NAME)
+        shapes = []
+        for left, top, right, bottom in ((x - t, y - t, x + w + t, y), (x - t, y + h, x + w + t, y + h + t),
+                                         (x - t, y, x, y + h), (x + w, y, x + w + t, y + h)):
+            shape = pymunk.Poly(self.space.static_body,
+                                [(left, top), (right, top), (right, bottom), (left, bottom)])
+            shape.friction = WALL_FRICTION
+            shapes.append(shape)
+            self._shapes[shape] = collidable
+        self.space.add(*shapes)
+        self.map_collidables.append(collidable)
+
+    def _add_map_object(self, obj: TilemapObject, layer: str, wall: bool,
+                        origin: tuple[float, float], scale: tuple[float, float]) -> None:
+        outline = _outline(obj)
+        if outline is None:
+            return
+        points = [(origin[0] + px * scale[0], origin[1] + py * scale[1]) for px, py in outline]
+        kind = KIND_WALL if wall else KIND_ZONE
+        collidable = Collidable(kind, obj.name, map_object=obj, layer=layer, sensor=not wall)
+        shapes = _static_shapes(self.space.static_body, points)
+        for shape in shapes:
+            shape.sensor = not wall
+            shape.friction = WALL_FRICTION
+            self._shapes[shape] = collidable
+        if shapes:
+            self.space.add(*shapes)
+            self.map_collidables.append(collidable)
+
+
+def _outline(obj: TilemapObject) -> list[tuple[float, float]] | None:
+    """Contour de ``obj`` dans le repère de la carte, ``None`` pour un point
+    ou un objet sans surface. Tiled fait tourner l'objet autour de (x, y)."""
+    kind = (obj.type or "rect").lower()
+    w, h = float(obj.width), float(obj.height)
+    if kind == "polygon" and obj.polygon:
+        local = [(float(p.get("x", 0.0)), float(p.get("y", 0.0))) for p in obj.polygon]
+    elif kind == "ellipse" and w > 0 and h > 0:
+        local = [(w / 2 + w / 2 * math.cos(2 * math.pi * i / ELLIPSE_SEGMENTS),
+                  h / 2 + h / 2 * math.sin(2 * math.pi * i / ELLIPSE_SEGMENTS))
+                 for i in range(ELLIPSE_SEGMENTS)]
+    elif kind in ("rect", "") and w > 0 and h > 0:
+        local = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+    else:
+        return None
+    if len(local) < 3:
+        return None
+    angle = math.radians(float(obj.rotation or 0.0))
+    cos, sin = math.cos(angle), math.sin(angle)
+    return [(obj.x + px * cos - py * sin, obj.y + px * sin + py * cos) for px, py in local]
+
+
+def _static_shapes(body: pymunk.Body, points: list[tuple[float, float]]) -> list[pymunk.Shape]:
+    """Formes couvrant le polygone ``points`` : un seul polygone s'il est
+    convexe, sinon une décomposition en morceaux convexes."""
+    if _is_convex(points):
+        return [pymunk.Poly(body, points)]
+    try:
+        hulls = convex_decomposition(points + [points[0]], 0.5)
+    except Exception as e:  # noqa: BLE001 — repli : le contour seul
+        log.info("Polygone non décomposé (%s), contour seul.", e)
+        hulls = []
+    if hulls:
+        return [pymunk.Poly(body, hull) for hull in hulls if len(hull) >= 3]
+    return [pymunk.Segment(body, a, b, 0.5) for a, b in zip(points, points[1:] + points[:1])]
+
+
+def _is_convex(points: list[tuple[float, float]]) -> bool:
+    sign = 0
+    n = len(points)
+    for i in range(n):
+        (x0, y0), (x1, y1), (x2, y2) = points[i], points[(i + 1) % n], points[(i + 2) % n]
+        cross = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)
+        if abs(cross) < 1e-9:
+            continue
+        if sign == 0:
+            sign = 1 if cross > 0 else -1
+        elif (cross > 0) != (sign > 0):
+            return False
+    return True
+
+
+def _scale(entity: EntityData) -> tuple[float, float]:
+    transform = entity.get_component("Transform")
+    if transform is None:
+        return 1.0, 1.0
+    return (float(transform.props.get("scale_x", 1.0)),
+            float(transform.props.get("scale_y", 1.0)))

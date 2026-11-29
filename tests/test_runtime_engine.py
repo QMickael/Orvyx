@@ -161,14 +161,14 @@ def test_physique_gravite_et_pas_fixe(projet):
     engine.start()
     physique = engine.physics
     assert physique.step == pytest.approx(1 / 50)
-    assert tuple(physique.space.gravity) == (0.0, -900.0)
+    assert tuple(physique.space.gravity) == (0.0, 900.0)   # y vers le bas
 
     corps = pymunk.Body(1, 10)
     physique.space.add(corps, pymunk.Circle(corps, 5))
     engine.update(0.03)         # 1 pas de 0,02 s, reste 0,01 s
-    assert corps.velocity.y == pytest.approx(-900 * 0.02)
+    assert corps.velocity.y == pytest.approx(900 * 0.02)
     engine.update(0.01)         # le reste complète un 2e pas
-    assert corps.velocity.y == pytest.approx(-900 * 0.04)
+    assert corps.velocity.y == pytest.approx(900 * 0.04)
 
     engine.stop()
     assert not physique.space.bodies

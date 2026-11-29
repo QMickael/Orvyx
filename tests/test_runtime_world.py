@@ -11,7 +11,7 @@ from orvyx.core.sprite import SpriteDocument
 from orvyx.core.tilemap import ImageLayer, TilemapDocument, TilesetRef
 from orvyx.runtime.engine import Engine
 from orvyx.runtime.managers import (
-    AnimationManager, CameraManager, EntityManager, InputManager, ObjectManager,
+    CollisionManager, AnimationManager, CameraManager, EntityManager, InputManager, ObjectManager,
     PhysicsManager, RenderManager, ResourceManager, WorldManager,
 )
 from orvyx.runtime.managers.camera import parse_color
@@ -96,7 +96,7 @@ def _engine(root, **kw):
 def test_engine_managers_par_defaut_dans_l_ordre(root):
     engine = Engine(Project.load(str(root)))
     assert [type(m) for m in engine.managers] == [
-        ResourceManager, InputManager, PhysicsManager, WorldManager, EntityManager,
+        ResourceManager, InputManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
         ObjectManager, AnimationManager, CameraManager, RenderManager]
     assert engine.window is None
     assert engine.view_size == (320.0, 240.0)
