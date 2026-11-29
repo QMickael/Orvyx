@@ -320,12 +320,21 @@ def fenetre():
     window.close()
 
 
+def _coins(sprite):
+    """(gauche, bas, droite, haut) du quadrilatère réellement dessiné
+    (pyglet 3 : sommets relatifs à la position du sprite)."""
+    v = list(sprite._vertex_list.position[:])
+    xs, ys = [x + sprite.x for x in v[0::3]], [y + sprite.y for y in v[1::3]]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 def test_sprites_pyglet(root, fenetre):
     engine = _engine(root, fenetre)
     heros = engine.entities.player.drawable
     sprite = heros.sprite
     assert sprite.position[:2] == (100, -100)              # centre, y retourné
     assert (sprite.width, sprite.height) == (16, 20)
+    assert _coins(sprite) == (92, -110, 108, -90)          # dessiné centré sur l'entité
     coffre = engine.objects.objects[0].drawable.sprite
     assert coffre.color == (255, 0, 0, 128)                # teinte et opacité ensemble
     assert coffre.rotation == 90.0
@@ -334,7 +343,8 @@ def test_sprites_pyglet(root, fenetre):
     _appui(engine, key.RIGHT)
     engine.update(0.05)
     assert sprite.position[:2] == (102.5, -100)
-    assert sprite.image is engine.render._region(heros.image, (16, 40, 16, 20), "center")
+    assert sprite.image is engine.render._region(heros.image, (16, 40, 16, 20))
+    assert _coins(sprite) == (94.5, -110, 110.5, -90)      # nouvelle image, toujours centrée
     engine.draw()
     engine.stop()
     assert heros.sprite is None

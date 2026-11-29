@@ -259,8 +259,11 @@ class RenderManager(Manager):
             return None
         import pyglet
 
+        # pyglet 3 : l'ancre est celle du Sprite (celle de la texture est ignorée) ;
+        # nommée, elle suit la taille de chaque nouvelle image d'une animation.
+        anchor = "center" if drawable.anchor == ANCHOR_CENTER else None
         sprite = pyglet.sprite.Sprite(texture, 0, 0, batch=self.batch,
-                                      group=self._layer(drawable.layer))
+                                      group=self._layer(drawable.layer), anchor=anchor)
         drawable.sprite = sprite
         drawable._sync_scale()
         drawable._sync_position()
@@ -294,19 +297,17 @@ class RenderManager(Manager):
         return self._textures[image]
 
     def _region(self, image: Path, region: Region | None, anchor: str = ANCHOR_TOPLEFT) -> Any | None:
-        """Texture de ``region`` (ancre au centre si demandé), gardée en cache."""
+        """Texture de ``region``, gardée en cache (l'ancre est posée sur le Sprite)."""
         texture = self._texture(image)
         if texture is None:
             return None
-        key = (image, region, anchor)
+        key = (image, region)
         if key not in self._regions:
-            if region is None and anchor == ANCHOR_TOPLEFT:
+            if region is None:
                 result = texture
             else:
                 rx, ry, rw, rh = region if region is not None else (0, 0, texture.width, texture.height)
                 # pyglet compte les lignes depuis le bas de l'image.
                 result = texture.get_region(rx, texture.height - ry - rh, rw, rh)
-                if anchor == ANCHOR_CENTER:
-                    result.anchor_x, result.anchor_y = rw / 2, rh / 2
             self._regions[key] = result
         return self._regions[key]
