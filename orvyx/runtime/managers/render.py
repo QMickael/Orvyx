@@ -11,6 +11,7 @@ leur état mais ne dessinent rien.
 from __future__ import annotations
 
 import logging
+import textwrap
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -150,7 +151,8 @@ class Widget:
         kind: ``"rect"`` ou ``"text"``.
         x: position (bord gauche, ou point d'ancrage du texte).
         y: position (bord haut, ou point d'ancrage du texte).
-        width: largeur (rectangle).
+        width: largeur (rectangle) ; pour un texte, largeur où il passe à
+            la ligne (0 : une seule ligne).
         height: hauteur (rectangle).
         color: ``(r, g, b, a)``.
         text: texte affiché.
@@ -222,6 +224,8 @@ class RenderManager(Manager):
         self.batch = None
         self.ui_batch = None
         self._ui_layers: dict[int, Any] = {}
+        #: Famille de la police du jeu (``None`` : police par défaut de pyglet).
+        self.font_name: str | None = None
         self._camera = None
         self._world_group = None
         self._layers: dict[int, Any] = {}
@@ -245,6 +249,7 @@ class RenderManager(Manager):
         self._world_group = pyglet.graphics.Group()
         self._world_group.set_camera(self._camera)
         self.ui_batch = pyglet.graphics.Batch()
+        self.font_name = self._load_font(self.engine.project.font)
         self.active = True
 
     def update(self, dt: float) -> None:
@@ -316,12 +321,39 @@ class RenderManager(Manager):
 
     def add_text(self, owner: object, text: str, x: float, y: float, *,
                  font_size: float = 16.0, color=(255, 255, 255, 255),
-                 anchor_x: str = "left", anchor_y: str = "top", layer: int = 0) -> Widget:
-        """Ajoute un texte à l'interface (coordonnées de l'écran, voir :class:`Widget`)."""
+                 anchor_x: str = "left", anchor_y: str = "top", layer: int = 0,
+                 width: float = 0.0) -> Widget:
+        """Ajoute un texte à l'interface (coordonnées de l'écran, voir :class:`Widget`).
+
+        Args:
+            width: largeur au-delà de laquelle le texte passe à la ligne (0 : une seule ligne).
+        """
         widget = Widget(self, owner, "text", text=text, x=x, y=y, font_size=font_size,
-                        color=color, anchor_x=anchor_x, anchor_y=anchor_y, layer=layer)
+                        color=color, anchor_x=anchor_x, anchor_y=anchor_y, layer=layer,
+                        width=width)
         self._owned[id(owner)].append(widget)
         return widget
+
+    def measure_text(self, text: str, font_size: float = 16.0,
+                     width: float = 0.0) -> tuple[float, float]:
+        """Taille en pixels de ``text`` affiché (passé à la ligne à ``width`` si > 0).
+
+        Sans fenêtre, une estimation (largeur moyenne des lettres).
+        """
+        if self.active:
+            import pyglet
+
+            label = pyglet.text.Label(text, font_name=self.font_name, font_size=font_size,
+                                      width=int(width) or None, multiline=width > 0)
+            size = float(label.content_width), float(label.content_height)
+            label.delete()
+            return size
+        char = font_size * 0.6
+        if width > 0:
+            lines = textwrap.wrap(text, max(1, int(width // char))) or [""]
+        else:
+            lines = text.splitlines() or [""]
+        return max(len(line) for line in lines) * char, len(lines) * font_size * 1.5
 
     def owned(self, owner: object) -> list[Drawable]:
         """Les images ajoutées par ``owner``."""
@@ -370,7 +402,8 @@ class RenderManager(Manager):
         if widget.kind == "rect":
             shape = pyglet.shapes.Rectangle(0, 0, 1, 1, batch=self.ui_batch, group=group)
         else:
-            shape = pyglet.text.Label("", batch=self.ui_batch, group=group)
+            shape = pyglet.text.Label("", font_name=self.font_name, batch=self.ui_batch,
+                                      group=group)
         widget.shape = shape
         self._sync_widget(widget)
         return shape
@@ -384,10 +417,35 @@ class RenderManager(Manager):
         else:
             shape.text = widget.text
             shape.font_size = widget.font_size
+            if widget.width > 0:                    # pyglet : largeur avant multiline
+                shape.width = int(widget.width)
+                shape.multiline = True
+            else:
+                shape.multiline = False
+                shape.width = None
             shape.anchor_x, shape.anchor_y = widget.anchor_x, widget.anchor_y
             shape.position = (widget.x, screen_height - widget.y, 0)
         shape.color = widget.color
         shape.visible = widget.visible
+
+    def _load_font(self, font: str) -> str | None:
+        """Famille de la police du jeu : un nom, ou un fichier .ttf/.otf du projet
+        (chargé dans pyglet) ; ``None`` : police par défaut."""
+        if not font:
+            return None
+        if Path(font).suffix.lower() not in (".ttf", ".otf"):
+            return font
+        path = self.engine.resources.resolve(font)
+        try:
+            import pyglet
+            from PIL import ImageFont
+
+            family = ImageFont.truetype(str(path)).getname()[0]   # vérifie le fichier d'abord
+            pyglet.font.add_file(str(path))
+            return family
+        except Exception as e:  # noqa: BLE001 — sans sa police, le jeu reste lisible
+            log.warning("Police illisible (%s) : %s", path, e)
+            return None
 
     def _ui_layer(self, order: int) -> Any:
         if order not in self._ui_layers:

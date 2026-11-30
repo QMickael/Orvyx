@@ -5,7 +5,7 @@ Le joueur se déplace avec les actions ``move_*`` de l'InputManager, à la
 vitesse de son ``PlayerController`` ; ses sous-entités (caméra…) le suivent.
 S'il a un corps physique dynamique (``RigidBody``), c'est sa vitesse qui est
 réglée et la physique l'arrête contre les murs ; sinon il est déplacé
-directement, sans collision.
+directement, sans collision. Pendant un dialogue, il ne bouge pas.
 """
 
 from __future__ import annotations
@@ -124,6 +124,9 @@ class EntityManager(Manager):
 
     def _drive(self, actor: Actor, dt: float) -> None:
         dx, dy = self.engine.input.axis()
+        dialog = getattr(self.engine, "dialog", None)
+        if dialog is not None and dialog.active:       # il écoute : il ne bouge pas
+            dx = dy = 0.0
         actor.moving = (dx, dy) != (0.0, 0.0)
         vx, vy = dx * actor.speed, dy * actor.speed
         physics = getattr(self.engine, "physics", None)

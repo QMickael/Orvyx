@@ -204,6 +204,13 @@ ComponentData.register_builtin("Health", [
      "min": 0},
 ])
 
+# Dialogue d'un personnage ou d'un objet : les répliques viennent du fichier
+# de langue du projet (lang/<code>.json, section « dialogues »).
+ComponentData.register_builtin("Dialogue", [
+    {"key": "key",        "label": QT_TRANSLATE_NOOP("Components", "Dialogue key"), "type": "str", "default": ""},
+    {"key": "speaker",    "label": QT_TRANSLATE_NOOP("Components", "Speaker name"), "type": "str", "default": ""},
+])
+
 # Noms affichables pour les composants (clés i18n)
 COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Transform":       QT_TRANSLATE_NOOP("Components", "Transform"),
@@ -218,6 +225,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Animation":       QT_TRANSLATE_NOOP("Components", "Animation"),
     "PlayerController": QT_TRANSLATE_NOOP("Components", "Player Controller"),
     "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
+    "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -233,6 +241,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Animation",
     "PlayerController",
     "Health",
+    "Dialogue",
 ]
 
 

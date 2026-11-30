@@ -51,7 +51,8 @@ def _scene(root, nom, carte, heros):
 
 def _projet(tmp_path, *, titre=False):
     root, _ = core_project.create_project("Jeu", tmp_path, template="Empty",
-                                          width=320, height=240, fps=60)
+                                          width=320, height=240, fps=60,
+                                          languages=["fr"], default_lang="fr")
     _carte(root, "village", [
         TilemapObject(0, "Porte", "rect", 40, 60, 20, 16,
                       properties={"cible": "scenes/maison.scene", "arrivee": "Entrée"}),
@@ -126,7 +127,7 @@ def test_la_pause_fige_les_managers_pausables(tmp_path):
     engine.update(0.1)
     assert engine.compteur.n == 1
     assert {m.name for m in Engine(engine.project).managers if m.pausable} == {
-        "physics", "collision", "entities", "objects", "animation", "camera"}
+        "dialog", "physics", "collision", "entities", "objects", "animation", "camera"}
 
 
 def test_charger_une_scene_par_son_fichier(tmp_path):
@@ -227,7 +228,8 @@ def test_menus_options_retour_et_menu_principal(tmp_path):
     _tape(engine, key.DOWN)
     _tape(engine, key.RETURN)                                     # Options
     assert engine.screens.names == ["game", "pause", "options"]
-    assert engine.ui.menu_lines == ["Plein écran : non", "Retour"]
+    assert engine.ui.menu_lines == ["Plein écran : non", "Musique : 100 %", "Sons : 100 %",
+                                    "Retour"]
     _tape(engine, key.RETURN)                                     # sans fenêtre : rien
     _tape(engine, key.BACKSPACE)                                  # retour
     assert engine.screens.names == ["game", "pause"]

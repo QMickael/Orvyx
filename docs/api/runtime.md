@@ -17,6 +17,9 @@
 ::: orvyx.runtime.managers.objects
 ::: orvyx.runtime.managers.animation
 ::: orvyx.runtime.managers.ui
+::: orvyx.runtime.managers.dialog
+::: orvyx.runtime.managers.language
+::: orvyx.runtime.managers.sound
 ::: orvyx.runtime.roles
 ::: orvyx.runtime.sprites
 ::: orvyx.runtime.tree

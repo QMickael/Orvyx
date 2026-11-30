@@ -5,8 +5,10 @@ L'écran du dessus reçoit les entrées. Un écran qui « met le jeu en pause »
 se fige sous le menu. L'UIManager dessine le menu de l'écran du dessus.
 
 Navigation des menus : ``move_up`` / ``move_down`` choisissent, ``confirm``
-valide, ``cancel`` (ou ``pause``, donc Échap) revient en arrière, sauf au
-menu titre.
+valide, ``move_left`` / ``move_right`` règlent une valeur (langue, volume),
+``cancel`` (ou ``pause``, donc Échap) revient en arrière, sauf au menu titre.
+
+Les textes des menus sont traduits par le LanguageManager (:mod:`.language`).
 
 Le menu titre n'est montré que si le projet l'active (``"title_screen": true``
 dans la section ``engine`` du manifeste) : sinon F5 mène droit au jeu.
@@ -19,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.language import builtin_text
 
 log = logging.getLogger(__name__)
 
@@ -30,10 +33,13 @@ class MenuItem:
     Attributes:
         label: texte, ou fonction qui le donne (valeur qui change : « Plein écran : oui »).
         action: appelée quand la ligne est validée.
+        adjust: appelée avec -1 ou +1 par ``move_left`` / ``move_right``
+            (valeur réglable), ``None`` sinon.
     """
 
     label: str | Callable[[], str]
     action: Callable[[], None]
+    adjust: Callable[[int], None] | None = None
 
     @property
     def text(self) -> str:
@@ -46,7 +52,7 @@ class Screen:
 
     Attributes:
         name: identifiant (``"game"``, ``"pause"``…).
-        title: titre affiché au-dessus du menu.
+        title_key: clé du titre (traduit par :attr:`title`).
         pauses_game: fige le monde tant qu'il est au-dessus de la pile.
         opaque: cache entièrement le jeu (sinon il reste visible, assombri).
         items: lignes du menu (vide : pas de menu).
@@ -54,7 +60,7 @@ class Screen:
     """
 
     name = "screen"
-    title = ""
+    title_key = ""
     pauses_game = True
     opaque = False
     can_go_back = True
@@ -65,6 +71,18 @@ class Screen:
         self.items: list[MenuItem] = []
         self.selected = 0
 
+    @property
+    def title(self) -> str:
+        """Titre affiché au-dessus du menu (traduit)."""
+        return self.text(self.title_key) if self.title_key else ""
+
+    def text(self, key: str, **values) -> str:
+        """Texte ``key`` dans la langue du jeu."""
+        language = getattr(self.engine, "language", None)
+        if language is None:
+            return builtin_text(key, **values)
+        return language.text(key, **values)
+
     def on_enter(self) -> None:
         """L'écran arrive au-dessus de la pile."""
 
@@ -73,12 +91,20 @@ class Screen:
         if not self.items:
             return
         inp = self.engine.input
+        events = self.engine.events
+        item = self.items[self.selected]
         if inp.pressed("move_down"):
             self.selected = (self.selected + 1) % len(self.items)
+            events.emit("menu.moved", self)
         elif inp.pressed("move_up"):
             self.selected = (self.selected - 1) % len(self.items)
+            events.emit("menu.moved", self)
+        elif item.adjust is not None and (inp.pressed("move_left") or inp.pressed("move_right")):
+            item.adjust(1 if inp.pressed("move_right") else -1)
+            events.emit("menu.moved", self)
         elif inp.pressed("confirm"):
-            self.items[self.selected].action()
+            events.emit("menu.confirmed", self)
+            item.action()
         elif (inp.pressed("cancel") or inp.pressed("pause")) and self.can_go_back:
             self.manager.pop()
 
@@ -104,12 +130,16 @@ class TitleScreen(Screen):
 
     def __init__(self, manager: ScreenManager) -> None:
         super().__init__(manager)
-        self.title = self.engine.project.title
         self.items = [
-            MenuItem("Nouvelle partie", self.new_game),
-            MenuItem("Options", lambda: manager.push(OptionsScreen(manager))),
-            MenuItem("Quitter", self.engine.quit),
+            MenuItem(lambda: self.text("menu.new_game"), self.new_game),
+            MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))),
+            MenuItem(lambda: self.text("menu.quit"), self.engine.quit),
         ]
+
+    @property
+    def title(self) -> str:
+        """Titre du jeu (traduit si le fichier de langue le connaît)."""
+        return self.text(self.engine.project.title)
 
     def new_game(self) -> None:
         """Lance le jeu ; après une partie, repart de la première scène."""
@@ -125,17 +155,17 @@ class PauseScreen(Screen):
     """Pause : reprendre, options, menu principal (s'il existe) ou quitter."""
 
     name = "pause"
-    title = "Pause"
+    title_key = "menu.pause"
 
     def __init__(self, manager: ScreenManager) -> None:
         super().__init__(manager)
         self.items = [
-            MenuItem("Reprendre", manager.pop),
-            MenuItem("Options", lambda: manager.push(OptionsScreen(manager))),
+            MenuItem(lambda: self.text("menu.resume"), manager.pop),
+            MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))),
         ]
         if self.engine.project.title_screen:
-            self.items.append(MenuItem("Menu principal", manager.show_title))
-        self.items.append(MenuItem("Quitter le jeu", self.engine.quit))
+            self.items.append(MenuItem(lambda: self.text("menu.main_menu"), manager.show_title))
+        self.items.append(MenuItem(lambda: self.text("menu.quit_game"), self.engine.quit))
 
     def update(self, dt: float) -> None:
         """L'action ``pause`` referme la pause."""
@@ -146,19 +176,35 @@ class PauseScreen(Screen):
 
 
 class OptionsScreen(Screen):
-    """Options : plein écran."""
+    """Options : plein écran, langue (si le jeu en a plusieurs), volumes."""
 
     name = "options"
-    title = "Options"
+    title_key = "menu.options"
 
     def __init__(self, manager: ScreenManager) -> None:
         super().__init__(manager)
         self.opaque = manager.top is not None and manager.top.opaque
+        yes_no = lambda on: self.text("common.yes" if on else "common.no")  # noqa: E731
         self.items = [
-            MenuItem(lambda: "Plein écran : " + ("oui" if self.fullscreen else "non"),
-                     self.toggle_fullscreen),
-            MenuItem("Retour", manager.pop),
+            MenuItem(lambda: self.text("options.fullscreen", value=yes_no(self.fullscreen)),
+                     self.toggle_fullscreen, lambda step: self.toggle_fullscreen()),
         ]
+        language = getattr(self.engine, "language", None)
+        if language is not None and len(language.languages) > 1:
+            self.items.append(MenuItem(
+                lambda: self.text("options.language", value=language.name_of(language.current)),
+                language.cycle, language.cycle))
+        sound = getattr(self.engine, "sound", None)
+        if sound is not None:
+            self.items += [
+                MenuItem(lambda: self.text("options.music", value=round(sound.music_volume * 100)),
+                         lambda: sound.set_music_volume(_next_volume(sound.music_volume)),
+                         lambda step: sound.set_music_volume(sound.music_volume + step * VOLUME_STEP)),
+                MenuItem(lambda: self.text("options.sounds", value=round(sound.sound_volume * 100)),
+                         lambda: sound.set_sound_volume(_next_volume(sound.sound_volume)),
+                         lambda step: sound.set_sound_volume(sound.sound_volume + step * VOLUME_STEP)),
+            ]
+        self.items.append(MenuItem(lambda: self.text("menu.back"), manager.pop))
 
     @property
     def fullscreen(self) -> bool:
@@ -171,6 +217,15 @@ class OptionsScreen(Screen):
         window = self.engine.window
         if window is not None:
             window.set_fullscreen(not window.fullscreen)
+
+
+#: Pas de réglage des volumes.
+VOLUME_STEP = 0.1
+
+
+def _next_volume(volume: float) -> float:
+    """Volume suivant quand la ligne est validée : +10 %, puis retour à 0 après 100 %."""
+    return 0.0 if volume >= 1.0 - 1e-6 else volume + VOLUME_STEP
 
 
 class ScreenManager(Manager):
