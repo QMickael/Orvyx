@@ -172,6 +172,7 @@ class PhysicsManager(Manager):
     """
 
     name = "physics"
+    pausable = True
     MAX_STEPS = 5
     #: Tolérance d'arrondi : 0,03 - 0,02 + 0,01 vaut 0,0199… et sauterait un pas.
     _EPSILON = 1e-9

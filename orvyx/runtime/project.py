@@ -76,6 +76,11 @@ class Project:
         """La physique applique-t-elle la gravité ?"""
         return self.engine.get("gravity", False)
 
+    @property
+    def title_screen(self) -> bool:
+        """Le jeu s'ouvre-t-il sur un menu titre ?"""
+        return bool(self.engine.get("title_screen", False))
+
     def scene_path(self, index: int = 0) -> Path:
         """Fichier de la scène ``index`` du manifeste (0 : la première)."""
         return self.root / self.data["scenes"][index]

@@ -54,6 +54,7 @@ class EntityManager(Manager):
     """
 
     name = "entities"
+    pausable = True
 
     def __init__(self, engine) -> None:
         super().__init__(engine)

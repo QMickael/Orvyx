@@ -34,6 +34,7 @@ class CollisionManager(Manager):
     """
 
     name = "collision"
+    pausable = True
 
     def __init__(self, engine) -> None:
         super().__init__(engine)

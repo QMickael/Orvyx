@@ -20,9 +20,13 @@ class Manager:
 
     Attributes:
         name: nom sous lequel l'``Engine`` expose le manager (``engine.physics``).
+        pausable: le manager s'arrête-t-il quand le jeu est en pause
+            (menu ouvert) ? Oui pour ce qui fait vivre le monde (physique,
+            entités, animation…), non pour les entrées, les écrans et le rendu.
     """
 
     name: str = ""
+    pausable: bool = False
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine

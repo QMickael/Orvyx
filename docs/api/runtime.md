@@ -11,9 +11,12 @@
 ::: orvyx.runtime.managers.camera
 ::: orvyx.runtime.managers.render
 ::: orvyx.runtime.managers.input
+::: orvyx.runtime.managers.screens
+::: orvyx.runtime.managers.level
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.objects
 ::: orvyx.runtime.managers.animation
+::: orvyx.runtime.managers.ui
 ::: orvyx.runtime.roles
 ::: orvyx.runtime.sprites
 ::: orvyx.runtime.tree

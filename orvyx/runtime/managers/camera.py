@@ -51,6 +51,7 @@ class CameraManager(Manager):
     """
 
     name = "camera"
+    pausable = True
     MIN_ZOOM = 0.1
     MAX_ZOOM = 10.0
 

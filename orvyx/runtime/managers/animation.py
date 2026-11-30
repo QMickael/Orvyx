@@ -87,6 +87,7 @@ class AnimationManager(Manager):
     """Animations par planche des entités et des objets."""
 
     name = "animation"
+    pausable = True
 
     def __init__(self, engine) -> None:
         super().__init__(engine)
