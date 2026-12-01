@@ -8,7 +8,7 @@ from pathlib import Path
 def build_cmd(project_path: str = ".") -> None:
     """Construit l'exécutable du projet dans ``dist/`` (et un ``.desktop`` sous Linux).
 
-    Les dossiers ``assets``, ``scenes``, ``scripts`` et le manifeste sont
+    Les dossiers ``assets``, ``scenes``, ``scripts``, ``maps``, ``lang`` et le manifeste sont
     embarqués. Sort avec le code 1 si ``main.py`` manque, si PyInstaller
     n'est pas installé ou si la construction échoue.
 
@@ -46,7 +46,7 @@ def build_cmd(project_path: str = ".") -> None:
         "--specpath", str(root / "build"),
     ]
 
-    for folder in ("assets", "scenes", "scripts"):
+    for folder in ("assets", "scenes", "scripts", "maps", "lang"):
         src = root / folder
         if src.exists():
             cmd += ["--add-data", f"{src}{sep}{folder}"]

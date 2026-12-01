@@ -759,3 +759,21 @@ def test_carte_absente_ou_abimee(app, tmp_path):
         c.set_asset_root(tmp_path)
         assert c._tilemap_image(carte) is None
         assert _couleur_monde(c, 40, 40)[:3] != (0, 0, 0)
+
+
+def test_champ_a_choix_des_particules(tab):
+    """Le composant Particules : l'effet se choisit dans une liste traduite."""
+    from PySide6.QtWidgets import QComboBox
+
+    joueur = _entite(tab, "Player")
+    tab.on_entity_selected(joueur.uid)
+    actions = {a.data(): a for a in tab._inspector.add_component_menu().actions()}
+    actions["ParticleEmitter"].trigger()
+    section = tab._inspector._sections[-1]
+    combo = section._field_widgets["effect"]
+    assert isinstance(combo, QComboBox) and combo.currentData() == "smoke"
+    assert combo.count() == 7 and combo.itemText(0)                 # libellés remplis
+    combo.setCurrentIndex(combo.findData("snow"))
+    assert _entite(tab, "Player").get_component("ParticleEmitter").props["effect"] == "snow"
+    section.sync_from_entity(_entite(tab, "Player"))
+    assert combo.currentData() == "snow"

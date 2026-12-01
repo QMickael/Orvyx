@@ -9,7 +9,9 @@ Qui parle :
   ``nom`` (ou ``speaker``) donne le nom affiché.
 
 Le joueur parle avec l'action ``confirm`` (Entrée, Espace, bouton A) quand il
-est dans la zone, ou à moins de :data:`TALK_DISTANCE` pixels de l'entité. La
+est dans la zone, ou à moins de :data:`TALK_DISTANCE` pixels de l'entité. Si
+l'entité a un script qui répond à l'action (``on_interact``), c'est lui qui
+décide (voir :mod:`orvyx.runtime.script`). La
 même action fait défiler les répliques (la première pression affiche la fin
 de la réplique en cours), ``cancel`` ferme le dialogue. Pendant un dialogue,
 le joueur ne bouge pas.
@@ -221,22 +223,29 @@ class DialogManager(Manager):
                 if key and self.start(key, _first(zone.properties, ZONE_SPEAKER_KEYS)):
                     return True
         found = self.nearest(player)
-        if found is not None:
-            entity, (key, speaker) = found
-            return self.start(key, speaker, entity)
-        return False
+        if found is None:
+            return False
+        entity, dialogue = found
+        scripts = getattr(self.engine, "scripts", None)
+        if scripts is not None and scripts.interact(entity, player):
+            return True                                 # le script s'en est occupé
+        return dialogue is not None and self.start(dialogue[0], dialogue[1], entity)
 
-    def nearest(self, player: EntityData) -> tuple[EntityData, tuple[str, str]] | None:
-        """Entité qui parle la plus proche de ``player``, à portée de voix."""
+    def nearest(self, player: EntityData) -> tuple[EntityData, tuple[str, str] | None] | None:
+        """Entité la plus proche de ``player``, à portée de voix, qui parle
+        (dialogue) ou réagit à l'action (script avec ``on_interact``) ;
+        ``(entité, (clé, nom) ou None)``."""
         scene = self.engine.scene
         if scene is None:
             return None
+        scripts = getattr(self.engine, "scripts", None)
         best, best_distance = None, TALK_DISTANCE
         for entity in scene.all_entities():
             if entity is player or roles.is_player(entity):
                 continue
             dialogue = dialogue_of(entity)
-            if dialogue is None:
+            if dialogue is None and not (scripts is not None
+                                         and scripts.handles(entity, "on_interact")):
                 continue
             distance = math.hypot(entity.x - player.x, entity.y - player.y)
             if distance <= best_distance:

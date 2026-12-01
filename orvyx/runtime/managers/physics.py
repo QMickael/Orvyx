@@ -72,10 +72,10 @@ def is_collision_layer(layer: ObjectLayer) -> bool:
     (ou collision, colliders, murs, walls) ou porte la propriété ``collision``."""
     if layer.name.strip().lower() in COLLISION_LAYER_NAMES:
         return True
-    return bool(_properties(layer.properties).get("collision", False))
+    return bool(map_properties(layer.properties).get("collision", False))
 
 
-def _properties(raw) -> dict:
+def map_properties(raw) -> dict:
     """Propriétés Tiled (liste de ``{name, type, value}``) ou dict, en dict."""
     if isinstance(raw, dict):
         return dict(raw)
@@ -107,7 +107,7 @@ class Collidable:
     @property
     def properties(self) -> dict:
         """Propriétés de l'objet de carte (vide pour une entité)."""
-        return _properties(self.map_object.properties) if self.map_object else {}
+        return map_properties(self.map_object.properties) if self.map_object else {}
 
     @property
     def tags(self) -> list[str]:

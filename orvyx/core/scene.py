@@ -211,6 +211,28 @@ ComponentData.register_builtin("Dialogue", [
     {"key": "speaker",    "label": QT_TRANSLATE_NOOP("Components", "Speaker name"), "type": "str", "default": ""},
 ])
 
+# Émetteur de particules (ParticleManager) : effet, débit, zone d'émission.
+ComponentData.register_builtin("ParticleEmitter", [
+    {"key": "effect",   "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "choice",
+     "default": "smoke", "choices": [
+         ("fire",     QT_TRANSLATE_NOOP("Components", "Fire")),
+         ("smoke",    QT_TRANSLATE_NOOP("Components", "Smoke")),
+         ("snow",     QT_TRANSLATE_NOOP("Components", "Snow")),
+         ("rain",     QT_TRANSLATE_NOOP("Components", "Rain")),
+         ("water",    QT_TRANSLATE_NOOP("Components", "Water")),
+         ("sparkles", QT_TRANSLATE_NOOP("Components", "Sparkles")),
+         ("dust",     QT_TRANSLATE_NOOP("Components", "Dust")),
+     ]},
+    {"key": "rate",     "label": QT_TRANSLATE_NOOP("Components", "Particles per second"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 1.0},
+    {"key": "width",    "label": QT_TRANSLATE_NOOP("Components", "Width"),  "type": "float", "default": 0.0,
+     "min": 0.0},
+    {"key": "height",   "label": QT_TRANSLATE_NOOP("Components", "Height"), "type": "float", "default": 0.0,
+     "min": 0.0},
+    {"key": "screen",   "label": QT_TRANSLATE_NOOP("Components", "Whole screen"), "type": "bool",
+     "default": False},
+])
+
 # Noms affichables pour les composants (clés i18n)
 COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Transform":       QT_TRANSLATE_NOOP("Components", "Transform"),
@@ -226,6 +248,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "PlayerController": QT_TRANSLATE_NOOP("Components", "Player Controller"),
     "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
+    "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -242,6 +265,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "PlayerController",
     "Health",
     "Dialogue",
+    "ParticleEmitter",
 ]
 
 

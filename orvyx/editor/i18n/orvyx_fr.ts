@@ -484,11 +484,13 @@
     </message>
     <message>
         <location filename="../../core/scene.py" line="133"/>
+        <location filename="../../core/scene.py" line="228"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="135"/>
+        <location filename="../../core/scene.py" line="230"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
@@ -627,68 +629,123 @@
     </message>
     <message>
         <location filename="../../core/scene.py" line="216"/>
+        <source>Effect</source>
+        <translation>Effet</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="218"/>
+        <source>Fire</source>
+        <translation>Feu</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="219"/>
+        <source>Smoke</source>
+        <translation>Fumée</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="220"/>
+        <source>Snow</source>
+        <translation>Neige</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="221"/>
+        <source>Rain</source>
+        <translation>Pluie</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="222"/>
+        <source>Water</source>
+        <translation>Eau</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="223"/>
+        <source>Sparkles</source>
+        <translation>Étincelles</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="224"/>
+        <source>Dust</source>
+        <translation>Poussière</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="226"/>
+        <source>Particles per second</source>
+        <translation>Particules par seconde</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="232"/>
+        <source>Whole screen</source>
+        <translation>Tout l&apos;écran</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="238"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="217"/>
+        <location filename="../../core/scene.py" line="239"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="218"/>
+        <location filename="../../core/scene.py" line="240"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="219"/>
+        <location filename="../../core/scene.py" line="241"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="220"/>
+        <location filename="../../core/scene.py" line="242"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="221"/>
+        <location filename="../../core/scene.py" line="243"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="222"/>
+        <location filename="../../core/scene.py" line="244"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="223"/>
+        <location filename="../../core/scene.py" line="245"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="224"/>
+        <location filename="../../core/scene.py" line="246"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="225"/>
+        <location filename="../../core/scene.py" line="247"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="226"/>
+        <location filename="../../core/scene.py" line="248"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="227"/>
+        <location filename="../../core/scene.py" line="249"/>
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="228"/>
+        <location filename="../../core/scene.py" line="250"/>
         <source>Dialogue</source>
         <translation>Dialogue</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="251"/>
+        <source>Particle Emitter</source>
+        <translation>Particules</translation>
     </message>
 </context>
 <context>
@@ -1308,52 +1365,52 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Ressources ({patterns})</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="394"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="407"/>
         <source>Remove component</source>
         <translation>Supprimer le composant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="461"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="476"/>
         <source>Inspector</source>
         <translation>Inspecteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="571"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="586"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="572"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="587"/>
         <source>Entity name</source>
         <translation>Nom de l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="573"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="588"/>
         <source>Visible</source>
         <translation>Visible</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="574"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="589"/>
         <source>Locked</source>
         <translation>Verrouillé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="575"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="590"/>
         <source>Cannot be selected in the view</source>
         <translation>Non sélectionnable dans la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="576"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="591"/>
         <source>Add component</source>
         <translation>Ajouter un composant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="584"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="599"/>
         <source>{count} entities selected</source>
         <translation>{count} entités sélectionnées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="587"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="602"/>
         <source>No entity selected
 Select an entity in the hierarchy or canvas</source>
         <translation>Aucune entité sélectionnée
