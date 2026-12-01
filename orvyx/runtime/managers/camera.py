@@ -144,6 +144,13 @@ class CameraManager(Manager):
         cx, cy = self.view_position
         return cx + (sx - width / 2) / self._zoom, cy - (sy - height / 2) / self._zoom
 
+    def world_to_screen(self, x: float, y: float) -> Point:
+        """Point du monde vers l'écran de l'interface (pixels, origine en haut à
+        gauche, y vers le bas : voir :class:`~.render.Widget`)."""
+        width, height = self.engine.view_size
+        cx, cy = self.view_position
+        return width / 2 + (x - cx) * self._zoom, height / 2 + (y - cy) * self._zoom
+
     # --- événements -------------------------------------------------------
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:

@@ -101,7 +101,10 @@ class UIManager(Manager):
         if visible:
             current, maximum = health
             self._fill.set(width=(BAR_WIDTH - 4) * current / maximum)
-            self._label.set(text=f"PV {current} / {maximum}")
+            language = getattr(self.engine, "language", None)
+            text = (language.text("hud.health", current=current, maximum=maximum)
+                    if language is not None else f"{current} / {maximum}")
+            self._label.set(text=text)
 
     # --- menus ------------------------------------------------------------
 

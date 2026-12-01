@@ -1,0 +1,195 @@
+"""LanguageManager : langues du jeu.
+
+Les langues du jeu sont celles du manifeste (section ``i18n`` : ``default``
+et ``languages``). Les textes de chaque langue sont dans le fichier
+``lang/<code>.json`` du projet :
+
+.. code-block:: json
+
+    {
+      "language": "Français",
+      "texts": {"Le village de Clairval": "Le village de Clairval"},
+      "dialogues": {"ancien": ["Ah, te voilà enfin réveillé !", "…"]}
+    }
+
+- ``texts`` : textes isolés (titre du jeu, noms des personnages…). La clé
+  est un identifiant libre, ou le texte lui-même dans la langue par défaut :
+  un texte sans traduction s'affiche tel quel.
+- ``dialogues`` : les répliques de chaque dialogue (voir :mod:`.dialog`).
+
+Les textes du moteur (menus, barre de vie) ont leur traduction intégrée en
+français et en anglais (:data:`BUILTIN_TEXTS`) ; un fichier de langue peut
+les remplacer (clé ``"menu.resume"``…) ou en ajouter une autre langue.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+
+from orvyx.runtime.managers.base import Manager
+
+log = logging.getLogger(__name__)
+
+#: Dossier des fichiers de langue, dans le projet.
+LANG_FOLDER = "lang"
+
+#: Langue de secours des textes du moteur.
+FALLBACK = "en"
+
+#: Noms des langues courantes (sinon : champ ``language`` du fichier, ou le code).
+LANGUAGE_NAMES = {
+    "fr": "Français", "en": "English", "es": "Español", "de": "Deutsch",
+    "it": "Italiano", "pt": "Português", "nl": "Nederlands", "pl": "Polski",
+    "ru": "Русский", "ja": "日本語", "zh": "中文", "ko": "한국어",
+}
+
+#: Textes du moteur. ``{nom}`` : valeur passée à :meth:`LanguageManager.text`.
+BUILTIN_TEXTS: dict[str, dict[str, str]] = {
+    "fr": {
+        "menu.new_game": "Nouvelle partie",
+        "menu.options": "Options",
+        "menu.quit": "Quitter",
+        "menu.pause": "Pause",
+        "menu.resume": "Reprendre",
+        "menu.main_menu": "Menu principal",
+        "menu.quit_game": "Quitter le jeu",
+        "menu.back": "Retour",
+        "options.fullscreen": "Plein écran : {value}",
+        "options.language": "Langue : {value}",
+        "options.music": "Musique : {value} %",
+        "options.sounds": "Sons : {value} %",
+        "common.yes": "oui",
+        "common.no": "non",
+        "hud.health": "PV {current} / {maximum}",
+    },
+    "en": {
+        "menu.new_game": "New game",
+        "menu.options": "Options",
+        "menu.quit": "Quit",
+        "menu.pause": "Pause",
+        "menu.resume": "Resume",
+        "menu.main_menu": "Main menu",
+        "menu.quit_game": "Quit game",
+        "menu.back": "Back",
+        "options.fullscreen": "Fullscreen: {value}",
+        "options.language": "Language: {value}",
+        "options.music": "Music: {value}%",
+        "options.sounds": "Sounds: {value}%",
+        "common.yes": "on",
+        "common.no": "off",
+        "hud.health": "HP {current} / {maximum}",
+    },
+}
+
+
+def builtin_text(key: str, language: str = FALLBACK, **values) -> str:
+    """Texte du moteur ``key`` dans ``language`` (sinon en anglais, sinon la clé)."""
+    text = BUILTIN_TEXTS.get(language, {}).get(key) or BUILTIN_TEXTS[FALLBACK].get(key, key)
+    return _format(text, values)
+
+
+def _format(text: str, values: dict) -> str:
+    if not values:
+        return text
+    try:
+        return text.format(**values)
+    except (KeyError, IndexError, ValueError):
+        log.warning("Texte mal formé : %r", text)
+        return text
+
+
+class LanguageManager(Manager):
+    """Langue courante et traduction des textes.
+
+    Événements : publie ``"language.changed"`` (code) quand la langue change.
+
+    Attributes:
+        current: code de la langue courante (``"fr"``).
+        default: langue par défaut du projet.
+        languages: langues proposées, dans l'ordre du manifeste.
+    """
+
+    name = "language"
+
+    def __init__(self, engine) -> None:
+        super().__init__(engine)
+        project = engine.project
+        self.default = project.default_language
+        self.languages: list[str] = project.languages
+        self.current = self.default
+        self._files: dict[str, dict] = {}
+
+    def setup(self) -> None:
+        """Lit les fichiers de langue du projet."""
+        self._files = {code: self._read(code) for code in self.languages}
+
+    def shutdown(self) -> None:
+        """Oublie les textes lus."""
+        self._files.clear()
+
+    # --- API --------------------------------------------------------------
+
+    def text(self, key: str, **values) -> str:
+        """Texte ``key`` dans la langue courante, ``{nom}`` remplacés par ``values``.
+
+        Cherche dans le fichier de la langue courante, les textes du moteur de
+        cette langue, puis la langue par défaut ; à défaut, ``key`` lui-même.
+        """
+        for code in dict.fromkeys((self.current, self.default)):
+            text = self._files.get(code, {}).get("texts", {}).get(key)
+            if text is None:
+                text = BUILTIN_TEXTS.get(code, {}).get(key)
+            if isinstance(text, str):
+                return _format(text, values)
+        return _format(BUILTIN_TEXTS[FALLBACK].get(key, key), values)
+
+    def lines(self, key: str) -> list[str]:
+        """Répliques du dialogue ``key`` (langue courante, sinon par défaut ; vide si absent)."""
+        for code in dict.fromkeys((self.current, self.default)):
+            value = self._files.get(code, {}).get("dialogues", {}).get(key)
+            if isinstance(value, str):
+                return [value]
+            if isinstance(value, list) and value:
+                return [str(line) for line in value]
+        return []
+
+    def name_of(self, code: str) -> str:
+        """Nom affiché de la langue ``code``."""
+        name = self._files.get(code, {}).get("language")
+        return str(name) if name else LANGUAGE_NAMES.get(code, code)
+
+    def set_language(self, code: str) -> bool:
+        """Passe à la langue ``code`` (une de :attr:`languages`).
+
+        Returns:
+            ``False`` si le projet ne propose pas cette langue.
+        """
+        if code not in self.languages:
+            return False
+        if code != self.current:
+            self.current = code
+            self.engine.events.emit("language.changed", code)
+        return True
+
+    def cycle(self, step: int = 1) -> None:
+        """Passe à la langue suivante (``step`` = -1 : précédente)."""
+        if self.languages:
+            i = self.languages.index(self.current) if self.current in self.languages else 0
+            self.set_language(self.languages[(i + step) % len(self.languages)])
+
+    # --- interne ----------------------------------------------------------
+
+    def _read(self, code: str) -> dict:
+        path = self.engine.project.root / LANG_FOLDER / f"{code}.json"
+        if not path.is_file():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            log.warning("Fichier de langue illisible (%s) : %s", path, e)
+            return {}
+        if not isinstance(data, dict):
+            log.warning("Fichier de langue mal formé (%s) : objet JSON attendu", path)
+            return {}
+        return data
