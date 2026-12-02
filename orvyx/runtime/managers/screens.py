@@ -146,7 +146,8 @@ class TitleScreen(Screen):
         if self.manager.played:
             level = getattr(self.engine, "level", None)
             if level is not None:
-                level.goto(0)
+                level.goto(0, carry=False)
+            self.engine.events.emit("game.new")
         self.manager.played = True
         self.manager.reset()
 

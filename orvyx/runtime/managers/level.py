@@ -56,7 +56,7 @@ class LevelManager(Manager):
 
     def __init__(self, engine) -> None:
         super().__init__(engine)
-        self.pending: tuple[int | str, str] | None = None
+        self.pending: tuple[int | str, str, bool] | None = None
         self._grace = 0.0
 
     def setup(self) -> None:
@@ -67,24 +67,28 @@ class LevelManager(Manager):
         """Fait le changement demandé."""
         self._grace = max(0.0, self._grace - dt)
         if self.pending is not None:
-            target, spawn = self.pending
+            target, spawn, carry = self.pending
             self.pending = None
-            self.change(target, spawn)
+            self.change(target, spawn, carry=carry)
 
     # --- API --------------------------------------------------------------
 
-    def goto(self, target: int | str, spawn: str = "") -> None:
-        """Demande d'aller à la scène ``target`` (rang ou fichier), au point ``spawn``."""
-        self.pending = (target, spawn)
+    def goto(self, target: int | str, spawn: str = "", *, carry: bool = True) -> None:
+        """Demande d'aller à la scène ``target`` (rang ou fichier), au point ``spawn``.
 
-    def change(self, target: int | str, spawn: str = "") -> bool:
+        Args:
+            carry: le joueur garde sa santé (``False`` : nouvelle partie).
+        """
+        self.pending = (target, spawn, carry)
+
+    def change(self, target: int | str, spawn: str = "", *, carry: bool = True) -> bool:
         """Change de scène tout de suite (à éviter pendant un pas de physique :
         préférer :meth:`goto`).
 
         Returns:
             ``False`` si la scène est introuvable ou illisible (on reste où l'on est).
         """
-        carried = self._carried()
+        carried = self._carried() if carry else []
         try:
             scene = self.engine.load_scene(target)
         except Exception as e:  # noqa: BLE001 — une porte cassée ne doit pas arrêter le jeu

@@ -81,6 +81,7 @@ nav:
       - Raccourcis: guide/raccourcis.md
       - Ligne de commande: guide/ligne-de-commande.md
       - Format d'un projet: guide/format-projet.md
+      - Le moteur de jeu: guide/moteur.md
   - Développeurs:
       - Architecture: dev/architecture.md
       - Design System: dev/design-system.md

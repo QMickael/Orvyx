@@ -202,6 +202,54 @@ class Widget:
             self.shape = None
 
 
+class Dot:
+    """Petit rectangle coloré dans le monde (une particule), centré sur ``(x, y)``.
+
+    Créé par :meth:`RenderManager.add_dot` ; :meth:`place` le déplace et le
+    recolore à chaque image, sans recréer la forme pyglet.
+
+    Attributes:
+        x: centre, en pixels du monde.
+        y: centre (y vers le bas).
+        size: côté du carré.
+        color: ``(r, g, b, a)``.
+        layer: ordre de dessin parmi les images du monde.
+        shape: l'objet pyglet (``None`` si le rendu est inactif).
+    """
+
+    def __init__(self, render: RenderManager, owner: object, x: float, y: float,
+                 size: float, color, layer: int) -> None:
+        self._render = render
+        self.owner = owner
+        self.layer = layer
+        self.x, self.y, self.size = x, y, size
+        self.color = _rgba(color)
+        self.shape = render._create_dot(self)
+
+    def place(self, x: float, y: float, size: float, color) -> None:
+        """Déplace, redimensionne et recolore le point."""
+        self.x, self.y, self.size, self.color = x, y, size, color
+        shape = self.shape
+        if shape is not None:
+            half = size / 2
+            shape.position = (x - half, -y - half)
+            shape.width = shape.height = size
+            shape.color = color
+            shape.visible = True
+
+    def hide(self) -> None:
+        """Cache le point (gardé pour être réutilisé)."""
+        if self.shape is not None:
+            self.shape.visible = False
+
+    def delete(self) -> None:
+        """Retire le point."""
+        self._render._forget(self)
+        if self.shape is not None:
+            self.shape.delete()
+            self.shape = None
+
+
 def _rgba(color) -> tuple[int, int, int, int]:
     color = tuple(int(c) for c in color)
     return color if len(color) == 4 else (*color[:3], 255)
@@ -334,6 +382,13 @@ class RenderManager(Manager):
         self._owned[id(owner)].append(widget)
         return widget
 
+    def add_dot(self, owner: object, x: float, y: float, size: float, color,
+                layer: int = 0) -> Dot:
+        """Ajoute un point coloré dans le monde (voir :class:`Dot`)."""
+        dot = Dot(self, owner, x, y, size, color, layer)
+        self._owned[id(owner)].append(dot)
+        return dot
+
     def measure_text(self, text: str, font_size: float = 16.0,
                      width: float = 0.0) -> tuple[float, float]:
         """Taille en pixels de ``text`` affiché (passé à la ligne à ``width`` si > 0).
@@ -392,6 +447,17 @@ class RenderManager(Manager):
         drawable._sync_position()
         drawable._sync_style()
         return sprite
+
+    def _create_dot(self, dot: Dot) -> Any | None:
+        if not self.active:
+            return None
+        import pyglet
+
+        half = dot.size / 2
+        shape = pyglet.shapes.Rectangle(dot.x - half, -dot.y - half, dot.size, dot.size,
+                                        color=dot.color, batch=self.batch,
+                                        group=self._layer(dot.layer))
+        return shape
 
     def _create_widget(self, widget: Widget) -> Any | None:
         if not self.active:

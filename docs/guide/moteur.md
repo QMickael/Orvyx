@@ -1,0 +1,113 @@
+# Le moteur de jeu
+
+« Lancer le jeu » (F5) ouvre le projet dans une fenêtre pyglet. Le moteur lit
+ce que les éditeurs ont produit : il n'y a rien à programmer pour voir un
+personnage marcher, parler ou passer une porte. Cette page dit ce qu'il lit
+et où le régler.
+
+## Qui est qui
+
+| Rôle | Comment le moteur le reconnaît (ScenEd) |
+|---|---|
+| Joueur | composant « Contrôle du joueur », ou étiquette `joueur` / `player` |
+| PNJ | étiquette `pnj` / `npc` |
+| Ennemi | étiquette `ennemi` / `enemy` |
+| Objet | entité avec un Sprite, sans rôle ci-dessus (coffre, décor) |
+
+Le joueur se déplace avec les flèches, ZQSD, WASD ou une manette, à la vitesse
+de son « Contrôle du joueur ». Une « Animation » (planche : une ligne par
+direction) l'anime ; une « Caméra » principale le suit.
+
+## Murs, zones et portes (TileMapEd)
+
+- Un calque d'objets nommé « Collisions » (ou avec la propriété `collision`)
+  donne les murs. Le bord de la carte est un mur.
+- Les autres calques d'objets donnent des **zones** : on y entre sans être arrêté.
+- Une zone avec la propriété `cible` (fichier d'une scène) est une **porte** ;
+  `arrivee` nomme l'objet de la carte d'arrivée où le joueur apparaît.
+- Une zone avec la propriété `dialogue` se lit avec la touche Action (un panneau).
+- Un objet avec la propriété `particules` émet un effet (une cheminée : `fumée`).
+
+## Menus
+
+Échap ou P ouvre la pause (Reprendre, Options, Menu principal, Quitter le jeu).
+`"title_screen": true` dans la section `engine` du manifeste ouvre le jeu sur
+un menu titre. Options règle le plein écran, la langue et les volumes.
+
+## Dialogues et langues
+
+Un personnage parle s'il a un composant « Dialogue » (clé, nom affiché) ou
+l'étiquette `dialogue:<clé>`. Entrée, Espace ou le bouton A près de lui ouvre
+une bulle ; la même touche fait défiler les répliques.
+
+Les répliques sont dans `lang/<langue>.json`, une langue par fichier :
+
+```json
+{
+  "language": "Français",
+  "texts": {"Ancien": "Ancien"},
+  "dialogues": {"ancien": ["Ah, te voilà !", "Le coffre est dans la clairière."]}
+}
+```
+
+`texts` traduit les textes isolés (titre du jeu, noms) : la clé est le texte
+dans la langue par défaut. Les langues proposées sont celles de la section
+`i18n` du manifeste. Les menus du moteur sont déjà traduits en français et en
+anglais.
+
+## Sons
+
+- Un composant « Source audio » en lecture automatique et en boucle donne la
+  musique de la scène ; si la scène suivante a la même, elle continue.
+- Sans boucle, le son est joué une fois à l'arrivée dans la scène.
+- Les sons de l'interface se règlent dans le manifeste :
+  `"sounds": {"menu": "...", "confirm": "...", "dialog": "..."}` (section `engine`).
+
+`"font"` (section `engine`) choisit la police des textes : un nom de police, ou
+un fichier `.ttf` du projet (conseillé : il voyage avec le jeu).
+
+## Particules
+
+Le composant « Particules » émet un effet : feu, fumée, neige, pluie, eau,
+étincelles ou poussière. « Tout l'écran » couvre la zone visible (neige,
+pluie) ; sinon l'émetteur suit l'entité, dans la zone Largeur × Hauteur.
+
+## Scripts
+
+Le composant « Script » donne un fichier `.py` du projet. Il définit une classe
+dérivée de `Behaviour` ; le moteur appelle ses méthodes :
+
+```python
+from orvyx.runtime.script import Behaviour
+
+
+class Coffre(Behaviour):
+    def on_interact(self, player):          # touche Action devant l'entité
+        if self.state.get("ouvert"):
+            self.say("Le coffre est vide.")
+        else:
+            self.state["ouvert"] = True     # gardé si l'on revient
+            self.burst("étincelles")
+            self.say("Tu trouves une épée !")
+        return True                         # le script s'en est occupé
+```
+
+| Méthode | Appelée quand |
+|---|---|
+| `start()` | la scène commence |
+| `update(dt)` | à chaque image (pas pendant la pause) |
+| `on_interact(player)` | le joueur appuie sur Action devant l'entité |
+| `on_zone_enter(zone)`, `on_zone_exit(zone)` | l'entité entre dans une zone, en sort |
+| `on_collision(other)` | l'entité touche un mur ou une autre entité |
+| `on_dialog_end(key)` | un dialogue de l'entité se ferme |
+| `stop()` | la scène se termine |
+
+Raccourcis : `self.say(...)`, `self.talk(clé)`, `self.burst(effet)`,
+`self.emit(effet)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
+`self.find(nom)`, `self.player`, `self.text(clé)`. `self.state` est la mémoire
+de l'entité, `self.game` celle de la partie (quêtes) ; « Nouvelle partie » les
+vide. Un script peut importer ses voisins du même dossier.
+
+Une erreur dans un script est écrite dans la console (fichier et ligne) et
+arrête ce script seulement ; le jeu continue. Le détail des classes est dans
+l'[API du moteur](../api/runtime.md).

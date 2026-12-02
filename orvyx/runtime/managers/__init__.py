@@ -10,10 +10,12 @@ from orvyx.runtime.managers.input import InputManager
 from orvyx.runtime.managers.language import LanguageManager
 from orvyx.runtime.managers.level import LevelManager
 from orvyx.runtime.managers.objects import ObjectManager
+from orvyx.runtime.managers.particles import ParticleManager
 from orvyx.runtime.managers.physics import PhysicsManager
 from orvyx.runtime.managers.render import RenderManager
 from orvyx.runtime.managers.resources import ResourceManager
 from orvyx.runtime.managers.screens import ScreenManager
+from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
 from orvyx.runtime.managers.ui import UIManager
 from orvyx.runtime.managers.world import WorldManager
@@ -23,8 +25,10 @@ from orvyx.runtime.managers.world import WorldManager
 #: place), les écrans juste après les entrées (un menu ouvert met le monde en
 #: pause pour cette image même), les niveaux avant la physique (une nouvelle
 #: scène est prête avant le pas), les dialogues avant les entités (le joueur
-#: qui écoute ne bouge pas), le rendu en dernier : il dessine l'état laissé
-#: par les autres.
+#: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
+#: déplacent est pris en compte dans le pas), les particules après le monde
+#: (les cartes sont chargées quand elles lisent leurs émetteurs), le rendu
+#: en dernier : il dessine l'état laissé par les autres.
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
     LanguageManager,
@@ -32,12 +36,14 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     ScreenManager,
     LevelManager,
     DialogManager,
+    ScriptManager,
     PhysicsManager,
     CollisionManager,
     WorldManager,
     EntityManager,
     ObjectManager,
     AnimationManager,
+    ParticleManager,
     CameraManager,
     SoundManager,
     UIManager,
@@ -47,6 +53,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 __all__ = [
     "DEFAULT_MANAGERS", "AnimationManager", "CameraManager", "CollisionManager",
     "DialogManager", "EntityManager", "InputManager", "LanguageManager", "LevelManager",
-    "Manager", "ObjectManager", "PhysicsManager", "RenderManager", "ResourceManager",
-    "ScreenManager", "SoundManager", "UIManager", "WorldManager",
+    "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "RenderManager",
+    "ResourceManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
+    "WorldManager",
 ]

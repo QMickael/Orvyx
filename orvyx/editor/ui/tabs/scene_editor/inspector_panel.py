@@ -24,7 +24,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QCheckBox, QColorDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
+    QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSizePolicy, QSpinBox, QToolButton,
     QVBoxLayout, QWidget,
 )
@@ -294,6 +294,7 @@ class _ComponentSection(QWidget):
         self._form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self._field_labels: list[tuple[QLabel, str]] = []
+        self._choice_fields: list[tuple[QComboBox, list]] = []
         self._build_fields()
         root.addWidget(self._body)
         self.retranslate()
@@ -354,6 +355,15 @@ class _ComponentSection(QWidget):
             w = _AssetField(str(value), field_def.get("accept", "*.*"), self._asset_root)
             w.value_changed.connect(lambda v, k=key: self._emit(k, v))
             return w
+        if ftype == "choice":
+            # Liste de valeurs : (valeur enregistrée, libellé traduit dans « Components »).
+            w = _compact(QComboBox())
+            for choice, _label in field_def.get("choices", []):
+                w.addItem("", choice)
+            w.setCurrentIndex(max(0, w.findData(value)))
+            w.currentIndexChanged.connect(lambda i, k=key, c=w: self._emit(k, c.itemData(i)))
+            self._choice_fields.append((w, field_def.get("choices", [])))
+            return w
         return None
 
     def _toggle_expand(self):
@@ -390,6 +400,9 @@ class _ComponentSection(QWidget):
         self._lbl_name.setText(translate("Components", name))
         for lbl, source in self._field_labels:
             lbl.setText(translate("Components", source))
+        for combo, choices in self._choice_fields:
+            for i, (_value, label) in enumerate(choices):
+                combo.setItemText(i, translate("Components", label))
         if self._btn_remove:
             self._btn_remove.setToolTip(translate("SceneEd", "Remove component"))
 
@@ -416,6 +429,8 @@ class _ComponentSection(QWidget):
                 widget.set_color(str(value))
             elif isinstance(widget, _AssetField):
                 widget.set_value(str(value))
+            elif isinstance(widget, QComboBox):
+                widget.setCurrentIndex(max(0, widget.findData(value)))
             elif isinstance(widget, _Vec2Field):
                 if isinstance(value, (list, tuple)) and len(value) >= 2:
                     widget.set_values(float(value[0]), float(value[1]))
