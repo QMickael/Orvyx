@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pyglet
 
+from orvyx.runtime.display import is_headless
 from orvyx.runtime.engine import Engine
 from orvyx.runtime.project import Project
 from orvyx.runtime.window import GameWindow
@@ -14,7 +15,13 @@ def launch_project(path: str = ".") -> None:
 
     Args:
         path: dossier du projet, ou un fichier qu'il contient (``main.py``).
+
+    Raises:
+        SystemExit: pas d'écran (le jeu tournerait sans que personne le voie ;
+            pour une image, voir :mod:`orvyx.runtime.capture`).
     """
+    if is_headless():
+        raise SystemExit("Erreur : aucun écran disponible pour ouvrir la fenêtre du jeu.")
     p = Path(path)
 
     # Si on passe un fichier (ex: main.py), on prend son dossier parent

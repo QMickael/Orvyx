@@ -77,9 +77,11 @@ def bresenham(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
             break
         e2 = 2 * err
         if e2 >= dy:
-            err += dy; x0 += sx
+            err += dy
+            x0 += sx
         if e2 <= dx:
-            err += dx; y0 += sy
+            err += dx
+            y0 += sy
     return pts
 
 
@@ -339,16 +341,22 @@ class RectTool(BaseTool):
         self._push_undo()
         x0, y0 = self._start
         x1, y1 = x, y
-        if x0 > x1: x0, x1 = x1, x0
-        if y0 > y1: y0, y1 = y1, y0
+        if x0 > x1:
+            x0, x1 = x1, x0
+        if y0 > y1:
+            y0, y1 = y1, y0
         color = self._color(self._right)
         li, fi = self.ctx.layer_idx, self.ctx.frame_idx
         for px in range(x0, x1 + 1):
-            if doc.in_bounds(px, y0): set_px(doc, li, fi, px, y0, color)
-            if doc.in_bounds(px, y1): set_px(doc, li, fi, px, y1, color)
+            if doc.in_bounds(px, y0):
+                set_px(doc, li, fi, px, y0, color)
+            if doc.in_bounds(px, y1):
+                set_px(doc, li, fi, px, y1, color)
         for py in range(y0, y1 + 1):
-            if doc.in_bounds(x0, py): set_px(doc, li, fi, x0, py, color)
-            if doc.in_bounds(x1, py): set_px(doc, li, fi, x1, py, color)
+            if doc.in_bounds(x0, py):
+                set_px(doc, li, fi, x0, py, color)
+            if doc.in_bounds(x1, py):
+                set_px(doc, li, fi, x1, py, color)
         self._start = None
         self._notify()
         super().on_release(x, y, right)

@@ -15,16 +15,20 @@ class GameWindow(pyglet.window.Window):
 
     Args:
         engine: le moteur, pas encore démarré.
+        visible: fenêtre affichée (``False`` : captures, tests).
+        fullscreen: plein écran ; ``None`` : celui du projet.
     """
 
-    def __init__(self, engine: Engine) -> None:
+    def __init__(self, engine: Engine, *, visible: bool = True,
+                 fullscreen: bool | None = None) -> None:
         project = engine.project
         super().__init__(
             width=project.width,
             height=project.height,
             caption=project.title,
-            fullscreen=project.fullscreen,
-            vsync=True,
+            fullscreen=project.fullscreen if fullscreen is None else fullscreen,
+            vsync=visible,
+            visible=visible,
         )
         self.engine = engine
         engine.window = self

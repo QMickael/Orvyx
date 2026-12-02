@@ -28,6 +28,8 @@
 ::: orvyx.runtime.tree
 ::: orvyx.runtime.window
 ::: orvyx.runtime.launcher
+::: orvyx.runtime.display
+::: orvyx.runtime.capture
 ::: orvyx.cli.commands.init
 ::: orvyx.cli.commands.build
 ::: orvyx.cli.commands.doctor
