@@ -3,6 +3,8 @@ import os
 
 import pytest
 
+import orvyx.runtime  # noqa: F401 — sans écran, pyglet passe hors écran avant tout import de pyglet.window
+
 # Qt sans affichage : aucun test ne doit ouvrir de fenêtre
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 

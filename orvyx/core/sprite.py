@@ -397,7 +397,7 @@ class SpriteDocument:
             "width":         self.width,
             "height":        self.height,
             "frame_rate":    self.frame_rate,
-            "layers":        [l.to_orvyx() for l in self.layers],
+            "layers":        [layer.to_orvyx() for layer in self.layers],
         }
 
     def save_orvyx(self, path: str | Path | None = None) -> None:
@@ -421,7 +421,7 @@ class SpriteDocument:
             frame_count = 1,
         )
         doc.frame_rate = raw.get("frame_rate", 8)
-        doc.layers     = [LayerData.from_orvyx(l) for l in raw.get("layers", [])]
+        doc.layers     = [LayerData.from_orvyx(layer) for layer in raw.get("layers", [])]
         doc._path      = path
         doc.mark_saved()
         return doc

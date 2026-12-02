@@ -111,3 +111,20 @@ vide. Un script peut importer ses voisins du même dossier.
 Une erreur dans un script est écrite dans la console (fichier et ligne) et
 arrête ce script seulement ; le jeu continue. Le détail des classes est dans
 l'[API du moteur](../api/runtime.md).
+
+## Captures d'écran
+
+`orvyx.runtime.capture` joue le jeu quelques secondes, sans ouvrir de fenêtre,
+et enregistre l'image en PNG (images de documentation, tests) :
+
+```python
+from orvyx.runtime import capture
+from pyglet.window import key
+
+capture.capture("mon_jeu", "village.png", seconds=2, actions={
+    0.1: lambda engine: engine.input.on_key_press(key.ENTER, 0),   # « Nouvelle partie »
+})
+```
+
+Sans écran (serveur, intégration continue), le dessin se fait hors écran par
+EGL ; il faut seulement importer `orvyx.runtime` avant `pyglet.window`.

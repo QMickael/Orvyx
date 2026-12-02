@@ -533,7 +533,7 @@ class TilemapDocument:
             Le calque créé.
         """
         if not name:
-            n = sum(1 for l in self.layers if isinstance(l, TileLayer)) + 1
+            n = sum(1 for layer in self.layers if isinstance(layer, TileLayer)) + 1
             name = f"Layer {n}"
         layer = TileLayer(name, self.width, self.height, id=self._alloc_layer_id())
         self._insert_layer(layer, index)
@@ -551,7 +551,7 @@ class TilemapDocument:
             Le calque créé.
         """
         if not name:
-            n = sum(1 for l in self.layers if isinstance(l, ObjectLayer)) + 1
+            n = sum(1 for layer in self.layers if isinstance(layer, ObjectLayer)) + 1
             name = f"Objects {n}"
         layer = ObjectLayer(name, id=self._alloc_layer_id())
         self._insert_layer(layer, index)
@@ -571,7 +571,7 @@ class TilemapDocument:
             Le calque créé.
         """
         if not name:
-            n = sum(1 for l in self.layers if isinstance(l, ImageLayer)) + 1
+            n = sum(1 for layer in self.layers if isinstance(layer, ImageLayer)) + 1
             name = f"Image {n}"
         layer = ImageLayer(name, image, id=self._alloc_layer_id())
         self._insert_layer(layer, index)
@@ -639,9 +639,11 @@ class TilemapDocument:
             return
 
         def _undo():
-            layer.set(x, y, old_gid); self._mark_modified()
+            layer.set(x, y, old_gid)
+            self._mark_modified()
         def _redo():
-            layer.set(x, y, gid);     self._mark_modified()
+            layer.set(x, y, gid)
+            self._mark_modified()
 
         _redo()
         self._undo.push(UndoCommand(f"Paint ({x},{y})", _undo, _redo))
@@ -657,7 +659,8 @@ class TilemapDocument:
                     for cx in range(x, x + w)}
 
         def _undo():
-            for (cx, cy), og in old_data.items(): layer.set(cx, cy, og)
+            for (cx, cy), og in old_data.items():
+                layer.set(cx, cy, og)
             self._mark_modified()
 
         def _redo():
@@ -698,11 +701,13 @@ class TilemapDocument:
             return
 
         def _undo():
-            for (cx, cy), og in old.items(): layer.set(cx, cy, og)
+            for (cx, cy), og in old.items():
+                layer.set(cx, cy, og)
             self._mark_modified()
 
         def _redo():
-            for (cx, cy), ng in new.items(): layer.set(cx, cy, ng)
+            for (cx, cy), ng in new.items():
+                layer.set(cx, cy, ng)
             self._mark_modified()
 
         _redo()
@@ -747,11 +752,13 @@ class TilemapDocument:
             return
 
         def _undo():
-            for (px, py), og in changed.items(): layer.set(px, py, og)
+            for (px, py), og in changed.items():
+                layer.set(px, py, og)
             self._mark_modified()
 
         def _redo():
-            for (px, py) in changed: layer.set(px, py, gid)
+            for (px, py) in changed:
+                layer.set(px, py, gid)
             self._mark_modified()
 
         self._undo.push(UndoCommand(f"Flood fill ({x},{y})", _undo, _redo))
@@ -812,7 +819,7 @@ class TilemapDocument:
             "backgroundcolor": self.background_color,
             "properties":      self.properties,
             "tilesets":        [ts.to_tiled() for ts in self.tilesets],
-            "layers":          [l.to_tiled() for l in self.layers],
+            "layers":          [layer.to_tiled() for layer in self.layers],
             "nextlayerid":     self._next_layer_id,
             "nextobjectid":    1,
         }
@@ -887,7 +894,7 @@ class TilemapDocument:
         """
         d = self.to_tiled_dict()
         # Remplacer les layers/tilesets par leurs variantes Orvyx
-        d["layers"]   = [l.to_orvyx()  for l in self.layers]
+        d["layers"]   = [layer.to_orvyx()  for layer in self.layers]
         d["tilesets"] = [ts.to_orvyx() for ts in self.tilesets]
         # Métadonnées Orvyx
         d["orvyx_version"] = ORVYX_FORMAT_VERSION
