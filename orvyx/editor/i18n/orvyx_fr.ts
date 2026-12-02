@@ -2396,7 +2396,7 @@ Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</tr
         <translation>Nouveau nom :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="372"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="469"/>
         <source>No map open
 File → New map</source>
         <translation>Aucune carte ouverte
@@ -2404,323 +2404,477 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="88"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="73"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="88"/>
         <source>New map</source>
         <translation>Nouvelle carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="94"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="109"/>
         <source>Width (tiles):</source>
         <translation>Largeur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="95"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="110"/>
         <source>Height (tiles):</source>
         <translation>Hauteur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="96"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="111"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="378"/>
         <source>Tile width (px):</source>
         <translation>Largeur d&apos;une tuile (px) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="97"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="112"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="385"/>
         <source>Tile height (px):</source>
         <translation>Hauteur d&apos;une tuile (px) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="131"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="146"/>
         <source>Resize map</source>
         <translation>Redimensionner la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="146"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="161"/>
         <source>New width (tiles):</source>
         <translation>Nouvelle largeur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="147"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="162"/>
         <source>New height (tiles):</source>
         <translation>Nouvelle hauteur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="310"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="337"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="352"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="383"/>
         <source>New map…</source>
         <translation>Nouvelle carte…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="354"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="385"/>
         <source>Open…</source>
         <translation>Ouvrir…</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="89"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="356"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="387"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="313"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="632"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="340"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="713"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="365"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="397"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="367"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="399"/>
         <source>Fit to view</source>
         <translation>Ajuster à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="370"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="402"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="372"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="404"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="375"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="407"/>
         <source>Show / hide grid</source>
         <translation>Afficher / masquer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="710"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="733"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="409"/>
+        <source>Snap objects to grid</source>
+        <translation>Caler les objets sur la grille</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="630"/>
+        <source>Select an object layer (or add one) to create objects.</source>
+        <translation>Choisissez un calque d&apos;objets (ou ajoutez-en un) pour créer des objets.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="791"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="814"/>
         <source>Export</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="318"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="345"/>
         <source>Export PNG…</source>
         <translation>Exporter PNG…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="54"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="59"/>
         <source>Select</source>
         <translation>Sélection</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="56"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="61"/>
         <source>Stamp</source>
         <translation>Tampon</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="173"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="66"/>
+        <source>Select objects</source>
+        <extracomment>Outils d&apos;objets (calques d&apos;objets) : même forme que TOOLS.</extracomment>
+        <translation>Sélection d&apos;objets</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="67"/>
+        <source>Rectangle object</source>
+        <translation>Objet rectangle</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="68"/>
+        <source>Ellipse object</source>
+        <translation>Objet ellipse</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="69"/>
+        <source>Point object</source>
+        <translation>Objet point</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="70"/>
+        <source>Polygon object</source>
+        <translation>Objet polygone</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="188"/>
         <source>Tile under the cursor</source>
         <translation>Tuile sous le curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="174"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="189"/>
         <source>Selected tile (GID)</source>
         <translation>Tuile sélectionnée (GID)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="175"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="190"/>
         <source>Active layer</source>
         <translation>Calque actif</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="177"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="192"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="178"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="193"/>
         <source>Map size</source>
         <translation>Taille de la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="202"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="217"/>
         <source>GID: {gid}</source>
         <translation>GID : {gid}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="226"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="241"/>
         <source>{w}×{h} tiles ({pw}×{ph} px)</source>
         <translation>{w}×{h} tuiles ({pw}×{ph} px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="317"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="344"/>
         <source>Export</source>
         <comment>tilemapEd.menu.file.export</comment>
         <translation>Exporter</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="320"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="347"/>
         <source>Export JSON…</source>
         <translation>Exporter JSON…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="323"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="350"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="327"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="357"/>
         <source>Map</source>
         <translation>Carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="328"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="358"/>
         <source>Resize…</source>
         <translation>Redimensionner…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="330"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="360"/>
         <source>Properties…</source>
         <translation>Propriétés…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="333"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="363"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="83"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="334"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="364"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="336"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="366"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="473"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="529"/>
         <source>Untitled map</source>
         <translation>Carte sans titre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="604"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="685"/>
         <source>Open a map</source>
         <translation>Ouvrir une carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="605"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="633"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="686"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="714"/>
         <source>Tiled maps (*.tmj *.json);;All files (*)</source>
         <translation>Cartes Tiled (*.tmj *.json);;Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="612"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="625"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="642"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="713"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="736"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="693"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="706"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="723"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="794"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="817"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="371"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="613"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="694"/>
         <source>Could not open:
 {error}</source>
         <translation>Impossible d&apos;ouvrir :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="626"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="643"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="707"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="724"/>
         <source>Could not save:
 {error}</source>
         <translation>Impossible de sauvegarder :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="680"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="34"/>
+        <source>Door: scene the player goes to (e.g. scenes/house.scene)</source>
+        <extracomment>Propriétés connues du moteur : nom → explication (infobulle et menu).</extracomment>
+        <translation>Porte : scène où va le joueur (ex. scenes/maison.scene)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="36"/>
+        <source>Door: name of the map object where the player appears</source>
+        <translation>Porte : nom de l&apos;objet de la carte où le joueur apparaît</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="38"/>
+        <source>Dialogue key read with the Action key (language file)</source>
+        <translation>Clé du dialogue lu avec la touche Action (fichier de langue)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="40"/>
+        <source>Effect: fire, smoke, snow, rain, water, sparkles or dust</source>
+        <translation>Effet : feu, fumée, neige, pluie, eau, étincelles ou poussière</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="42"/>
+        <source>Particles per second</source>
+        <translation>Particules par seconde</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="47"/>
+        <source>Rectangle</source>
+        <extracomment>Forme de l&apos;objet → libellé source.</extracomment>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="48"/>
+        <source>Ellipse</source>
+        <translation>Ellipse</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="49"/>
+        <source>Point</source>
+        <translation>Point</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="50"/>
+        <source>Polygon</source>
+        <translation>Polygone</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="100"/>
+        <source>Object</source>
+        <translation>Objet</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="103"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="367"/>
+        <source>Add property</source>
+        <translation>Ajouter une propriété</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="106"/>
+        <source>Remove property</source>
+        <translation>Retirer la propriété</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="108"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="354"/>
+        <source>Delete object</source>
+        <translation>Supprimer l&apos;objet</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="137"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="209"/>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="138"/>
+        <source>Shape</source>
+        <translation>Forme</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="140"/>
+        <source>Width</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="141"/>
+        <source>Height</source>
+        <translation>Hauteur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="142"/>
+        <source>Rotation</source>
+        <translation>Rotation</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="208"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="761"/>
         <source>Properties</source>
         <translation>Propriétés</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="681"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="210"/>
+        <source>Value</source>
+        <translation>Valeur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="211"/>
+        <source>No object selected.
+Use the object tools on an object layer.</source>
+        <translation>Aucun objet sélectionné.
+Utilisez les outils d&apos;objets sur un calque d&apos;objets.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="358"/>
+        <source>Other property…</source>
+        <translation>Autre propriété…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="368"/>
+        <source>Property name:</source>
+        <translation>Nom de la propriété :</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="762"/>
         <source>No map open.</source>
         <translation>Aucune carte ouverte.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="685"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="766"/>
         <source>Dimensions: {w} × {h} tiles</source>
         <translation>Dimensions : {w} × {h} tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="686"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="767"/>
         <source>Tile size: {w} × {h} px</source>
         <translation>Taille tuile : {w} × {h} px</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="687"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="768"/>
         <source>Pixel size: {w} × {h} px</source>
         <translation>Taille px : {w} × {h} px</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="688"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="769"/>
         <source>Layers: {count}</source>
         <translation>Calques : {count}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="689"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="770"/>
         <source>Tilesets: {count}</source>
         <translation>Tilesets : {count}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="690"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="771"/>
         <source>Orientation: {orientation}</source>
         <translation>Orientation : {orientation}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="691"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="772"/>
         <source>File: {path}</source>
         <translation>Fichier : {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="692"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="773"/>
         <source>(not saved)</source>
         <translation>(non sauvegardé)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="695"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="776"/>
         <source>Map properties</source>
         <translation>Propriétés de la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="705"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="786"/>
         <source>Export JSON</source>
         <translation>Exporter JSON</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="711"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="734"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="792"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="815"/>
         <source>Exported:
 {path}</source>
         <translation>Exporté :
 {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="719"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="800"/>
         <source>Export PNG</source>
         <translation>Exporter PNG</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="720"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="801"/>
         <source>PNG images (*.png)</source>
         <translation>Images PNG (*.png)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="737"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="818"/>
         <source>Could not write PNG.</source>
         <translation>Impossible d&apos;écrire le PNG.</translation>
     </message>
@@ -2785,26 +2939,26 @@ chargé</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="92"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="51"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="56"/>
         <source>Pencil</source>
         <extracomment>Outil → (texte source, icône, raccourci)</extracomment>
         <translation>Crayon</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="93"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="52"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="57"/>
         <source>Eraser</source>
         <translation>Gomme</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="94"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="53"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="58"/>
         <source>Fill</source>
         <translation>Remplissage</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="95"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="55"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="60"/>
         <source>Eyedropper</source>
         <translation>Pipette</translation>
     </message>

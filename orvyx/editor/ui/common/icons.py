@@ -92,6 +92,8 @@ ICONS: dict[str, str] = {
     "tool.line":      "mdi.vector-line",
     "tool.rectangle": "mdi.square-outline",
     "tool.circle":    "mdi.circle-outline",
+    "tool.point":     "mdi.map-marker-outline",
+    "tool.polygon":   "mdi.vector-polygon",
     "tool.selection": "mdi.selection",
     "tool.dither":    "fa5s.chess-board",
     "sym.horizontal": "fa5s.arrows-alt-h",

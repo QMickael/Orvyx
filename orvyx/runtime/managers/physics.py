@@ -54,9 +54,6 @@ COLLISION_LAYER_NAMES = frozenset({"collision", "collisions", "colliders", "murs
 #: Frottement des murs (multiplié par celui du corps qui les touche).
 WALL_FRICTION = 1.0
 
-#: Côtés d'un polygone qui approche une ellipse.
-ELLIPSE_SEGMENTS = 16
-
 #: Épaisseur des murs posés autour du monde.
 EDGE_THICKNESS = 32.0
 
@@ -393,23 +390,7 @@ class PhysicsManager(Manager):
 def _outline(obj: TilemapObject) -> list[tuple[float, float]] | None:
     """Contour de ``obj`` dans le repère de la carte, ``None`` pour un point
     ou un objet sans surface. Tiled fait tourner l'objet autour de (x, y)."""
-    kind = (obj.type or "rect").lower()
-    w, h = float(obj.width), float(obj.height)
-    if kind == "polygon" and obj.polygon:
-        local = [(float(p.get("x", 0.0)), float(p.get("y", 0.0))) for p in obj.polygon]
-    elif kind == "ellipse" and w > 0 and h > 0:
-        local = [(w / 2 + w / 2 * math.cos(2 * math.pi * i / ELLIPSE_SEGMENTS),
-                  h / 2 + h / 2 * math.sin(2 * math.pi * i / ELLIPSE_SEGMENTS))
-                 for i in range(ELLIPSE_SEGMENTS)]
-    elif kind in ("rect", "") and w > 0 and h > 0:
-        local = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
-    else:
-        return None
-    if len(local) < 3:
-        return None
-    angle = math.radians(float(obj.rotation or 0.0))
-    cos, sin = math.cos(angle), math.sin(angle)
-    return [(obj.x + px * cos - py * sin, obj.y + px * sin + py * cos) for px, py in local]
+    return obj.outline()
 
 
 def _static_shapes(body: pymunk.Body, points: list[tuple[float, float]]) -> list[pymunk.Shape]:

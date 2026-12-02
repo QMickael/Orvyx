@@ -378,3 +378,242 @@ def test_objet_tourne_dessine_autour_de_son_coin(app, tmp_path):
     img = _rendu(_canevas(doc, 1.0, 0, 0), doc)
     assert img.pixelColor(15, 30).alpha() > 0                    # x 10..20, y 0..40
     assert img.pixelColor(40, 5).alpha() == 0                    # sa place sans rotation
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Objets (ticket 8.2)
+# ══════════════════════════════════════════════════════════════════════════════
+
+from PySide6.QtCore import QEvent, QPointF  # noqa: E402
+from PySide6.QtGui import QMouseEvent  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+
+GAUCHE = Qt.MouseButton.LeftButton
+AUCUNE = Qt.KeyboardModifier.NoModifier
+
+
+def _objets(tab, tmp_path, outil):
+    """Carte 4 × 3 (tuiles de 16 px) avec un calque d'objets actif, vue au zoom 2."""
+    doc = _carte(tmp_path)
+    doc.add_object_layer("Collisions")
+    tab._load_doc(doc)
+    tab._layers_panel.set_document(doc)
+    c = tab._canvas
+    c._zoom, c._ox, c._oy = 2.0, 10.0, 10.0
+    tab._select_tool(outil)
+    assert c.active_layer == 1                     # passé de lui-même au calque d'objets
+    return doc, c
+
+
+def _ecran(c, mx, my):
+    return c.map_to_widget(mx, my).toPoint()
+
+
+def _souris(c, kind, mx, my, mods=AUCUNE):
+    pos = QPointF(c.map_to_widget(mx, my))
+    buttons = Qt.MouseButton.NoButton if kind == QEvent.Type.MouseMove else GAUCHE
+    held = GAUCHE if kind != QEvent.Type.MouseButtonRelease else Qt.MouseButton.NoButton
+    QApplication.sendEvent(c, QMouseEvent(kind, pos, c.mapToGlobal(pos), buttons, held, mods))
+
+
+def _glisser(c, a, b, mods=AUCUNE):
+    _souris(c, QEvent.Type.MouseButtonPress, *a, mods)
+    _souris(c, QEvent.Type.MouseMove, *b, mods)
+    _souris(c, QEvent.Type.MouseButtonRelease, *b, mods)
+
+
+def _clic(c, mx, my, mods=AUCUNE):
+    _glisser(c, (mx, my), (mx, my), mods)
+
+
+def test_creer_un_rectangle_cale_sur_la_grille(tab, tmp_path):
+    from orvyx.editor.ui.tabs.tilemap_editor.object_tools import TOOL_OBJECT_RECT
+    doc, c = _objets(tab, tmp_path, TOOL_OBJECT_RECT)
+    _glisser(c, (17, 14), (46, 35))
+    (obj,) = doc.layers[1].objects
+    assert (obj.type, obj.x, obj.y, obj.width, obj.height) == ("rect", 16, 16, 32, 16)
+    assert c.objects.selected == (1, obj.id)
+    assert tab._object_panel.current_object() is obj              # le panneau le montre
+    _clic(c, 40, 40)                                              # un clic : une tuile
+    assert (doc.layers[1].objects[1].x, doc.layers[1].objects[1].width) == (32, 16)
+    _glisser(c, (3, 3), (21, 9), Qt.KeyboardModifier.ControlModifier)   # Ctrl : sans grille
+    sans = doc.layers[1].objects[2]
+    assert (sans.x, sans.y, sans.width, sans.height) == (3, 3, 18, 6)
+    tab._toolbar.action("edit.undo").trigger()
+    assert len(doc.layers[1].objects) == 2
+
+
+def test_ellipse_point_et_polygone(tab, tmp_path):
+    from orvyx.editor.ui.tabs.tilemap_editor import object_tools as ot
+    doc, c = _objets(tab, tmp_path, ot.TOOL_OBJECT_ELLIPSE)
+    _glisser(c, (0, 0), (32, 16))
+    tab._select_tool(ot.TOOL_OBJECT_POINT)
+    _clic(c, 20, 20)
+    tab._select_tool(ot.TOOL_OBJECT_POLYGON)
+    for point in ((0, 32), (32, 32), (16, 48)):
+        _clic(c, *point)
+    QTest.keyClick(c, Qt.Key.Key_Return)
+    ellipse, point, polygone = doc.layers[1].objects
+    assert (ellipse.shape, ellipse.width, ellipse.height) == ("ellipse", 32, 16)
+    assert (point.shape, point.x, point.y) == ("point", 24, 24)    # centre de la tuile
+    assert polygone.shape == "polygon" and (polygone.x, polygone.y) == (0, 32)
+    assert polygone.polygon == [{"x": 0, "y": 0}, {"x": 32, "y": 0}, {"x": 16, "y": 16}]
+    # Échap abandonne un polygone commencé
+    _clic(c, 0, 0)
+    QTest.keyClick(c, Qt.Key.Key_Escape)
+    QTest.keyClick(c, Qt.Key.Key_Return)
+    assert len(doc.layers[1].objects) == 3
+
+
+def test_selectionner_deplacer_et_annuler(tab, tmp_path):
+    from orvyx.core.tilemap import TilemapObject
+    from orvyx.editor.ui.tabs.tilemap_editor.object_tools import TOOL_OBJECT_SELECT
+    doc, c = _objets(tab, tmp_path, TOOL_OBJECT_SELECT)
+    mur = doc.layers[1].add_object(TilemapObject(0, "Mur", "rect", 16, 16, 16, 16))
+    _clic(c, 5, 5)
+    assert c.objects.selected is None
+    _glisser(c, (20, 20), (37, 21))                               # +17 px → une tuile
+    assert (mur.x, mur.y) == (32, 16)
+    assert tab._object_panel._x.value() == 32
+    tab._toolbar.action("edit.undo").trigger()
+    assert (mur.x, mur.y) == (16, 16)
+    tab._toolbar.action("edit.redo").trigger()
+    assert mur.x == 32
+    QTest.keyClick(c, Qt.Key.Key_Right)                           # 1 px
+    QTest.keyClick(c, Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)   # une tuile
+    assert (mur.x, mur.y) == (33, 32)
+    QTest.keyClick(c, Qt.Key.Key_Delete)
+    assert doc.layers[1].objects == [] and c.objects.selected is None
+    tab._toolbar.action("edit.undo").trigger()
+    assert doc.layers[1].objects == [mur]
+
+
+def test_poignees_redimensionner_et_tourner(tab, tmp_path):
+    from orvyx.core.tilemap import TilemapObject
+    from orvyx.editor.ui.tabs.tilemap_editor.object_tools import ROTATE_OFFSET, TOOL_OBJECT_SELECT
+    doc, c = _objets(tab, tmp_path, TOOL_OBJECT_SELECT)
+    zone = doc.layers[1].add_object(TilemapObject(0, "Zone", "rect", 16, 16, 16, 16))
+    c.select_object(1, zone.id)
+    _glisser(c, (32, 32), (47, 45))                               # coin bas-droit
+    assert (zone.x, zone.y, zone.width, zone.height) == (16, 16, 32, 32)
+    # Poignée de rotation au-dessus du milieu ; tirée vers la droite, Maj : pas de 15°
+    poignee = (32, 16 - ROTATE_OFFSET / c.zoom)
+    centre = (32, 32)
+    _glisser(c, poignee, (centre[0] + 40, centre[1] + 1), Qt.KeyboardModifier.ShiftModifier)
+    assert zone.rotation == 90
+    assert c.objects._centre(zone) == pytest.approx(centre)       # tourne sur son centre
+    tab._toolbar.action("edit.undo").trigger()
+    assert (zone.rotation, zone.x, zone.y) == (0, 16, 16)
+
+
+def test_outil_d_objets_sans_calque_d_objets(tab, tmp_path):
+    from orvyx.editor.ui.tabs.tilemap_editor.object_tools import TOOL_OBJECT_RECT
+    doc = _carte(tmp_path)
+    tab._load_doc(doc)
+    tab._select_tool(TOOL_OBJECT_RECT)
+    _glisser(tab._canvas, (0, 0), (32, 32))
+    assert "object layer" in tab._status.currentMessage()
+    assert not any(hasattr(layer, "objects") for layer in doc.layers)
+
+
+def test_panneau_nom_position_et_proprietes(tab, tmp_path):
+    from orvyx.core.tilemap import TilemapObject
+    doc, c = _objets(tab, tmp_path, "objselect")
+    porte = doc.layers[1].add_object(TilemapObject(0, "", "rect", 0, 0, 16, 16))
+    c.select_object(1, porte.id)
+    panel = tab._object_panel
+    panel._name.setText("Porte")
+    panel._name.editingFinished.emit()
+    panel._rotation.setValue(45)
+    panel.add_property("cible")
+    panel._table.item(0, 1).setText("scenes/maison.scene")
+    panel.add_property("arrivee", "Entrée")
+    assert porte.name == "Porte" and porte.rotation == 45
+    assert porte.properties == {"cible": "scenes/maison.scene", "arrivee": "Entrée"}
+    assert panel.title_action("object.delete").isEnabled()
+    tab._toolbar.action("edit.undo").trigger()
+    assert porte.properties == {"cible": "scenes/maison.scene"}
+    assert panel._table.rowCount() == 1                          # le panneau suit l'annulation
+    panel._table.setCurrentCell(0, 0)
+    panel.title_action("property.remove").trigger()
+    assert porte.properties == {}
+    panel.title_action("object.delete").trigger()
+    assert doc.layers[1].objects == [] and c.objects.selected is None
+    assert panel.current_object() is None
+
+
+def test_proprietes_au_format_de_tiled_gardees():
+    from orvyx.core.tilemap import properties_like, property_items
+    tiled = [{"name": "cible", "type": "file", "value": "a.scene"}]
+    assert property_items(tiled) == [("cible", "a.scene")]
+    nouveau = properties_like(tiled, [("cible", "b.scene"), ("debit", 4), ("", "x")])
+    assert nouveau == [{"name": "cible", "type": "file", "value": "b.scene"},
+                       {"name": "debit", "type": "int", "value": 4}]
+    assert properties_like({}, [("a", 1)]) == {"a": 1}
+
+
+def test_magnetisme_suit_le_reglage(app, tab):
+    action = tab._toolbar.action("view.snap")
+    assert action.isChecked() and tab._canvas.snap
+    action.trigger()
+    assert app.settings.get("tilemap.snap") is False and not tab._canvas.snap
+    action.trigger()
+    assert tab._canvas.snap
+
+
+def test_carte_faite_aux_outils_lue_par_le_moteur(tab, tmp_path):
+    """Critère du ticket 8.2 : murs, porte et cheminée faits dans TileMapEd,
+    sans script ; un mur tourné l'est aussi dans le jeu."""
+    from orvyx.core import project as core_project
+    from orvyx.core.scene import EntityData, SceneDocument
+    from orvyx.core.tilemap import TilemapDocument
+    from orvyx.editor.ui.tabs.tilemap_editor import object_tools as ot
+    from orvyx.runtime.engine import Engine
+    from orvyx.runtime.project import Project
+
+    root, _ = core_project.create_project("Jeu", tmp_path, template="Empty",
+                                          width=320, height=240)
+    doc = TilemapDocument(20, 15, 16, 16)
+    doc.add_object_layer("Collisions")
+    doc.add_object_layer("Événements")
+    tab._load_doc(doc)
+    c, panel = tab._canvas, tab._object_panel
+    c._zoom, c._ox, c._oy = 1.0, 0.0, 0.0
+
+    tab._layers_panel.set_active_layer(1)
+    tab._select_tool(ot.TOOL_OBJECT_RECT)
+    _glisser(c, (80, 0), (112, 240))                               # mur vertical
+    panel._name.setText("Mur")
+    panel._name.editingFinished.emit()
+    _glisser(c, (160, 96), (224, 112))                             # mur tourné : 64 × 16
+    panel._rotation.setValue(90)
+
+    tab._layers_panel.set_active_layer(2)
+    _glisser(c, (32, 64), (48, 80))                                # porte
+    panel._name.setText("Porte")
+    panel._name.editingFinished.emit()
+    panel.add_property("cible", "scenes/maison.scene")
+    panel.add_property("arrivee", "Entrée")
+    tab._select_tool(ot.TOOL_OBJECT_POINT)
+    _clic(c, 250, 20)                                              # cheminée
+    panel.add_property("particules", "fumée")
+
+    (root / "maps").mkdir()
+    doc.save(root / "maps" / "village.tmj")
+    scene = SceneDocument.blank("village", 320, 240)
+    carte = EntityData.create("Carte")
+    carte.add_component("TilemapRenderer").props["asset"] = "maps/village.tmj"
+    scene.add_entity(carte)
+    scene.save(root / core_project.MAIN_SCENE)
+
+    engine = Engine(Project.load(str(root)))
+    engine.start()
+    physique = engine.physics
+    assert [x.name for x in physique.collidables_at(96, 120)] == ["Mur"]
+    # Mur tourné de 90° autour de (160, 96) : x 144..160, y 96..160
+    assert physique.collidables_at(152, 150) and not physique.collidables_at(200, 104)
+    porte = next(x for x in physique.map_collidables if x.name == "Porte")
+    assert porte.sensor and porte.properties == {"cible": "scenes/maison.scene",
+                                                 "arrivee": "Entrée"}
+    fumees = [e for e in engine.particles.emitters if e.effect == "smoke"]
+    assert [(e.x, e.y) for e in fumees] == [(248, 24)]

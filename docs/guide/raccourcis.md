@@ -39,6 +39,10 @@ partout.
 | Action | Raccourci |
 |---|---|
 | Crayon, Gomme, Remplissage, Sélection, Pipette, Tampon | ++b++, ++e++, ++f++, ++s++, ++i++, ++t++ |
+| Sélection d'objets, objet rectangle, ellipse, point, polygone | ++v++, ++r++, ++c++, ++p++, ++o++ |
+| Supprimer l'objet / le décaler | ++delete++ / flèches (++shift++ : une tuile) |
+| Finir / abandonner un polygone | ++enter++ / ++escape++ |
+| Sans magnétisme | ++ctrl++ maintenu |
 | Grille | ++g++ |
 | Zoom avant / arrière | ++ctrl+equal++ / ++ctrl+minus++ |
 | Taille réelle / ajuster à la vue | ++ctrl+1++ / ++ctrl+0++ |

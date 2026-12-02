@@ -19,8 +19,9 @@ Classes publiques :
 """
 from __future__ import annotations
 
-import json
 import copy
+import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -100,6 +101,82 @@ class TilemapObject:
     polygon: list[dict] = field(default_factory=list)   # [{x, y}, ...]
     properties: dict = field(default_factory=dict)
 
+    # ── géométrie (repère de la carte, en pixels) ────────────────────────
+
+    #: Nombre de côtés du polygone qui approche une ellipse.
+    ELLIPSE_SEGMENTS = 16
+
+    @property
+    def shape(self) -> str:
+        """Forme : ``"rect"``, ``"ellipse"``, ``"point"`` ou ``"polygon"``."""
+        kind = (self.type or "rect").lower()
+        if kind == "polygon" and self.polygon:
+            return "polygon"
+        return kind if kind in ("ellipse", "point") else "rect"
+
+    def local_to_map(self, lx: float, ly: float) -> tuple[float, float]:
+        """Point du repère de l'objet (origine en ``(x, y)``, non tourné) →
+        point de la carte. Comme Tiled, l'objet tourne autour de ``(x, y)``."""
+        if self.rotation:
+            a = math.radians(float(self.rotation))
+            lx, ly = lx * math.cos(a) - ly * math.sin(a), lx * math.sin(a) + ly * math.cos(a)
+        return float(self.x) + lx, float(self.y) + ly
+
+    def map_to_local(self, mx: float, my: float) -> tuple[float, float]:
+        """Point de la carte → repère de l'objet (inverse de :meth:`local_to_map`)."""
+        lx, ly = mx - float(self.x), my - float(self.y)
+        if self.rotation:
+            a = -math.radians(float(self.rotation))
+            lx, ly = lx * math.cos(a) - ly * math.sin(a), lx * math.sin(a) + ly * math.cos(a)
+        return lx, ly
+
+    def local_outline(self) -> list[tuple[float, float]]:
+        """Contour dans le repère de l'objet (vide pour un point)."""
+        w, h = float(self.width), float(self.height)
+        shape = self.shape
+        if shape == "polygon":
+            return [(float(p.get("x", 0.0)), float(p.get("y", 0.0))) for p in self.polygon]
+        if shape == "ellipse":
+            n = self.ELLIPSE_SEGMENTS
+            return [(w / 2 + w / 2 * math.cos(2 * math.pi * i / n),
+                     h / 2 + h / 2 * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        if shape == "rect":
+            return [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+        return []
+
+    def outline(self) -> list[tuple[float, float]] | None:
+        """Contour dans le repère de la carte (rotation comprise) ; ``None`` pour
+        un point ou un objet sans surface."""
+        local = self.local_outline()
+        if len(local) < 3:
+            return None
+        if self.shape != "polygon" and (self.width <= 0 or self.height <= 0):
+            return None
+        return [self.local_to_map(x, y) for x, y in local]
+
+    def contains(self, mx: float, my: float, tolerance: float = 0.0) -> bool:
+        """Le point ``(mx, my)`` de la carte touche-t-il l'objet ? ``tolerance`` :
+        distance acceptée (en pixels de la carte) autour d'un point ou d'un bord."""
+        lx, ly = self.map_to_local(mx, my)
+        shape = self.shape
+        if shape == "point":
+            return math.hypot(lx, ly) <= max(tolerance, 1.0)
+        if shape == "polygon":
+            pts = self.local_outline()
+            if _point_in_polygon(lx, ly, pts):
+                return True
+            return any(_segment_distance(lx, ly, a, b) <= tolerance
+                       for a, b in zip(pts, pts[1:] + pts[:1]))
+        w, h = float(self.width), float(self.height)
+        if shape == "ellipse" and w > 0 and h > 0:
+            rx, ry = w / 2 + tolerance, h / 2 + tolerance
+            return ((lx - w / 2) / rx) ** 2 + ((ly - h / 2) / ry) ** 2 <= 1.0
+        return -tolerance <= lx <= w + tolerance and -tolerance <= ly <= h + tolerance
+
+    def copy(self) -> "TilemapObject":
+        """Copie indépendante (polygone et propriétés compris)."""
+        return copy.deepcopy(self)
+
     def to_tiled(self) -> dict:
         """Objet au format JSON de Tiled."""
         d: dict[str, Any] = {
@@ -144,6 +221,64 @@ class TilemapObject:
     def from_orvyx(d: dict) -> "TilemapObject":
         """Objet lu depuis le format Orvyx (identique à Tiled)."""
         return TilemapObject.from_tiled(d)
+
+
+def _point_in_polygon(x: float, y: float, pts: list[tuple[float, float]]) -> bool:
+    inside = False
+    n = len(pts)
+    for i in range(n):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+            inside = not inside
+    return inside
+
+
+def _segment_distance(x: float, y: float, a: tuple[float, float],
+                      b: tuple[float, float]) -> float:
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length))
+    return math.hypot(x - (ax + t * dx), y - (ay + t * dy))
+
+
+def property_items(raw) -> list[tuple[str, Any]]:
+    """Propriétés d'un objet ou d'un calque, dans l'ordre : ``[(nom, valeur)]``.
+
+    Accepte les deux formes : dictionnaire (``{"cible": "..."}``) ou liste de
+    Tiled (``[{"name": "cible", "type": "string", "value": "..."}]``).
+    """
+    if isinstance(raw, dict):
+        return [(str(k), v) for k, v in raw.items()]
+    if isinstance(raw, list):
+        return [(str(p.get("name", "")), p.get("value")) for p in raw
+                if isinstance(p, dict) and p.get("name")]
+    return []
+
+
+def properties_like(raw, items: list[tuple[str, Any]]):
+    """Propriétés ``items`` dans la même forme que ``raw`` (liste de Tiled ou
+    dictionnaire) ; un nom vide est ignoré, le dernier doublon l'emporte."""
+    clean: dict[str, Any] = {}
+    for name, value in items:
+        name = str(name).strip()
+        if name:
+            clean[name] = value
+    if isinstance(raw, list):
+        types = {p.get("name"): p.get("type", "string") for p in raw if isinstance(p, dict)}
+        return [{"name": k, "type": types.get(k, _tiled_type(v)), "value": v}
+                for k, v in clean.items()]
+    return clean
+
+
+def _tiled_type(value: Any) -> str:
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    return "string"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -820,6 +955,95 @@ class TilemapDocument:
 
     # ── undo / redo ───────────────────────────────────────────────────────
 
+
+    # ── objets des calques d'objets (avec undo) ─────────────────────────
+
+    def map_object(self, layer_idx: int, obj_id: int) -> TilemapObject | None:
+        """Objet ``obj_id`` du calque d'objets ``layer_idx`` (``None`` : absent)."""
+        layer = self.layer_at(layer_idx)
+        if not isinstance(layer, ObjectLayer):
+            return None
+        return next((o for o in layer.objects if o.id == obj_id), None)
+
+    def add_map_object(self, layer_idx: int, obj: TilemapObject) -> TilemapObject | None:
+        """Ajoute ``obj`` au calque d'objets ``layer_idx`` (annulable).
+
+        Returns:
+            L'objet ajouté (identifiant attribué), ``None`` si le calque n'est
+            pas un calque d'objets.
+        """
+        layer = self.layer_at(layer_idx)
+        if not isinstance(layer, ObjectLayer):
+            return None
+        layer.add_object(obj)
+        self._mark_modified()
+
+        def _undo():
+            layer.remove_object(obj.id)
+            self._mark_modified()
+
+        def _redo():
+            layer.objects.append(obj)
+            self._mark_modified()
+
+        self._undo.push(UndoCommand(f"Add object {obj.id}", _undo, _redo))
+        return obj
+
+    def remove_map_object(self, layer_idx: int, obj_id: int) -> None:
+        """Supprime l'objet ``obj_id`` (annulable ; il revient à sa place)."""
+        layer = self.layer_at(layer_idx)
+        if not isinstance(layer, ObjectLayer):
+            return
+        index = next((i for i, o in enumerate(layer.objects) if o.id == obj_id), None)
+        if index is None:
+            return
+        obj = layer.objects[index]
+
+        def _undo():
+            layer.objects.insert(index, obj)
+            self._mark_modified()
+
+        def _redo():
+            layer.remove_object(obj_id)
+            self._mark_modified()
+
+        _redo()
+        self._undo.push(UndoCommand(f"Delete object {obj_id}", _undo, _redo))
+
+    def set_map_object(self, layer_idx: int, obj_id: int, state: TilemapObject, *,
+                       before: TilemapObject | None = None, text: str = "Edit object") -> None:
+        """Donne à l'objet ``obj_id`` les valeurs de ``state`` (annulable).
+
+        L'objet garde son identité (les vues qui le tiennent restent à jour).
+
+        Args:
+            state: nouvelles valeurs (nom, position, taille, rotation, polygone,
+                propriétés…) ; son ``id`` est ignoré.
+            before: valeurs d'avant, si l'objet a déjà été modifié en direct
+                (glisser à la souris) ; sinon, ses valeurs actuelles.
+        """
+        obj = self.map_object(layer_idx, obj_id)
+        if obj is None:
+            return
+        old = (before or obj).copy()
+        new = state.copy()
+        old.id = new.id = obj.id
+        if old == new:
+            if before is not None:
+                _assign(obj, old)
+            return
+
+        def _undo():
+            _assign(obj, old)
+            self._mark_modified()
+
+        def _redo():
+            _assign(obj, new)
+            self._mark_modified()
+
+        _redo()
+        self._undo.push(UndoCommand(text, _undo, _redo))
+
     def undo(self) -> str | None:
         """Annule la dernière modification.
 
@@ -1010,3 +1234,10 @@ class TilemapDocument:
     def pixel_height(self) -> int:
         """Hauteur de la carte en pixels."""
         return self.height * self.tile_height
+
+
+def _assign(obj: TilemapObject, values: TilemapObject) -> None:
+    """Recopie les champs de ``values`` dans ``obj`` (sauf l'identifiant)."""
+    for name in TilemapObject.__dataclass_fields__:
+        if name != "id":
+            setattr(obj, name, copy.deepcopy(getattr(values, name)))
