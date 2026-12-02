@@ -325,3 +325,56 @@ def test_raccourcis_clavier(app, tab, tmp_path):
     assert app.settings.get("tilemap.show_grid") is False
     QTest.keyClick(tab._canvas, Qt.Key.Key_B)
     assert tab._canvas._tool == "pencil"
+
+
+# ── Tuiles retournées et objets tournés (ticket 8.1) ─────────────────────────
+
+def _carte_bicolore(tmp_path) -> TilemapDocument:
+    """Carte 4 × 3 ; tuile 1 : moitié gauche rouge, moitié droite bleue."""
+    image = QImage(16, 16, QImage.Format.Format_ARGB32)
+    image.fill(QColor(30, 60, 220))
+    QPainter(image).fillRect(0, 0, 8, 16, QColor(220, 30, 30))
+    path = tmp_path / "bicolore.png"
+    image.save(str(path))
+    doc = TilemapDocument(4, 3, 16, 16)
+    doc.add_tileset(TilesetRef(first_gid=1, name="b", image=str(path), tile_width=16,
+                               tile_height=16, image_width=16, image_height=16))
+    return doc
+
+
+def _rendu(canevas, doc):
+    img = QImage(doc.pixel_width, doc.pixel_height, QImage.Format.Format_ARGB32)
+    img.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(img)
+    canevas.render_map(painter)
+    painter.end()
+    return img
+
+
+def _rouge(img, x, y):
+    return img.pixelColor(x, y).red() > 150
+
+
+def test_tuile_retournee_dessinee_comme_dans_tiled(app, tmp_path):
+    from orvyx.core.tilemap import FLIP_DIAGONAL, FLIP_HORIZONTAL
+    from orvyx.editor.ui.tabs.scene_editor.tilemap_images import render_tilemap
+    doc = _carte_bicolore(tmp_path)
+    doc.layers[0].set(0, 0, 1)
+    doc.layers[0].set(1, 0, 1 | FLIP_HORIZONTAL)                    # rouge à droite
+    doc.layers[0].set(2, 0, 1 | FLIP_HORIZONTAL | FLIP_DIAGONAL)    # quart de tour : rouge en haut
+    images = {"TileMapEd": _rendu(_canevas(doc, 1.0, 0, 0), doc),
+              "ScenEd": render_tilemap(doc, tmp_path / "carte.tmj")[0]}
+    for nom, img in images.items():
+        assert _rouge(img, 2, 8) and not _rouge(img, 13, 8), nom
+        assert not _rouge(img, 16 + 2, 8) and _rouge(img, 16 + 13, 8), nom
+        assert _rouge(img, 32 + 8, 2) and not _rouge(img, 32 + 8, 13), nom
+
+
+def test_objet_tourne_dessine_autour_de_son_coin(app, tmp_path):
+    from orvyx.core.tilemap import TilemapObject
+    doc = _carte_bicolore(tmp_path)
+    calque = doc.add_object_layer("Collisions")
+    calque.add_object(TilemapObject(0, "", "rect", 20, 0, 40, 10, rotation=90))
+    img = _rendu(_canevas(doc, 1.0, 0, 0), doc)
+    assert img.pixelColor(15, 30).alpha() > 0                    # x 10..20, y 0..40
+    assert img.pixelColor(40, 5).alpha() == 0                    # sa place sans rotation

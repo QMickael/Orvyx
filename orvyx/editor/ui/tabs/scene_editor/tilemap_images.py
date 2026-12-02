@@ -18,10 +18,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 
-from orvyx.core.tilemap import ImageLayer, TileLayer, TilemapDocument
+from orvyx.core.tilemap import ImageLayer, TileLayer, TilemapDocument, split_gid
+from orvyx.editor.ui.common.tile_flip import draw_flipped
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import resolve_asset
 
 log = logging.getLogger(__name__)
@@ -72,10 +73,12 @@ def render_tilemap(doc: TilemapDocument, map_path: Path) -> tuple[QImage, list[P
                     src = sheet(ts.image) if ts else None
                     if ts is None or src is None:
                         continue
-                    sx, sy, sw, sh = ts.tile_rect(ts.gid_to_local(gid))
-                    painter.drawImage(
-                        QRect(layer.offset_x + tx * tw, layer.offset_y + ty * th, tw, th),
-                        src, QRect(sx, sy, sw, sh))
+                    source = QRect(*ts.tile_rect(ts.gid_to_local(gid)))
+                    draw_flipped(painter,
+                                 QRectF(layer.offset_x + tx * tw, layer.offset_y + ty * th, tw, th),
+                                 split_gid(gid)[1],
+                                 lambda rect, src=src, source=source:
+                                     painter.drawImage(rect, src, QRectF(source)))
         elif isinstance(layer, ImageLayer) and layer.image:
             src = sheet(layer.image)
             if src is not None:
