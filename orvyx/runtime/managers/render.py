@@ -45,7 +45,10 @@ class Drawable:
         anchor: ``"topleft"`` ou ``"center"``.
         layer: ordre de dessin.
         opacity: de 0 à 1.
-        rotation: degrés, sens horaire, autour de l'ancre.
+        rotation: degrés, sens horaire, autour de l'ancre (``"center"`` pour
+            tourner une image sur elle-même).
+        flip_x: image retournée de gauche à droite (miroir, avant la rotation).
+        flip_y: image retournée de haut en bas.
         color: teinte ``(r, g, b)``.
         visible: dessiné ou non.
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
@@ -65,6 +68,7 @@ class Drawable:
         self.layer = layer
         self.opacity = max(0.0, min(1.0, opacity))
         self.rotation = 0.0
+        self.flip_x = self.flip_y = False
         self.color = (255, 255, 255)
         self.visible = True
         self.sprite = render._create_sprite(self)
@@ -111,6 +115,13 @@ class Drawable:
         if self.sprite is not None:
             self._sync_style()
 
+    def set_flip(self, flip_x: bool = False, flip_y: bool = False) -> None:
+        """Retourne l'image (miroirs) ; à utiliser avec l'ancre ``"center"``,
+        sinon l'image se retourne autour de son coin."""
+        self.flip_x, self.flip_y = bool(flip_x), bool(flip_y)
+        if self.sprite is not None:
+            self._sync_scale()
+
     def delete(self) -> None:
         """Retire l'image du rendu."""
         self._render._forget(self)
@@ -128,7 +139,8 @@ class Drawable:
 
     def _sync_scale(self) -> None:
         texture = self.sprite.image
-        self.sprite.update(scale_x=self.width / texture.width, scale_y=self.height / texture.height)
+        self.sprite.update(scale_x=self.width / texture.width * (-1 if self.flip_x else 1),
+                           scale_y=self.height / texture.height * (-1 if self.flip_y else 1))
 
     def _sync_position(self) -> None:
         if self.sprite is None:

@@ -25,7 +25,9 @@ from PySide6.QtCore import (
     Qt, QRect, QPoint, QPointF, QRectF, Signal,
 )
 
+from orvyx.core.tilemap import split_gid
 from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.common.tile_flip import draw_flipped
 
 if TYPE_CHECKING:
     from orvyx.core.tilemap import TilemapDocument
@@ -416,10 +418,12 @@ class TilemapCanvas(QWidget):
                 dest = self._tile_rect_widget(tx, ty)
                 if not dest.intersects(QRectF(self.rect())):
                     continue
-                painter.drawPixmap(dest.toRect(),
-                                   pm.scaled(dest.toRect().size(),
-                                             Qt.AspectRatioMode.IgnoreAspectRatio,
-                                             Qt.TransformationMode.FastTransformation))
+                draw_flipped(painter, dest, split_gid(gid)[1],
+                             lambda rect, pm=pm: painter.drawPixmap(
+                                 rect.toRect(),
+                                 pm.scaled(rect.toRect().size(),
+                                           Qt.AspectRatioMode.IgnoreAspectRatio,
+                                           Qt.TransformationMode.FastTransformation)))
 
     def _draw_object_layer(self, painter: QPainter, layer, tw: float, th: float) -> None:
         pen = QPen(QColor(layer.color), max(1, self._zoom))
@@ -437,6 +441,12 @@ class TilemapCanvas(QWidget):
             y = self._oy + obj.y * self._zoom
             w = obj.width  * self._zoom
             h = obj.height * self._zoom
+            # Comme Tiled (et le jeu) : l'objet tourne autour de son coin (x, y).
+            painter.save()
+            if obj.rotation:
+                painter.translate(x, y)
+                painter.rotate(float(obj.rotation))
+                painter.translate(-x, -y)
             if obj.type == "point":
                 r = max(3.0, self._zoom * 2)
                 painter.drawEllipse(QRectF(x - r, y - r, r*2, r*2))
@@ -444,6 +454,8 @@ class TilemapCanvas(QWidget):
                 pts = [QPointF(x + p["x"] * self._zoom,
                                y + p["y"] * self._zoom) for p in obj.polygon]
                 painter.drawPolygon(*pts)
+            elif obj.type == "ellipse":
+                painter.drawEllipse(QRectF(x, y, w, h))
             else:
                 painter.drawRect(QRectF(x, y, w, h))
             # Nom
@@ -451,6 +463,7 @@ class TilemapCanvas(QWidget):
                 painter.setPen(QColor(layer.color))
                 painter.drawText(QPointF(x + 2, y - 2), obj.name)
                 painter.setPen(pen)
+            painter.restore()
 
     def _draw_image_layer(self, painter: QPainter, layer) -> None:
         if not layer.image:

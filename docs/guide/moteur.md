@@ -28,6 +28,11 @@ direction) l'anime ; une « Caméra » principale le suit.
 - Une zone avec la propriété `dialogue` se lit avec la touche Action (un panneau).
 - Un objet avec la propriété `particules` émet un effet (une cheminée : `fumée`).
 
+Une carte tournée dans ScenEd (rotation du Transform) l'est aussi dans le jeu,
+avec ses murs et ses zones : elle tourne autour de son coin haut-gauche. Les
+tuiles retournées ou tournées dans Tiled, et les objets tournés, sont lus
+comme dans Tiled.
+
 ## Menus
 
 Échap ou P ouvre la pause (Reprendre, Options, Menu principal, Quitter le jeu).

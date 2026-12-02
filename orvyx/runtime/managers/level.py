@@ -114,15 +114,10 @@ class LevelManager(Manager):
         if world is None:
             return None
         for loaded in world.maps:
-            ox, oy = loaded.bounds[0], loaded.bounds[1]
-            transform = loaded.entity.get_component("Transform")
-            props = transform.props if transform is not None else {}
-            sx, sy = float(props.get("scale_x", 1.0)), float(props.get("scale_y", 1.0))
             for layer in loaded.object_layers:
                 for obj in layer.objects:
                     if obj.name == name:
-                        return (ox + (obj.x + obj.width / 2) * sx,
-                                oy + (obj.y + obj.height / 2) * sy)
+                        return loaded.object_center(obj)
         return None
 
     def place_player(self, name: str) -> bool:

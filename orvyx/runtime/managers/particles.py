@@ -341,17 +341,14 @@ class ParticleManager(Manager):
                       screen=bool(props.get("screen", False)), entity=entity)
         world = getattr(self.engine, "world", None)
         for loaded in world.maps if world is not None else ():
-            ox, oy = loaded.bounds[0], loaded.bounds[1]
-            transform = loaded.entity.get_component("Transform")
-            tp = transform.props if transform is not None else {}
-            sx, sy = float(tp.get("scale_x", 1.0)), float(tp.get("scale_y", 1.0))
+            sx, sy = (abs(v) for v in loaded.scale)
             for layer in loaded.object_layers:
                 for obj in layer.objects:
                     props = map_properties(obj.properties)
                     effect = next((props[k] for k in MAP_KEYS if props.get(k)), None)
                     if effect:
-                        self.emit(str(effect), ox + (obj.x + obj.width / 2) * sx,
-                                  oy + (obj.y + obj.height / 2) * sy,
+                        x, y = loaded.object_center(obj)
+                        self.emit(str(effect), x, y,
                                   width=obj.width * sx, height=obj.height * sy,
                                   rate=float(props.get("debit", props.get("rate", 0)) or 0) or None)
 

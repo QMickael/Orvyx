@@ -14,6 +14,7 @@ Classes publiques :
   ImageLayer       — couche image de fond
   TilesetRef       — référence à un tileset (embedded)
   TilemapObject    — objet dans une ObjectLayer
+  TileFlip         — retournement d'une tuile (bits hauts du GID, comme Tiled)
   (UndoStack / UndoCommand : voir orvyx.core.undo)
 """
 from __future__ import annotations
@@ -29,6 +30,55 @@ from orvyx.core.undo import UndoCommand, UndoStack  # noqa: F401  (réexportés)
 
 # Version du format natif Orvyx — à incrémenter si le schéma change
 ORVYX_FORMAT_VERSION = "1.0"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  RETOURNEMENT DES TUILES (bits hauts du GID, format Tiled)
+# ══════════════════════════════════════════════════════════════════════════════
+
+FLIP_HORIZONTAL = 0x80000000
+FLIP_VERTICAL = 0x40000000
+FLIP_DIAGONAL = 0x20000000
+ROTATE_HEX_120 = 0x10000000           # cartes hexagonales : lu, ignoré
+#: Bits du numéro de tuile, sans les retournements.
+GID_MASK = 0x0FFFFFFF
+
+
+@dataclass(frozen=True)
+class TileFlip:
+    """Retournement d'une tuile posée, lu dans les bits hauts de son GID.
+
+    Tiled applique d'abord la diagonale (échange des axes x et y), puis les
+    miroirs horizontal et vertical. Tiled tourne une tuile ainsi : de 90° dans
+    le sens horaire = diagonale + horizontal ; de 180° = horizontal + vertical.
+    """
+
+    horizontal: bool = False
+    vertical: bool = False
+    diagonal: bool = False
+
+    @property
+    def any(self) -> bool:
+        """La tuile est-elle retournée ?"""
+        return self.horizontal or self.vertical or self.diagonal
+
+    def as_rotation(self) -> tuple[float, bool, bool]:
+        """Le même retournement en ``(angle, miroir_x, miroir_y)`` : l'image est
+        d'abord retournée par les miroirs, puis tournée de ``angle`` degrés dans
+        le sens horaire (à l'écran, y vers le bas) autour de son centre."""
+        if not self.diagonal:
+            return 0.0, self.horizontal, self.vertical
+        # diagonale = miroir vertical puis quart de tour horaire ; un miroir
+        # placé avant une rotation en inverse le sens.
+        angle = 90.0 if self.horizontal == self.vertical else -90.0
+        return angle, self.horizontal, not self.vertical
+
+
+def split_gid(raw: int) -> tuple[int, TileFlip]:
+    """Sépare un GID de carte en numéro de tuile et retournement."""
+    raw = int(raw)
+    return raw & GID_MASK, TileFlip(bool(raw & FLIP_HORIZONTAL), bool(raw & FLIP_VERTICAL),
+                                    bool(raw & FLIP_DIAGONAL))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -397,8 +447,8 @@ class TilesetRef:
         return self.columns * rows
 
     def gid_to_local(self, gid: int) -> int:
-        """Numéro de la tuile dans ce jeu à partir de son GID."""
-        return gid - self.first_gid
+        """Numéro de la tuile dans ce jeu à partir de son GID (retournement ignoré)."""
+        return (gid & GID_MASK) - self.first_gid
 
     def local_to_cell(self, local: int) -> tuple[int, int]:
         """Colonne et ligne d'une tuile (numéro local) dans l'image."""
@@ -617,7 +667,11 @@ class TilemapDocument:
         self._mark_modified()
 
     def tileset_for_gid(self, gid: int) -> TilesetRef | None:
-        """Jeu de tuiles auquel appartient le GID ``gid`` (``None`` : aucun)."""
+        """Jeu de tuiles auquel appartient le GID ``gid`` (``None`` : aucun) ;
+        les bits de retournement sont ignorés."""
+        gid &= GID_MASK
+        if not gid:
+            return None
         result = None
         for ts in self.tilesets:
             if ts.first_gid <= gid:

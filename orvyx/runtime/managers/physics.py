@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import pymunk
@@ -346,12 +347,10 @@ class PhysicsManager(Manager):
         if world is None:
             return
         for loaded in world.maps:
-            sx, sy = _scale(loaded.entity)
-            origin = (loaded.bounds[0], loaded.bounds[1])
             for layer in loaded.object_layers:
                 walls = is_collision_layer(layer)
                 for obj in layer.objects:
-                    self._add_map_object(obj, layer.name, walls, origin, (sx, sy))
+                    self._add_map_object(obj, layer.name, walls, loaded.to_world)
         if bounds is not None:
             self._add_edges(bounds)
 
@@ -372,11 +371,13 @@ class PhysicsManager(Manager):
         self.map_collidables.append(collidable)
 
     def _add_map_object(self, obj: TilemapObject, layer: str, wall: bool,
-                        origin: tuple[float, float], scale: tuple[float, float]) -> None:
+                        to_world: Callable[[float, float], tuple[float, float]]) -> None:
+        """Mur ou zone pour ``obj`` ; ``to_world`` place un point de la carte
+        dans le monde (échelle et rotation de la carte)."""
         outline = _outline(obj)
         if outline is None:
             return
-        points = [(origin[0] + px * scale[0], origin[1] + py * scale[1]) for px, py in outline]
+        points = [to_world(px, py) for px, py in outline]
         kind = KIND_WALL if wall else KIND_ZONE
         collidable = Collidable(kind, obj.name, map_object=obj, layer=layer, sensor=not wall)
         shapes = _static_shapes(self.space.static_body, points)
@@ -440,10 +441,3 @@ def _is_convex(points: list[tuple[float, float]]) -> bool:
             return False
     return True
 
-
-def _scale(entity: EntityData) -> tuple[float, float]:
-    transform = entity.get_component("Transform")
-    if transform is None:
-        return 1.0, 1.0
-    return (float(transform.props.get("scale_x", 1.0)),
-            float(transform.props.get("scale_y", 1.0)))
