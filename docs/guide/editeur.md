@@ -38,8 +38,9 @@ Toutes les modifications s'annulent (++ctrl+z++).
 
 Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**
 (tuiles, objets, images), panneau **Tilesets** (images découpées en tuiles),
-outils crayon, gomme, remplissage, sélection, pipette, tampon. Voir le
-[tutoriel](../tutoriels/carte-de-tuiles.md).
+outils crayon, gomme, remplissage, sélection, pipette, tampon ; outils
+d'objets (murs, portes, zones, points) et panneau **Objet** pour leurs
+propriétés. Voir le [tutoriel](../tutoriels/carte-de-tuiles.md).
 
 ## SpritEd
 

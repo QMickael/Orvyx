@@ -40,6 +40,35 @@ points) et d'images. Chaque calque a sa visibilité, son verrou et son opacité 
 un double-clic le renomme, le clic droit le duplique ou le supprime. Les
 outils dessinent sur le calque actif.
 
+## 4 bis. Murs, portes et zones : les objets
+
+Les calques d'objets ne se dessinent pas en jeu : ils disent au moteur où
+sont les murs (calque nommé « Collisions ») et les zones (les autres calques).
+Ajoutez un calque d'objets (**+** du panneau Calques), puis :
+
+| Outil | Raccourci | Geste |
+|---|---|---|
+| Objet rectangle, ellipse | ++r++, ++c++ | glisser ; un clic = une tuile |
+| Objet point | ++p++ | clic (au centre de la tuile) |
+| Objet polygone | ++o++ | un clic par sommet ; double-clic ou ++enter++ pour finir |
+| Sélection d'objets | ++v++ | clic pour choisir, glisser pour déplacer |
+
+Avec la sélection : les carrés des coins redimensionnent, le rond au-dessus
+fait tourner l'objet sur son centre (++shift++ : par 15°), ++delete++ le
+supprime, les flèches le décalent d'un pixel (++shift++ : d'une tuile). Les
+objets se calent sur la grille (bouton aimant ; ++ctrl++ maintenu : sans).
+
+Le panneau **Objet** montre le nom, la position, la taille, la rotation et les
+**propriétés** de l'objet choisi. Le **+** de son en-tête propose celles que
+lit le moteur :
+
+- `cible` et `arrivee` : une **porte** (scène d'arrivée, nom de l'objet où le
+  joueur apparaît) ;
+- `dialogue` : un panneau qu'on lit avec la touche Action ;
+- `particules` (et `debit`) : un effet, par exemple `fumée` sur une cheminée.
+
+« Autre propriété… » en ajoute une libre, que vos scripts peuvent lire.
+
 ## 5. Enregistrer et exporter
 
 - **Fichier → Enregistrer** (++ctrl+s++) / **Enregistrer sous…**

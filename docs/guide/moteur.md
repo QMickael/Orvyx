@@ -20,6 +20,10 @@ direction) l'anime ; une « Caméra » principale le suit.
 
 ## Murs, zones et portes (TileMapEd)
 
+Ils se dessinent avec les outils d'objets de TileMapEd (voir le
+[tutoriel](../tutoriels/carte-de-tuiles.md)).
+
+
 - Un calque d'objets nommé « Collisions » (ou avec la propriété `collision`)
   donne les murs. Le bord de la carte est un mur.
 - Les autres calques d'objets donnent des **zones** : on y entre sans être arrêté.

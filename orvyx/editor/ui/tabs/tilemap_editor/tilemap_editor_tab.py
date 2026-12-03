@@ -9,7 +9,7 @@ Architecture (fenêtre interne, pour les panneaux ancrables) :
   │  OrvyxToolBar : outils │ zoom │ … │ annuler, grille  │
   ├────────────┬───────────────────────┬─────────────────┤
   │ LayersPanel│     TilemapCanvas     │  TilesetPanel   │
-  │   (dock)   │       (centre)        │     (dock)      │
+  │   (dock)   │       (centre)        │  ObjectPanel    │
   ├────────────┴───────────────────────┴─────────────────┤
   │  OrvyxStatusBar : position, GID, couche, outil, zoom │
   └──────────────────────────────────────────────────────┘
@@ -38,6 +38,11 @@ from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.tilemap_editor.layers_panel import LayersPanel
+from orvyx.editor.ui.tabs.tilemap_editor.object_panel import ObjectPanel
+from orvyx.editor.ui.tabs.tilemap_editor.object_tools import (
+    OBJECT_TOOLS, TOOL_OBJECT_ELLIPSE, TOOL_OBJECT_POINT, TOOL_OBJECT_POLYGON, TOOL_OBJECT_RECT,
+    TOOL_OBJECT_SELECT,
+)
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
     TOOL_EYEDROP, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_SELECT, TOOL_STAMP,
     TilemapCanvas,
@@ -55,6 +60,16 @@ TOOLS = {
     TOOL_EYEDROP: (QT_TRANSLATE_NOOP("TileMapEd", "Eyedropper"), "tool.picker", "I"),
     TOOL_STAMP:   (QT_TRANSLATE_NOOP("TileMapEd", "Stamp"),      "tool.stamp",  "T"),
 }
+
+#: Outils d'objets (calques d'objets) : même forme que TOOLS.
+OBJECT_TOOL_INFO = {
+    TOOL_OBJECT_SELECT:  (QT_TRANSLATE_NOOP("TileMapEd", "Select objects"), "tool.select",    "V"),
+    TOOL_OBJECT_RECT:    (QT_TRANSLATE_NOOP("TileMapEd", "Rectangle object"), "tool.rectangle", "R"),
+    TOOL_OBJECT_ELLIPSE: (QT_TRANSLATE_NOOP("TileMapEd", "Ellipse object"), "tool.circle",    "C"),
+    TOOL_OBJECT_POINT:   (QT_TRANSLATE_NOOP("TileMapEd", "Point object"),   "tool.point",     "P"),
+    TOOL_OBJECT_POLYGON: (QT_TRANSLATE_NOOP("TileMapEd", "Polygon object"), "tool.polygon",   "O"),
+}
+ALL_TOOLS = {**TOOLS, **OBJECT_TOOL_INFO}
 
 # ══════════════════════════════════════════════════════════════════════════════
 #  DIALOG — NOUVELLE CARTE
@@ -208,8 +223,8 @@ class TilemapStatusBar(OrvyxStatusBar):
     def update_tool(self, tool: str):
         """Affiche le nom (traduit) de l'outil courant."""
         self._tool_id = tool
-        if tool in TOOLS:
-            self.set_field("tool", translate("TileMapEd", TOOLS[tool][0]))
+        if tool in ALL_TOOLS:
+            self.set_field("tool", translate("TileMapEd", ALL_TOOLS[tool][0]))
 
     def update_layer(self, name: str):
         """Affiche le nom du calque actif."""
@@ -266,6 +281,10 @@ class TilemapEditorTab(BaseEditorTab):
         self._canvas.tile_painted.connect(self._on_tile_painted)
         self._canvas.tile_picked.connect(self._on_tile_picked)
         self._canvas.undo_redo_changed.connect(self._refresh_undo_redo)
+        self._canvas.object_selected.connect(self._on_object_selected)
+        self._canvas.object_changed.connect(self._on_object_changed)
+        self._canvas.layer_requested.connect(self._on_layer_requested)
+        self._canvas.object_layer_needed.connect(self._on_object_layer_needed)
         self._window.setCentralWidget(self._canvas)
 
         self._toolbar = self._build_toolbar()
@@ -285,6 +304,13 @@ class TilemapEditorTab(BaseEditorTab):
         self._window.resizeDocks([self._layers_panel, self._tileset_panel], [220, 260],
                                  Qt.Orientation.Horizontal)
 
+        self._object_panel = ObjectPanel(app, self._window)
+        self._object_panel.setMinimumWidth(200)
+        self._object_panel.edited.connect(self._on_object_panel_edited)
+        self._window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._object_panel)
+        self._window.splitDockWidget(self._tileset_panel, self._object_panel,
+                                     Qt.Orientation.Vertical)
+
         self._status = TilemapStatusBar()
         self._window.setStatusBar(self._status)
         self._canvas.zoom_changed.connect(self._status.update_zoom)
@@ -293,6 +319,7 @@ class TilemapEditorTab(BaseEditorTab):
         settings = app.settings
         self._apply_show_grid(settings.get("tilemap.show_grid"))
         self._canvas.set_grid_color(settings.get("tilemap.grid_color"))
+        self._apply_snap(settings.get("tilemap.snap"))
         settings.changed.connect(self._on_setting_changed)
 
         self._select_tool(TOOL_PENCIL, emit=False)
@@ -323,6 +350,9 @@ class TilemapEditorTab(BaseEditorTab):
         em = self.menu_bar.addMenu(translate("TileMapEd", "Edit"))
         em.addAction(tb.action("edit.undo"))
         em.addAction(tb.action("edit.redo"))
+        em.addSeparator()
+        em.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Delete object"),
+                                          self._on_delete_object))
 
         mm = self.menu_bar.addMenu(translate("TileMapEd", "Map"))
         mm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("TileMapEd", "Resize…"),
@@ -339,8 +369,9 @@ class TilemapEditorTab(BaseEditorTab):
         vm.addAction(tb.action("zoom.fit"))
         vm.addSeparator()
         vm.addAction(tb.action("view.grid"))
+        vm.addAction(tb.action("view.snap"))
         vm.addSeparator()
-        for dock in (self._layers_panel, self._tileset_panel):
+        for dock in (self._layers_panel, self._tileset_panel, self._object_panel):
             vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
 
     def _build_toolbar(self) -> OrvyxToolBar:
@@ -357,8 +388,9 @@ class TilemapEditorTab(BaseEditorTab):
                       cmd.slot("file.save", self), shortcut="Ctrl+S")
         tb.add_separator()
 
+        # Un seul groupe (un outil à la fois) : tuiles, puis objets
         tools = tb.add_group([(f"tool.{tid}", text, icon, sc)
-                              for tid, (text, icon, sc) in TOOLS.items()])
+                              for tid, (text, icon, sc) in ALL_TOOLS.items()])
         tools.triggered.connect(lambda a: self._select_tool(a.data().removeprefix("tool.")))
         tb.add_separator()
         # Ni « − » ni « + » : la molette et Ctrl+= / Ctrl+− (menu Vue) suffisent
@@ -374,6 +406,8 @@ class TilemapEditorTab(BaseEditorTab):
         tb.add_separator()
         tb.add_action("view.grid", QT_TRANSLATE_NOOP("TileMapEd", "Show / hide grid"),
                       "view.grid", self._on_toggle_grid, shortcut="G", checkable=True)
+        tb.add_action("view.snap", QT_TRANSLATE_NOOP("TileMapEd", "Snap objects to grid"),
+                      "view.snap", self._on_toggle_snap, checkable=True)
         # Les raccourcis des actions valent dans tout l'onglet, pas seulement la barre
         for action_id in tb.action_ids():
             self.addAction(tb.action(action_id))
@@ -415,6 +449,19 @@ class TilemapEditorTab(BaseEditorTab):
         self._toolbar.action(f"tool.{tool}").setChecked(True)
         self._canvas.set_tool(tool)
         self._status.update_tool(tool)
+        if tool in OBJECT_TOOLS:
+            self._activate_object_layer()
+
+    def _activate_object_layer(self) -> None:
+        """Outil d'objets choisi sur un calque de tuiles : passe au calque
+        d'objets le plus haut, s'il y en a un."""
+        if self._doc is None or hasattr(self._doc.layer_at(self._layers_panel.active_index),
+                                        "objects"):
+            return
+        for idx in range(len(self._doc.layers) - 1, -1, -1):
+            if hasattr(self._doc.layers[idx], "objects"):
+                self._layers_panel.set_active_layer(idx)
+                return
 
     # ══════════════════════════════════════════════════════════════════════
     #  GRILLE
@@ -428,8 +475,17 @@ class TilemapEditorTab(BaseEditorTab):
         self._toolbar.action("view.grid").setChecked(visible)
         self._canvas.set_show_grid(visible)
 
+    def _on_toggle_snap(self, checked: bool) -> None:
+        self.app.settings.set("tilemap.snap", bool(checked))
+
+    def _apply_snap(self, on: bool) -> None:
+        self._toolbar.action("view.snap").setChecked(on)
+        self._canvas.set_snap(on)
+
     def _on_setting_changed(self, key: str, value) -> None:
-        if key == "tilemap.show_grid":
+        if key == "tilemap.snap":
+            self._apply_snap(value)
+        elif key == "tilemap.show_grid":
             self._apply_show_grid(value)
         elif key == "tilemap.grid_color":
             self._canvas.set_grid_color(value)
@@ -509,6 +565,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._canvas.set_document(doc)
         self._layers_panel.set_document(doc)
         self._tileset_panel.set_document(doc)
+        self._object_panel.set_document(doc)
         self._refresh_undo_redo()
         self._status.update_size(
             doc.width, doc.height, doc.tile_width, doc.tile_height
@@ -549,8 +606,32 @@ class TilemapEditorTab(BaseEditorTab):
         self._update_layer_status()
 
     def _on_layers_changed(self) -> None:
-        self._canvas.update()
+        self._canvas.refresh_objects()
         self._update_layer_status()
+
+    # ══════════════════════════════════════════════════════════════════════
+    #  OBJETS
+    # ══════════════════════════════════════════════════════════════════════
+
+    def _on_object_selected(self, layer_idx: int, obj_id: int) -> None:
+        self._object_panel.show_object(layer_idx if layer_idx >= 0 else None, obj_id)
+
+    def _on_object_changed(self) -> None:
+        self._object_panel.refresh()
+
+    def _on_object_panel_edited(self) -> None:
+        self._canvas.refresh_objects()
+        self._refresh_undo_redo()
+
+    def _on_layer_requested(self, idx: int) -> None:
+        self._layers_panel.set_active_layer(idx)
+
+    def _on_object_layer_needed(self) -> None:
+        self._status.show_message(QT_TRANSLATE_NOOP(
+            "TileMapEd", "Select an object layer (or add one) to create objects."), 4000)
+
+    def _on_delete_object(self) -> None:
+        self._canvas.objects.delete_selected()
 
     # ══════════════════════════════════════════════════════════════════════
     #  SLOTS TILESET
@@ -579,13 +660,13 @@ class TilemapEditorTab(BaseEditorTab):
     def _on_undo(self) -> None:
         if self._doc:
             self._doc.undo()
-            self._canvas.update()
+            self._canvas.refresh_objects()
             self._refresh_undo_redo()
 
     def _on_redo(self) -> None:
         if self._doc:
             self._doc.redo()
-            self._canvas.update()
+            self._canvas.refresh_objects()
             self._refresh_undo_redo()
 
     def _refresh_undo_redo(self) -> None:

@@ -162,6 +162,7 @@ def _build_schema() -> dict[str, Setting]:
         "tilemap.show_grid":     Setting(True, doc="Afficher la grille"),
         "tilemap.grid_color":    Setting("", check=_is_color_or_auto,
                                          doc="Couleur de la grille ; \"\" = automatique (thème)"),
+        "tilemap.snap":          Setting(True, doc="Objets calés sur la grille des tuiles"),
 
         # ── CodEd ─────────────────────────────────────────────────────────
         "coded.font":             Setting("Monospace", doc="Police de l'éditeur de code"),

@@ -7,6 +7,8 @@ Canvas interactif de TileMapEd.
 • Zoom centré sur curseur (molette)
 • Pan (clic milieu ou Space+drag)
 • Outils : Pencil, Eraser, Flood-fill, Select-rect, Eyedropper, Stamp
+• Outils d'objets (voir object_tools.py) : sélection, rectangle, ellipse,
+  point, polygone
 • Grille pixel configurable
 • Hover-highlight de la tuile courante
 • Signal tile_hovered(x, y), tile_painted(layer_idx, x, y, gid)
@@ -28,6 +30,9 @@ from PySide6.QtCore import (
 from orvyx.core.tilemap import split_gid
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.common.tile_flip import draw_flipped
+from orvyx.editor.ui.tabs.tilemap_editor.object_tools import (
+    OBJECT_TOOLS, TOOL_OBJECT_SELECT, ObjectEditor,
+)
 
 if TYPE_CHECKING:
     from orvyx.core.tilemap import TilemapDocument
@@ -101,6 +106,12 @@ class TilemapCanvas(QWidget):
     selection_changed(QRect): sélection rectangulaire (en tuiles).
         zoom_changed(float): nouveau zoom.
         undo_redo_changed: l'historique a changé.
+        object_selected(int, int): calque et identifiant de l'objet
+            sélectionné ((-1, -1) : aucun).
+        object_changed: l'objet sélectionné a bougé (pendant un glisser aussi).
+        layer_requested(int): un clic a sélectionné un objet d'un autre calque.
+        object_layer_needed: un outil d'objets a servi sur un calque qui n'est
+            pas un calque d'objets.
     """
     tile_hovered  = Signal(int, int)          # (tx, ty) tuile sous curseur
     tile_painted  = Signal(int, int, int, int)# (layer_idx, tx, ty, gid)
@@ -108,6 +119,10 @@ class TilemapCanvas(QWidget):
     tile_picked   = Signal(int)                # GID récupéré par eyedropper
     undo_redo_changed = Signal()               # après undo/redo
     zoom_changed  = Signal(float)              # nouveau facteur de zoom
+    object_selected = Signal(int, int)         # (calque, identifiant) ; (-1, -1) : aucun
+    object_changed = Signal()
+    layer_requested = Signal(int)
+    object_layer_needed = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -146,6 +161,8 @@ class TilemapCanvas(QWidget):
         self._painted_cells: set[tuple[int,int]] = set()
 
         self._cache = PixmapCache()
+        self.snap = True               # magnétisme des objets sur la grille
+        self._objects = ObjectEditor(self)
         self._show_grid = True
         self._grid_color = ""          # "" : automatique (encre du thème)
         self.apply_theme()
@@ -156,6 +173,8 @@ class TilemapCanvas(QWidget):
         """Affiche ``doc`` (la vue se recadre)."""
         self._doc = doc
         self._layer_idx = 0
+        self._objects.cancel()
+        self._objects.select(None)
         self._zoom = 1.0
         self._center_map()
         # Pas encore de taille réelle (onglet jamais affiché) : recadrer au 1er affichage
@@ -169,7 +188,10 @@ class TilemapCanvas(QWidget):
         self.update()
 
     def set_tool(self, tool: str) -> None:
-        """Outil courant (``pencil``, ``eraser``, ``fill``, ``select``, ``eyedrop``, ``stamp``)."""
+        """Outil courant (``pencil``, ``eraser``, ``fill``, ``select``, ``eyedrop``,
+        ``stamp``, ou un outil d'objets : voir :data:`.object_tools.OBJECT_TOOLS`)."""
+        if tool != self._tool:
+            self._objects.cancel()
         self._tool = tool
         cursors = {
             TOOL_PENCIL:  Qt.CursorShape.CrossCursor,
@@ -179,7 +201,8 @@ class TilemapCanvas(QWidget):
             TOOL_EYEDROP: Qt.CursorShape.CrossCursor,
             TOOL_STAMP:   Qt.CursorShape.CrossCursor,
         }
-        self.setCursor(cursors.get(tool, Qt.CursorShape.CrossCursor))
+        cursor = Qt.CursorShape.ArrowCursor if tool == TOOL_OBJECT_SELECT else Qt.CursorShape.CrossCursor
+        self.setCursor(cursors.get(tool, cursor))
         self.update()
 
     def set_gid(self, gid: int) -> None:
@@ -236,7 +259,73 @@ class TilemapCanvas(QWidget):
         self._ox += (size.width()  - old.width())  / 2
         self._oy += (size.height() - old.height()) / 2
 
+    # ── objets ────────────────────────────────────────────────────────────
+
+    @property
+    def document(self) -> "TilemapDocument | None":
+        """La carte affichée."""
+        return self._doc
+
+    @property
+    def active_layer(self) -> int:
+        """Indice du calque actif."""
+        return self._layer_idx
+
+    @property
+    def objects(self) -> ObjectEditor:
+        """Outils d'objets (sélection, création…)."""
+        return self._objects
+
+    def set_snap(self, on: bool) -> None:
+        """Magnétisme des objets sur la grille des tuiles."""
+        self.snap = bool(on)
+
+    def select_object(self, layer_idx: int | None, obj_id: int | None = None) -> None:
+        """Sélectionne un objet (``None`` : aucun)."""
+        self._objects.select(layer_idx, obj_id)
+        self.update()
+
+    def request_layer(self, idx: int) -> None:
+        """Appelé par les outils d'objets : rend ``idx`` actif."""
+        self._layer_idx = idx
+        self.layer_requested.emit(idx)
+
+    def on_object_selection_changed(self) -> None:
+        """Appelé par les outils d'objets : la sélection a changé."""
+        layer_idx, obj_id = self._objects.selected or (-1, -1)
+        self.object_selected.emit(layer_idx, obj_id)
+        self.update()
+
+    def on_object_changed(self) -> None:
+        """Appelé par les outils d'objets : l'objet bouge (pas encore enregistré)."""
+        self.object_changed.emit()
+        self.update()
+
+    def on_object_committed(self) -> None:
+        """Appelé par les outils d'objets : une modification est enregistrée."""
+        self.undo_redo_changed.emit()
+        self.object_changed.emit()
+        self.update()
+
+    def on_object_layer_needed(self) -> None:
+        """Appelé par les outils d'objets : il faut un calque d'objets actif."""
+        self.object_layer_needed.emit()
+
+    def refresh_objects(self) -> None:
+        """Après annuler / rétablir : oublie la sélection d'un objet disparu."""
+        self._objects.refresh()
+        self.object_changed.emit()
+        self.update()
+
     # ── coordonnées ───────────────────────────────────────────────────────
+
+    def widget_to_map(self, wx: float, wy: float) -> tuple[float, float]:
+        """Point du canevas → point de la carte (pixels de la carte)."""
+        return (wx - self._ox) / self._zoom, (wy - self._oy) / self._zoom
+
+    def map_to_widget(self, mx: float, my: float) -> QPointF:
+        """Point de la carte → point du canevas."""
+        return QPointF(self._ox + mx * self._zoom, self._oy + my * self._zoom)
 
     def _widget_to_tile(self, wx: float, wy: float) -> tuple[int, int]:
         if self._doc is None:
@@ -274,6 +363,8 @@ class TilemapCanvas(QWidget):
         self._missing_tile = t.get_color("canvas.missing")
         self._hover_border = self._ink_alpha(120 if t.is_dark else 100)
         self._hover_fill   = self._ink_alpha(18 if t.is_dark else 15)
+        if hasattr(self, "_objects"):
+            self._objects.apply_theme()
         self.update()
 
     def _ink_alpha(self, alpha: int) -> QColor:
@@ -327,7 +418,8 @@ class TilemapCanvas(QWidget):
         painter.drawRect(map_rect.adjusted(-1, -1, 1, 1))
 
         # Highlight tuile courante
-        self._draw_hover(painter, tw, th)
+        if self._tool != TOOL_OBJECT_SELECT:
+            self._draw_hover(painter, tw, th)
 
         # Sélection
         if self._sel_rect:
@@ -336,6 +428,9 @@ class TilemapCanvas(QWidget):
         # Aperçu stamp
         if self._tool == TOOL_STAMP and self._mouse_tx >= 0:
             self._draw_stamp_preview(painter, tw, th)
+
+        # Objet sélectionné, poignées, objet en cours de création
+        self._objects.paint(painter, self._tool)
 
     def _draw_layers(self, painter: QPainter, tw: float, th: float) -> None:
         for layer in self._doc.layers:
@@ -570,6 +665,10 @@ class TilemapCanvas(QWidget):
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
             return
 
+        if event.button() == Qt.MouseButton.LeftButton and self._tool in OBJECT_TOOLS:
+            self._objects.press(pos, event.modifiers(), self._tool)
+            return
+
         if event.button() == Qt.MouseButton.LeftButton:
             tx, ty = self._widget_to_tile(pos.x(), pos.y())
             self._painted_cells.clear()
@@ -602,6 +701,10 @@ class TilemapCanvas(QWidget):
                 self.tile_hovered.emit(tx, ty)
             self.update()
 
+        if self._tool in OBJECT_TOOLS:
+            self._objects.move(pos, event.modifiers(), self._tool)
+            return
+
         if self._painting and event.buttons() & Qt.MouseButton.LeftButton:
             self._apply_tool(tx, ty)
 
@@ -613,6 +716,10 @@ class TilemapCanvas(QWidget):
                 self.setCursor(Qt.CursorShape.CrossCursor)
                 return
 
+        if event.button() == Qt.MouseButton.LeftButton and self._tool in OBJECT_TOOLS:
+            self._objects.release(event.position(), event.modifiers(), self._tool)
+            return
+
         if event.button() == Qt.MouseButton.LeftButton:
             self._painting = False
             self._painted_cells.clear()
@@ -622,6 +729,13 @@ class TilemapCanvas(QWidget):
                 self._selecting = False
                 if self._sel_rect:
                     self.selection_changed.emit(self._sel_rect)
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        """Qt : double-clic (termine un polygone)."""
+        if event.button() == Qt.MouseButton.LeftButton and self._tool in OBJECT_TOOLS:
+            self._objects.double_click(self._tool)
+            return
+        super().mouseDoubleClickEvent(event)
 
     # ── application d'outil ───────────────────────────────────────────────
 
@@ -750,7 +864,9 @@ class TilemapCanvas(QWidget):
     # ── clavier ───────────────────────────────────────────────────────────
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        """Qt : Espace maintenu = mode défilement."""
+        """Qt : Espace maintenu = mode défilement ; touches des outils d'objets."""
+        if self._tool in OBJECT_TOOLS and self._objects.key(event, self._tool):
+            return
         if event.key() == Qt.Key.Key_Space:
             self._space_held = True
             self.setCursor(Qt.CursorShape.OpenHandCursor)
