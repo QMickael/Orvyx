@@ -783,40 +783,250 @@
     </message>
 </context>
 <context>
+    <name>LangEd</name>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="36"/>
+        <source>Texts</source>
+        <extracomment>Pages de l&apos;onglet.</extracomment>
+        <translation>Textes</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="36"/>
+        <source>Dialogues</source>
+        <translation>Dialogues</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="47"/>
+        <source>Game languages</source>
+        <extracomment>Opacité du surlignage des traductions manquantes (sur la couleur ``warning``).</extracomment>
+        <translation>Langues du jeu</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="48"/>
+        <source>Keys that some languages have and others do not</source>
+        <translation>Clés présentes dans certaines langues et pas dans d&apos;autres</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="60"/>
+        <source>1 language</source>
+        <translation>1 langue</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="61"/>
+        <source>{n} languages</source>
+        <translation>{n} langues</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="63"/>
+        <source>All translated</source>
+        <translation>Tout est traduit</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="65"/>
+        <source>1 missing translation</source>
+        <translation>1 traduction manquante</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="67"/>
+        <source>{n} missing translations</source>
+        <translation>{n} traductions manquantes</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="128"/>
+        <source>Add a language…</source>
+        <translation>Ajouter une langue…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="130"/>
+        <source>Reload from disk</source>
+        <translation>Relire les fichiers</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="132"/>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="135"/>
+        <source>Add a key…</source>
+        <translation>Ajouter une clé…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="137"/>
+        <source>Remove the key</source>
+        <translation>Retirer la clé</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="140"/>
+        <source>Add a line</source>
+        <translation>Ajouter une réplique</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="142"/>
+        <source>Remove the line</source>
+        <translation>Retirer la réplique</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="145"/>
+        <source>Show only missing translations</source>
+        <translation>N&apos;afficher que les traductions manquantes</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="148"/>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="150"/>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="159"/>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="162"/>
+        <source>Save as…</source>
+        <translation>Enregistrer sous…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="165"/>
+        <source>Edit</source>
+        <translation>Édition</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="172"/>
+        <source>View</source>
+        <translation>Vue</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="211"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="493"/>
+        <source>Error</source>
+        <translation>Erreur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="211"/>
+        <source>Could not read the language files:
+{error}</source>
+        <translation>Impossible de lire les fichiers de langue :
+{error}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="232"/>
+        <source>{name} ({code}, default)</source>
+        <translation>{name} ({code}, par défaut)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="250"/>
+        <source>Key</source>
+        <translation>Clé</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="261"/>
+        <source>Empty: the game shows the key</source>
+        <translation>Vide : le jeu affiche la clé</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="275"/>
+        <source>Missing in {language}</source>
+        <translation>Manque en {language}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="306"/>
+        <source>Some lines are not translated</source>
+        <translation>Des répliques ne sont pas traduites</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="414"/>
+        <source>New text</source>
+        <translation>Nouveau texte</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="414"/>
+        <source>New dialogue</source>
+        <translation>Nouveau dialogue</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="415"/>
+        <source>Key:</source>
+        <translation>Clé :</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="417"/>
+        <source>This key already exists.</source>
+        <translation>Cette clé existe déjà.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="446"/>
+        <source>Add a language</source>
+        <translation>Ajouter une langue</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="447"/>
+        <source>Language code (fr, en, es, pt-BR…):</source>
+        <translation>Code de la langue (fr, en, es, pt-BR…) :</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="452"/>
+        <source>Invalid code, or the game already has this language.</source>
+        <translation>Code invalide, ou le jeu a déjà cette langue.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="494"/>
+        <source>Could not save:
+{error}</source>
+        <translation>Impossible de sauvegarder :
+{error}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="519"/>
+        <source>Languages</source>
+        <translation>Langues</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
-        <location filename="../ui/main_window.py" line="33"/>
+        <location filename="../ui/main_window.py" line="34"/>
         <source>ScenEd</source>
         <translation>ScenEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="34"/>
+        <location filename="../ui/main_window.py" line="35"/>
         <source>TileMapEd</source>
         <translation>TileMapEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="35"/>
+        <location filename="../ui/main_window.py" line="36"/>
         <source>SpritEd</source>
         <translation>SpritEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="36"/>
+        <location filename="../ui/main_window.py" line="37"/>
         <source>CodEd</source>
         <translation>CodEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="49"/>
+        <location filename="../ui/main_window.py" line="38"/>
+        <source>LangEd</source>
+        <translation>LangEd</translation>
+    </message>
+    <message>
+        <location filename="../ui/main_window.py" line="51"/>
         <source>Game</source>
         <extracomment>Menus : (titre source, identifiants de commandes ; None = séparateur)</extracomment>
         <translation>Jeu</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="53"/>
+        <location filename="../ui/main_window.py" line="55"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="54"/>
+        <location filename="../ui/main_window.py" line="56"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>

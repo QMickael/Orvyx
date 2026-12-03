@@ -1,6 +1,6 @@
 # Design System
 
-Les composants de `orvyx/editor/ui/common/` donnent aux quatre éditeurs la même
+Les composants de `orvyx/editor/ui/common/` donnent aux éditeurs la même
 apparence et le même comportement. Une démonstration :
 `python -m orvyx.editor.ui.common.demo`.
 
@@ -55,7 +55,7 @@ def _build_menu(self):
                                       self._on_save_as, "Ctrl+Shift+S"))
 ```
 
-Les quatre éditeurs ont les mêmes actions communes dans leur barre : nouveau,
+Les éditeurs ont les mêmes actions communes dans leur barre : nouveau,
 ouvrir, enregistrer, annuler, rétablir ; et, pour les éditeurs à canevas,
 taille réelle (++ctrl+1++) et ajuster à la vue (++ctrl+0++), le zoom ± restant
 au menu **Vue**. `tests/test_coherence.py` le vérifie, comme l'absence de

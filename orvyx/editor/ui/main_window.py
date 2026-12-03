@@ -3,7 +3,7 @@ main_window.py — Fenêtre principale de l'éditeur Orvyx.
 
 Elle se limite à l'assemblage : actions et menus (des commandes, voir
 ``orvyx.editor.commands``), barre latérale (onglets des éditeurs, boutons),
-les quatre éditeurs, et les connexions entre eux. Le travail est ailleurs :
+les cinq éditeurs, et les connexions entre eux. Le travail est ailleurs :
 
 * commandes : ``orvyx/editor/commands`` (projet : ``commands/project.py``) ;
 * lancement du jeu : ``backend/play_controller.py`` ;
@@ -23,6 +23,7 @@ from orvyx.editor.ui.dialogs.build_dialog import BuildDialog
 from orvyx.editor.ui.sidebar import EditorSidebar, HorizontalTabBar  # noqa: F401 (réexporté)
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
+from orvyx.editor.ui.tabs.language_editor.language_editor_tab import LanguageEditorTab
 from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
@@ -34,11 +35,12 @@ TAB_TITLES = (
     QT_TRANSLATE_NOOP("MainWindow", "TileMapEd"),
     QT_TRANSLATE_NOOP("MainWindow", "SpritEd"),
     QT_TRANSLATE_NOOP("MainWindow", "CodEd"),
+    QT_TRANSLATE_NOOP("MainWindow", "LangEd"),
 )
 
 
 class MainWindow(QMainWindow):
-    """Fenêtre principale : menus, barre latérale et les quatre éditeurs.
+    """Fenêtre principale : menus, barre latérale et les cinq éditeurs.
 
     Args:
         app (OrvyxApp): l'application.
@@ -97,8 +99,9 @@ class MainWindow(QMainWindow):
         self.code_editor_tab = CodeEditorTab(self.app)
         self.sprite_editor_tab = SpriteEditorTab(self.app)
         self.tilemap_editor_tab = TilemapEditorTab(self.app)
+        self.language_editor_tab = LanguageEditorTab(self.app)
         tabs = (self.scene_editor_tab, self.tilemap_editor_tab,
-                self.sprite_editor_tab, self.code_editor_tab)
+                self.sprite_editor_tab, self.code_editor_tab, self.language_editor_tab)
         for widget, text in zip(tabs, TAB_TITLES, strict=True):
             self.tab_bar.addTab(translate("MainWindow", text))
             self.stack.addWidget(widget)
@@ -159,7 +162,7 @@ class MainWindow(QMainWindow):
 
     @property
     def editor_tabs(self) -> list[BaseEditorTab]:
-        """Les 4 sous-éditeurs, dans l'ordre des onglets."""
+        """Les 5 sous-éditeurs, dans l'ordre des onglets."""
         return [self.stack.widget(i) for i in range(self.stack.count())]
 
     def current_editor(self) -> BaseEditorTab | None:

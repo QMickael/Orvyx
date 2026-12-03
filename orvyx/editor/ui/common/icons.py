@@ -101,6 +101,9 @@ ICONS: dict[str, str] = {
     # Vue
     "view.grid":      "fa5s.th",
     "view.snap":      "fa5s.magnet",
+    # Langues (LangEd)
+    "lang.add":       "mdi.translate",
+    "lang.missing":   "mdi.alert-circle-outline",
     "view.camera":    "fa5s.video",
     "view.collider":  "fa5s.vector-square",
     "tool.zoom":      "fa5s.search",

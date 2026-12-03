@@ -74,3 +74,12 @@ partout.
 | Aller à la définition | ++f12++ |
 | Commenter / décommenter | ++ctrl+slash++ |
 | Indenter / désindenter | ++tab++ / ++shift+tab++ |
+
+## LangEd
+
+| Action | Raccourci |
+|---|---|
+| Ajouter une langue | ++ctrl+n++ |
+| Relire les fichiers | ++ctrl+o++ |
+| Ajouter une clé (texte ou dialogue) | ++ctrl+k++ |
+| Ajouter une réplique | ++ctrl+enter++ |

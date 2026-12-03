@@ -1,4 +1,4 @@
-"""Cohérence croisée des quatre éditeurs (Sprint 6, ticket 6.1).
+"""Cohérence croisée des éditeurs (Sprint 6, ticket 6.1 ; LangEd : ticket 8.7).
 
 Les règles communes (Design System, barres d'outils, menus) sont vérifiées
 ici une fois pour toutes, sur tous les fichiers de chaque éditeur, y compris
@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 
 RACINE = Path(__file__).resolve().parent.parent
 UI = RACINE / "orvyx" / "editor" / "ui"
-EDITEURS = ("code_editor", "scene_editor", "sprite_editor", "tilemap_editor")
+EDITEURS = ("code_editor", "scene_editor", "sprite_editor", "tilemap_editor", "language_editor")
 
 
 def _sources(dossier: Path) -> dict[str, str]:
@@ -90,11 +90,13 @@ def app(tmp_path, monkeypatch):
 
 def _onglet(app, editeur):
     from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
+    from orvyx.editor.ui.tabs.language_editor.language_editor_tab import LanguageEditorTab
     from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
     from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
     from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
     classe = {"code_editor": CodeEditorTab, "scene_editor": SceneEditorTab,
-              "sprite_editor": SpriteEditorTab, "tilemap_editor": TilemapEditorTab}[editeur]
+              "sprite_editor": SpriteEditorTab, "tilemap_editor": TilemapEditorTab,
+              "language_editor": LanguageEditorTab}[editeur]
     return classe(app)
 
 
@@ -117,7 +119,7 @@ ZOOM = {"zoom.actual": "Ctrl+1", "zoom.fit": "Ctrl+0"}
 def test_actions_communes_de_la_barre(onglet):
     editeur, t = onglet
     attendues = dict(ACTIONS_COMMUNES)
-    if editeur != "code_editor":
+    if editeur not in ("code_editor", "language_editor"):      # sans canevas
         attendues.update(ZOOM)
     ids = set(t._toolbar.action_ids())
     assert set(attendues) <= ids

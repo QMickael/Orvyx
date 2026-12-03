@@ -15,7 +15,7 @@ orvyx/
         ├── main_window.py, sidebar.py, window_session.py
         ├── launcher/    lanceur de projets
         ├── dialogs/     préférences, à propos, nouveau jeu, construction
-        └── tabs/        les quatre éditeurs (base.py : leur interface commune)
+        └── tabs/        les cinq éditeurs (base.py : leur interface commune)
 ```
 
 ## Principes

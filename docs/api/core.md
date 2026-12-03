@@ -4,5 +4,6 @@
 ::: orvyx.core.scene
 ::: orvyx.core.sprite
 ::: orvyx.core.tilemap
+::: orvyx.core.language
 ::: orvyx.core.undo
 ::: orvyx.core.fileio
