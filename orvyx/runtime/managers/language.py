@@ -20,6 +20,9 @@ et ``languages``). Les textes de chaque langue sont dans le fichier
 Les textes du moteur (menus, barre de vie) ont leur traduction intégrée en
 français et en anglais (:data:`BUILTIN_TEXTS`) ; un fichier de langue peut
 les remplacer (clé ``"menu.resume"``…) ou en ajouter une autre langue.
+
+Hors jeu exporté, un fichier de langue modifié pendant le jeu est relu : la
+réplique corrigée s'affiche au dialogue suivant (événement ``"language.reloaded"``).
 """
 
 from __future__ import annotations
@@ -28,11 +31,15 @@ import json
 import logging
 
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.paths import is_frozen
 
 log = logging.getLogger(__name__)
 
 #: Dossier des fichiers de langue, dans le projet.
 LANG_FOLDER = "lang"
+
+#: Intervalle de surveillance des fichiers de langue (secondes).
+WATCH_INTERVAL = 0.5
 
 #: Langue de secours des textes du moteur.
 FALLBACK = "en"
@@ -110,12 +117,15 @@ def _format(text: str, values: dict) -> str:
 class LanguageManager(Manager):
     """Langue courante et traduction des textes.
 
-    Événements : publie ``"language.changed"`` (code) quand la langue change.
+    Événements : publie ``"language.changed"`` (code) quand la langue change,
+    ``"language.reloaded"`` (code) quand son fichier a été modifié et relu.
 
     Attributes:
         current: code de la langue courante (``"fr"``).
         default: langue par défaut du projet.
         languages: langues proposées, dans l'ordre du manifeste.
+        watch: relire les fichiers modifiés pendant le jeu (désactivé dans
+            un jeu exporté).
     """
 
     name = "language"
@@ -127,10 +137,46 @@ class LanguageManager(Manager):
         self.languages: list[str] = project.languages
         self.current = self.default
         self._files: dict[str, dict] = {}
+        self.watch = not is_frozen()
+        self._stamps: dict[str, tuple[int, int]] = {}
+        self._watch_clock = 0.0
 
     def setup(self) -> None:
         """Lit les fichiers de langue du projet."""
         self._files = {code: self._read(code) for code in self.languages}
+        self._stamps = {code: self._stamp(code) for code in self.languages}
+
+    def update(self, dt: float) -> None:
+        """Relit les fichiers de langue modifiés (toutes les demi-secondes)."""
+        if not self.watch:
+            return
+        self._watch_clock += dt
+        if self._watch_clock >= WATCH_INTERVAL:
+            self._watch_clock = 0.0
+            self.reload_changed()
+
+    def reload_changed(self) -> list[str]:
+        """Relit les fichiers de langue modifiés depuis leur lecture.
+
+        Un fichier devenu illisible (JSON en cours d'écriture) laisse en place
+        l'ancienne version.
+
+        Returns:
+            Les codes des langues relues.
+        """
+        changed = [code for code in self.languages if self._stamps.get(code) != self._stamp(code)]
+        reloaded = []
+        for code in changed:
+            self._stamps[code] = self._stamp(code)
+            data = self._read(code)
+            if not data and self._stamps[code] != (0, 0):
+                log.warning("Fichier de langue %s illisible : l'ancienne version continue", code)
+                continue
+            self._files[code] = data
+            reloaded.append(code)
+            log.info("Fichier de langue relu : %s", code)
+            self.engine.events.emit("language.reloaded", code)
+        return reloaded
 
     def shutdown(self) -> None:
         """Oublie les textes lus."""
@@ -187,6 +233,13 @@ class LanguageManager(Manager):
             self.set_language(self.languages[(i + step) % len(self.languages)])
 
     # --- interne ----------------------------------------------------------
+
+    def _stamp(self, code: str) -> tuple[int, int]:
+        try:
+            st = (self.engine.project.root / LANG_FOLDER / f"{code}.json").stat()
+        except OSError:
+            return (0, 0)
+        return (st.st_mtime_ns, st.st_size)
 
     def _read(self, code: str) -> dict:
         path = self.engine.project.root / LANG_FOLDER / f"{code}.json"

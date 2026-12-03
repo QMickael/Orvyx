@@ -9,6 +9,14 @@ un script peut importer ses voisins (``from outils import ...``).
 Le module est lu une fois par partie ; ses variables globales durent donc
 jusqu'à la fin du jeu. Une erreur dans un script est écrite dans le journal
 (avec le fichier et la ligne) et arrête ce comportement seulement.
+
+**Rechargement à chaud** (hors jeu exporté) : les fichiers ``.py`` des
+dossiers de scripts sont surveillés. Quand l'un d'eux change, les scripts de
+ce dossier sont relus et leurs comportements remplacés sur place : les
+attributs de l'instance et ``self.state`` sont gardés, ``start()`` n'est pas
+rappelé (``on_reload()`` l'est). Un script arrêté par une erreur reprend avec
+la version corrigée. Si la nouvelle version a une erreur, l'ancienne continue
+et l'erreur est écrite dans le journal.
 """
 
 from __future__ import annotations
@@ -24,9 +32,13 @@ from types import ModuleType
 
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.paths import is_frozen
 from orvyx.runtime.script import Behaviour
 
 log = logging.getLogger(__name__)
+
+#: Intervalle de surveillance des fichiers de scripts (secondes).
+WATCH_INTERVAL = 0.5
 
 
 class ScriptManager(Manager):
@@ -34,11 +46,14 @@ class ScriptManager(Manager):
 
     Événements : écoute ``"scene.loaded"``, ``"trigger.enter"`` /
     ``"trigger.exit"``, ``"collision.begin"``, ``"dialog.ended"`` et
-    ``"game.new"`` (oublie la mémoire des scripts).
+    ``"game.new"`` (oublie la mémoire des scripts). Publie
+    ``"script.reloaded"`` (fichier) après un rechargement à chaud réussi.
 
     Attributes:
         behaviours: comportements de la scène courante.
         game: mémoire de la partie, partagée par les scripts.
+        watch: surveiller les fichiers pour les recharger à chaud
+            (désactivé dans un jeu exporté).
     """
 
     name = "scripts"
@@ -54,6 +69,11 @@ class ScriptManager(Manager):
         self._module_names: list[str] = []
         self._pending_start: list[Behaviour] = []
         self._failed: set[int] = set()
+        self.watch = not is_frozen()
+        self._script_of: dict[int, Path] = {}      # id(comportement) → fichier du script
+        self._crashed: list[Behaviour] = []        # arrêtés par une erreur (scène courante)
+        self._mtimes: dict[Path, tuple[int, int]] = {}
+        self._watch_clock = 0.0
 
     def setup(self) -> None:
         """Écoute les scènes, les zones, les collisions et les dialogues."""
@@ -66,7 +86,13 @@ class ScriptManager(Manager):
         events.subscribe("game.new", self.reset_memory)
 
     def update(self, dt: float) -> None:
-        """Démarre les nouveaux comportements, puis les fait avancer."""
+        """Recharge les scripts modifiés, démarre les nouveaux comportements,
+        puis les fait avancer."""
+        if self.watch:
+            self._watch_clock += dt
+            if self._watch_clock >= WATCH_INTERVAL:
+                self._watch_clock = 0.0
+                self.reload_changed()
         pending, self._pending_start = self._pending_start, []
         for behaviour in pending:
             self._call(behaviour, "start")
@@ -90,6 +116,7 @@ class ScriptManager(Manager):
             sys.modules.pop(name, None)
         self._module_names.clear()
         self._modules.clear()
+        self._mtimes.clear()
 
     # --- API --------------------------------------------------------------
 
@@ -161,28 +188,135 @@ class ScriptManager(Manager):
         module = self._modules[real]
         return _behaviour_class(module) if module is not None else None
 
+    def reload_changed(self) -> list[Path]:
+        """Recharge les scripts dont un fichier ``.py`` du dossier a changé.
+
+        Returns:
+            Les scripts relus sans erreur.
+        """
+        changed_folders = {path.parent for path in self._watched_files()
+                           if self._mtimes.get(path) != _stamp(path)}
+        reloaded: list[Path] = []
+        for folder in sorted(changed_folders):
+            reloaded += self.reload_folder(folder)
+        return reloaded
+
+    def reload_folder(self, folder: Path) -> list[Path]:
+        """Relit les scripts du dossier ``folder`` (et oublie leurs modules
+        voisins, relus à leur tour), puis remplace leurs comportements.
+
+        Returns:
+            Les scripts relus sans erreur.
+        """
+        folder = Path(folder)
+        for path in folder.glob("*.py"):
+            self._mtimes[path] = _stamp(path)
+        script_names = set(self._module_names)
+        prefix = str(folder) + "/"
+        for name, module in list(sys.modules.items()):
+            file = getattr(module, "__file__", None)
+            if file and name not in script_names and str(Path(file)).startswith(prefix):
+                sys.modules.pop(name, None)
+        reloaded = []
+        for path in [p for p in self._modules if p.parent == folder]:
+            module = self._import(path, keep=self._modules[path])
+            if module is None or module is self._modules[path]:
+                continue
+            self._modules[path] = module
+            reloaded.append(path)
+        for path in reloaded:
+            self._replace_behaviours(path)
+            log.info("Script rechargé : %s", path)
+            self.engine.events.emit("script.reloaded", path)
+        return reloaded
+
     # --- interne ----------------------------------------------------------
 
-    def _import(self, path: Path) -> ModuleType | None:
+    def _watched_files(self) -> list[Path]:
+        files = set(self._modules)
+        for folder in self._paths:
+            files.update(Path(folder).glob("*.py"))
+        return sorted(files)
+
+    def _replace_behaviours(self, path: Path) -> None:
+        """Remplace les comportements du script ``path`` par la nouvelle classe."""
+        cls = self.load(path)
+        if cls is None:
+            return
+        old_ones = {id(b): b for b in self.behaviours + self._crashed
+                    if self._script_of.get(id(b)) == path}
+        scene = self.engine.scene
+        if scene is None:
+            return
+        for entity in scene.all_entities():
+            for component in entity.components:
+                if (component.type_id != "Script" or not component.props.get("path")
+                        or self.engine.resources.resolve(component.props["path"]) != path):
+                    continue
+                old = next((b for b in old_ones.values() if b.entity is entity), None)
+                new = self._create(cls, entity, path, start=old is None)
+                if new is None or old is None:
+                    continue
+                del old_ones[id(old)]
+                kept = {k: v for k, v in vars(old).items() if k not in ("engine", "entity")}
+                vars(new).update(kept)
+                self._forget(old)
+                if old in self._pending_start:
+                    self._pending_start[self._pending_start.index(old)] = new
+                if old in self.behaviours:
+                    self.behaviours[self.behaviours.index(old)] = new
+                else:                                   # arrêté par une erreur : reprend
+                    self.behaviours.append(new)
+                self._call(new, "on_reload")
+
+    def _create(self, cls: type[Behaviour], entity: EntityData, path: Path, *,
+                start: bool = True) -> Behaviour | None:
+        try:
+            behaviour = cls(self.engine, entity)
+        except Exception:  # noqa: BLE001
+            log.exception("Impossible de créer %s pour « %s »", cls.__name__, entity.name)
+            return None
+        self._script_of[id(behaviour)] = path
+        if start:
+            self.behaviours.append(behaviour)
+            self._pending_start.append(behaviour)
+        return behaviour
+
+    def _forget(self, behaviour: Behaviour) -> None:
+        self._script_of.pop(id(behaviour), None)
+        self._failed.discard(id(behaviour))
+        if behaviour in self._crashed:
+            self._crashed.remove(behaviour)
+
+    def _import(self, path: Path, keep: ModuleType | None = None) -> ModuleType | None:
+        """Importe le script ``path`` ; ``keep`` : version actuelle, gardée si
+        la nouvelle a une erreur (rechargement à chaud)."""
         if not path.is_file():
             log.warning("Script introuvable : %s", path)
-            return None
+            return keep
         folder = str(path.parent)
         if folder not in sys.path:
             sys.path.insert(0, folder)
             self._paths.append(folder)
+        for neighbour in path.parent.glob("*.py"):
+            self._mtimes.setdefault(neighbour, _stamp(neighbour))
         digest = hashlib.sha1(str(path).encode()).hexdigest()[:8]
         name = f"orvyx_script_{path.stem}_{digest}"
         try:
             spec = importlib.util.spec_from_file_location(name, path)
             module = importlib.util.module_from_spec(spec)
             sys.modules[name] = module
-            self._module_names.append(name)
+            if name not in self._module_names:
+                self._module_names.append(name)
             spec.loader.exec_module(module)
         except Exception:  # noqa: BLE001 — un script cassé ne doit pas arrêter le jeu
-            sys.modules.pop(name, None)
-            log.exception("Erreur dans le script %s", path)
-            return None
+            if keep is not None:
+                sys.modules[name] = keep
+                log.exception("Erreur dans le script %s : l'ancienne version continue", path)
+            else:
+                sys.modules.pop(name, None)
+                log.exception("Erreur dans le script %s", path)
+            return keep
         if _behaviour_class(module) is None:
             log.warning("Le script %s ne définit pas de classe Behaviour : il n'est pas exécuté",
                         path)
@@ -195,6 +329,7 @@ class ScriptManager(Manager):
             return getattr(behaviour, method)(*args)
         except Exception:  # noqa: BLE001
             self._failed.add(id(behaviour))
+            self._crashed.append(behaviour)
             log.exception("Erreur dans %s.%s (entité « %s ») : script arrêté",
                           type(behaviour).__name__, method, behaviour.entity.name)
             if behaviour in self.behaviours:
@@ -211,6 +346,8 @@ class ScriptManager(Manager):
         self.behaviours.clear()
         self._pending_start.clear()
         self._failed.clear()
+        self._crashed.clear()
+        self._script_of.clear()
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self._stop_all()
@@ -218,16 +355,10 @@ class ScriptManager(Manager):
             for component in entity.components:
                 if component.type_id != "Script" or not component.props.get("path"):
                     continue
-                cls = self.load(component.props["path"])
-                if cls is None:
-                    continue
-                try:
-                    behaviour = cls(self.engine, entity)
-                except Exception:  # noqa: BLE001
-                    log.exception("Impossible de créer %s pour « %s »", cls.__name__, entity.name)
-                    continue
-                self.behaviours.append(behaviour)
-                self._pending_start.append(behaviour)
+                path = self.engine.resources.resolve(component.props["path"])
+                cls = self.load(path)
+                if cls is not None:
+                    self._create(cls, entity, path)
 
     def _zone(self, method: str, zone, other) -> None:
         if other.entity is not None:
@@ -277,3 +408,12 @@ def _json_only(values: dict, where: str) -> dict:
             continue
         kept[str(key)] = value
     return kept
+
+
+def _stamp(path: Path) -> tuple[int, int]:
+    """Date de modification et taille de ``path`` (``(0, 0)`` s'il a disparu)."""
+    try:
+        st = path.stat()
+    except OSError:
+        return (0, 0)
+    return (st.st_mtime_ns, st.st_size)

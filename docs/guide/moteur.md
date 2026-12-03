@@ -147,6 +147,7 @@ class Coffre(Behaviour):
 | `on_collision(other)` | l'entité touche un mur ou une autre entité |
 | `on_dialog_end(key)` | un dialogue de l'entité se ferme |
 | `stop()` | la scène se termine |
+| `on_reload()` | le fichier du script vient d'être modifié et relu (voir plus bas) |
 
 Raccourcis : `self.say(...)`, `self.talk(clé)`, `self.burst(effet)`,
 `self.emit(effet)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
@@ -155,11 +156,28 @@ de l'entité, `self.game` celle de la partie (quêtes) ; « Nouvelle partie » l
 vide. La sauvegarde les garde, à condition d'y ranger des valeurs simples :
 nombres, textes, `True`/`False`, `None`, listes et dictionnaires. Le reste
 (une entité, un objet Python) n'est pas sauvegardé, avec un avertissement
-dans la console. Un script peut importer ses voisins du même dossier. peut importer ses voisins du même dossier.
+dans la console. Un script peut importer ses voisins du même dossier.
 
 Une erreur dans un script est écrite dans la console (fichier et ligne) et
 arrête ce script seulement ; le jeu continue. Le détail des classes est dans
 l'[API du moteur](../api/runtime.md).
+
+### Modifier un script pendant que le jeu tourne
+
+Quand un fichier `.py` d'un dossier de scripts est enregistré, le jeu lancé
+par F5 le relit en moins d'une seconde, sans redémarrer :
+
+- les comportements de ce script sont remplacés par la nouvelle version ;
+- ils gardent leurs attributs (`self.compteur`…) et leur `self.state` ;
+- `start()` n'est pas rappelé, `on_reload()` l'est ;
+- un module voisin modifié (`outils.py`) fait relire les scripts du dossier ;
+- un script arrêté par une erreur reprend dès qu'il est corrigé.
+
+Si la nouvelle version contient une erreur, l'ancienne continue et l'erreur
+s'affiche dans la console. Les fichiers `lang/*.json` sont relus de la même
+façon : une réplique corrigée s'affiche au dialogue suivant.
+
+Un jeu exporté ne surveille pas ses fichiers.
 
 ## Captures d'écran
 
