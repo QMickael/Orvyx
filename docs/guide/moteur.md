@@ -1,7 +1,10 @@
 # Le moteur de jeu
 
-« Lancer le jeu » (F5) ouvre le projet dans une fenêtre pyglet. Le moteur lit
-ce que les éditeurs ont produit : il n'y a rien à programmer pour voir un
+« Lancer le jeu » (F5) ouvre le projet dans une fenêtre pyglet. « Lancer depuis cette
+scène » (Maj+F5, dans ScenEd) l'ouvre directement dans la scène affichée, sans
+menu titre ; `orvyx run PROJET --scene scenes/maison.scene` fait de même.
+
+Le moteur lit ce que les éditeurs ont produit : il n'y a rien à programmer pour voir un
 personnage marcher, parler ou passer une porte. Cette page dit ce qu'il lit
 et où le régler.
 

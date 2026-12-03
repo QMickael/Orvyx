@@ -222,6 +222,8 @@ class SceneEditorTab(BaseEditorTab):
         fm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SceneEd", "Save as…"),
                                           self.app.commands.slot("file.save_as", self),
                                           "Ctrl+Shift+S"))
+        fm.addSeparator()
+        fm.addAction(self.app.commands.action("game.play_scene"))   # Maj+F5 (fenêtre)
 
         em = mb.addMenu(translate("SceneEd", "Edit"))
         em.addAction(tb.action("edit.undo"))
@@ -450,6 +452,11 @@ class SceneEditorTab(BaseEditorTab):
                 pm.data.setdefault("scenes", []).append(rel)
                 pm.save()
         self._update_scene_label()
+
+    @property
+    def scene_path(self) -> Path | None:
+        """Fichier de la scène affichée (``None`` : jamais enregistrée)."""
+        return Path(self._scene_path) if self._scene_path else None
 
     def has_unsaved_changes(self) -> bool:
         """La scène a-t-elle des modifications non enregistrées ?"""

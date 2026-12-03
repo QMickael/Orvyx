@@ -10,6 +10,7 @@ partout.
 | Lanceur de projets | ++ctrl+alt+o++ |
 | Tout enregistrer (éditeurs et projet) | ++ctrl+alt+s++ |
 | Lancer / arrêter le jeu | ++f5++ |
+| Lancer depuis la scène ouverte dans ScenEd | ++shift+f5++ |
 | Quitter | ++ctrl+q++ |
 
 ## Commun aux éditeurs

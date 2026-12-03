@@ -18,7 +18,7 @@ def main():
         case "init":
             init_cmd(args.name, args.template)
         case "run":
-            run_cmd(args.project)
+            run_cmd(args.project, args.scene)
         case "build":
             build_cmd(args.project)
         case "export":
