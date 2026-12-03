@@ -27,7 +27,7 @@ def window(app):
 
 
 def test_tous_les_onglets_implementent_base_editor_tab(window):
-    assert len(window.editor_tabs) == 4
+    assert len(window.editor_tabs) == 5                    # ScenEd, TileMapEd, SpritEd, CodEd, LangEd
     assert all(isinstance(t, BaseEditorTab) for t in window.editor_tabs)
 
 

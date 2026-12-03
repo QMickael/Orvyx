@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import logging
 
+from orvyx.core.language import LANGUAGE_NAMES
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.paths import is_frozen
 
@@ -43,13 +44,6 @@ WATCH_INTERVAL = 0.5
 
 #: Langue de secours des textes du moteur.
 FALLBACK = "en"
-
-#: Noms des langues courantes (sinon : champ ``language`` du fichier, ou le code).
-LANGUAGE_NAMES = {
-    "fr": "Français", "en": "English", "es": "Español", "de": "Deutsch",
-    "it": "Italiano", "pt": "Português", "nl": "Nederlands", "pl": "Polski",
-    "ru": "Русский", "ja": "日本語", "zh": "中文", "ko": "한국어",
-}
 
 #: Textes du moteur. ``{nom}`` : valeur passée à :meth:`LanguageManager.text`.
 BUILTIN_TEXTS: dict[str, dict[str, str]] = {
@@ -194,7 +188,7 @@ class LanguageManager(Manager):
             text = self._files.get(code, {}).get("texts", {}).get(key)
             if text is None:
                 text = BUILTIN_TEXTS.get(code, {}).get(key)
-            if isinstance(text, str):
+            if isinstance(text, str) and text:      # vide : pas encore traduit
                 return _format(text, values)
         return _format(BUILTIN_TEXTS[FALLBACK].get(key, key), values)
 

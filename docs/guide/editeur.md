@@ -6,7 +6,7 @@
   lancer, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
   de CodEd, grille de TileMapEd, dossier des projets…
-- **Barre de gauche** : les quatre éditeurs ; dessous, **Tout enregistrer** et
+- **Barre de gauche** : les cinq éditeurs ; dessous, **Tout enregistrer** et
   **Lancer le jeu** / **Arrêter le jeu**.
 
 Chaque éditeur a ses propres menus, sa barre d'outils et sa barre d'état. Ses
@@ -56,6 +56,29 @@ exporte en GIF ou en planche PNG. Voir le
 Éditeur de code avec explorateur du projet, structure du fichier, complétion,
 erreurs et définitions (pyright), formatage (ruff), recherche et remplacement.
 Voir le [tutoriel](../tutoriels/coder-avec-coded.md).
+
+## LangEd
+
+Les textes et les dialogues du jeu (`lang/*.json`), toutes les langues côte à
+côte. Une colonne par langue ; la langue par défaut vient en premier.
+
+- **Textes** : une ligne par clé (nom d'un personnage, texte d'un script).
+  Double-cliquer sur une case pour la remplir, sur la clé pour la renommer.
+- **Dialogues** : à gauche les dialogues (`garde`, `ancien`…), à droite leurs
+  répliques, une ligne par réplique. **Ajouter une réplique** (++ctrl+enter++)
+  l'insère après la ligne choisie, dans toutes les langues.
+- **Traductions manquantes** : une case vide alors qu'une autre langue a le
+  texte est surlignée ; un dialogue incomplet a une icône d'alerte. La barre
+  d'état les compte, et le bouton d'alerte n'affiche qu'elles. Dans la
+  langue par défaut, une case vide n'est pas un manque : le jeu affiche la
+  clé (« Ancien »).
+- **Ajouter une langue** (++ctrl+n++) : son code (`es`, `pt-BR`…). Le fichier
+  `lang/<code>.json` est créé et le manifeste mis à jour à l'enregistrement.
+
+Chaque modification s'annule (++ctrl+z++). **Enregistrer** écrit tous les
+fichiers ; **Relire les fichiers** reprend ceux du disque (modifiés à la main
+ou par un autre outil). Le jeu lancé les relit seul (voir le
+[moteur](moteur.md)).
 
 ## Thèmes et langue
 
