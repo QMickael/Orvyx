@@ -23,7 +23,6 @@ direction) l'anime ; une « Caméra » principale le suit.
 Ils se dessinent avec les outils d'objets de TileMapEd (voir le
 [tutoriel](../tutoriels/carte-de-tuiles.md)).
 
-
 - Un calque d'objets nommé « Collisions » (ou avec la propriété `collision`)
   donne les murs. Le bord de la carte est un mur.
 - Les autres calques d'objets donnent des **zones** : on y entre sans être arrêté.
@@ -42,6 +41,23 @@ comme dans Tiled.
 Échap ou P ouvre la pause (Reprendre, Options, Menu principal, Quitter le jeu).
 `"title_screen": true` dans la section `engine` du manifeste ouvre le jeu sur
 un menu titre. Options règle le plein écran, la langue et les volumes.
+
+Le jeu retient ces réglages d'un lancement à l'autre. Ils sont enregistrés
+dans le dossier du joueur, pas dans le projet, et chaque joueur a donc les
+siens :
+
+| Système | Fichier |
+|---|---|
+| Linux | `~/.local/share/<nom du jeu>/settings.json` |
+| macOS | `~/Library/Application Support/<nom du jeu>/settings.json` |
+| Windows | `%LOCALAPPDATA%\<nom du jeu>\settings.json` |
+
+Seuls les réglages que le joueur a changés y sont écrits. Les autres suivent
+le manifeste : la langue par défaut et le plein écran. Si le fichier est
+abîmé, le jeu démarre quand même avec les valeurs du manifeste.
+
+Le jeu lancé avec F5 depuis l'éditeur utilise aussi ce fichier. Pour
+retrouver les valeurs du manifeste, supprime-le.
 
 ## Dialogues et langues
 

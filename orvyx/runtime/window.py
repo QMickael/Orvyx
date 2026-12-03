@@ -16,17 +16,22 @@ class GameWindow(pyglet.window.Window):
     Args:
         engine: le moteur, pas encore démarré.
         visible: fenêtre affichée (``False`` : captures, tests).
-        fullscreen: plein écran ; ``None`` : celui du projet.
+        fullscreen: plein écran ; ``None`` : celui choisi par le joueur dans
+            les Options (PreferencesManager), sinon celui du projet.
     """
 
     def __init__(self, engine: Engine, *, visible: bool = True,
                  fullscreen: bool | None = None) -> None:
         project = engine.project
+        if fullscreen is None:
+            preferences = getattr(engine, "preferences", None)
+            chosen = preferences.fullscreen if preferences is not None else None
+            fullscreen = project.fullscreen if chosen is None else chosen
         super().__init__(
             width=project.width,
             height=project.height,
             caption=project.title,
-            fullscreen=project.fullscreen if fullscreen is None else fullscreen,
+            fullscreen=fullscreen,
             vsync=visible,
             visible=visible,
         )

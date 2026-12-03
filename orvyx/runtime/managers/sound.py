@@ -10,7 +10,9 @@
   ``engine``) : ``menu`` (changer de ligne), ``confirm`` (valider),
   ``dialog`` (nouvelle réplique).
 
-Deux volumes, réglables dans le menu Options : musique et bruitages (0 à 1).
+Deux volumes, réglables dans le menu Options : musique et bruitages (0 à 1) ;
+chaque changement publie ``"sound.volume_changed"`` (``"music"`` ou
+``"sound"``, valeur), que le PreferencesManager garde pour le prochain lancement.
 Sans fenêtre (tests), rien n'est joué, mais l'état est tenu à jour.
 """
 
@@ -145,10 +147,12 @@ class SoundManager(Manager):
         """Volume de la musique, de 0 à 1."""
         self.music_volume = _clamp(value)
         self._apply_music_volume()
+        self.engine.events.emit("sound.volume_changed", "music", self.music_volume)
 
     def set_sound_volume(self, value: float) -> None:
         """Volume des bruitages, de 0 à 1."""
         self.sound_volume = _clamp(value)
+        self.engine.events.emit("sound.volume_changed", "sound", self.sound_volume)
 
     # --- interne ----------------------------------------------------------
 

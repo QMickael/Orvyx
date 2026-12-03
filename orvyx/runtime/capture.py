@@ -59,6 +59,7 @@ def capture(project: str | Path, output: str | Path, seconds: float = 1.0, *,
     if root.is_file():
         root = root.parent
     engine = Engine(Project.load(root))
+    engine.preferences.enabled = False          # l'image ne dépend pas des réglages du joueur
     try:
         window = GameWindow(engine, visible=False, fullscreen=False)
     except Exception as e:  # noqa: BLE001 — pilote absent : message clair

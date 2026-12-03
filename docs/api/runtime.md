@@ -19,6 +19,7 @@
 ::: orvyx.runtime.managers.ui
 ::: orvyx.runtime.managers.dialog
 ::: orvyx.runtime.managers.language
+::: orvyx.runtime.managers.preferences
 ::: orvyx.runtime.managers.sound
 ::: orvyx.runtime.managers.particles
 ::: orvyx.runtime.managers.scripts

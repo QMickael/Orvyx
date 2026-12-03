@@ -29,6 +29,14 @@ def _config_utilisateur_isolee(tmp_path_factory):
     mp.undo()
 
 
+@pytest.fixture(autouse=True)
+def _donnees_joueur_isolees(tmp_path_factory, monkeypatch):
+    """Les jeux lancés par les tests gardent leurs réglages dans un dossier
+    neuf à chaque test : ni ceux de la machine, ni ceux du test précédent."""
+    from orvyx.runtime import paths
+    monkeypatch.setattr(paths, "USER_DATA_ROOT", tmp_path_factory.mktemp("joueur"))
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _pas_de_vrai_pyright():
     """CodEd démarre pyright dès qu'un projet est ouvert : dans les tests
