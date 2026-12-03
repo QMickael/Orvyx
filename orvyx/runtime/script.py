@@ -183,3 +183,16 @@ class Behaviour:
         un fondu de ``fade`` secondes ; jusqu'au prochain changement de scène
         (voir :class:`~orvyx.runtime.managers.weather.WeatherManager`)."""
         return self.engine.weather.set(effect, intensity, fade)
+
+    def run(self, actions) -> bool:
+        """Exécute des actions sans script (voir :mod:`orvyx.runtime.actions`) ;
+        ``"self"`` y désigne cette entité.
+
+        Returns:
+            ``True`` si toutes se sont faites.
+        """
+        return self.engine.actions.run(actions, entity=self.entity)
+
+    def check(self, condition) -> bool:
+        """Évalue une condition sans script (voir :mod:`orvyx.runtime.actions`)."""
+        return self.engine.actions.test(condition, entity=self.entity)

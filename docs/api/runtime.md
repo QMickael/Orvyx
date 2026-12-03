@@ -14,6 +14,8 @@
 ::: orvyx.runtime.managers.screens
 ::: orvyx.runtime.managers.saves
 ::: orvyx.runtime.managers.level
+::: orvyx.runtime.actions
+::: orvyx.runtime.managers.actions
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.objects
 ::: orvyx.runtime.managers.animation
