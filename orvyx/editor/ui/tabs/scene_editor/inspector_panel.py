@@ -302,7 +302,9 @@ class _ComponentSection(QWidget):
     def _build_fields(self):
         for f in self._comp.editor_fields:
             key = f["key"]
-            value = self._comp.props.get(key, f["default"])
+            value = self._comp.props.get(key)
+            if value is None:
+                value = self._comp.default_value(key)
             widget = self._make_field(f, f["type"], value, key)
             if widget:
                 lbl = QLabel()
@@ -414,6 +416,8 @@ class _ComponentSection(QWidget):
         self._comp = comp
         for key, widget in self._field_widgets.items():
             value = comp.props.get(key)
+            if value is None:
+                value = comp.default_value(key)
             if value is None:
                 continue
             widget.blockSignals(True)
@@ -771,4 +775,12 @@ class InspectorPanel(OrvyxDockWidget):
             return
         self._checkpoint((self._entity.uid, type_id, key))
         comp.props[key] = value
+        linked = comp.reset_linked(key)        # l'effet choisi donne ses réglages
+        if linked:
+            for section in self._sections:
+                if section.type_id == type_id:
+                    section.sync_from_entity(self._entity)
         self.prop_changed.emit(self._entity.uid, type_id, key, value)
+        for linked_key in linked:
+            self.prop_changed.emit(self._entity.uid, type_id, linked_key,
+                                   comp.default_value(linked_key))

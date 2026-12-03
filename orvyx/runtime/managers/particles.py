@@ -20,11 +20,12 @@ Chaque particule est un petit carré (:class:`~.render.Dot`), recyclé à sa mor
 from __future__ import annotations
 
 import logging
-import math
 import random
-import unicodedata
-from dataclasses import dataclass, field
 
+from orvyx.core.particles import (
+    ALIASES, EFFECTS, WEATHER_EFFECTS, Color, Effect, Emitter, Particle, color_at,
+    effect_id, emitter_from, spawn, step,
+)
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.physics import map_properties
@@ -32,144 +33,19 @@ from orvyx.runtime.sprites import sorted_layer
 
 log = logging.getLogger(__name__)
 
+__all__ = [
+    "ALIASES", "EFFECTS", "MAP_KEYS", "MAX_PARTICLES", "TOP_LAYER", "WEATHER_EFFECTS", "Color",
+    "Effect", "Emitter", "Particle", "ParticleManager", "color_at", "effect_id",
+]
+
 #: Au-delà, les nouvelles particules sont ignorées.
 MAX_PARTICLES = 3000
 
 #: Ordre de dessin des effets « au-dessus de tout » (fumée, neige…).
 TOP_LAYER = 1_000_000
 
-#: Effets qui sont de la météo quand ils couvrent tout l'écran (voir :mod:`.weather`).
-WEATHER_EFFECTS = ("snow", "rain")
-
 #: Propriétés d'un objet de carte qui nomment un effet.
 MAP_KEYS = ("particules", "particles")
-
-Color = tuple[int, int, int, int]
-
-
-@dataclass(frozen=True)
-class Effect:
-    """Description d'un effet de particules (pixels du monde, y vers le bas).
-
-    Attributes:
-        rate: particules par seconde d'un émetteur (débit par défaut).
-        life: durée de vie, mini et maxi (secondes).
-        vx: vitesse horizontale de départ, mini et maxi.
-        vy: vitesse verticale de départ, mini et maxi (négative : vers le haut).
-        gravity: accélération vers le bas.
-        sway: amplitude du balancement horizontal (flocons, fumée).
-        size: côté au début et à la fin de la vie.
-        colors: couleurs successives au cours de la vie (interpolées).
-        top: dessiné au-dessus de tout (sinon trié par y, comme les sprites).
-        burst: nombre de particules d'une gerbe.
-    """
-
-    rate: float
-    life: tuple[float, float]
-    vx: tuple[float, float]
-    vy: tuple[float, float]
-    size: tuple[float, float]
-    colors: tuple[Color, ...]
-    gravity: float = 0.0
-    sway: float = 0.0
-    top: bool = True
-    burst: int = 20
-
-
-EFFECTS: dict[str, Effect] = {
-    "fire": Effect(rate=40, life=(0.4, 0.9), vx=(-8, 8), vy=(-45, -25), size=(3.0, 1.0),
-                   colors=((255, 240, 150, 255), (255, 150, 40, 230), (200, 40, 20, 0)),
-                   top=False),
-    "smoke": Effect(rate=6, life=(2.0, 3.2), vx=(2, 8), vy=(-22, -14), size=(3.0, 9.0),
-                    colors=((200, 200, 200, 0), (180, 180, 185, 170), (150, 150, 160, 0)),
-                    sway=4.0),
-    "snow": Effect(rate=60, life=(5.0, 9.0), vx=(-6, 6), vy=(12, 26), size=(2.0, 2.0),
-                   colors=((255, 255, 255, 0), (255, 255, 255, 235), (255, 255, 255, 235),
-                           (255, 255, 255, 0)),
-                   sway=10.0),
-    "rain": Effect(rate=180, life=(0.8, 1.2), vx=(-30, -20), vy=(220, 260), size=(1.5, 1.5),
-                   colors=((170, 190, 255, 0), (170, 190, 255, 200), (170, 190, 255, 0))),
-    "water": Effect(rate=35, life=(0.6, 1.0), vx=(-18, 18), vy=(-80, -55), size=(2.0, 1.5),
-                    colors=((200, 230, 255, 255), (90, 150, 230, 220), (60, 110, 200, 0)),
-                    gravity=180.0, top=False),
-    "sparkles": Effect(rate=15, life=(0.5, 0.9), vx=(-40, 40), vy=(-50, 10), size=(2.5, 1.0),
-                       colors=((255, 255, 255, 255), (255, 230, 120, 255), (255, 190, 60, 0)),
-                       gravity=60.0, burst=30),
-    "dust": Effect(rate=10, life=(0.3, 0.5), vx=(-8, 8), vy=(-10, -4), size=(2.0, 3.5),
-                   colors=((190, 160, 120, 170), (190, 160, 120, 0)), top=False, burst=3),
-}
-
-#: Noms français des effets.
-ALIASES = {
-    "feu": "fire", "fumee": "smoke", "neige": "snow", "pluie": "rain", "eau": "water",
-    "etincelles": "sparkles", "poussiere": "dust",
-}
-
-
-def effect_id(name: str) -> str | None:
-    """Identifiant de l'effet ``name`` (anglais ou français, accents et casse
-    ignorés), ``None`` s'il est inconnu."""
-    plain = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
-    plain = plain.strip().lower()
-    plain = ALIASES.get(plain, plain)
-    return plain if plain in EFFECTS else None
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
-
-
-def _color_at(colors: tuple[Color, ...], t: float) -> Color:
-    if len(colors) == 1:
-        return colors[0]
-    pos = min(max(t, 0.0), 1.0) * (len(colors) - 1)
-    i = min(int(pos), len(colors) - 2)
-    f = pos - i
-    a, b = colors[i], colors[i + 1]
-    return tuple(round(_lerp(a[k], b[k], f)) for k in range(4))  # type: ignore[return-value]
-
-
-@dataclass
-class Emitter:
-    """Source continue de particules.
-
-    Attributes:
-        effect: identifiant de l'effet.
-        x: centre de la zone d'émission (pixels du monde).
-        y: centre (y vers le bas).
-        width: largeur de la zone (0 : un point).
-        height: hauteur de la zone.
-        rate: particules par seconde.
-        screen: couvre toute la zone visible (neige, pluie).
-        entity: entité suivie (``None`` : fixe).
-        active: émet-il encore ?
-    """
-
-    effect: str
-    x: float = 0.0
-    y: float = 0.0
-    width: float = 0.0
-    height: float = 0.0
-    rate: float = 0.0
-    screen: bool = False
-    entity: EntityData | None = None
-    active: bool = True
-    _carry: float = field(default=0.0, repr=False)
-
-
-@dataclass
-class Particle:
-    """Une particule vivante."""
-
-    effect: Effect
-    x: float
-    y: float
-    vx: float
-    vy: float
-    life: float
-    layer: int
-    age: float = 0.0
-    phase: float = 0.0
 
 
 class ParticleManager(Manager):
@@ -199,18 +75,9 @@ class ParticleManager(Manager):
         """Émet, fait vivre et dessine les particules."""
         for emitter in self.emitters:
             if emitter.active:
-                self._run(emitter, dt)
-        alive = []
-        for p in self.particles:
-            p.age += dt
-            if p.age >= p.life:
-                continue
-            p.vy += p.effect.gravity * dt
-            sway = p.effect.sway * math.cos(p.phase + p.age * 2.5) if p.effect.sway else 0.0
-            p.x += (p.vx + sway) * dt
-            p.y += p.vy * dt
-            alive.append(p)
-        self.particles = alive
+                for _ in range(emitter.count(dt)):
+                    self._spawn(emitter)
+        self.particles = step(self.particles, dt)
         self._draw()
 
     def shutdown(self) -> None:
@@ -221,10 +88,13 @@ class ParticleManager(Manager):
 
     def emit(self, effect: str, x: float = 0.0, y: float = 0.0, *, width: float = 0.0,
              height: float = 0.0, rate: float | None = None, screen: bool = False,
-             entity: EntityData | None = None, prefill: bool = True) -> Emitter | None:
-        """Ajoute un émetteur continu de l'effet ``effect``.
+             entity: EntityData | None = None, prefill: bool = True,
+             settings: dict | None = None) -> Emitter | None:
+        """Ajoute un émetteur de l'effet ``effect``.
 
         Args:
+            settings: réglages d'un composant ``ParticleEmitter`` (vitesse,
+                couleurs, rafales… voir :mod:`orvyx.core.particles`).
             rate: particules par seconde (``None`` ou 0 : celui de l'effet).
             screen: couvre toute la zone visible (``x``, ``y`` ignorés).
             entity: l'émetteur suit cette entité (``x``, ``y`` : décalage).
@@ -238,10 +108,15 @@ class ParticleManager(Manager):
         if eid is None:
             log.warning("Effet de particules inconnu : %s", effect)
             return None
-        emitter = Emitter(eid, x, y, width, height, rate or EFFECTS[eid].rate, screen, entity)
+        emitter = emitter_from({**(settings or {}), "effect": eid}, x=x, y=y, width=width,
+                               height=height, screen=screen, entity=entity)
+        if rate:
+            emitter.rate = rate
+        elif not (settings or {}).get("rate"):
+            emitter.rate = EFFECTS[eid].rate
         self.emitters.append(emitter)
         if screen and prefill:                       # déjà en place à l'arrivée
-            fx = EFFECTS[eid]
+            fx = emitter.effect_data
             for _ in range(round(emitter.rate * (fx.life[0] + fx.life[1]) / 2)):
                 p = self._spawn(emitter)
                 if p is not None:
@@ -295,22 +170,13 @@ class ParticleManager(Manager):
             x, y = x + emitter.entity.x, y + emitter.entity.y
         return x, y, emitter.width, emitter.height
 
-    def _run(self, emitter: Emitter, dt: float) -> None:
-        emitter._carry += emitter.rate * dt
-        while emitter._carry >= 1.0:
-            emitter._carry -= 1.0
-            self._spawn(emitter)
-
     def _spawn(self, emitter: Emitter) -> Particle | None:
         if len(self.particles) >= MAX_PARTICLES:
             return None
-        fx, rng = EFFECTS[emitter.effect], self.rng
+        fx = emitter.effect_data
         cx, cy, w, h = self._origin(emitter)
-        x = cx + rng.uniform(-w / 2, w / 2)
-        y = cy + rng.uniform(-h / 2, h / 2)
         layer = TOP_LAYER if fx.top else sorted_layer(cy) + 1
-        p = Particle(fx, x, y, rng.uniform(*fx.vx), rng.uniform(*fx.vy),
-                     rng.uniform(*fx.life), layer, phase=rng.uniform(0, math.tau))
+        p = spawn(fx, self.rng, cx, cy, w, h, layer)
         self.particles.append(p)
         return p
 
@@ -323,9 +189,7 @@ class ParticleManager(Manager):
             pool = self._pools.setdefault(p.layer, [])
             i = used.get(p.layer, 0)
             used[p.layer] = i + 1
-            t = p.age / p.life
-            size = _lerp(p.effect.size[0], p.effect.size[1], t)
-            color = _color_at(p.effect.colors, t)
+            size, color = p.size, p.color
             if i < len(pool):
                 pool[i].place(p.x, p.y, size, color)
             else:
@@ -346,7 +210,7 @@ class ParticleManager(Manager):
             self.emit(str(props.get("effect", "smoke")), width=float(props.get("width", 0.0)),
                       height=float(props.get("height", 0.0)),
                       rate=float(props.get("rate", 0.0)) or None,
-                      screen=bool(props.get("screen", False)), entity=entity)
+                      screen=bool(props.get("screen", False)), entity=entity, settings=props)
         world = getattr(self.engine, "world", None)
         for loaded in world.maps if world is not None else ():
             sx, sy = (abs(v) for v in loaded.scale)

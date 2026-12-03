@@ -94,6 +94,8 @@ class WeatherManager(Manager):
         super().__init__(engine)
         self.tracks: list[Track] = []
         self.scene_weather: tuple[str, float] | None = None
+        #: Réglages de l'émetteur de la météo de la scène (couleurs, vitesse…).
+        self.scene_settings: dict | None = None
 
     def setup(self) -> None:
         """Écoute les scènes (après le ParticleManager, qui les vide) et les zones."""
@@ -119,6 +121,7 @@ class WeatherManager(Manager):
         """Oublie la météo."""
         self.tracks.clear()
         self.scene_weather = None
+        self.scene_settings = None
 
     # --- API --------------------------------------------------------------
 
@@ -182,7 +185,10 @@ class WeatherManager(Manager):
 
     def _start(self, eid: str, intensity: float, *, prefill: bool) -> Track:
         base = self._base_rate(eid)
-        emitter = self._particles().emit(eid, rate=base, screen=True, prefill=prefill)
+        settings = (self.scene_settings if self.scene_weather is not None
+                    and self.scene_weather[0] == eid else None)
+        emitter = self._particles().emit(eid, rate=base, screen=True, prefill=prefill,
+                                         settings=settings)
         track = Track(eid, emitter, base, intensity, intensity)
         self._apply(track)
         self.tracks.append(track)
@@ -203,6 +209,7 @@ class WeatherManager(Manager):
         # Le ParticleManager vient de tout vider : on repart de la météo de la scène.
         self.tracks.clear()
         self.scene_weather = None
+        self.scene_settings = None
         for entity in scene.all_entities():
             component = entity.get_component("ParticleEmitter")
             if component is None or not component.props.get("screen"):
@@ -211,6 +218,7 @@ class WeatherManager(Manager):
             if eid is not None:
                 rate = float(component.props.get("rate", 0.0) or 0.0) or EFFECTS[eid].rate
                 self.scene_weather = (eid, rate)
+                self.scene_settings = dict(component.props)
                 break
         if self.scene_weather is not None:
             self._start(self.scene_weather[0], 1.0, prefill=True)
