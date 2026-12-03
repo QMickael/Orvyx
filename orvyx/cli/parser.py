@@ -19,6 +19,8 @@ def create_parser():
     # RUN
     p_run = sub.add_parser("run")
     p_run.add_argument("project")
+    p_run.add_argument("--scene", default=None,
+                       help="scène de départ, relative au projet (scenes/maison.scene)")
 
     # BUILD
     p_build = sub.add_parser("build")

@@ -73,7 +73,7 @@ def test_une_commande_indisponible_ne_s_execute_pas(app):
 def test_chaque_action_du_menu_est_une_commande(window):
     actions = [a for menu_action in window.menuBar().actions()
                for a in menu_action.menu().actions() if not a.isSeparator()]
-    assert len(actions) == 14
+    assert len(actions) == 15                      # dont « Lancer depuis cette scène » (8.8)
     for action in actions:
         assert action is window.commands.action(action.data())
     assert window.run_btn.defaultAction() is window.commands.action("game.play")

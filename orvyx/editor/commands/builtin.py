@@ -7,7 +7,7 @@ Commandes d'éditeur (agissent sur l'onglet visé, via ``BaseEditorTab``) :
     file.open, file.save, file.save_as, edit.undo, edit.redo
 
 Commandes de fenêtre (menu principal, barre latérale, raccourcis globaux) :
-    app.save_all, game.play, game.build, game.export,
+    app.save_all, game.play, game.play_scene, game.build, game.export,
     project.launcher, project.new, project.open, project.close, project.settings,
     app.preferences, app.quit, help.about, help.doc, help.tuto
 """
@@ -139,6 +139,45 @@ class PlayCommand(Command):
         action.setIcon(ThemeManager.instance().get_icon("game.stop" if running else "game.play"))
 
 
+class PlaySceneCommand(Command):
+    """Lance le jeu depuis la scène ouverte dans ScenEd (sans menu titre).
+
+    La scène est d'abord enregistrée si elle a été modifiée : le jeu lit le
+    fichier.
+    """
+    id, text = "game.play_scene", QT_TRANSLATE_NOOP("MainWindow", "Run from this scene")
+    icon, shortcut = "game.play", "Shift+F5"
+
+    def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible avec un projet ouvert."""
+        return ctx.window is not None and ctx.app.project_manager.is_open
+
+    def run(self, ctx: CommandContext) -> None:
+        """Enregistre la scène de ScenEd si besoin, puis lance le jeu sur elle."""
+        title = translate("MainWindow", "Run from this scene")
+        scenes = ctx.window.scene_editor_tab
+        path = scenes.scene_path
+        if path is None:
+            QMessageBox.information(ctx.window, title, translate(
+                "MainWindow", "Open or save a scene in ScenEd first."))
+            return
+        if scenes.has_unsaved_changes():
+            scenes.save_document()
+            if scenes.has_unsaved_changes():
+                return
+        root = ctx.app.project_manager.root
+        try:
+            scene = path.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            QMessageBox.warning(ctx.window, title, translate(
+                "MainWindow", "This scene is not in the project folder."))
+            return
+        if not ctx.window.play_controller.play(scene):
+            QMessageBox.warning(ctx.window, title,
+                                translate("MainWindow", "Cannot run the game: main.py is missing "
+                                                        "from the project."))
+
+
 class BuildCommand(Command):
     """Enregistre tout, puis construit un exécutable (``orvyx build``, PyInstaller)."""
     id, text = "game.build", QT_TRANSLATE_NOOP("MainWindow", "Build Game")
@@ -263,7 +302,7 @@ class QuitCommand(_WindowCommand):
 
 BUILTIN_COMMANDS: tuple[type[Command], ...] = (
     OpenCommand, SaveCommand, SaveAsCommand, UndoCommand, RedoCommand,
-    SaveAllCommand, PlayCommand, BuildCommand, ExportCommand,
+    SaveAllCommand, PlayCommand, PlaySceneCommand, BuildCommand, ExportCommand,
     LauncherCommand, NewProjectCommand, OpenProjectCommand, CloseProjectCommand,
     GameSettingsCommand, PreferencesCommand, AboutCommand, DocumentationCommand,
     TutorialsCommand, QuitCommand,

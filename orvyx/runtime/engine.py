@@ -5,13 +5,22 @@ Ne dépend pas de pyglet : la fenêtre (:mod:`orvyx.runtime.window`) appelle
 moteur sans écran.
 """
 
+import logging
+import os
 from collections.abc import Iterable
 from pathlib import Path
 
 from orvyx.core.scene import SceneDocument
 from orvyx.runtime.events import EventBus
 from orvyx.runtime.managers import DEFAULT_MANAGERS, Manager
+from orvyx.runtime.paths import is_frozen
 from orvyx.runtime.project import Project
+
+log = logging.getLogger(__name__)
+
+#: Variable d'environnement : scène de départ (chemin dans le projet), donnée
+#: par l'éditeur (« Lancer depuis cette scène ») ; ignorée par un jeu exporté.
+START_SCENE_ENV = "ORVYX_START_SCENE"
 
 
 class Engine:
@@ -33,11 +42,19 @@ class Engine:
         project: le projet chargé.
         managers: classes de managers, dans l'ordre de mise à jour
             (par défaut :data:`~orvyx.runtime.managers.DEFAULT_MANAGERS`).
+        start_scene: scène de départ (fichier, relatif au projet) au lieu
+            de la première du manifeste ; le menu titre est alors sauté.
+            ``None`` : celle de la variable :data:`START_SCENE_ENV`, s'il y en a une.
     """
 
     def __init__(self, project: Project,
-                 managers: Iterable[type[Manager]] | None = None) -> None:
+                 managers: Iterable[type[Manager]] | None = None, *,
+                 start_scene: str | Path | None = None) -> None:
         self.project = project
+        if start_scene is None and not is_frozen():
+            start_scene = os.environ.get(START_SCENE_ENV) or None
+        #: Scène de départ choisie (``None`` : la première du manifeste).
+        self.start_scene: str | Path | None = start_scene
         self.events = EventBus()
         self.scene: SceneDocument | None = None
         #: Fichier de la scène courante.
@@ -86,14 +103,19 @@ class Engine:
     # --- cycle de vie -----------------------------------------------------
 
     def start(self) -> None:
-        """Prépare les managers puis charge la première scène du projet."""
+        """Prépare les managers puis charge la scène de départ (:attr:`start_scene`),
+        sinon la première du projet."""
         if self.running:
             return
+        if self.start_scene and not self._scene_file(self.start_scene).is_file():
+            log.warning("Scène de départ introuvable (%s) : le jeu part de sa première scène",
+                        self.start_scene)
+            self.start_scene = None                  # avant les managers : menu titre gardé
         for manager in self._managers:
             manager.setup()
         self.running = True
         self.events.emit("engine.started")
-        self.load_scene(0)
+        self.load_scene(self.start_scene or 0)
 
     def load_scene(self, target: int | str | Path = 0) -> SceneDocument:
         """Charge une scène et publie ``"scene.loaded"``.
@@ -104,18 +126,20 @@ class Engine:
         Raises:
             FileNotFoundError: le fichier n'existe pas.
         """
-        if isinstance(target, int):
-            path = self.project.scene_path(target)
-        else:
-            path = Path(target)
-            if not path.is_absolute():
-                path = self.project.root / path
+        path = self._scene_file(target)
         if not path.is_file():
             raise FileNotFoundError(f"Scène introuvable : {path}")
         self.scene = SceneDocument.load(path)
         self.scene_path = path
         self.events.emit("scene.loaded", self.scene)
         return self.scene
+
+    def _scene_file(self, target: int | str | Path) -> Path:
+        """Fichier d'une scène : rang dans le manifeste, ou chemin (relatif au projet)."""
+        if isinstance(target, int):
+            return self.project.scene_path(target)
+        path = Path(target)
+        return path if path.is_absolute() else self.project.root / path
 
     def update(self, dt: float) -> None:
         """Fait avancer chaque manager de ``dt`` secondes."""

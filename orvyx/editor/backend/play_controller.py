@@ -3,6 +3,7 @@ play_controller.py — Lance le jeu du projet ouvert (``python main.py``) et
 l'arrête. Prévient quand le jeu démarre ou s'arrête, y compris tout seul
 (fenêtre du jeu fermée) : ``running_changed(bool)``.
 """
+import os
 import subprocess
 import sys
 
@@ -45,8 +46,13 @@ class PlayController(QObject):
         """Le jeu lancé par ce contrôleur tourne-t-il encore ?"""
         return self._process is not None and self._process.poll() is None
 
-    def play(self) -> bool:
+    def play(self, scene: str | None = None) -> bool:
         """Lance ``python main.py`` dans le dossier du projet (relance s'il tournait).
+
+        Args:
+            scene: scène de départ, relative au projet (``scenes/maison.scene``) ;
+                passée au jeu par la variable ``ORVYX_START_SCENE``.
+                ``None`` : le jeu part de son début.
 
         Returns:
             ``False`` si aucun projet n'est ouvert ou si ``main.py`` manque.
@@ -63,9 +69,15 @@ class PlayController(QObject):
         if not main_py.exists():
             return False
 
+        from orvyx.runtime.engine import START_SCENE_ENV
+        env = dict(os.environ)
+        env.pop(START_SCENE_ENV, None)
+        if scene:
+            env[START_SCENE_ENV] = scene
         self._process = subprocess.Popen(
             [sys.executable, "main.py"],
             cwd=str(root),
+            env=env,
         )
         return True
 

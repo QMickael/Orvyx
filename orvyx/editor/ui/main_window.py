@@ -50,7 +50,7 @@ class MainWindow(QMainWindow):
     MENUS = (
         (QT_TRANSLATE_NOOP("MainWindow", "Game"), (
             "project.launcher", None, "project.new", "project.open", None,
-            "app.save_all", "game.play", "game.build", "game.export", None,
+            "app.save_all", "game.play", "game.play_scene", "game.build", "game.export", None,
             "project.settings", None, "project.close", "app.quit")),
         (QT_TRANSLATE_NOOP("MainWindow", "Settings"), ("app.preferences",)),
         (QT_TRANSLATE_NOOP("MainWindow", "Help"), ("help.doc", "help.tuto", None, "help.about")),

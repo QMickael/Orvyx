@@ -283,9 +283,10 @@ class ScreenManager(Manager):
         self.played = False
 
     def setup(self) -> None:
-        """Le jeu au fond de la pile, le menu titre par-dessus si le projet l'active."""
+        """Le jeu au fond de la pile, le menu titre par-dessus si le projet l'active
+        (sauf départ sur une scène choisie : « Lancer depuis cette scène »)."""
         self.stack = [GameScreen(self)]
-        if self.engine.project.title_screen:
+        if self.engine.project.title_screen and not getattr(self.engine, "start_scene", None):
             self.push(TitleScreen(self))
         else:
             self.played = True

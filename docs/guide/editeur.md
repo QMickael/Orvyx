@@ -34,6 +34,11 @@ Compose les scènes du jeu.
 
 Toutes les modifications s'annulent (++ctrl+z++).
 
+**Scène → Lancer depuis cette scène** (++shift+f5++) lance le jeu directement
+dans la scène affichée, sans menu titre : pratique pour essayer une pièce sans
+traverser tout le jeu. La scène est d'abord enregistrée si elle a été
+modifiée. ++f5++ lance toujours le jeu depuis son début.
+
 ## TileMapEd
 
 Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**

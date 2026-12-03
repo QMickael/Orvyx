@@ -10,11 +10,12 @@ from orvyx.runtime.project import Project
 from orvyx.runtime.window import GameWindow
 
 
-def launch_project(path: str = ".") -> None:
+def launch_project(path: str = ".", scene: str | None = None) -> None:
     """Ouvre la fenêtre du jeu du projet ``path`` et lance la boucle pyglet.
 
     Args:
         path: dossier du projet, ou un fichier qu'il contient (``main.py``).
+        scene: scène de départ (relative au projet) ; sans menu titre.
 
     Raises:
         SystemExit: pas d'écran (le jeu tournerait sans que personne le voie ;
@@ -28,7 +29,7 @@ def launch_project(path: str = ".") -> None:
     if p.is_file():
         p = p.parent
 
-    engine = Engine(Project.load(p))
+    engine = Engine(Project.load(p), start_scene=scene)
     window = GameWindow(engine)
     engine.start()
 

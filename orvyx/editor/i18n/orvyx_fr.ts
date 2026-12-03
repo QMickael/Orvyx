@@ -1031,22 +1031,22 @@
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="205"/>
+        <location filename="../commands/builtin.py" line="244"/>
         <source>Project Launcher…</source>
         <translation>Lanceur de projets…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="211"/>
+        <location filename="../commands/builtin.py" line="250"/>
         <source>New Game</source>
         <translation>Nouveau jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="217"/>
+        <location filename="../commands/builtin.py" line="256"/>
         <source>Import Game</source>
         <translation>Importer un jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="144"/>
+        <location filename="../commands/builtin.py" line="183"/>
         <source>Build Game</source>
         <translation>Compiler le jeu</translation>
     </message>
@@ -1094,6 +1094,7 @@
     </message>
     <message>
         <location filename="../commands/builtin.py" line="129"/>
+        <location filename="../commands/builtin.py" line="177"/>
         <source>Cannot run the game: main.py is missing from the project.</source>
         <translation>Impossible de lancer le jeu : le projet n&apos;a pas de main.py.</translation>
     </message>
@@ -1103,47 +1104,63 @@
         <translation>Arrêter le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="160"/>
+        <location filename="../commands/builtin.py" line="148"/>
+        <location filename="../commands/builtin.py" line="157"/>
+        <source>Run from this scene</source>
+        <translation>Lancer depuis cette scène</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="161"/>
+        <source>Open or save a scene in ScenEd first.</source>
+        <translation>Ouvrez ou enregistrez d&apos;abord une scène dans ScenEd.</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="172"/>
+        <source>This scene is not in the project folder.</source>
+        <translation>Cette scène n&apos;est pas dans le dossier du projet.</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="199"/>
         <source>Coming soon</source>
         <translation>Bientôt disponible</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="171"/>
+        <location filename="../commands/builtin.py" line="210"/>
         <source>Export Game</source>
         <translation>Exporter le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="176"/>
+        <location filename="../commands/builtin.py" line="215"/>
         <source>Game Settings</source>
         <translation>Paramètres du jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="223"/>
+        <location filename="../commands/builtin.py" line="262"/>
         <source>Close Game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="255"/>
+        <location filename="../commands/builtin.py" line="294"/>
         <source>Quit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="243"/>
+        <location filename="../commands/builtin.py" line="282"/>
         <source>Preferences</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="249"/>
+        <location filename="../commands/builtin.py" line="288"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="181"/>
+        <location filename="../commands/builtin.py" line="220"/>
         <source>Documentation</source>
         <translation>Documentation</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="186"/>
+        <location filename="../commands/builtin.py" line="225"/>
         <source>Tutorials</source>
         <translation>Tutoriels</translation>
     </message>
@@ -1538,7 +1555,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="382"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="231"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="233"/>
         <source>Add child entity</source>
         <translation>Ajouter une entité enfant</translation>
     </message>
@@ -1639,13 +1656,13 @@ Créez ou ouvrez un projet pour commencer</translation>
         <translation>Nouvelle scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="601"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="608"/>
         <source>Open scene</source>
         <translation>Ouvrir une scène</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="172"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="622"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="629"/>
         <source>Save scene</source>
         <translation>Sauvegarder la scène</translation>
     </message>
@@ -1675,12 +1692,12 @@ Créez ou ouvrez un projet pour commencer</translation>
         <translation>Ajuster la scène à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="788"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="795"/>
         <source>No scene loaded</source>
         <translation>Aucune scène chargée</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="553"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="560"/>
         <source>Load error</source>
         <translation>Erreur de chargement</translation>
     </message>
@@ -1754,67 +1771,67 @@ Créez ou ouvrez un projet pour commencer</translation>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="226"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="228"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="237"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="239"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="238"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="240"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="240"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="242"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="439"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="441"/>
         <source>Save scene as</source>
         <translation>Enregistrer la scène sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="554"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="561"/>
         <source>Could not load scene:</source>
         <translation>Impossible de charger la scène :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="573"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="580"/>
         <source>Save error</source>
         <translation>Erreur de sauvegarde</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="574"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="581"/>
         <source>Could not save scene:</source>
         <translation>Impossible de sauvegarder la scène :</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/project_panel.py" line="152"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="588"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="595"/>
         <source>No project open</source>
         <translation>Aucun projet ouvert</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="589"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="596"/>
         <source>Open or create a game project before creating a scene.</source>
         <translation>Ouvrez ou créez un projet de jeu avant de créer une scène.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="440"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="602"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="623"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="442"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="609"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="630"/>
         <source>Scenes (*.scene *.json)</source>
         <translation>Scènes (*.scene *.json)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="642"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="653"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="667"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="649"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="660"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="674"/>
         <source>Entity</source>
         <translation>Entité</translation>
     </message>
