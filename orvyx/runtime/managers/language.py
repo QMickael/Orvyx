@@ -47,11 +47,15 @@ LANGUAGE_NAMES = {
 #: Textes du moteur. ``{nom}`` : valeur passée à :meth:`LanguageManager.text`.
 BUILTIN_TEXTS: dict[str, dict[str, str]] = {
     "fr": {
+        "menu.continue": "Continuer",
         "menu.new_game": "Nouvelle partie",
         "menu.options": "Options",
         "menu.quit": "Quitter",
         "menu.pause": "Pause",
         "menu.resume": "Reprendre",
+        "menu.save": "Sauvegarder",
+        "menu.saved": "Partie sauvegardée",
+        "menu.save_failed": "Sauvegarde impossible",
         "menu.main_menu": "Menu principal",
         "menu.quit_game": "Quitter le jeu",
         "menu.back": "Retour",
@@ -64,11 +68,15 @@ BUILTIN_TEXTS: dict[str, dict[str, str]] = {
         "hud.health": "PV {current} / {maximum}",
     },
     "en": {
+        "menu.continue": "Continue",
         "menu.new_game": "New game",
         "menu.options": "Options",
         "menu.quit": "Quit",
         "menu.pause": "Pause",
         "menu.resume": "Resume",
+        "menu.save": "Save",
+        "menu.saved": "Game saved",
+        "menu.save_failed": "Could not save",
         "menu.main_menu": "Main menu",
         "menu.quit_game": "Quit game",
         "menu.back": "Back",
