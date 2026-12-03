@@ -23,6 +23,7 @@
 ::: orvyx.runtime.managers.preferences
 ::: orvyx.runtime.managers.sound
 ::: orvyx.runtime.managers.particles
+::: orvyx.runtime.managers.weather
 ::: orvyx.runtime.managers.scripts
 ::: orvyx.runtime.script
 ::: orvyx.runtime.roles

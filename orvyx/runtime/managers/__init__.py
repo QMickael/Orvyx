@@ -20,6 +20,7 @@ from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
 from orvyx.runtime.managers.ui import UIManager
+from orvyx.runtime.managers.weather import WeatherManager
 from orvyx.runtime.managers.world import WorldManager
 
 #: Managers créés par défaut, dans l'ordre de mise à jour.
@@ -31,7 +32,8 @@ from orvyx.runtime.managers.world import WorldManager
 #: le pas), les dialogues avant les entités (le joueur
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
-#: (les cartes sont chargées quand elles lisent leurs émetteurs), le rendu
+#: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
+#: juste après (elle repart de particules vidées par la scène), le rendu
 #: en dernier : il dessine l'état laissé par les autres.
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
@@ -50,6 +52,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     ObjectManager,
     AnimationManager,
     ParticleManager,
+    WeatherManager,
     CameraManager,
     SoundManager,
     UIManager,
@@ -62,5 +65,5 @@ __all__ = [
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
-    "WorldManager",
+    "WeatherManager", "WorldManager",
 ]

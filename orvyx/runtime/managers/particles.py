@@ -9,8 +9,9 @@ Les particules sont émises par :
 - un script : :meth:`ParticleManager.emit` (émission continue) ou
   :meth:`ParticleManager.burst` (une gerbe, une fois).
 
-Un effet « tout l'écran » (neige, pluie) couvre la zone visible, où qu'aille
-la caméra. Les noms d'effets s'écrivent en anglais ou en français
+Un effet « tout l'écran » couvre la zone visible, où qu'aille la caméra. La
+neige et la pluie « tout l'écran » d'une scène sont la météo : c'est le
+WeatherManager (:mod:`.weather`) qui les émet et les fait varier. Les noms d'effets s'écrivent en anglais ou en français
 (``"smoke"`` ou ``"fumée"``).
 
 Chaque particule est un petit carré (:class:`~.render.Dot`), recyclé à sa mort.
@@ -36,6 +37,9 @@ MAX_PARTICLES = 3000
 
 #: Ordre de dessin des effets « au-dessus de tout » (fumée, neige…).
 TOP_LAYER = 1_000_000
+
+#: Effets qui sont de la météo quand ils couvrent tout l'écran (voir :mod:`.weather`).
+WEATHER_EFFECTS = ("snow", "rain")
 
 #: Propriétés d'un objet de carte qui nomment un effet.
 MAP_KEYS = ("particules", "particles")
@@ -217,13 +221,15 @@ class ParticleManager(Manager):
 
     def emit(self, effect: str, x: float = 0.0, y: float = 0.0, *, width: float = 0.0,
              height: float = 0.0, rate: float | None = None, screen: bool = False,
-             entity: EntityData | None = None) -> Emitter | None:
+             entity: EntityData | None = None, prefill: bool = True) -> Emitter | None:
         """Ajoute un émetteur continu de l'effet ``effect``.
 
         Args:
             rate: particules par seconde (``None`` ou 0 : celui de l'effet).
             screen: couvre toute la zone visible (``x``, ``y`` ignorés).
             entity: l'émetteur suit cette entité (``x``, ``y`` : décalage).
+            prefill: effet « tout l'écran » déjà en place (sinon il commence
+                à tomber du haut).
 
         Returns:
             L'émetteur, ``None`` si l'effet est inconnu.
@@ -234,7 +240,7 @@ class ParticleManager(Manager):
             return None
         emitter = Emitter(eid, x, y, width, height, rate or EFFECTS[eid].rate, screen, entity)
         self.emitters.append(emitter)
-        if screen:                                   # déjà en place à l'arrivée
+        if screen and prefill:                       # déjà en place à l'arrivée
             fx = EFFECTS[eid]
             for _ in range(round(emitter.rate * (fx.life[0] + fx.life[1]) / 2)):
                 p = self._spawn(emitter)
@@ -335,6 +341,8 @@ class ParticleManager(Manager):
             if component is None:
                 continue
             props = component.props
+            if props.get("screen") and _is_weather(props.get("effect")):
+                continue                             # météo : WeatherManager
             self.emit(str(props.get("effect", "smoke")), width=float(props.get("width", 0.0)),
                       height=float(props.get("height", 0.0)),
                       rate=float(props.get("rate", 0.0)) or None,
@@ -352,3 +360,8 @@ class ParticleManager(Manager):
                                   width=obj.width * sx, height=obj.height * sy,
                                   rate=float(props.get("debit", props.get("rate", 0)) or 0) or None)
 
+
+
+def _is_weather(effect) -> bool:
+    """L'effet est-il de la météo (neige, pluie) ?"""
+    return effect_id(str(effect)) in WEATHER_EFFECTS

@@ -177,3 +177,9 @@ class Behaviour:
     def emit(self, effect: str, **options):
         """Émetteur de particules qui suit l'entité (voir :meth:`.ParticleManager.emit`)."""
         return self.engine.particles.emit(effect, entity=self.entity, **options)
+
+    def weather(self, effect: str | None, intensity: float = 1.0, fade: float = 1.0) -> bool:
+        """Change la météo : ``"neige"``, ``"pluie"``, ``None`` (arrêt), avec
+        un fondu de ``fade`` secondes ; jusqu'au prochain changement de scène
+        (voir :class:`~orvyx.runtime.managers.weather.WeatherManager`)."""
+        return self.engine.weather.set(effect, intensity, fade)

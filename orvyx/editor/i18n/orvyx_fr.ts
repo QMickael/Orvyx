@@ -2704,99 +2704,114 @@ Fichier → Nouvelle carte</translation>
         <translation>Particules par seconde</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="43"/>
+        <source>Zone: weather when the player enters (snow, rain or none)</source>
+        <translation>Zone : météo quand le joueur y entre (neige, pluie ou aucune)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="45"/>
+        <source>Weather strength: 1 normal, 0.5 light, 2 storm</source>
+        <translation>Force de la météo : 1 normale, 0,5 légère, 2 tempête</translation>
+    </message>
+    <message>
         <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="47"/>
+        <source>Weather fade duration in seconds</source>
+        <translation>Durée du fondu de la météo, en secondes</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="52"/>
         <source>Rectangle</source>
         <extracomment>Forme de l&apos;objet → libellé source.</extracomment>
         <translation>Rectangle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="48"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="53"/>
         <source>Ellipse</source>
         <translation>Ellipse</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="49"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="54"/>
         <source>Point</source>
         <translation>Point</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="50"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="55"/>
         <source>Polygon</source>
         <translation>Polygone</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="100"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="105"/>
         <source>Object</source>
         <translation>Objet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="103"/>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="367"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="108"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="372"/>
         <source>Add property</source>
         <translation>Ajouter une propriété</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="106"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="111"/>
         <source>Remove property</source>
         <translation>Retirer la propriété</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="108"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="113"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="354"/>
         <source>Delete object</source>
         <translation>Supprimer l&apos;objet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="137"/>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="209"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="142"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="214"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="138"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="143"/>
         <source>Shape</source>
         <translation>Forme</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="140"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="145"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="141"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="146"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="142"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="147"/>
         <source>Rotation</source>
         <translation>Rotation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="208"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="213"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="761"/>
         <source>Properties</source>
         <translation>Propriétés</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="210"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="215"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="211"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="216"/>
         <source>No object selected.
 Use the object tools on an object layer.</source>
         <translation>Aucun objet sélectionné.
 Utilisez les outils d&apos;objets sur un calque d&apos;objets.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="358"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="363"/>
         <source>Other property…</source>
         <translation>Autre propriété…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="368"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="373"/>
         <source>Property name:</source>
         <translation>Nom de la propriété :</translation>
     </message>

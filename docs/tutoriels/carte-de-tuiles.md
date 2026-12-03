@@ -66,6 +66,8 @@ lit le moteur :
   joueur apparaît) ;
 - `dialogue` : un panneau qu'on lit avec la touche Action ;
 - `particules` (et `debit`) : un effet, par exemple `fumée` sur une cheminée.
+- `meteo` (et `intensite`, `fondu`) : une zone qui change la météo quand le
+  joueur y entre, par exemple `pluie` à l'entrée d'une forêt.
 
 « Autre propriété… » en ajoute une libre, que vos scripts peuvent lire.
 
