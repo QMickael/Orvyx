@@ -13,7 +13,7 @@ from orvyx.runtime.engine import Engine
 from orvyx.runtime.managers import (
     CollisionManager, AnimationManager, CameraManager, EntityManager, InputManager, ObjectManager,
     LevelManager, PhysicsManager, RenderManager, ResourceManager, ScreenManager, UIManager,
-    WorldManager, DialogManager, LanguageManager, SoundManager, ParticleManager, ScriptManager,
+    WorldManager, DialogManager, LanguageManager, PreferencesManager, SoundManager, ParticleManager, ScriptManager,
 )
 from orvyx.runtime.managers.camera import parse_color
 from orvyx.runtime.project import Project
@@ -97,7 +97,8 @@ def _engine(root, **kw):
 def test_engine_managers_par_defaut_dans_l_ordre(root):
     engine = Engine(Project.load(str(root)))
     assert [type(m) for m in engine.managers] == [
-        ResourceManager, LanguageManager, InputManager, ScreenManager, LevelManager, DialogManager,
+        ResourceManager, LanguageManager, PreferencesManager, InputManager, ScreenManager, LevelManager,
+        DialogManager,
         ScriptManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
         ObjectManager, AnimationManager, ParticleManager, CameraManager, SoundManager, UIManager,
         RenderManager]

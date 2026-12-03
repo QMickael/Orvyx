@@ -12,6 +12,7 @@ from orvyx.runtime.managers.level import LevelManager
 from orvyx.runtime.managers.objects import ObjectManager
 from orvyx.runtime.managers.particles import ParticleManager
 from orvyx.runtime.managers.physics import PhysicsManager
+from orvyx.runtime.managers.preferences import PreferencesManager
 from orvyx.runtime.managers.render import RenderManager
 from orvyx.runtime.managers.resources import ResourceManager
 from orvyx.runtime.managers.screens import ScreenManager
@@ -21,9 +22,10 @@ from orvyx.runtime.managers.ui import UIManager
 from orvyx.runtime.managers.world import WorldManager
 
 #: Managers créés par défaut, dans l'ordre de mise à jour.
-#: La langue vient tôt (les autres traduisent leurs textes dès leur mise en
-#: place), les écrans juste après les entrées (un menu ouvert met le monde en
-#: pause pour cette image même), les niveaux avant la physique (une nouvelle
+#: La langue vient tôt, suivie des réglages du joueur qui peuvent la changer
+#: (les autres traduisent leurs textes dès leur mise en place), les écrans
+#: juste après les entrées (un menu ouvert met le monde en pause pour cette
+#: image même), les niveaux avant la physique (une nouvelle
 #: scène est prête avant le pas), les dialogues avant les entités (le joueur
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
@@ -32,6 +34,7 @@ from orvyx.runtime.managers.world import WorldManager
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
     LanguageManager,
+    PreferencesManager,
     InputManager,
     ScreenManager,
     LevelManager,
@@ -53,7 +56,8 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 __all__ = [
     "DEFAULT_MANAGERS", "AnimationManager", "CameraManager", "CollisionManager",
     "DialogManager", "EntityManager", "InputManager", "LanguageManager", "LevelManager",
-    "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "RenderManager",
+    "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
+    "RenderManager",
     "ResourceManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
     "WorldManager",
 ]

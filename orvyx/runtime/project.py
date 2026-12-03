@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from orvyx.core.project import find_project_file, read_project
-from orvyx.runtime.paths import get_base_path, is_frozen
+from orvyx.runtime.paths import game_user_dir, get_base_path, is_frozen
 
 
 class Project:
@@ -106,6 +106,12 @@ class Project:
         """Sons de l'interface (``engine.sounds`` : ``menu``, ``confirm``, ``dialog``)."""
         sounds = self.engine.get("sounds") or {}
         return {str(k): str(v) for k, v in sounds.items() if v} if isinstance(sounds, dict) else {}
+
+    @property
+    def user_dir(self) -> Path:
+        """Dossier des données du joueur (réglages, parties), hors du projet :
+        voir :func:`~orvyx.runtime.paths.game_user_dir`."""
+        return game_user_dir(str(self.data.get("name") or self.title))
 
     def scene_path(self, index: int = 0) -> Path:
         """Fichier de la scène ``index`` du manifeste (0 : la première)."""

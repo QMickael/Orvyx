@@ -214,10 +214,11 @@ class OptionsScreen(Screen):
         return bool(window is not None and window.fullscreen)
 
     def toggle_fullscreen(self) -> None:
-        """Passe en plein écran ou en revient."""
+        """Passe en plein écran ou en revient (publie ``"window.fullscreen_changed"``)."""
         window = self.engine.window
         if window is not None:
             window.set_fullscreen(not window.fullscreen)
+            self.engine.events.emit("window.fullscreen_changed", bool(window.fullscreen))
 
 
 #: Pas de réglage des volumes.
