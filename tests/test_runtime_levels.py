@@ -128,7 +128,7 @@ def test_la_pause_fige_les_managers_pausables(tmp_path):
     assert engine.compteur.n == 1
     assert {m.name for m in Engine(engine.project).managers if m.pausable} == {
         "dialog", "scripts", "physics", "collision", "entities", "objects", "animation",
-        "particles", "camera"}
+        "particles", "weather", "camera"}
 
 
 def test_charger_une_scene_par_son_fichier(tmp_path):

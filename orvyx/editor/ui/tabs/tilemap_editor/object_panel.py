@@ -40,6 +40,11 @@ KNOWN_PROPERTIES: dict[str, str] = {
     "particules": QT_TRANSLATE_NOOP(
         "TileMapEd", "Effect: fire, smoke, snow, rain, water, sparkles or dust"),
     "debit": QT_TRANSLATE_NOOP("TileMapEd", "Particles per second"),
+    "meteo": QT_TRANSLATE_NOOP(
+        "TileMapEd", "Zone: weather when the player enters (snow, rain or none)"),
+    "intensite": QT_TRANSLATE_NOOP(
+        "TileMapEd", "Weather strength: 1 normal, 0.5 light, 2 storm"),
+    "fondu": QT_TRANSLATE_NOOP("TileMapEd", "Weather fade duration in seconds"),
 }
 
 #: Forme de l'objet → libellé source.

@@ -30,6 +30,7 @@ Ils se dessinent avec les outils d'objets de TileMapEd (voir le
   `arrivee` nomme l'objet de la carte d'arrivée où le joueur apparaît.
 - Une zone avec la propriété `dialogue` se lit avec la touche Action (un panneau).
 - Un objet avec la propriété `particules` émet un effet (une cheminée : `fumée`).
+- Une zone avec la propriété `meteo` change la météo (voir [Météo](#meteo)).
 
 Une carte tournée dans ScenEd (rotation du Transform) l'est aussi dans le jeu,
 avec ses murs et ses zones : elle tourne autour de son coin haut-gauche. Les
@@ -118,6 +119,34 @@ Le composant « Particules » émet un effet : feu, fumée, neige, pluie, eau,
 étincelles ou poussière. « Tout l'écran » couvre la zone visible (neige,
 pluie) ; sinon l'émetteur suit l'entité, dans la zone Largeur × Hauteur.
 
+## Météo
+
+La neige et la pluie « tout l'écran » d'une scène sont sa **météo**. Une
+scène qui n'en a pas n'en montre pas : dans la démo, la neige s'arrête en
+entrant dans la maison et reprend en sortant.
+
+Pendant la partie, la météo change jusqu'au prochain changement de scène :
+
+- par une **zone** de carte, quand le joueur y entre :
+
+    | Propriété | Valeur |
+    |---|---|
+    | `meteo` | `neige`, `pluie` ou `aucune` |
+    | `intensite` | 1 : normale (par défaut), 0,5 : légère, 2 : tempête (3 au plus) |
+    | `fondu` | durée de la transition en secondes (1 par défaut, 0 : immédiate) |
+
+- par un **script** :
+
+    ```python
+    self.weather("pluie", intensity=2, fade=3)   # un orage arrive en 3 s
+    self.weather(None)                           # le temps se lève
+    ```
+
+L'intensité multiplie le débit de l'effet. Passer de la neige à la pluie fait
+disparaître l'une pendant que l'autre arrive. Pour qu'une météo dure d'une
+scène à l'autre, un script peut la noter dans `self.game` et la remettre dans
+son `start()`.
+
 ## Scripts
 
 Le composant « Script » donne un fichier `.py` du projet. Il définit une classe
@@ -150,7 +179,7 @@ class Coffre(Behaviour):
 | `on_reload()` | le fichier du script vient d'être modifié et relu (voir plus bas) |
 
 Raccourcis : `self.say(...)`, `self.talk(clé)`, `self.burst(effet)`,
-`self.emit(effet)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
+`self.emit(effet)`, `self.weather(météo)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
 `self.find(nom)`, `self.player`, `self.text(clé)`. `self.state` est la mémoire
 de l'entité, `self.game` celle de la partie (quêtes) ; « Nouvelle partie » les
 vide. La sauvegarde les garde, à condition d'y ranger des valeurs simples :
