@@ -45,6 +45,10 @@ KNOWN_PROPERTIES: dict[str, str] = {
     "intensite": QT_TRANSLATE_NOOP(
         "TileMapEd", "Weather strength: 1 normal, 0.5 light, 2 storm"),
     "fondu": QT_TRANSLATE_NOOP("TileMapEd", "Weather fade duration in seconds"),
+    "action": QT_TRANSLATE_NOOP(
+        "TileMapEd", 'Zone: actions in JSON when the player enters, e.g. {"action": "save"}'),
+    "action_sortie": QT_TRANSLATE_NOOP(
+        "TileMapEd", "Zone: actions when the player leaves, in JSON"),
 }
 
 #: Forme de l'objet → libellé source.

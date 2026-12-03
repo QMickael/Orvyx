@@ -1,5 +1,6 @@
 """Managers du moteur, un par domaine (voir ``Orvyx engine.txt``)."""
 
+from orvyx.runtime.managers.actions import ActionRunner
 from orvyx.runtime.managers.animation import AnimationManager
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.camera import CameraManager
@@ -29,7 +30,8 @@ from orvyx.runtime.managers.world import WorldManager
 #: juste après les entrées (un menu ouvert met le monde en pause pour cette
 #: image même), puis les sauvegardes (« Continuer » reprend dans cette
 #: image), les niveaux avant la physique (une nouvelle scène est prête avant
-#: le pas), les dialogues avant les entités (le joueur
+#: le pas), les actions sans script juste après (elles passent par les
+#: niveaux, les dialogues, les écrans…), les dialogues avant les entités (le joueur
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
@@ -43,6 +45,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     ScreenManager,
     SaveManager,
     LevelManager,
+    ActionRunner,
     DialogManager,
     ScriptManager,
     PhysicsManager,
@@ -60,7 +63,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 ]
 
 __all__ = [
-    "DEFAULT_MANAGERS", "AnimationManager", "CameraManager", "CollisionManager",
+    "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
     "DialogManager", "EntityManager", "InputManager", "LanguageManager", "LevelManager",
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
     "RenderManager",

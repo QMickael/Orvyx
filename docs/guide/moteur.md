@@ -34,6 +34,8 @@ Ils se dessinent avec les outils d'objets de TileMapEd (voir le
 - Une zone avec la propriété `dialogue` se lit avec la touche Action (un panneau).
 - Un objet avec la propriété `particules` émet un effet (une cheminée : `fumée`).
 - Une zone avec la propriété `meteo` change la météo (voir [Météo](#meteo)).
+- Une zone avec la propriété `action` exécute des actions quand le joueur y
+  entre, `action_sortie` quand il en sort (voir [Actions sans script](#actions-sans-script)).
 
 Une carte tournée dans ScenEd (rotation du Transform) l'est aussi dans le jeu,
 avec ses murs et ses zones : elle tourne autour de son coin haut-gauche. Les
@@ -151,6 +153,59 @@ disparaître l'une pendant que l'autre arrive. Pour qu'une météo dure d'une
 scène à l'autre, un script peut la noter dans `self.game` et la remettre dans
 son `start()`.
 
+## Actions sans script
+
+Les zones de carte (et bientôt les dialogues, les menus et l'IA) agissent sur
+le jeu sans script, avec des **actions** écrites en JSON. Une porte, par
+exemple, dans la propriété `action` d'une zone :
+
+```json
+{"action": "goto", "scene": "scenes/maison.scene", "spawn": "Entrée"}
+```
+
+Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
+
+| Action | Réglages | Effet |
+|---|---|---|
+| `set` | `var`, `value` (vrai par défaut), `entity` | change une variable |
+| `add` | `var`, `value` (1 par défaut), `entity` | ajoute un nombre à une variable |
+| `toggle` | `var`, `entity` | passe une variable de vrai à faux, ou l'inverse |
+| `goto` | `scene`, `spawn` | va dans une scène, à l'objet de carte `spawn` |
+| `sound` | `path`, `volume` | joue un son du projet |
+| `dialog` | `key`, `entity`, `speaker` | ouvre un dialogue du fichier de langue |
+| `open_menu` | `menu` (`pause`, `options`, `title`) | ouvre un menu |
+| `close_menu` | `all` | ferme le menu du dessus (`all` : tous) |
+| `move` | `entity`, `x`/`y`, `to` ou `dx`/`dy` | déplace une entité |
+| `weather` | `effect`, `intensity`, `fade` | change la météo |
+| `save` | `slot` | sauvegarde la partie |
+| `quit` | | quitte le jeu |
+| `call` | `entity`, `method`, `args` | appelle une méthode des scripts de l'entité |
+| `emit` | `event`, `args` | publie un événement du moteur |
+
+Les variables sont celles des scripts : la mémoire de la partie
+(`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.
+Dans `entity`, `"self"` est l'entité d'où vient l'action, `"player"` le joueur.
+Elles sont sauvegardées avec la partie.
+
+**Conditions** : `"if"` sur une action ne la fait que si la condition est
+vraie (sinon, celles de `"else"`) :
+
+```json
+[{"action": "goto", "scene": "scenes/maison.scene", "if": "cle_trouvee",
+  "else": {"action": "dialog", "key": "porte_fermee"}},
+ {"if": {"if": "pieces", "ge": 10}, "then": [{"action": "add", "var": "pieces", "value": -10}]}]
+```
+
+Une condition est un nom de variable (`"cle_trouvee"`, ou `"!cle_trouvee"`
+pour l'inverse), une comparaison `{"if": "pieces", "ge": 10}` (`eq`, `ne`,
+`lt`, `le`, `gt`, `ge`, `in`), `{"not": …}`, `{"all": [...]}`, `{"any": [...]}`,
+ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
+`{"check": "in_zone", "zone": "Pré"}`, `{"check": "saved"}`.
+
+Une action inconnue ou qui échoue est écrite dans la console (avec la zone
+d'où elle vient) ; les suivantes se font quand même. Un script peut aussi
+s'en servir : `self.run([...])`, `self.check(condition)`.
+
 ## Scripts
 
 Le composant « Script » donne un fichier `.py` du projet. Il définit une classe
@@ -184,7 +239,8 @@ class Coffre(Behaviour):
 
 Raccourcis : `self.say(...)`, `self.talk(clé)`, `self.burst(effet)`,
 `self.emit(effet)`, `self.weather(météo)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
-`self.find(nom)`, `self.player`, `self.text(clé)`. `self.state` est la mémoire
+`self.find(nom)`, `self.player`, `self.text(clé)`, `self.run(actions)`,
+`self.check(condition)`. `self.state` est la mémoire
 de l'entité, `self.game` celle de la partie (quêtes) ; « Nouvelle partie » les
 vide. La sauvegarde les garde, à condition d'y ranger des valeurs simples :
 nombres, textes, `True`/`False`, `None`, listes et dictionnaires. Le reste

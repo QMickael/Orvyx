@@ -73,6 +73,11 @@ class LevelManager(Manager):
 
     # --- API --------------------------------------------------------------
 
+    @property
+    def arriving(self) -> bool:
+        """Le joueur vient-il d'arriver (les zones sont encore ignorées) ?"""
+        return self._grace > 0
+
     def goto(self, target: int | str, spawn: str = "", *, carry: bool = True) -> None:
         """Demande d'aller à la scène ``target`` (rang ou fichier), au point ``spawn``.
 

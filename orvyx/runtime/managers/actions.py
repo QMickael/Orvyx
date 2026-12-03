@@ -1,0 +1,397 @@
+"""ActionRunner : exécute les actions et teste les conditions sans script.
+
+Le format est décrit dans :mod:`orvyx.runtime.actions`. Les zones de carte,
+les dialogues, les menus et l'IA s'en servent de la même façon ; un script
+aussi (``self.run([...])``).
+
+**Zones de carte** : une zone avec la propriété ``action`` (une action ou une
+liste, en JSON) l'exécute quand le joueur y entre ; ``action_sortie`` quand
+il en sort. Par exemple, une porte :
+
+.. code-block:: json
+
+    {"action": "goto", "scene": "scenes/maison.scene", "spawn": "Entrée"}
+
+Une action inconnue, ou qui échoue, est écrite dans le journal (avec la zone
+ou l'entité d'où elle vient) ; les suivantes s'exécutent quand même.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from orvyx.core.scene import EntityData
+from orvyx.runtime import actions as fmt
+from orvyx.runtime import roles
+from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.physics import map_properties
+from orvyx.runtime.managers.screens import OptionsScreen, PauseScreen
+from orvyx.runtime.tree import translate
+
+log = logging.getLogger(__name__)
+
+#: Propriétés d'une zone : actions à l'entrée, à la sortie.
+ENTER_KEYS = ("action", "actions")
+EXIT_KEYS = ("action_sortie", "exit_action")
+
+#: Une action : reçoit le runner, l'action (dict) et le contexte ; rend
+#: ``False`` si elle n'a pas pu se faire.
+ActionHandler = Callable[["ActionRunner", dict, "Context"], bool | None]
+#: Un test du moteur (``{"check": …}``) : rend vrai ou faux.
+CheckHandler = Callable[["ActionRunner", dict, "Context"], bool]
+
+
+@dataclass
+class Context:
+    """D'où viennent les actions : l'entité qui les porte (``"self"``), la zone…
+
+    Attributes:
+        entity: entité d'où vient l'action (``None`` : une zone, un menu).
+        source: description pour le journal (« zone Porte »).
+    """
+
+    entity: EntityData | None = None
+    source: str = ""
+
+
+class ActionRunner(Manager):
+    """Actions et conditions sans script.
+
+    Événements : écoute ``"trigger.enter"`` / ``"trigger.exit"`` (zones avec
+    ``action`` / ``action_sortie``) ; publie ``"var.changed"`` (nom, valeur,
+    entité ou ``None``) quand une action change une variable.
+    """
+
+    name = "actions"
+
+    def __init__(self, engine) -> None:
+        super().__init__(engine)
+        self._actions: dict[str, ActionHandler] = dict(_BUILTIN_ACTIONS)
+        self._checks: dict[str, CheckHandler] = dict(_BUILTIN_CHECKS)
+
+    def setup(self) -> None:
+        """Écoute les zones."""
+        events = self.engine.events
+        events.subscribe("trigger.enter", lambda zone, other: self._zone(zone, other, ENTER_KEYS))
+        events.subscribe("trigger.exit", lambda zone, other: self._zone(zone, other, EXIT_KEYS))
+
+    # --- API --------------------------------------------------------------
+
+    def register(self, name: str, handler: ActionHandler) -> None:
+        """Ajoute (ou remplace) l'action ``name``."""
+        self._actions[name] = handler
+
+    def register_check(self, name: str, handler: CheckHandler) -> None:
+        """Ajoute (ou remplace) le test ``name`` des conditions."""
+        self._checks[name] = handler
+
+    @property
+    def known(self) -> list[str]:
+        """Noms des actions connues."""
+        return sorted(self._actions)
+
+    def run(self, actions: Any, *, entity: EntityData | None = None, source: str = "") -> bool:
+        """Exécute une action ou une liste d'actions, dans l'ordre.
+
+        Args:
+            actions: action (dict), liste, ou texte JSON.
+            entity: entité qui porte les actions (``"self"``, orateur d'un dialogue).
+            source: d'où elles viennent, pour le journal.
+
+        Returns:
+            ``True`` si toutes se sont faites (une condition fausse n'est pas un échec).
+        """
+        context = Context(entity, source or (f"entité {entity.name}" if entity else ""))
+        try:
+            actions = fmt.parse(actions)
+        except ValueError as e:
+            self._warn(context, str(e))
+            return False
+        ok = True
+        for action in fmt.as_list(actions):
+            ok = self._run_one(action, context) and ok
+        return ok
+
+    def test(self, condition: Any, *, entity: EntityData | None = None, source: str = "") -> bool:
+        """Évalue une condition (voir :mod:`orvyx.runtime.actions`) ; une condition
+        invalide est fausse (et signalée)."""
+        context = Context(entity, source or (f"entité {entity.name}" if entity else ""))
+        try:
+            return self._test(fmt.parse(condition), context)
+        except Exception as e:  # noqa: BLE001 — une condition cassée ne doit pas arrêter le jeu
+            self._warn(context, f"condition {condition!r} : {e}")
+            return False
+
+    def get(self, var: str, entity: str | EntityData | None = None,
+            context: Context | None = None) -> Any:
+        """Valeur d'une variable de la partie, ou de l'entité ``entity`` (``None`` si absente)."""
+        return self._memory(entity, context or Context()).get(var)
+
+    def set(self, var: str, value: Any, entity: str | EntityData | None = None,
+            context: Context | None = None) -> None:
+        """Change une variable de la partie, ou de l'entité ``entity``, et publie ``"var.changed"``."""
+        context = context or Context()
+        memory = self._memory(entity, context)
+        memory[var] = value
+        target = self._entity(entity, context) if entity is not None else None
+        self.engine.events.emit("var.changed", var, value, target)
+
+    # --- exécution --------------------------------------------------------
+
+    def _run_one(self, action: Any, context: Context) -> bool:
+        if not isinstance(action, dict):
+            self._warn(context, f"action invalide : {action!r}")
+            return False
+        if "if" in action and not self.test(action["if"], entity=context.entity,
+                                            source=context.source):
+            return self._run_list(action.get("else"), context)
+        name = action.get("action")
+        if name is None:
+            if "if" not in action:
+                self._warn(context, f"clé « action » manquante : {action!r}")
+                return False
+            return self._run_list(action.get("then"), context)
+        handler = self._actions.get(name)
+        if handler is None:
+            self._warn(context, f"action inconnue « {name} »")
+            return False
+        try:
+            return handler(self, action, context) is not False
+        except Exception as e:  # noqa: BLE001 — une action cassée ne doit pas arrêter le jeu
+            self._warn(context, f"action « {name} » : {type(e).__name__}: {e}")
+            return False
+
+    def _run_list(self, actions: Any, context: Context) -> bool:
+        ok = True
+        for action in fmt.as_list(actions):
+            ok = self._run_one(action, context) and ok
+        return ok
+
+    def _test(self, condition: Any, context: Context) -> bool:
+        if isinstance(condition, bool):
+            return condition
+        if isinstance(condition, str):
+            negate = condition.startswith("!")
+            return bool(self.get(condition.lstrip("!"), context=context)) != negate
+        if isinstance(condition, list):
+            return all(self._test(c, context) for c in condition)
+        if not isinstance(condition, dict):
+            raise ValueError("condition invalide")
+        if "not" in condition:
+            return not self._test(condition["not"], context)
+        if "all" in condition:
+            return all(self._test(c, context) for c in condition["all"])
+        if "any" in condition:
+            return any(self._test(c, context) for c in condition["any"])
+        if "check" in condition:
+            check = self._checks.get(condition["check"])
+            if check is None:
+                raise ValueError(f"test inconnu « {condition['check']} »")
+            return bool(check(self, condition, context))
+        if "if" in condition:
+            var = condition["if"]
+            if not isinstance(var, str):
+                return self._test(var, context)
+            value = self.get(var, condition.get("entity"), context)
+            for op in fmt.OPERATORS:
+                if op in condition:
+                    return _compare(op, value, condition[op])
+            return bool(value)
+        raise ValueError("condition invalide")
+
+    # --- mémoire et entités -----------------------------------------------
+
+    def _memory(self, entity: str | EntityData | None, context: Context) -> dict:
+        scripts = self.engine.scripts
+        if entity is None:
+            return scripts.game
+        target = self._entity(entity, context)
+        if target is None:
+            raise ValueError(f"entité introuvable : {entity}")
+        return scripts.state_of(target)
+
+    def _entity(self, entity: str | EntityData | None, context: Context) -> EntityData | None:
+        """Entité nommée (``"self"`` : celle du contexte, ``"player"`` : le joueur)."""
+        if isinstance(entity, EntityData):
+            return entity
+        if entity in (None, "", "self"):
+            return context.entity
+        if entity in ("player", "joueur"):
+            actor = self.engine.entities.player if hasattr(self.engine, "entities") else None
+            return actor.entity if actor is not None else None
+        scene = self.engine.scene
+        if scene is None:
+            return None
+        return next((e for e in scene.all_entities() if e.name == entity), None)
+
+    def _require_entity(self, entity: Any, context: Context) -> EntityData:
+        target = self._entity(entity, context)
+        if target is None:
+            raise ValueError(f"entité introuvable : {entity or 'self'}")
+        return target
+
+    def _warn(self, context: Context, message: str) -> None:
+        where = f" ({context.source})" if context.source else ""
+        log.warning("Action%s : %s", where, message)
+
+    def _zone(self, zone, other, keys: tuple[str, ...]) -> None:
+        if other.entity is None or not roles.is_player(other.entity):
+            return
+        level = getattr(self.engine, "level", None)
+        if level is not None and level.arriving:
+            return                            # arrivée sur une porte : pas d'aller-retour
+        props = map_properties(zone.properties)
+        actions = next((props[k] for k in keys if props.get(k)), None)
+        if actions is not None:
+            self.run(actions, source=f"zone {zone.name}")
+
+
+def _compare(op: str, value: Any, other: Any) -> bool:
+    if op == "eq":
+        return value == other
+    if op == "ne":
+        return value != other
+    if op == "in":
+        return value in (other or ())
+    if value is None:
+        return False
+    return {"lt": value < other, "le": value <= other,
+            "gt": value > other, "ge": value >= other}[op]
+
+
+# --- actions du moteur -------------------------------------------------------------------
+
+def _set(runner: ActionRunner, a: dict, c: Context) -> None:
+    runner.set(a["var"], a.get("value", True), a.get("entity"), c)
+
+
+def _add(runner: ActionRunner, a: dict, c: Context) -> None:
+    old = runner.get(a["var"], a.get("entity"), c) or 0
+    runner.set(a["var"], old + a.get("value", 1), a.get("entity"), c)
+
+
+def _toggle(runner: ActionRunner, a: dict, c: Context) -> None:
+    runner.set(a["var"], not runner.get(a["var"], a.get("entity"), c), a.get("entity"), c)
+
+
+def _goto(runner: ActionRunner, a: dict, c: Context) -> None:
+    runner.engine.level.goto(a["scene"], a.get("spawn", ""))
+
+
+def _sound(runner: ActionRunner, a: dict, c: Context) -> None:
+    runner.engine.sound.play(a["path"], float(a.get("volume", 1.0)))
+
+
+def _dialog(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._entity(a.get("entity"), c)
+    speaker = a.get("speaker", entity.name if entity is not None else "")
+    return runner.engine.dialog.start(a["key"], speaker, entity)
+
+
+def _open_menu(runner: ActionRunner, a: dict, c: Context) -> bool:
+    screens = runner.engine.screens
+    name = a["menu"]
+    if name == "title":
+        screens.show_title()
+        return True
+    cls = {"pause": PauseScreen, "options": OptionsScreen}.get(name)
+    if cls is None:
+        raise ValueError(f"menu inconnu « {name} »")
+    screens.push(cls(screens))
+    return True
+
+
+def _close_menu(runner: ActionRunner, a: dict, c: Context) -> bool:
+    screens = runner.engine.screens
+    if a.get("all"):
+        screens.reset()
+        return True
+    return screens.pop() is not None
+
+
+def _move(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a["entity"], c)
+    if "to" in a:
+        point = runner.engine.level.spawn_point(a["to"])
+        if point is None:
+            raise ValueError(f"objet de carte introuvable : {a['to']}")
+        x, y = point
+    else:
+        x = float(a.get("x", entity.x)) + float(a.get("dx", 0))
+        y = float(a.get("y", entity.y)) + float(a.get("dy", 0))
+    translate(entity, x - entity.x, y - entity.y)
+    return True
+
+
+def _weather(runner: ActionRunner, a: dict, c: Context) -> bool:
+    effect = a["effect"]
+    if effect in ("", "none", "aucune", "aucun"):
+        effect = None
+    kwargs = {k: float(a[k]) for k in ("intensity", "fade") if k in a}
+    return runner.engine.weather.set(effect, **kwargs)
+
+
+def _save(runner: ActionRunner, a: dict, c: Context) -> bool:
+    saves = runner.engine.saves
+    return saves.save(a["slot"]) if "slot" in a else saves.save()
+
+
+def _quit(runner: ActionRunner, a: dict, c: Context) -> None:
+    runner.engine.quit()
+
+
+def _call(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a["entity"], c)
+    method = a["method"]
+    if method.startswith("_"):
+        raise ValueError(f"méthode privée : {method}")
+    behaviours = [b for b in runner.engine.scripts.of(entity) if callable(getattr(b, method, None))]
+    if not behaviours:
+        raise ValueError(f"aucun script de {entity.name} n'a de méthode {method}")
+    args = a.get("args", [])
+    for behaviour in behaviours:
+        getattr(behaviour, method)(*(args if isinstance(args, list) else [args]))
+    return True
+
+
+def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
+    args = a.get("args", [])
+    runner.engine.events.emit(a["event"], *(args if isinstance(args, list) else [args]))
+
+
+_BUILTIN_ACTIONS: dict[str, ActionHandler] = {
+    "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "sound": _sound,
+    "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
+    "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
+}
+
+
+# --- tests du moteur ---------------------------------------------------------------------
+
+def _check_scene(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    current = runner.engine.scene_path
+    if current is None:
+        return False
+    wanted = Path(cond["scene"])
+    if not wanted.is_absolute():
+        wanted = Path(runner.engine.project.root) / wanted
+    return current.resolve() == wanted.resolve()
+
+
+def _check_in_zone(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    entity = runner._entity(cond.get("entity", "player"), c)
+    return entity is not None and runner.engine.collision.is_in_zone(entity, cond["zone"])
+
+
+def _check_saved(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    saves = runner.engine.saves
+    return saves.exists(cond["slot"]) if "slot" in cond else saves.exists()
+
+
+_BUILTIN_CHECKS: dict[str, CheckHandler] = {
+    "scene": _check_scene, "in_zone": _check_in_zone, "saved": _check_saved,
+}
