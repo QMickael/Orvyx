@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import inspect
+import json
 import logging
 import sys
 from pathlib import Path
@@ -122,6 +123,36 @@ class ScriptManager(Manager):
         self.game.clear()
         self._states.clear()
 
+    def export_memory(self) -> dict:
+        """Mémoire des scripts à sauvegarder : ``{"game": …, "entities": […]}``.
+
+        Les scènes y sont nommées par leur chemin dans le projet. Une valeur
+        qui ne s'écrit pas en JSON (objet Python, entité…) est laissée de
+        côté, avec un avertissement dans le journal.
+        """
+        root = Path(self.engine.project.root)
+        entities = []
+        for (scene, uid), state in self._states.items():
+            if not state:
+                continue
+            entities.append({"scene": _relative(scene, root), "uid": uid,
+                             "state": _json_only(state, f"{scene} / {uid}")})
+        return {"game": _json_only(self.game, "self.game"), "entities": entities}
+
+    def import_memory(self, data: dict) -> None:
+        """Remplace la mémoire des scripts par celle d'une sauvegarde
+        (format de :meth:`export_memory`)."""
+        self.reset_memory()
+        root = Path(self.engine.project.root)
+        game = data.get("game")
+        if isinstance(game, dict):
+            self.game.update(game)
+        for item in data.get("entities") or []:
+            if not isinstance(item, dict) or not isinstance(item.get("state"), dict):
+                continue
+            scene = str(root / str(item.get("scene", "")))
+            self._states[(scene, str(item.get("uid", "")))] = dict(item["state"])
+
     def load(self, path: str | Path) -> type[Behaviour] | None:
         """Classe de comportement du script ``path`` (``None`` : illisible ou sans Behaviour)."""
         real = self.engine.resources.resolve(path)
@@ -225,3 +256,24 @@ def _behaviour_class(module: ModuleType) -> type[Behaviour] | None:
         if inspect.isclass(obj) and issubclass(obj, Behaviour) and obj is not Behaviour and obj.__module__ == module.__name__:
             return obj
     return None
+
+
+def _relative(scene: str, root: Path) -> str:
+    """Chemin de ``scene`` dans le projet (``scenes/village.scene``)."""
+    try:
+        return Path(scene).relative_to(root).as_posix()
+    except ValueError:
+        return Path(scene).as_posix()
+
+
+def _json_only(values: dict, where: str) -> dict:
+    """Copie de ``values`` sans ce qui ne s'écrit pas en JSON."""
+    kept = {}
+    for key, value in values.items():
+        try:
+            json.dumps({str(key): value})
+        except (TypeError, ValueError):
+            log.warning("Mémoire de script non sauvegardée (%s) : %s = %r", where, key, value)
+            continue
+        kept[str(key)] = value
+    return kept

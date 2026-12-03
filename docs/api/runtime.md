@@ -12,6 +12,7 @@
 ::: orvyx.runtime.managers.render
 ::: orvyx.runtime.managers.input
 ::: orvyx.runtime.managers.screens
+::: orvyx.runtime.managers.saves
 ::: orvyx.runtime.managers.level
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.objects

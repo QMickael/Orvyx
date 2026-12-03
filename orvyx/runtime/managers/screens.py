@@ -1,5 +1,8 @@
 """ScreenManager : pile d'écrans (titre, jeu, pause, options).
 
+« Continuer » (menu titre) et « Sauvegarder » (pause) passent par le
+SaveManager (:mod:`.saves`).
+
 L'écran du dessus reçoit les entrées. Un écran qui « met le jeu en pause »
 (tous sauf :class:`GameScreen`) arrête les managers ``pausable`` : le monde
 se fige sous le menu. L'UIManager dessine le menu de l'écran du dessus.
@@ -122,7 +125,8 @@ class GameScreen(Screen):
 
 
 class TitleScreen(Screen):
-    """Menu titre : nouvelle partie, options, quitter."""
+    """Menu titre : continuer (s'il y a une sauvegarde), nouvelle partie,
+    options, quitter."""
 
     name = "title"
     opaque = True
@@ -130,7 +134,11 @@ class TitleScreen(Screen):
 
     def __init__(self, manager: ScreenManager) -> None:
         super().__init__(manager)
-        self.items = [
+        saves = getattr(self.engine, "saves", None)
+        self.items = []
+        if saves is not None and saves.exists():
+            self.items.append(MenuItem(lambda: self.text("menu.continue"), self.continue_game))
+        self.items += [
             MenuItem(lambda: self.text("menu.new_game"), self.new_game),
             MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))),
             MenuItem(lambda: self.text("menu.quit"), self.engine.quit),
@@ -151,22 +159,49 @@ class TitleScreen(Screen):
         self.manager.played = True
         self.manager.reset()
 
+    def continue_game(self) -> None:
+        """Reprend la sauvegarde ; si elle est illisible, la ligne disparaît."""
+        saves = getattr(self.engine, "saves", None)
+        if saves is None or not saves.load():
+            self.items = [i for i in self.items if i.action != self.continue_game]
+            self.selected = 0
+            return
+        self.manager.played = True
+        self.manager.reset()
+
 
 class PauseScreen(Screen):
-    """Pause : reprendre, options, menu principal (s'il existe) ou quitter."""
+    """Pause : reprendre, sauvegarder, options, menu principal (s'il existe)
+    ou quitter.
+
+    Attributes:
+        saved: résultat de la dernière sauvegarde faite depuis ce menu
+            (``None`` : pas encore sauvegardé) ; la ligne l'affiche.
+    """
 
     name = "pause"
     title_key = "menu.pause"
 
     def __init__(self, manager: ScreenManager) -> None:
         super().__init__(manager)
-        self.items = [
-            MenuItem(lambda: self.text("menu.resume"), manager.pop),
-            MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))),
-        ]
+        self.saved: bool | None = None
+        self.items = [MenuItem(lambda: self.text("menu.resume"), manager.pop)]
+        if getattr(self.engine, "saves", None) is not None:
+            self.items.append(MenuItem(self._save_label, self.save))
+        self.items.append(
+            MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))))
         if self.engine.project.title_screen:
             self.items.append(MenuItem(lambda: self.text("menu.main_menu"), manager.show_title))
         self.items.append(MenuItem(lambda: self.text("menu.quit_game"), self.engine.quit))
+
+    def save(self) -> None:
+        """Sauvegarde la partie ; la ligne dit si c'est fait."""
+        self.saved = self.engine.saves.save()
+
+    def _save_label(self) -> str:
+        if self.saved is None:
+            return self.text("menu.save")
+        return self.text("menu.saved" if self.saved else "menu.save_failed")
 
     def update(self, dt: float) -> None:
         """L'action ``pause`` referme la pause."""

@@ -211,7 +211,8 @@ def test_menu_jeu_pause_reprise(tmp_path):
 
     _tape(engine, key.ESCAPE)                                     # pause
     assert engine.screens.names == ["game", "pause"] and engine.paused
-    assert engine.ui.menu_lines == ["Reprendre", "Options", "Menu principal", "Quitter le jeu"]
+    assert engine.ui.menu_lines == ["Reprendre", "Sauvegarder", "Options", "Menu principal",
+                                    "Quitter le jeu"]
     x = heros.x
     _marche(engine, key.RIGHT, 0.3)
     assert heros.x == x
@@ -226,6 +227,7 @@ def test_menus_options_retour_et_menu_principal(tmp_path):
     _tape(engine, key.RETURN)
     _marche(engine, key.RIGHT, 0.3)
     _tape(engine, key.P)
+    _tape(engine, key.DOWN)
     _tape(engine, key.DOWN)
     _tape(engine, key.RETURN)                                     # Options
     assert engine.screens.names == ["game", "pause", "options"]

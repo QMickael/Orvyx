@@ -38,7 +38,8 @@ comme dans Tiled.
 
 ## Menus
 
-Échap ou P ouvre la pause (Reprendre, Options, Menu principal, Quitter le jeu).
+Échap ou P ouvre la pause (Reprendre, Sauvegarder, Options, Menu principal,
+Quitter le jeu).
 `"title_screen": true` dans la section `engine` du manifeste ouvre le jeu sur
 un menu titre. Options règle le plein écran, la langue et les volumes.
 
@@ -58,6 +59,26 @@ abîmé, le jeu démarre quand même avec les valeurs du manifeste.
 
 Le jeu lancé avec F5 depuis l'éditeur utilise aussi ce fichier. Pour
 retrouver les valeurs du manifeste, supprime-le.
+
+### Sauvegarde
+
+« Sauvegarder », dans la pause, enregistre la partie. « Continuer » apparaît
+alors en tête du menu titre et la reprend. Une sauvegarde contient :
+
+- la scène où se trouve le joueur ;
+- sa position et sa santé ;
+- la mémoire des scripts (`self.state` et `self.game`) de toutes les scènes
+  visitées : un coffre ouvert reste vide, un garde écarté reste écarté.
+
+La sauvegarde est `saves/partie.json`, dans le même dossier du joueur que les
+réglages. « Nouvelle partie » repart de zéro mais ne l'efface pas : on peut
+toujours revenir à « Continuer ». Si le fichier est abîmé, ou si sa scène a
+disparu du projet, « Continuer » ne fait rien, le signale dans la console, et
+la ligne disparaît du menu.
+
+Ce que la sauvegarde ne garde pas : la position des entités déplacées sans
+mémoire (un script qui déplace un PNJ doit noter dans `self.state` qu'il l'a
+fait, comme le garde de la démo), les dialogues en cours et les particules.
 
 ## Dialogues et langues
 
@@ -131,7 +152,10 @@ Raccourcis : `self.say(...)`, `self.talk(clé)`, `self.burst(effet)`,
 `self.emit(effet)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
 `self.find(nom)`, `self.player`, `self.text(clé)`. `self.state` est la mémoire
 de l'entité, `self.game` celle de la partie (quêtes) ; « Nouvelle partie » les
-vide. Un script peut importer ses voisins du même dossier.
+vide. La sauvegarde les garde, à condition d'y ranger des valeurs simples :
+nombres, textes, `True`/`False`, `None`, listes et dictionnaires. Le reste
+(une entité, un objet Python) n'est pas sauvegardé, avec un avertissement
+dans la console. Un script peut importer ses voisins du même dossier. peut importer ses voisins du même dossier.
 
 Une erreur dans un script est écrite dans la console (fichier et ligne) et
 arrête ce script seulement ; le jeu continue. Le détail des classes est dans

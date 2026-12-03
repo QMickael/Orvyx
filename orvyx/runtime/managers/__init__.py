@@ -15,6 +15,7 @@ from orvyx.runtime.managers.physics import PhysicsManager
 from orvyx.runtime.managers.preferences import PreferencesManager
 from orvyx.runtime.managers.render import RenderManager
 from orvyx.runtime.managers.resources import ResourceManager
+from orvyx.runtime.managers.saves import SaveManager
 from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
@@ -25,8 +26,9 @@ from orvyx.runtime.managers.world import WorldManager
 #: La langue vient tôt, suivie des réglages du joueur qui peuvent la changer
 #: (les autres traduisent leurs textes dès leur mise en place), les écrans
 #: juste après les entrées (un menu ouvert met le monde en pause pour cette
-#: image même), les niveaux avant la physique (une nouvelle
-#: scène est prête avant le pas), les dialogues avant les entités (le joueur
+#: image même), puis les sauvegardes (« Continuer » reprend dans cette
+#: image), les niveaux avant la physique (une nouvelle scène est prête avant
+#: le pas), les dialogues avant les entités (le joueur
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), le rendu
@@ -37,6 +39,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     PreferencesManager,
     InputManager,
     ScreenManager,
+    SaveManager,
     LevelManager,
     DialogManager,
     ScriptManager,
@@ -58,6 +61,6 @@ __all__ = [
     "DialogManager", "EntityManager", "InputManager", "LanguageManager", "LevelManager",
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
     "RenderManager",
-    "ResourceManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
+    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
     "WorldManager",
 ]
