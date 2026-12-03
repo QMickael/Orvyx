@@ -67,6 +67,13 @@ class Behaviour:
     def stop(self) -> None:
         """La scène se termine."""
 
+    def on_reload(self) -> None:
+        """Le fichier du script vient d'être modifié et relu pendant le jeu.
+
+        L'instance est neuve, mais elle a repris les attributs de l'ancienne
+        (et ``self.state`` ne change pas) ; :meth:`start` n'est pas rappelé.
+        """
+
     def on_interact(self, player: EntityData) -> bool | None:
         """Le joueur appuie sur Action devant l'entité.
 
