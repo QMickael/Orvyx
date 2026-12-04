@@ -31,7 +31,7 @@ from functools import lru_cache
 from typing import Callable, Union
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtGui import QColor, QFont, QIcon
+from PySide6.QtGui import QColor, QFont, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
 from orvyx.editor.ui.common.fonts import FONT_ROLES, UI_FONT_SIZES, FontProvider  # noqa: F401
@@ -271,6 +271,17 @@ def to_css(spec: ColorSpec) -> str:
 #  THEME MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
 
+def contrast(a: QColor, b: QColor) -> float:
+    """Rapport de contraste WCAG entre deux couleurs (1 à 21)."""
+    def luminance(c: QColor) -> float:
+        def channel(v: float) -> float:
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        return (0.2126 * channel(c.redF()) + 0.7152 * channel(c.greenF())
+                + 0.0722 * channel(c.blueF()))
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
 class ThemeManager(QObject):
     """Point d'entrée unique de l'apparence de l'éditeur.
 
@@ -354,10 +365,32 @@ class ThemeManager(QObject):
         (normalisé). Émet :attr:`theme_changed`, même si le thème est inchangé."""
         import qt_themes
         self._name = normalize_theme_name(theme_name)
-        if QApplication.instance() is not None:
+        app = QApplication.instance()
+        if app is not None:
             qt_themes.set_theme(self._name)
+            app.setPalette(self.selection_palette(app.palette()))
         self.theme_changed.emit(self._name)
         return self._name
+
+    def selection_palette(self, palette: QPalette) -> QPalette:
+        """``palette`` avec une sélection lisible dans les listes.
+
+        qt_themes donne à la sélection inactive (liste sans le focus) un fond
+        gris mais garde le texte de la sélection active (la couleur du fond de
+        la fenêtre) : presque illisible. Elle prend ici le fond
+        ``surface.selected`` et la couleur ``text``. Le texte de la sélection
+        active est celui qui se lit le mieux sur l'accent : celui du thème,
+        ``text`` ou ``window.bg`` (thèmes clairs : du blanc sur bleu clair, sinon)."""
+        palette = QPalette(palette)
+        role = QPalette.ColorRole
+        inactive, active = QPalette.ColorGroup.Inactive, QPalette.ColorGroup.Active
+        palette.setColor(inactive, role.Highlight, self.get_color("surface.selected"))
+        palette.setColor(inactive, role.HighlightedText, self.get_color("text"))
+        accent = palette.color(active, role.Highlight)
+        best = max((palette.color(active, role.HighlightedText), self.get_color("text"),
+                    self.get_color("window.bg")), key=lambda c: contrast(c, accent))
+        palette.setColor(active, role.HighlightedText, best)
+        return palette
 
     # ── Couleurs ──────────────────────────────────────────────────────────
 
