@@ -188,36 +188,12 @@ class ActionRunner(Manager):
         return ok
 
     def _test(self, condition: Any, context: Context) -> bool:
-        if isinstance(condition, bool):
-            return condition
-        if isinstance(condition, str):
-            negate = condition.startswith("!")
-            return bool(self.get(condition.lstrip("!"), context=context)) != negate
-        if isinstance(condition, list):
-            return all(self._test(c, context) for c in condition)
-        if not isinstance(condition, dict):
-            raise ValueError("condition invalide")
-        if "not" in condition:
-            return not self._test(condition["not"], context)
-        if "all" in condition:
-            return all(self._test(c, context) for c in condition["all"])
-        if "any" in condition:
-            return any(self._test(c, context) for c in condition["any"])
-        if "check" in condition:
-            check = self._checks.get(condition["check"])
-            if check is None:
-                raise ValueError(f"test inconnu « {condition['check']} »")
-            return bool(check(self, condition, context))
-        if "if" in condition:
-            var = condition["if"]
-            if not isinstance(var, str):
-                return self._test(var, context)
-            value = self.get(var, condition.get("entity"), context)
-            for op in fmt.OPERATORS:
-                if op in condition:
-                    return _compare(op, value, condition[op])
-            return bool(value)
-        raise ValueError("condition invalide")
+        def check(c: dict) -> bool:
+            handler = self._checks.get(c["check"])
+            if handler is None:
+                raise ValueError(f"test inconnu « {c['check']} »")
+            return bool(handler(self, c, context))
+        return fmt.evaluate(condition, lambda var, entity: self.get(var, entity, context), check)
 
     # --- mémoire et entités -----------------------------------------------
 
@@ -264,19 +240,6 @@ class ActionRunner(Manager):
         actions = next((props[k] for k in keys if props.get(k)), None)
         if actions is not None:
             self.run(actions, source=f"zone {zone.name}")
-
-
-def _compare(op: str, value: Any, other: Any) -> bool:
-    if op == "eq":
-        return value == other
-    if op == "ne":
-        return value != other
-    if op == "in":
-        return value in (other or ())
-    if value is None:
-        return False
-    return {"lt": value < other, "le": value <= other,
-            "gt": value > other, "ge": value >= other}[op]
 
 
 # --- actions du moteur -------------------------------------------------------------------

@@ -78,6 +78,10 @@ ICONS: dict[str, str] = {
     "layer.image":    "fa5s.image",
     # Jeu
     "run":            "fa5s.play",
+    "dialog.line":    "fa5s.comment",
+    "dialog.choices": "fa5s.list-ul",
+    "dialog.branch":  "fa5s.code-branch",
+    "dialog.actions": "fa5s.bolt",
     "media.pause":    "fa5s.pause",
     "media.restart":  "fa5s.redo-alt",
     "media.burst":    "fa5s.bahai",

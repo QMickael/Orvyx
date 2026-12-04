@@ -145,8 +145,10 @@ rien à montrer (toutes ses conditions sont fausses) ne s'ouvre pas.
 
 **Langues** : la structure (choix, conditions, actions) est celle du fichier
 de la langue par défaut. Les autres langues reprennent la même structure avec
-leurs textes ; un texte manquant s'affiche dans la langue par défaut. LangEd
-traduit ces textes, ligne par ligne, dans l'ordre du fichier.
+leurs textes ; un texte manquant s'affiche dans la langue par défaut.
+
+Ces dialogues se construisent dans LangEd, sans écrire de JSON (voir
+[dialogues à choix](editeur.md#dialogues-a-choix)).
 
 L'ancien format, une simple liste de répliques, reste valable. Une erreur
 dans un dialogue (action inconnue, choix sans texte…) est signalée dans le
