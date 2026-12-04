@@ -19,15 +19,24 @@ le joueur ne bouge pas.
 Les répliques viennent du fichier de langue du projet (section ``dialogues``,
 voir :mod:`.language`). Celles d'une entité s'affichent dans une bulle
 au-dessus d'elle ; les autres dans un cadre en bas de l'écran.
+
+Un dialogue peut proposer des **choix** au joueur, montrer une réplique
+sous **condition** et faire des **actions** (voir :mod:`orvyx.core.dialogue`
+pour le format). Les choix se parcourent avec haut / bas (flèches, croix de
+la manette) et se valident avec ``confirm``. Les conditions et les actions
+d'un dialogue d'entité ont cette entité pour ``"self"``.
 """
 
 from __future__ import annotations
 
 import logging
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
+from orvyx.core import dialogue as fmt
 from orvyx.core.scene import EntityData
+from orvyx.runtime import actions as actions_format
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.sprites import transform
@@ -55,6 +64,14 @@ BORDER_COLOR = (40, 36, 48, 255)
 FILL_COLOR = (250, 246, 232, 245)
 TEXT_COLOR = (30, 30, 40, 255)
 NAME_COLOR = (150, 70, 30, 255)
+CHOICE_COLOR = (90, 86, 100, 255)
+
+#: Marque du choix sélectionné (ASCII : toute police l'a).
+CHOICE_MARK = "> "
+CHOICE_GAP = 4
+
+#: Au-delà, un dialogue qui ne montre rien (boucle de ``goto``) est arrêté.
+MAX_STEPS = 1000
 
 
 @dataclass
@@ -63,15 +80,28 @@ class Dialogue:
 
     Attributes:
         key: clé du dialogue (vide pour un texte passé directement).
-        lines: répliques, déjà traduites.
-        speaker: nom affiché, déjà traduit.
+        steps: étapes du dialogue, textes déjà dans la langue du jeu
+            (voir :mod:`orvyx.core.dialogue`).
+        speaker: nom affiché par défaut, déjà traduit.
         entity: qui parle (bulle au-dessus de lui) ; ``None`` : cadre en bas.
+        text: réplique affichée.
+        name: nom affiché avec cette réplique.
+        choices: choix proposés (textes et choix d'origine), vide sinon.
+        selected: choix sélectionné.
+        lines: répliques déjà affichées.
     """
 
     key: str
-    lines: list[str]
+    steps: list
     speaker: str = ""
     entity: EntityData | None = None
+    text: str = ""
+    name: str = ""
+    choices: list[tuple[str, dict]] = field(default_factory=list)
+    selected: int = 0
+    lines: list[str] = field(default_factory=list)
+    _stack: list[list] = field(default_factory=list, repr=False)
+    _after: dict | None = field(default=None, repr=False)
 
 
 def dialogue_of(entity: EntityData) -> tuple[str, str] | None:
@@ -111,6 +141,7 @@ class DialogManager(Manager):
         self.index = 0
         self.shown = 0.0
         self._skip_input = False
+        self._checked: set[str] = set()
         self._owner = object()
         self._layout_key = None
         self._text = None
@@ -133,6 +164,10 @@ class DialogManager(Manager):
                     self.advance()
                 elif inp.pressed("cancel"):
                     self.close()
+                elif self.complete and inp.pressed("move_up"):
+                    self.select(-1)
+                elif self.complete and inp.pressed("move_down"):
+                    self.select(1)
         elif not skip and inp is not None and inp.pressed("confirm"):
             self.talk()
         self._draw()
@@ -151,7 +186,17 @@ class DialogManager(Manager):
     @property
     def line(self) -> str:
         """Réplique en cours (entière), ``""`` sans dialogue."""
-        return self.current.lines[self.index] if self.current is not None else ""
+        return self.current.text if self.current is not None else ""
+
+    @property
+    def choices(self) -> list[str]:
+        """Textes des choix proposés (vide : pas de choix en cours)."""
+        return [text for text, _ in self.current.choices] if self.current is not None else []
+
+    @property
+    def selected(self) -> int:
+        """Choix sélectionné."""
+        return self.current.selected if self.current is not None else 0
 
     @property
     def visible_text(self) -> str:
@@ -167,15 +212,21 @@ class DialogManager(Manager):
         """Ouvre le dialogue ``key`` du fichier de langue.
 
         Returns:
-            ``False`` si ce dialogue n'a aucune réplique.
+            ``False`` si ce dialogue n'a aucune réplique, ou aucune à montrer
+            (conditions fausses ; ses actions sans réplique ont été faites).
         """
         language = getattr(self.engine, "language", None)
-        lines = language.lines(key) if language is not None else []
-        if not lines:
+        steps = language.dialogue(key) if language is not None else []
+        if not steps:
             log.warning("Dialogue sans répliques : %s", key)
             return False
-        self._open(Dialogue(key, lines, self._localized(speaker), entity))
-        return True
+        if key not in self._checked:                 # erreurs du fichier : une fois par dialogue
+            self._checked.add(key)
+            for problem in fmt.validate(steps, check_condition=actions_format.validate_condition,
+                                        check_actions=actions_format.validate,
+                                        known=language.has_dialogue):
+                log.warning("Dialogue « %s », %s", key, problem)
+        return self._open(Dialogue(key, steps, self._localized(speaker), entity))
 
     def say(self, lines: str | list[str], speaker: str = "",
             entity: EntityData | None = None) -> None:
@@ -183,20 +234,50 @@ class DialogManager(Manager):
         if isinstance(lines, str):
             lines = [lines]
         if lines:
-            self._open(Dialogue("", [self._localized(t) for t in lines], self._localized(speaker), entity))
+            self._open(Dialogue("", [self._localized(t) for t in lines],
+                                self._localized(speaker), entity))
 
     def advance(self) -> None:
-        """Termine la réplique en cours, ou passe à la suivante (ferme après la dernière)."""
-        if self.current is None:
+        """Termine la réplique en cours, valide le choix sélectionné, ou passe
+        à la suite (ferme après la dernière réplique)."""
+        current = self.current
+        if current is None:
             return
         if not self.complete:
             self.shown = float(len(self.line))
-        elif self.index + 1 < len(self.current.lines):
-            self.index += 1
-            self.shown = 0.0
-            self.engine.events.emit("dialog.line", self.line)
+        elif current.choices:
+            self.choose(current.selected)
         else:
-            self.close()
+            after, current._after = current._after, None
+            if after is not None and not self._finish(after, current):
+                return
+            self._continue(current)
+
+    def select(self, step: int) -> None:
+        """Sélectionne le choix suivant (``step`` = 1) ou précédent (-1)."""
+        current = self.current
+        if current is not None and current.choices:
+            current.selected = (current.selected + step) % len(current.choices)
+
+    def choose(self, index: int) -> bool:
+        """Valide le choix ``index`` : ses actions, puis ses étapes (``then``),
+        puis la suite du dialogue.
+
+        Returns:
+            ``False`` s'il n'y a pas de tel choix.
+        """
+        current = self.current
+        if current is None or not 0 <= index < len(current.choices):
+            return False
+        text, choice = current.choices[index]
+        current.choices = []
+        self.engine.events.emit("dialog.choice", current.key, index, text)
+        if self._finish(choice, current):
+            then = choice.get("then")
+            if isinstance(then, list) and then:
+                current._stack.append([then, 0])
+            self._continue(current)
+        return True
 
     def close(self) -> None:
         """Ferme le dialogue."""
@@ -258,11 +339,122 @@ class DialogManager(Manager):
         language = getattr(self.engine, "language", None)
         return language.text(text) if language is not None and text else text
 
-    def _open(self, dialogue: Dialogue) -> None:
+    def _open(self, dialogue: Dialogue) -> bool:
+        """Ouvre ``dialogue`` s'il a quelque chose à montrer."""
         self._clear()
+        dialogue._stack = [[dialogue.steps, 0]]
+        if not self._next(dialogue):
+            return False
         self.current, self.index, self.shown = dialogue, 0, 0.0
         self.engine.events.emit("dialog.started", dialogue.key, dialogue.entity)
-        self.engine.events.emit("dialog.line", self.line)
+        self._shown(dialogue)
+        return True
+
+    def _shown(self, dialogue: Dialogue) -> None:
+        dialogue.lines.append(dialogue.text)
+        self.engine.events.emit("dialog.line", dialogue.text)
+        if dialogue.choices:
+            self.engine.events.emit("dialog.choices", [t for t, _ in dialogue.choices])
+
+    def _continue(self, dialogue: Dialogue) -> None:
+        """Passe à la réplique ou aux choix suivants, ou ferme le dialogue."""
+        if self.current is not dialogue:            # une action a ouvert autre chose
+            return
+        previous = dialogue.text
+        if self._next(dialogue):
+            self.index += 1
+            self.shown = float(len(previous)) if dialogue.text is previous and \
+                dialogue.choices else 0.0
+            self._layout_key = None
+            self._shown(dialogue)
+        elif self.current is dialogue:
+            self.close()
+
+    def _test(self, condition: Any, dialogue: Dialogue) -> bool:
+        actions = getattr(self.engine, "actions", None)
+        if actions is None:
+            return True
+        return actions.test(condition, entity=dialogue.entity,
+                            source=f"dialogue {dialogue.key}")
+
+    def _finish(self, node: dict, dialogue: Dialogue) -> bool:
+        """Actions, ``goto`` et ``end`` d'une étape ou d'un choix.
+
+        Returns:
+            ``False`` si le dialogue s'arrête là (fin, ou une action a
+            ouvert autre chose).
+        """
+        if node.get("actions") is not None:
+            actions = getattr(self.engine, "actions", None)
+            if actions is not None:
+                actions.run(node["actions"], entity=dialogue.entity,
+                            source=f"dialogue {dialogue.key}")
+            if self.current is not dialogue and self.current is not None:
+                return False                          # une action a ouvert un autre dialogue
+        if node.get("end"):
+            if self.current is dialogue:
+                self.close()
+            return False
+        goto = node.get("goto")
+        if isinstance(goto, str) and goto:
+            language = getattr(self.engine, "language", None)
+            steps = language.dialogue(goto) if language is not None else []
+            if not steps:
+                log.warning("Dialogue « %s » : suite inconnue « %s »", dialogue.key, goto)
+            dialogue._stack[:] = [[steps, 0]]
+        return True
+
+    def _next(self, dialogue: Dialogue) -> bool:
+        """Avance jusqu'à la prochaine réplique ou aux prochains choix.
+
+        Returns:
+            ``False`` si le dialogue est fini.
+        """
+        stack = dialogue._stack
+        budget = MAX_STEPS
+        while stack:
+            budget -= 1
+            if budget < 0:
+                log.warning("Dialogue « %s » : trop d'étapes sans réplique, arrêté", dialogue.key)
+                return False
+            frame = stack[-1]
+            steps, i = frame
+            if i >= len(steps):
+                stack.pop()
+                continue
+            frame[1] = i + 1
+            step = steps[i]
+            sort = fmt.kind(step)
+            if sort is None:
+                log.warning("Dialogue « %s » : étape illisible %r", dialogue.key, step)
+                continue
+            if isinstance(step, str):
+                dialogue.text, dialogue.name, dialogue._after = step, dialogue.speaker, None
+                return True
+            if sort == "branch":
+                branch = step.get("then" if self._test(step.get("if", True), dialogue) else "else")
+                if isinstance(branch, list) and branch:
+                    stack.append([branch, 0])
+                continue
+            if "if" in step and not self._test(step["if"], dialogue):
+                continue
+            name = self._localized(str(step["speaker"])) if step.get("speaker") else dialogue.speaker
+            if sort == "line":
+                dialogue.text, dialogue.name, dialogue._after = str(step["text"]), name, step
+                return True
+            if sort == "choice":
+                options = [(str(c.get("text", "")), c) for c in step.get("choices") or []
+                           if isinstance(c, dict)
+                           and ("if" not in c or self._test(c["if"], dialogue))]
+                if not options:
+                    continue
+                if step.get("text"):
+                    dialogue.text, dialogue.name = str(step["text"]), name
+                dialogue.choices, dialogue.selected, dialogue._after = options, 0, None
+                return True
+            if not self._finish(step, dialogue):           # "do" : actions seules
+                return False
+        return False
 
     def _clear(self) -> None:
         self.current = None
@@ -279,13 +471,17 @@ class DialogManager(Manager):
         if render is None or self.current is None:
             return
         layout = self._layout()
-        key = (id(self.current), self.index, layout)
+        key = (id(self.current), self.index, layout, self._visible_choices(), self.selected)
         if key != self._layout_key:
             render.remove_owner(self._owner)
             self._build(render, *layout)
             self._layout_key = key
         self._text.set(text=self.visible_text)
-        self._more.set(visible=self.complete)
+        self._more.set(visible=self.complete and not self.choices)
+
+    def _visible_choices(self) -> tuple[str, ...]:
+        """Choix à dessiner : une fois la réplique entièrement écrite."""
+        return tuple(self.choices) if self.complete else ()
 
     def _anchor(self) -> tuple[float, float] | None:
         """Haut et bas de l'entité qui parle, à l'écran : ``(x, haut, bas)``."""
@@ -318,12 +514,15 @@ class DialogManager(Manager):
         render = self.engine.render
         view_w, view_h = self.engine.view_size
         anchor = self._anchor()
-        speaker = self.current.speaker
+        speaker = self.current.name
         if anchor is None:
             text_w = min(view_w - 2 * (MARGIN + PADDING) - 48, BOX_WIDTH - 2 * PADDING)
         else:
             text_w = min(view_w - 2 * (MARGIN + PADDING), BUBBLE_WIDTH - 2 * PADDING)
         tw, th = render.measure_text(self.line, TEXT_SIZE, text_w)
+        for choice in self._visible_choices():
+            cw, ch = render.measure_text(CHOICE_MARK + choice, TEXT_SIZE, text_w)
+            tw, th = max(tw, cw), th + ch + CHOICE_GAP
         name_h = 0.0
         if speaker:
             nw, nh = render.measure_text(speaker, NAME_SIZE)
@@ -352,12 +551,22 @@ class DialogManager(Manager):
             render.add_rect(owner, tail[0], tail[1], TAIL, TAIL, BORDER_COLOR, layer=layer)
         render.add_rect(owner, x, y, w, h, FILL_COLOR, layer=layer + 1)
         top = y + PADDING
-        if self.current.speaker:
-            render.add_text(owner, self.current.speaker, x + PADDING, top, font_size=NAME_SIZE,
+        name = self.current.name
+        if name:
+            render.add_text(owner, name, x + PADDING, top, font_size=NAME_SIZE,
                             color=NAME_COLOR, layer=layer + 2)
-            top += render.measure_text(self.current.speaker, NAME_SIZE)[1] + 4
+            top += render.measure_text(name, NAME_SIZE)[1] + 4
         self._text = render.add_text(owner, "", x + PADDING, top, font_size=TEXT_SIZE,
                                      color=TEXT_COLOR, layer=layer + 2, width=text_w)
+        top += render.measure_text(self.line, TEXT_SIZE, text_w)[1]
+        for i, choice in enumerate(self._visible_choices()):
+            chosen = i == self.selected
+            text = (CHOICE_MARK if chosen else " " * len(CHOICE_MARK)) + choice
+            top += CHOICE_GAP
+            render.add_text(owner, text, x + PADDING, top, font_size=TEXT_SIZE,
+                            color=NAME_COLOR if chosen else CHOICE_COLOR, layer=layer + 2,
+                            width=text_w)
+            top += render.measure_text(text, TEXT_SIZE, text_w)[1]
         # Réplique finie : petit carré en bas à droite (pas de glyphe : la
         # police par défaut n'a pas forcément de flèche).
         self._more = render.add_rect(owner, x + w - 12, y + h - 12, 6, 6, NAME_COLOR,

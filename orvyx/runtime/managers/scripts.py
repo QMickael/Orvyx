@@ -145,6 +145,10 @@ class ScriptManager(Manager):
         scene = str(self.engine.scene_path or "")
         return self._states.setdefault((scene, entity.uid), {})
 
+    def existing_state(self, entity: EntityData) -> dict | None:
+        """Mémoire de ``entity`` dans la scène courante, sans la créer (``None`` : vide)."""
+        return self._states.get((str(self.engine.scene_path or ""), entity.uid))
+
     def reset_memory(self) -> None:
         """Oublie la mémoire des scripts (nouvelle partie)."""
         self.game.clear()

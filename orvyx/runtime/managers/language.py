@@ -15,7 +15,8 @@ et ``languages``). Les textes de chaque langue sont dans le fichier
 - ``texts`` : textes isolés (titre du jeu, noms des personnages…). La clé
   est un identifiant libre, ou le texte lui-même dans la langue par défaut :
   un texte sans traduction s'affiche tel quel.
-- ``dialogues`` : les répliques de chaque dialogue (voir :mod:`.dialog`).
+- ``dialogues`` : les répliques de chaque dialogue, avec éventuellement des
+  choix, des conditions et des actions (voir :mod:`orvyx.core.dialogue`).
 
 Les textes du moteur (menus, barre de vie) ont leur traduction intégrée en
 français et en anglais (:data:`BUILTIN_TEXTS`) ; un fichier de langue peut
@@ -30,6 +31,7 @@ from __future__ import annotations
 import json
 import logging
 
+from orvyx.core import dialogue as dialogue_format
 from orvyx.core.language import LANGUAGE_NAMES
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.paths import is_frozen
@@ -192,8 +194,38 @@ class LanguageManager(Manager):
                 return _format(text, values)
         return _format(BUILTIN_TEXTS[FALLBACK].get(key, key), values)
 
+    def dialogue(self, key: str) -> list:
+        """Étapes du dialogue ``key`` dans la langue courante (vide si absent).
+
+        Dialogue à choix (voir :mod:`orvyx.core.dialogue`) : la structure est
+        celle de la langue par défaut, les textes ceux de la langue courante
+        (à défaut, ceux de la langue par défaut). Ancien format (liste de
+        répliques) : comme :meth:`lines`.
+        """
+        structure = self._dialogue_value(self.default, key)
+        if structure is None or not dialogue_format.is_branched(structure):
+            translated = self._dialogue_value(self.current, key)
+            if translated is not None and dialogue_format.is_branched(translated) \
+                    and structure is None:
+                return dialogue_format.as_steps(translated)
+            return self.lines(key)
+        return dialogue_format.localized(structure, self._dialogue_value(self.current, key))
+
+    def has_dialogue(self, key: str) -> bool:
+        """Le dialogue ``key`` existe-t-il (dans une des langues du jeu) ?"""
+        return any(self._dialogue_value(code, key) is not None for code in self.languages)
+
+    def _dialogue_value(self, code: str, key: str):
+        dialogues = self._files.get(code, {}).get("dialogues", {})
+        return dialogues.get(key) if isinstance(dialogues, dict) else None
+
     def lines(self, key: str) -> list[str]:
-        """Répliques du dialogue ``key`` (langue courante, sinon par défaut ; vide si absent)."""
+        """Répliques du dialogue ``key`` (langue courante, sinon par défaut ; vide si absent).
+
+        Pour un dialogue à choix : tous ses textes, dans l'ordre du fichier."""
+        structure = self._dialogue_value(self.default, key)
+        if structure is not None and dialogue_format.is_branched(structure):
+            return [t for t in dialogue_format.texts(self.dialogue(key)) if t]
         for code in dict.fromkeys((self.current, self.default)):
             value = self._files.get(code, {}).get("dialogues", {}).get(key)
             if isinstance(value, str):

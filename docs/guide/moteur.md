@@ -84,7 +84,8 @@ la ligne disparaît du menu.
 
 Ce que la sauvegarde ne garde pas : la position des entités déplacées sans
 mémoire (un script qui déplace un PNJ doit noter dans `self.state` qu'il l'a
-fait, comme le garde de la démo), les dialogues en cours et les particules.
+fait ; l'action `move` avec `"keep": true` le fait d'elle-même, comme pour le
+garde de la démo), les dialogues en cours et les particules.
 
 ## Dialogues et langues
 
@@ -107,6 +108,49 @@ dans la langue par défaut. Les langues proposées sont celles de la section
 `i18n` du manifeste. Les menus du moteur sont déjà traduits en français et en
 anglais. Ces fichiers se remplissent dans **LangEd** (voir [l'éditeur](editeur.md#langed)),
 sans écrire de JSON à la main.
+
+### Choix, conditions et actions
+
+Un dialogue peut proposer des choix au joueur, ne montrer une réplique que
+sous condition et faire des [actions](#actions-sans-script). Ses étapes sont
+alors des textes (une réplique) ou des objets :
+
+```json
+"marchand": [
+  "Bonjour, voyageur !",
+  {"text": "Une potion ? Dix pièces.", "choices": [
+    {"text": "Acheter", "if": {"if": "pieces", "ge": 10},
+     "actions": [{"action": "add", "var": "pieces", "value": -10}],
+     "then": ["Merci !"]},
+    {"text": "Partir", "end": true}
+  ]},
+  {"text": "À bientôt.", "actions": [{"action": "set", "var": "vu_marchand"}]}
+]
+```
+
+| Étape | Effet |
+|---|---|
+| `"texte"` | une réplique |
+| `{"text": …}` | une réplique ; `speaker` change le nom affiché, `if` ne la montre que si la condition est vraie, `actions` se font quand le joueur passe à la suite |
+| `{"choices": [...]}` | des choix, sous la question `text` (ou sous la réplique d'avant) ; un choix a un `text`, et peut avoir `if` (proposé seulement si…), `actions` et `then` (les répliques qui suivent ce choix) ; le dialogue reprend ensuite après les choix |
+| `{"if": …, "then": [...], "else": [...]}` | un embranchement |
+| `{"actions": [...]}` | des actions, sans réplique |
+
+Toute étape et tout choix peut finir le dialogue (`"end": true`) ou continuer
+par un autre (`"goto": "clé"`). Les choix se parcourent avec haut et bas
+(flèches, croix ou stick de la manette) et se valident avec Entrée ou A.
+Dans les conditions et les actions, `"self"` est le personnage qui parle :
+`{"if": "ecarte", "entity": "self"}` lit sa mémoire. Un dialogue qui n'a
+rien à montrer (toutes ses conditions sont fausses) ne s'ouvre pas.
+
+**Langues** : la structure (choix, conditions, actions) est celle du fichier
+de la langue par défaut. Les autres langues reprennent la même structure avec
+leurs textes ; un texte manquant s'affiche dans la langue par défaut. LangEd
+traduit ces textes, ligne par ligne, dans l'ordre du fichier.
+
+L'ancien format, une simple liste de répliques, reste valable. Une erreur
+dans un dialogue (action inconnue, choix sans texte…) est signalée dans le
+journal, sans arrêter le jeu.
 
 ## Sons
 
@@ -190,7 +234,8 @@ son `start()`.
 
 ## Actions sans script
 
-Les zones de carte (et bientôt les dialogues, les menus et l'IA) agissent sur
+Les zones de carte, les [dialogues](#choix-conditions-et-actions) (et bientôt
+les menus et l'IA) agissent sur
 le jeu sans script, avec des **actions** écrites en JSON. Une porte, par
 exemple, dans la propriété `action` d'une zone :
 
@@ -210,7 +255,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `dialog` | `key`, `entity`, `speaker` | ouvre un dialogue du fichier de langue |
 | `open_menu` | `menu` (`pause`, `options`, `title`) | ouvre un menu |
 | `close_menu` | `all` | ferme le menu du dessus (`all` : tous) |
-| `move` | `entity`, `x`/`y`, `to` ou `dx`/`dy` | déplace une entité |
+| `move` | `entity`, `x`/`y`, `to` ou `dx`/`dy`, `keep` | déplace une entité ; avec `"keep": true`, elle y reste quand on revient dans la scène ou qu'on reprend la partie |
 | `weather` | `effect`, `intensity`, `fade` | change la météo |
 | `save` | `slot` | sauvegarde la partie |
 | `quit` | | quitte le jeu |
