@@ -2,9 +2,10 @@
 
 - **Barre de vie** : en haut à gauche, si le joueur a un composant ``Health``
   (``current`` sur ``maximum``) ; elle suit sa valeur à chaque image.
-- **Menus** : le menu de l'écran du dessus (voir :mod:`.screens`), centré,
-  la ligne choisie en surbrillance ; le jeu reste visible, assombri, sauf
-  sous un écran opaque (menu titre).
+- **Menus** : le menu de l'écran du dessus (voir :mod:`.screens` et
+  :mod:`orvyx.runtime.menus`) : fond, textes, images, boutons, curseurs et
+  cases placés par ancrage, l'élément choisi en surbrillance ; le jeu reste
+  visible, assombri, sauf sous un écran opaque (menu titre).
 
 Tout est dessiné par le RenderManager (:meth:`~.render.RenderManager.add_rect`,
 :meth:`~.render.RenderManager.add_text`), en pixels de la fenêtre.
@@ -12,7 +13,9 @@ Tout est dessiné par le RenderManager (:meth:`~.render.RenderManager.add_rect`,
 
 from __future__ import annotations
 
+from orvyx.runtime import menus
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.screens import MenuScreen
 
 #: Couleurs de l'interface (r, g, b, a).
 TEXT_COLOR = (240, 240, 240, 255)
@@ -21,6 +24,7 @@ DIM_COLOR = (0, 0, 0, 160)
 OPAQUE_COLOR = (20, 24, 32, 255)
 BAR_BACK = (20, 20, 20, 200)
 BAR_FILL = (214, 58, 58, 255)
+SLIDER_BACK = (255, 255, 255, 60)
 
 #: Barre de vie : marge, largeur, hauteur (pixels).
 BAR_MARGIN, BAR_WIDTH, BAR_HEIGHT = 16, 200, 18
@@ -33,7 +37,10 @@ class UIManager(Manager):
     """Barre de vie et menus.
 
     Attributes:
-        menu_lines: textes du menu affiché (vide : pas de menu).
+        menu_lines: textes des éléments qu'on peut choisir dans le menu
+            affiché, dans l'ordre de navigation (vide : pas de menu).
+        placed: éléments du menu affiché, placés (voir :func:`orvyx.runtime.menus.layout`).
+        placed_screen: l'écran dont :attr:`placed` est la mise en page.
         health: ``(current, maximum)`` affichés, ``None`` sans barre de vie.
     """
 
@@ -42,6 +49,8 @@ class UIManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self.menu_lines: list[str] = []
+        self.placed: list[menus.Placed] = []
+        self.placed_screen: MenuScreen | None = None
         self.health: tuple[int, int] | None = None
         self._hud = object()            # propriétaires des éléments dessinés
         self._menu = object()
@@ -111,28 +120,82 @@ class UIManager(Manager):
     def _update_menu(self, size) -> None:
         screens = getattr(self.engine, "screens", None)
         top = screens.top if screens is not None else None
-        lines = [item.text for item in top.items] if top is not None else []
-        key = (id(top), top.selected if top else 0, tuple(lines), top.title if top else "",
-               size)
+        if not isinstance(top, MenuScreen):
+            if self._menu_key is not None:
+                self.engine.render.remove_owner(self._menu)
+            self._menu_key = None
+            self.menu_lines, self.placed, self.placed_screen = [], [], None
+            return
+        shown = [(i, e, top.label(i)) for i, e in top.shown]
+        values = tuple(top.value(e) for _i, e, _l in shown if e.get("type") in menus.BINDINGS)
+        self.menu_lines = [item.text for item in top.items]
+        key = (id(top), top.selected, tuple(label for _i, _e, label in shown), values, size)
         if key == self._menu_key:
             return
         self._menu_key = key
         render = self.engine.render
         render.remove_owner(self._menu)
-        self.menu_lines = lines
-        if not lines:
+        resources = self.engine.resources
+        self.placed = menus.layout(
+            top.menu, shown, size,
+            lambda text, font_size, font: render.measure_text(text, font_size, 0, font),
+            lambda path: render.image_size(resources.resolve(path)))
+        self.placed_screen = top
+        self._draw_background(top, size)
+        chosen = top.element_of(top.selected) if top.items else None
+        for placed in self.placed:
+            self._draw_element(top.menu, placed, placed.index == chosen, top)
+
+    def _draw_background(self, top: MenuScreen, size) -> None:
+        render, (width, height) = self.engine.render, size
+        background = top.menu.get("background")
+        spec = background if isinstance(background, dict) else {"color": background}
+        default = OPAQUE_COLOR if top.opaque else DIM_COLOR
+        fill = menus.color(spec.get("color"), default) if spec.get("color") else default
+        render.add_rect(self._menu, 0, 0, width, height, fill, layer=MENU_LAYER)
+        if spec.get("image"):
+            render.add_ui_image(self._menu, self.engine.resources.resolve(spec["image"]), 0, 0,
+                                width, height, layer=MENU_LAYER)
+
+    def _draw_element(self, menu: dict, placed: menus.Placed, chosen: bool,
+                      top: MenuScreen) -> None:
+        render, element, owner = self.engine.render, placed.element, self._menu
+        kind = element.get("type")
+        layer = MENU_LAYER + 1
+        if kind == "image":
+            render.add_ui_image(owner, self.engine.resources.resolve(str(element["image"])),
+                                placed.x, placed.y, placed.width, placed.height, layer=layer)
             return
-        width, height = size
-        render.add_rect(self._menu, 0, 0, width, height,
-                        OPAQUE_COLOR if top.opaque else DIM_COLOR, layer=MENU_LAYER)
-        y = height * 0.3
-        if top.title:
-            render.add_text(self._menu, top.title, width / 2, y, font_size=32, color=TEXT_COLOR,
-                            anchor_x="center", anchor_y="center", layer=MENU_LAYER + 1)
-            y += 80
-        for i, line in enumerate(lines):
-            chosen = i == top.selected
-            render.add_text(self._menu, f"›  {line}  ‹" if chosen else line, width / 2, y,
-                            font_size=20, color=SELECTED_COLOR if chosen else TEXT_COLOR,
-                            anchor_x="center", anchor_y="center", layer=MENU_LAYER + 1)
-            y += 44
+        size = float(menus.style(menu, element, "size", menus.TEXT_SIZE))
+        font = menus.style(menu, element, "font", None)
+        normal = menus.color(menus.style(menu, element, "color", None), TEXT_COLOR)
+        selected = menus.color(menus.style(menu, element, "selected_color", None), SELECTED_COLOR)
+        color = selected if chosen else normal
+        cx, cy = placed.center
+        label = placed.label
+        if kind in ("text", "button", "choice"):
+            if chosen and kind != "text":
+                label = f"›  {label}  ‹"
+            render.add_text(owner, label, cx, cy, font_size=size, color=color,
+                            anchor_x="center", anchor_y="center", layer=layer, font=font)
+            return
+        render.add_text(owner, label, placed.x + (menus.CHECK_SIZE + menus.CHECK_GAP
+                                                  if kind == "checkbox" else 0), cy,
+                        font_size=size, color=color, anchor_x="left", anchor_y="center",
+                        layer=layer, font=font)
+        if kind == "slider":
+            value = max(0.0, min(1.0, float(top.value(element) or 0)))
+            bx = placed.x + placed.width - menus.SLIDER_WIDTH
+            by = cy - menus.SLIDER_HEIGHT / 2
+            render.add_rect(owner, bx, by, menus.SLIDER_WIDTH, menus.SLIDER_HEIGHT,
+                            SLIDER_BACK, layer=layer)
+            render.add_rect(owner, bx, by, menus.SLIDER_WIDTH * value, menus.SLIDER_HEIGHT,
+                            color, layer=layer + 1)
+        elif kind == "checkbox":
+            box, by = menus.CHECK_SIZE, cy - menus.CHECK_SIZE / 2
+            render.add_rect(owner, placed.x, by, box, box, color, layer=layer)
+            render.add_rect(owner, placed.x + 2, by + 2, box - 4, box - 4, OPAQUE_COLOR,
+                            layer=layer + 1)
+            if top.value(element):
+                render.add_rect(owner, placed.x + 4, by + 4, box - 8, box - 8, color,
+                                layer=layer + 2)

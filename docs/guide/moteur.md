@@ -87,6 +87,73 @@ mémoire (un script qui déplace un PNJ doit noter dans `self.state` qu'il l'a
 fait ; l'action `move` avec `"keep": true` le fait d'elle-même, comme pour le
 garde de la démo), les dialogues en cours et les particules.
 
+### Menus à soi
+
+Les menus titre, pause et options sont décrits en JSON, comme ceux qu'on
+ajoute. Un fichier `menus/<nom>.json` du projet ajoute un menu, ou remplace
+celui du moteur qui a le même nom (`title`, `pause`, `options`). Le menu titre
+de la démo (`menus/title.json`) :
+
+```json
+{
+  "opaque": true,
+  "back": false,
+  "background": {"color": "#10142e", "image": "assets/ui/fond_titre.png"},
+  "size": 26,
+  "flow": {"anchor": "top", "y": "52%", "spacing": 54},
+  "elements": [
+    {"type": "image", "image": "assets/ui/logo.png", "anchor": "top", "y": "8%", "width": 600},
+    {"type": "button", "text": "menu.continue", "action": {"action": "continue"},
+     "if": {"check": "saved"}, "hide_if_failed": true},
+    {"type": "button", "text": "menu.new_game", "action": {"action": "new_game"}},
+    {"type": "button", "text": "menu.options", "action": {"action": "open_menu", "menu": "options"}},
+    {"type": "button", "text": "menu.quit", "action": {"action": "quit"}}
+  ]
+}
+```
+
+| Élément (`type`) | Effet |
+|---|---|
+| `text` | un texte |
+| `image` | une image du projet (`width`, `height` : sa taille ; une seule garde ses proportions) |
+| `button` | un bouton : ses `action` sont des [actions sans script](#actions-sans-script) |
+| `slider` | un curseur : `value` vaut `music_volume` ou `sound_volume` |
+| `checkbox` | une case à cocher : `value` vaut `fullscreen` |
+| `choice` | une valeur qu'on fait défiler : `value` vaut `language` |
+
+**Placement** : `anchor` accroche l'élément à un bord ou à un coin de la
+fenêtre (`top_left`, `top`, `top_right`, `left`, `center`, `right`,
+`bottom_left`, `bottom`, `bottom_right`) ; `x` et `y` le décalent, en pixels
+ou en pourcentage de la fenêtre (`"8%"`), y vers le bas. Les éléments sans
+`anchor` se suivent dans la **colonne** du menu (`flow` : ancrage, position,
+écart `spacing`) ; `margin` ajoute de l'espace après un élément.
+
+**Style** : `size` (taille du texte), `color`, `selected_color` (élément
+choisi), `font` (nom de police ou fichier `.ttf` du projet), sur un élément ou
+pour tout le menu. Le menu a un fond (`background` : couleur, image étirée
+sur la fenêtre) ; `opaque` cache le jeu, sinon il reste visible, assombri.
+`back: false` empêche Retour arrière de fermer le menu (menu titre).
+
+**Textes** : un texte est une clé de `texts` du fichier de langue (ou le
+texte lui-même), traduit dans la langue du jeu ; `{title}` est le titre du
+jeu, `{value}` la valeur d'un curseur, d'une case ou d'un choix
+(`"options.music"` : « Musique : {value} % »).
+
+**Conditions et navigation** : `if` n'affiche un élément que si sa condition
+est vraie (`{"check": "saved"}` : il y a une sauvegarde ;
+`{"check": "title_screen"}` : le jeu a un menu titre ; `{"check": "languages"}` :
+il a plusieurs langues). `hide_if_failed` cache un bouton dont l'action a
+échoué (« Continuer » avec une sauvegarde abîmée) ; `after` change son texte
+selon le résultat (`{"ok": "menu.saved", "failed": "menu.save_failed"}`).
+Haut et bas (clavier, croix ou stick) parcourent les boutons, curseurs, cases
+et choix dans l'ordre de la liste (ou de `order`), gauche et droite règlent une
+valeur, Entrée ou A valide. La souris choisit ce qu'elle survole et le valide
+d'un clic ; sur un curseur, le clic règle la valeur.
+
+Un fichier de menu illisible (JSON invalide) est ignoré : le jeu garde le
+menu du moteur. Une erreur dans un menu (type d'élément ou action inconnus…)
+est signalée dans la console, sans arrêter le jeu.
+
 ## Dialogues et langues
 
 Un personnage parle s'il a un composant « Dialogue » (clé, nom affiché) ou
@@ -255,7 +322,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `goto` | `scene`, `spawn` | va dans une scène, à l'objet de carte `spawn` |
 | `sound` | `path`, `volume` | joue un son du projet |
 | `dialog` | `key`, `entity`, `speaker` | ouvre un dialogue du fichier de langue |
-| `open_menu` | `menu` (`pause`, `options`, `title`) | ouvre un menu |
+| `open_menu` | `menu` (`title`, `pause`, `options`, ou un menu du projet) | ouvre un [menu](#menus-a-soi) |
 | `close_menu` | `all` | ferme le menu du dessus (`all` : tous) |
 | `move` | `entity`, `x`/`y`, `to` ou `dx`/`dy`, `keep` | déplace une entité ; avec `"keep": true`, elle y reste quand on revient dans la scène ou qu'on reprend la partie |
 | `weather` | `effect`, `intensity`, `fade` | change la météo |
@@ -263,6 +330,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `quit` | | quitte le jeu |
 | `call` | `entity`, `method`, `args` | appelle une méthode des scripts de l'entité |
 | `emit` | `event`, `args` | publie un événement du moteur |
+| `new_game` | | lance une nouvelle partie |
+| `continue` | | reprend la sauvegarde |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.

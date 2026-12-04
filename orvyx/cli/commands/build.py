@@ -46,7 +46,7 @@ def build_cmd(project_path: str = ".") -> None:
         "--specpath", str(root / "build"),
     ]
 
-    for folder in ("assets", "scenes", "scripts", "maps", "lang"):
+    for folder in ("assets", "scenes", "scripts", "maps", "lang", "menus"):
         src = root / folder
         if src.exists():
             cmd += ["--add-data", f"{src}{sep}{folder}"]
