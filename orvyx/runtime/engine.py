@@ -26,6 +26,10 @@ START_SCENE_ENV = "ORVYX_START_SCENE"
 #: (aperçu d'un menu de ScreenEd) ; ignorée par un jeu exporté.
 START_MENU_ENV = "ORVYX_START_MENU"
 
+#: Variable d'environnement : options de débogage, séparées par des virgules
+#: (``ai`` : l'état de chaque IA au-dessus d'elle) ; ignorée par un jeu exporté.
+DEBUG_ENV = "ORVYX_DEBUG"
+
 
 class Engine:
     """Cœur du moteur : projet, scène, bus d'événements et managers.
@@ -67,6 +71,10 @@ class Engine:
         self.start_scene: str | Path | None = start_scene
         #: Menu ouvert au démarrage (``None`` : le menu titre, s'il y en a un).
         self.start_menu: str | None = start_menu
+        #: Options de débogage (``"ai"`` : afficher l'état des IA), voir :data:`DEBUG_ENV`.
+        self.debug: set[str] = set()
+        if not is_frozen():
+            self.debug = {o.strip() for o in os.environ.get(DEBUG_ENV, "").split(",") if o.strip()}
         self.events = EventBus()
         self.scene: SceneDocument | None = None
         #: Fichier de la scène courante.

@@ -49,6 +49,59 @@ Pendant un dialogue avec elle, elle s'arrête.
 Dans la démo, le loup de la forêt (« Tanière du loup ») erre, poursuit le
 héros qui approche, et abandonne quand il s'éloigne.
 
+### États et transitions
+
+Un Cerveau peut aussi passer d'un comportement à l'autre : c'est une
+**machine à états**, qu'on dessine dans le panneau **États de l'IA** de ScenEd
+(sous la vue, quand l'entité choisie a un Cerveau ; **Vue → États de l'IA** le
+rouvre).
+
+- **＋ État** ajoute un état ; chacun a un **nom** et un **comportement** (ceux
+  du tableau ci-dessus). Ses réglages (vitesse, portée de vue, chemin de
+  ronde…) sont ceux du composant tant qu'on les laisse vides.
+  **Regarder le joueur** : immobile, il se tourne vers le joueur qu'il voit.
+- L'état marqué ▶ est celui de départ (bouton ▶ : l'état choisi le devient).
+- Une **transition** mène d'un état à un autre quand sa condition est vraie :
+  glisser du ○ d'un état vers un autre la crée, ou **＋** sous la liste des
+  transitions. La condition se choisit dans une liste : le joueur est proche ou
+  loin (pixels), il est en vue, la vie de l'entité passe sous un pourcentage,
+  un temps passé dans l'état (secondes), un événement publié (par exemple
+  `dialog.ended`, la fin d'un dialogue avec elle), une variable de jeu ou du
+  personnage… Les transitions sont essayées dans l'ordre de la liste.
+- **À l'entrée** et **À la sortie** : des actions (les mêmes que les zones et
+  les dialogues, voir [Actions sans script](#actions-sans-script)), par exemple
+  jouer un son ou changer une variable.
+
+Un état qu'aucune transition n'atteint est en pointillés et signalé au-dessus
+du graphe. Tout s'annule (++ctrl+z++).
+
+**Vue → Afficher l'état des IA en jeu** : le jeu lancé depuis l'éditeur écrit
+au-dessus de chaque entité l'état où elle est (ou, sans états, ce qu'elle fait).
+
+Dans la démo, le **garde du pont** reste à son poste tant qu'on n'a pas la
+permission de l'ancien ; une fois écarté, il fait sa ronde sur la route du
+village (points « Ronde du garde 1 », « 2 », « 3 » de la carte), s'arrête et se
+tourne vers le héros qui l'approche — on peut lui parler — puis reprend sa ronde
+quand le héros s'éloigne. Ses trois états :
+
+| État | Comportement | Transition |
+|---|---|---|
+| ▶ Au poste | Rester immobile, regarder le joueur | vers Ronde quand sa variable `ecarte` est vraie |
+| Ronde | Faire une ronde (« Ronde du garde ») | vers Halte quand le joueur est à moins de 40 px |
+| Halte | Rester immobile, regarder le joueur | vers Ronde quand le joueur est à plus de 56 px |
+
+Dans le fichier de la scène, ce sont les propriétés `states` et `start` du
+composant :
+
+```json
+{"start": "Ronde", "states": [
+  {"name": "Ronde", "behaviour": "patrol", "path": "Ronde du garde",
+   "transitions": [{"to": "Halte", "when": {"check": "player_near", "distance": 40}}]},
+  {"name": "Halte", "behaviour": "idle", "look": true,
+   "enter": [{"action": "sound", "path": "assets/sounds/halte.wav"}],
+   "transitions": [{"to": "Ronde", "when": {"check": "player_far", "distance": 56}}]}]}
+```
+
 ## Murs, zones et portes (TileMapEd)
 
 Ils se dessinent avec les outils d'objets de TileMapEd (voir le
@@ -379,7 +432,11 @@ Une condition est un nom de variable (`"cle_trouvee"`, ou `"!cle_trouvee"`
 pour l'inverse), une comparaison `{"if": "pieces", "ge": 10}` (`eq`, `ne`,
 `lt`, `le`, `gt`, `ge`, `in`), `{"not": …}`, `{"all": [...]}`, `{"any": [...]}`,
 ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
-`{"check": "in_zone", "zone": "Pré"}`, `{"check": "saved"}`.
+`{"check": "in_zone", "zone": "Pré"}`, `{"check": "saved"}`,
+`{"check": "player_near", "distance": 40}` (le joueur est à moins de 40 pixels
+de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`.
+Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
+`event` (`event`), voir [États et transitions](#etats-et-transitions).
 
 Une action inconnue ou qui échoue est écrite dans la console (avec la zone
 d'où elle vient) ; les suivantes se font quand même. Un script peut aussi

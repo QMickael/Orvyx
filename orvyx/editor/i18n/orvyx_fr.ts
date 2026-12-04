@@ -607,6 +607,7 @@
         <location filename="../../core/scene.py" line="232"/>
         <location filename="../../core/scene.py" line="272"/>
         <location filename="../../core/scene.py" line="319"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="68"/>
         <source>Speed</source>
         <translation>Vitesse</translation>
     </message>
@@ -747,80 +748,94 @@
     </message>
     <message>
         <location filename="../../core/scene.py" line="303"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="579"/>
         <source>Behaviour</source>
         <translation>Comportement</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="305"/>
         <location filename="../../core/scene.py" line="314"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="55"/>
         <source>Stand still</source>
         <translation>Rester immobile</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="306"/>
         <location filename="../../core/scene.py" line="315"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="56"/>
         <source>Wander</source>
         <translation>Errer</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="307"/>
         <location filename="../../core/scene.py" line="316"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="57"/>
         <source>Patrol a path</source>
         <translation>Faire une ronde</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="308"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="58"/>
         <source>Chase the player</source>
         <translation>Poursuivre le joueur</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="309"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="59"/>
         <source>Flee the player</source>
         <translation>Fuir le joueur</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="310"/>
         <location filename="../../core/scene.py" line="317"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="60"/>
         <source>Go back to its post</source>
         <translation>Retourner au poste</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="312"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="580"/>
         <source>When calm</source>
         <translation>Au calme</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="321"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="69"/>
         <source>Running speed</source>
         <translation>Vitesse de course</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="323"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="70"/>
         <source>Sight range</source>
         <translation>Portée de vue</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="325"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="71"/>
         <source>Gives up beyond</source>
         <translation>Abandonne au-delà</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="327"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="72"/>
         <source>Pause (s)</source>
         <translation>Pause (s)</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="329"/>
         <source>Wander radius</source>
-        <translation>Rayon d'errance</translation>
+        <translation>Rayon d&apos;errance</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="331"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="65"/>
         <source>Wander zone</source>
-        <translation>Zone d'errance</translation>
+        <translation>Zone d&apos;errance</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="333"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="64"/>
         <source>Patrol path</source>
         <translation>Chemin de ronde</translation>
     </message>
@@ -1014,7 +1029,7 @@
         <translation>Retirer la clé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="592"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="640"/>
         <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="147"/>
         <source>Add a line</source>
         <translation>Ajouter une réplique</translation>
@@ -1270,279 +1285,339 @@
         <translation>Autre (JSON)</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="80"/>
+        <source>Player is near (px)</source>
+        <translation>Le joueur est proche (px)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="81"/>
+        <source>Player is far (px)</source>
+        <translation>Le joueur est loin (px)</translation>
+    </message>
+    <message>
         <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="82"/>
+        <source>Sees the player</source>
+        <translation>Voit le joueur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="83"/>
+        <source>Health below (%)</source>
+        <translation>Vie sous (%)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="84"/>
+        <source>Time in this state (s)</source>
+        <translation>Temps dans cet état (s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="85"/>
+        <source>Event published</source>
+        <translation>Événement publié</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="94"/>
         <source>Never reached: the dialogue has ended before</source>
         <translation>Jamais atteinte : le dialogue s&apos;est arrêté avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="83"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="95"/>
         <source>Never reached: its condition is always false here</source>
         <translation>Jamais atteinte : sa condition est toujours fausse ici</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="84"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="96"/>
         <source>Never taken: the condition is always the same</source>
         <translation>Jamais prise : la condition donne toujours le même résultat</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="108"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="120"/>
         <source>{var} (character)</source>
         <translation>{var} (personnage)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="113"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="125"/>
         <source>not {var}</source>
         <translation>non {var}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="117"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="129"/>
         <source>scene {scene}</source>
         <translation>scène {scene}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="119"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="131"/>
         <source>in zone {zone}</source>
         <translation>dans la zone {zone}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="121"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="133"/>
         <source>a save exists</source>
         <translation>une sauvegarde existe</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="123"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="135"/>
         <source>always</source>
         <translation>toujours</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="253"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="138"/>
+        <source>player within {n} px</source>
+        <translation>joueur à moins de {n} px</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="140"/>
+        <source>player beyond {n} px</source>
+        <translation>joueur à plus de {n} px</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="142"/>
+        <source>sees the player</source>
+        <translation>voit le joueur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="144"/>
+        <source>health &lt; {n} %</source>
+        <translation>vie &lt; {n} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="146"/>
+        <source>after {n} s</source>
+        <translation>après {n} s</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="148"/>
+        <source>event {event}</source>
+        <translation>événement {event}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="293"/>
         <source>If {condition}</source>
         <translation>Si {condition}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="255"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="295"/>
         <source>Choices</source>
         <translation>Choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="263"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="303"/>
         <source>if {condition}</source>
         <translation>si {condition}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="268"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="308"/>
         <source>then « {key} »</source>
         <translation>puis « {key} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="270"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="310"/>
         <source>end</source>
         <translation>fin</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="325"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="368"/>
         <source>of the game</source>
         <translation>de la partie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="326"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="369"/>
         <source>of this character</source>
         <translation>de ce personnage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="327"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="370"/>
         <source>variable</source>
         <translation>variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="328"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="371"/>
         <source>value</source>
         <translation>valeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="379"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="426"/>
         <source>zone</source>
         <translation>zone</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="446"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="494"/>
         <source>Add an action</source>
         <translation>Ajouter une action</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="447"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="495"/>
         <source>Remove the action</source>
         <translation>Retirer l&apos;action</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="533"/>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="538"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="581"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="586"/>
         <source>(optional)</source>
         <translation>(facultatif)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="594"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="642"/>
         <source>Add choices</source>
         <translation>Ajouter des choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="596"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="644"/>
         <source>Add a choice</source>
         <translation>Ajouter un choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="598"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="646"/>
         <source>Add a condition (if / else)</source>
         <translation>Ajouter une condition (si / sinon)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="600"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="648"/>
         <source>Add actions without a line</source>
         <translation>Ajouter des actions sans réplique</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="603"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="651"/>
         <source>Move up</source>
         <translation>Monter</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="605"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="653"/>
         <source>Move down</source>
         <translation>Descendre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="607"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="655"/>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="610"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="658"/>
         <source>Play the dialogue</source>
         <translation>Jouer le dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="670"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="718"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="671"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="719"/>
         <source>Speaker</source>
         <translation>Nom affiché</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="672"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="720"/>
         <source>Condition</source>
         <translation>Condition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="909"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="957"/>
         <source>Question (optional)</source>
         <translation>Question (facultative)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="919"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="967"/>
         <source>Choose a step in the tree, or add one.</source>
         <translation>Choisir une étape dans l&apos;arbre, ou en ajouter une.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="993"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1041"/>
         <source>Play « {key} »</source>
         <translation>Jouer « {key} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1003"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1051"/>
         <source>Restart</source>
         <translation>Rejouer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1016"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1064"/>
         <source>Next</source>
         <translation>Suivant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1022"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1070"/>
         <source>What happened</source>
         <translation>Ce qui s&apos;est passé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1027"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1075"/>
         <source>Game variables</source>
         <translation>Variables du jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1029"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1077"/>
         <source>Variable</source>
         <translation>Variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1029"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1077"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1034"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1082"/>
         <source>Add a variable</source>
         <translation>Ajouter une variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1063"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1111"/>
         <source>  {var} = {value}</source>
         <translation>  {var} = {value}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1112"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1160"/>
         <source>→ {choice}</source>
         <translation>→ {choice}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1120"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1168"/>
         <source>(end of the dialogue)</source>
         <translation>(fin du dialogue)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1121"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1169"/>
         <source>— end —</source>
         <translation>— fin —</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1143"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1191"/>
         <source>  test {name}: false in the preview</source>
         <translation>  test {name} : faux dans l&apos;aperçu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1162"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1210"/>
         <source>  action {action}</source>
         <translation>  action {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="258"/>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="673"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="298"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="721"/>
         <source>Actions</source>
         <translation>Actions</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="674"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="722"/>
         <source>End of the dialogue</source>
         <translation>Fin du dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="675"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="723"/>
         <source>Then the dialogue</source>
         <translation>Puis le dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="678"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="726"/>
         <source>(the character)</source>
         <translation>(le personnage)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="738"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="786"/>
         <source>Then</source>
         <translation>Alors</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="739"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="787"/>
         <source>Else</source>
         <translation>Sinon</translation>
     </message>
@@ -2152,7 +2227,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="99"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="379"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="182"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="188"/>
         <source>Add entity</source>
         <translation>Ajouter une entité</translation>
     </message>
@@ -2168,7 +2243,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="382"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="234"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="240"/>
         <source>Add child entity</source>
         <translation>Ajouter une entité enfant</translation>
     </message>
@@ -2227,6 +2302,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="616"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="578"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -2275,187 +2351,192 @@ Create or open a project to get started</source>
 Créez ou ouvrez un projet pour commencer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="169"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="175"/>
         <source>New scene</source>
         <translation>Nouvelle scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="614"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="646"/>
         <source>Open scene</source>
         <translation>Ouvrir une scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="173"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="635"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="179"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="667"/>
         <source>Save scene</source>
         <translation>Sauvegarder la scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="189"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="195"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="191"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="197"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="200"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="206"/>
         <source>Show colliders</source>
         <translation>Afficher les colliders</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="203"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="209"/>
         <source>Show cameras</source>
         <translation>Afficher les caméras</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="208"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="214"/>
         <source>Fit scene in view</source>
         <translation>Ajuster la scène à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="816"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="850"/>
         <source>No scene loaded</source>
         <translation>Aucune scène chargée</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="566"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="598"/>
         <source>Load error</source>
         <translation>Erreur de chargement</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="46"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="47"/>
         <source>Select</source>
         <extracomment>Outil → (texte source, icône, raccourci)</extracomment>
         <translation>Sélection</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="47"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="48"/>
         <source>Move</source>
         <translation>Déplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="48"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="49"/>
         <source>Pan</source>
         <translation>Défiler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="49"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="68"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="50"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="69"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="67"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="68"/>
         <source>Position under the cursor</source>
         <extracomment>Options d&apos;affichage : action → (réglage du canevas, valeur par défaut)</extracomment>
         <translation>Position sous le curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="70"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="220"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="71"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="226"/>
         <source>Scene</source>
         <translation>Scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="171"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="177"/>
         <source>Open scene…</source>
         <translation>Ouvrir une scène…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="184"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="190"/>
         <source>Duplicate entity</source>
         <translation>Dupliquer l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="186"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="192"/>
         <source>Delete entity</source>
         <translation>Supprimer l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="195"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="201"/>
         <source>Show / hide grid</source>
         <translation>Afficher / masquer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="198"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="204"/>
         <source>Snap to grid</source>
         <translation>Aimanter à la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="206"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="212"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="223"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="229"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="229"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="235"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="240"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="246"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="241"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="247"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="243"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="249"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="442"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="261"/>
+        <source>Show AI states in game</source>
+        <translation>Afficher l&apos;état des IA en jeu</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="474"/>
         <source>Save scene as</source>
         <translation>Enregistrer la scène sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="567"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="599"/>
         <source>Could not load scene:</source>
         <translation>Impossible de charger la scène :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="586"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="618"/>
         <source>Save error</source>
         <translation>Erreur de sauvegarde</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="587"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="619"/>
         <source>Could not save scene:</source>
         <translation>Impossible de sauvegarder la scène :</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/project_panel.py" line="152"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="601"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="633"/>
         <source>No project open</source>
         <translation>Aucun projet ouvert</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="602"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="634"/>
         <source>Open or create a game project before creating a scene.</source>
         <translation>Ouvrez ou créez un projet de jeu avant de créer une scène.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="443"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="615"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="636"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="475"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="647"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="668"/>
         <source>Scenes (*.scene *.json)</source>
         <translation>Scènes (*.scene *.json)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="655"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="666"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="680"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="687"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="698"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="712"/>
         <source>Entity</source>
         <translation>Entité</translation>
     </message>
@@ -2470,6 +2551,94 @@ Créez ou ouvrez un projet pour commencer</translation>
 Drag an image or a sprite into the view to add it to the scene.</source>
         <translation>Double-cliquer sur une scène pour l&apos;ouvrir.
 Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="394"/>
+        <source>AI states</source>
+        <translation>États de l&apos;IA</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="566"/>
+        <source>Select an entity with a Brain component to edit its states.</source>
+        <translation>Choisissez une entité qui a un composant Cerveau pour modifier ses états.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="568"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="635"/>
+        <source>State</source>
+        <translation>État</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="569"/>
+        <source>Add a state</source>
+        <translation>Ajouter un état</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="570"/>
+        <source>Remove the state</source>
+        <translation>Retirer l&apos;état</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="571"/>
+        <source>Start in this state</source>
+        <translation>Commencer dans cet état</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="572"/>
+        <source>Add a transition to…</source>
+        <translation>Ajouter une transition vers…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="573"/>
+        <source>Remove the transition</source>
+        <translation>Retirer la transition</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="574"/>
+        <source>No states: the Brain always does its behaviour.
+Add states to switch between behaviours on conditions; drag from the ○ of a state to another to add a transition.</source>
+        <translation>Pas d&apos;états : le Cerveau fait toujours son comportement.
+Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous conditions ; glissez du ○ d&apos;un état vers un autre pour ajouter une transition.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="581"/>
+        <source>Look at the player</source>
+        <translation>Regarder le joueur</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="582"/>
+        <source>On enter</source>
+        <translation>À l&apos;entrée</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="583"/>
+        <source>On exit</source>
+        <translation>À la sortie</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="584"/>
+        <source>Transitions</source>
+        <translation>Transitions</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="592"/>
+        <source>(as the component)</source>
+        <translation>(comme le composant)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="596"/>
+        <source>To</source>
+        <translation>Vers</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="597"/>
+        <source>When</source>
+        <translation>Quand</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="793"/>
+        <source>Never reached: {states}</source>
+        <translation>Jamais atteint : {states}</translation>
     </message>
 </context>
 <context>

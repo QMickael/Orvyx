@@ -29,10 +29,21 @@ direction libre la plus proche de celle qu'elle voulait ; bloquée, elle
 choisit un autre but. Avec un ``RigidBody`` dynamique, c'est sa vitesse
 qui est réglée (comme le joueur) ; sinon elle est déplacée directement.
 
-Pendant un dialogue avec elle, l'entité s'arrête.
+Pendant un dialogue avec elle, l'entité s'arrête. ``look`` : immobile, elle
+se tourne vers le joueur quand il est à portée de vue.
+
+**États** : un ``Brain`` peut avoir des états (voir :mod:`orvyx.runtime.brain`) ;
+chacun a son comportement et ses réglages, des actions à l'entrée et à la
+sortie, des transitions sous condition. Les transitions de l'état courant
+sont essayées à chaque image, avant de bouger.
+
+**Débogage** : avec l'option ``ai`` (:attr:`Engine.debug
+<orvyx.runtime.engine.Engine.debug>`), l'état de chaque entité (ou son mode,
+sans états) est écrit au-dessus d'elle.
 
 Événements : publie ``"ai.mode"`` (entité, mode) quand une entité change de
-mode (``calm``, ``chase``, ``flee``, ``return``).
+mode (``calm``, ``chase``, ``flee``, ``return``), ``"ai.state"`` (entité, nom)
+quand elle change d'état.
 """
 
 from __future__ import annotations
@@ -43,13 +54,17 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.runtime import brain as fmt
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.entities import facing
 from orvyx.runtime.tree import translate
 
 #: Comportements, et ceux qu'on peut faire au calme.
-BEHAVIOURS = ("idle", "wander", "patrol", "chase", "flee", "return")
+BEHAVIOURS = fmt.BEHAVIOURS
 CALM_BEHAVIOURS = ("idle", "wander", "patrol", "return")
+
+#: Tests des conditions ajoutés par l'IA (voir :data:`orvyx.runtime.actions.CHECKS`).
+CHECKS = ("sees_player", "timer", "event")
 
 #: Distance (pixels) à laquelle un but est atteint, ou le joueur rattrapé.
 ARRIVE = 4.0
@@ -68,6 +83,9 @@ class BrainState:
         entity: l'entité.
         settings: réglages du composant ``Brain``.
         home: son poste (position de départ).
+        state: état courant (dictionnaire de :mod:`orvyx.runtime.brain`),
+            ``None`` sans états ; ``state_time`` : secondes passées dedans ;
+            ``heard`` : événements publiés depuis l'entrée dans l'état.
         mode: ``"calm"``, ``"chase"``, ``"flee"`` ou ``"return"``.
         target: point visé (``None`` : aucun).
         wait: secondes de pause restantes.
@@ -85,11 +103,24 @@ class BrainState:
     zone: Any = None
     radius: float = 4.0
     offset: tuple[float, float] = (0.0, 0.0)
+    state: dict | None = None
+    state_time: float = 0.0
+    heard: set[str] = field(default_factory=set)
     _stuck: float = 0.0
     _last: tuple[float, float] = (0.0, 0.0)
 
+    @property
+    def state_name(self) -> str | None:
+        """Nom de l'état courant (``None`` : pas d'états)."""
+        return str(self.state.get("name", "")) if self.state is not None else None
+
     def get(self, key: str, default: Any) -> Any:
-        """Réglage ``key`` du composant (``default`` s'il est absent)."""
+        """Réglage ``key`` de l'état courant, sinon du composant (``default``
+        s'il est absent)."""
+        if self.state is not None and key in ("behaviour", *fmt.SETTINGS):
+            value = self.state.get(key)
+            if value not in (None, ""):
+                return value
         value = self.settings.get(key)
         return default if value in (None, "") else value
 
@@ -121,19 +152,37 @@ class AIManager(Manager):
         super().__init__(engine)
         self.brains: dict[str, BrainState] = {}
         self.rng = random.Random()
+        self._listening: set[str] = set()
+        self._labels: dict[str, Any] = {}
 
     def setup(self) -> None:
-        """Écoute les scènes (après le WorldManager : les cartes sont chargées)."""
+        """Écoute les scènes (après le WorldManager : les cartes sont chargées) ;
+        ajoute les tests ``sees_player``, ``timer`` et ``event`` aux conditions."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        runner = getattr(self.engine, "actions", None)
+        if runner is not None:
+            for name in CHECKS:
+                runner.register_check(name, getattr(self, f"_check_{name}"))
 
     def shutdown(self) -> None:
         """Oublie les entités."""
         self.brains.clear()
+        self._clear_labels()
+
+    @property
+    def debug(self) -> bool:
+        """L'état des IA est-il affiché (option de débogage ``ai``) ?"""
+        return "ai" in getattr(self.engine, "debug", ())
 
     def update(self, dt: float) -> None:
-        """Chaque entité décide où aller, puis y va."""
+        """Chaque entité change d'état si une transition le dit, décide où
+        aller, puis y va."""
         for brain in list(self.brains.values()):
+            if fmt.states(brain.settings):
+                self._transitions(brain, dt)
             self._think(brain, dt)
+        if self.debug:
+            self._draw_labels()
 
     # --- API --------------------------------------------------------------
 
@@ -141,6 +190,26 @@ class AIManager(Manager):
         """État de l'entité (ou de l'uid) ``entity``."""
         uid = entity if isinstance(entity, str) else entity.uid
         return self.brains.get(uid)
+
+    def set_state(self, entity: EntityData | str, name: str) -> bool:
+        """Fait passer l'entité dans l'état ``name`` (actions de sortie, puis
+        d'entrée) ; ``False`` si elle n'a pas cet état."""
+        brain = self.brain(entity)
+        state = fmt.find(brain.settings, name) if brain is not None else None
+        if state is None:
+            return False
+        self._enter(brain, state)
+        return True
+
+    def label(self, brain: BrainState) -> str:
+        """Texte de débogage : l'état et, hors du calme, le mode ; sans états,
+        ce que fait l'entité (``wander``, ``chase``…)."""
+        if brain.state is not None:
+            name = brain.state_name
+            return name if brain.mode == "calm" else f"{name} ({brain.mode})"
+        if brain.mode != "calm":
+            return brain.mode
+        return brain.calm if brain.behaviour in ("chase", "flee") else brain.behaviour
 
     def sees_player(self, brain: BrainState, distance: float | None = None) -> bool:
         """Le joueur est-il à moins de ``distance`` (défaut : la portée de vue),
@@ -190,6 +259,8 @@ class AIManager(Manager):
         speed = float(brain.get("speed", 30.0))
         if what == "idle":
             self._walk(brain, 0.0, 0.0, dt)
+            if brain.get("look", False):
+                self._look_at_player(brain)
             return
         if what == "return":
             self._go(brain, brain.home, speed, dt)
@@ -236,6 +307,112 @@ class AIManager(Manager):
             brain.mode = mode
             brain.target, brain.wait, brain._stuck = None, 0.0, 0.0
             self.engine.events.emit("ai.mode", brain.entity, mode)
+
+    # --- états ----------------------------------------------------------------
+
+    def _transitions(self, brain: BrainState, dt: float) -> None:
+        """Entre dans l'état de départ, puis suit les transitions vraies : elles
+        peuvent s'enchaîner dans la même image (une fois par état au plus)."""
+        if brain.state is None:
+            first = fmt.find(brain.settings, fmt.start(brain.settings) or "")
+            if first is None:
+                return
+            self._enter(brain, first)
+        else:
+            brain.state_time += dt
+        visited = {brain.state_name}
+        while True:
+            target = self._next_state(brain)
+            if target is None or target.get("name") in visited:
+                return
+            visited.add(target.get("name"))
+            self._enter(brain, target)
+
+    def _next_state(self, brain: BrainState) -> dict | None:
+        """État où mène la première transition vraie (``None`` : on reste)."""
+        runner = getattr(self.engine, "actions", None)
+        for transition in fmt.transitions(brain.state):
+            target = fmt.find(brain.settings, str(transition.get("to", "")))
+            if target is None:
+                continue
+            when = transition.get("when")
+            if when is None or (runner is not None and runner.test(
+                    when, entity=brain.entity, source=self._source(brain))):
+                return target
+        return None
+
+    def _enter(self, brain: BrainState, state: dict) -> None:
+        runner = getattr(self.engine, "actions", None)
+        if brain.state is not None and runner is not None and brain.state.get("exit"):
+            runner.run(brain.state["exit"], entity=brain.entity, source=self._source(brain))
+        brain.state, brain.state_time = state, 0.0
+        brain.heard.clear()
+        self._set_mode(brain, "calm")
+        brain.target, brain.wait, brain._stuck = None, 0.0, 0.0
+        self._resolve_places(brain)
+        self.engine.events.emit("ai.state", brain.entity, brain.state_name)
+        if runner is not None and state.get("enter"):
+            runner.run(state["enter"], entity=brain.entity, source=self._source(brain))
+
+    @staticmethod
+    def _source(brain: BrainState) -> str:
+        where = f", état {brain.state_name}" if brain.state is not None else ""
+        return f"IA de {brain.entity.name}{where}"
+
+    def _check_sees_player(self, runner, cond: dict, context) -> bool:
+        brain = self.brain(context.entity) if context.entity is not None else None
+        if brain is None:
+            return False
+        distance = cond.get("distance")
+        return self.sees_player(brain, None if distance is None else float(distance))
+
+    def _check_timer(self, runner, cond: dict, context) -> bool:
+        brain = self.brain(context.entity) if context.entity is not None else None
+        return brain is not None and brain.state_time >= float(cond["seconds"])
+
+    def _check_event(self, runner, cond: dict, context) -> bool:
+        brain = self.brain(context.entity) if context.entity is not None else None
+        return brain is not None and str(cond["event"]) in brain.heard
+
+    def _listen(self, name: str) -> None:
+        if name in self._listening:
+            return
+        self._listening.add(name)
+        self.engine.events.subscribe(name, lambda *args, n=name: self._heard(n, args))
+
+    def _heard(self, name: str, args: tuple) -> None:
+        """Un événement attendu : noté pour les entités qu'il concerne (toutes,
+        s'il ne nomme aucune entité)."""
+        about = [a for a in args if isinstance(a, EntityData)]
+        for brain in self.brains.values():
+            if brain.state is not None and (not about or brain.entity in about):
+                brain.heard.add(name)
+
+    # --- débogage -------------------------------------------------------------
+
+    def _draw_labels(self) -> None:
+        render = getattr(self.engine, "render", None)
+        camera = getattr(self.engine, "camera", None)
+        if render is None or camera is None:
+            return
+        for uid in [u for u in self._labels if u not in self.brains]:
+            self._labels.pop(uid).delete()
+        for uid, brain in self.brains.items():
+            x, y = camera.world_to_screen(brain.entity.x, brain.entity.y - 12)
+            text = self.label(brain)
+            widget = self._labels.get(uid)
+            if widget is None:
+                self._labels[uid] = render.add_text(
+                    self, text, round(x), round(y), font_size=8, anchor_x="center",
+                    anchor_y="bottom", color=(255, 235, 120, 255), layer=5)
+            else:
+                widget.set(text=text, x=round(x), y=round(y))
+
+    def _clear_labels(self) -> None:
+        render = getattr(self.engine, "render", None)
+        if render is not None:
+            render.remove_owner(self)
+        self._labels.clear()
 
     # --- déplacement ----------------------------------------------------------
 
@@ -303,6 +480,22 @@ class AIManager(Manager):
             brain._stuck = 0.0
         brain._last = position
 
+    def _look_at_player(self, brain: BrainState) -> None:
+        player = self._player()
+        if player is None or not self.sees_player(brain):
+            return
+        dx, dy = player.x - brain.entity.x, player.y - brain.entity.y
+        entities = getattr(self.engine, "entities", None)
+        actor = entities.find(brain.entity.uid) if entities is not None else None
+        if actor is None or (dx, dy) == (0.0, 0.0):
+            return
+        actor.facing = facing(dx, dy, actor.facing)
+        if brain.get("turn", False) and actor.drawable is not None and abs(dx) > 1e-6:
+            actor.drawable.set_flip(flip_x=dx < 0)
+        animation = getattr(self.engine, "animation", None)
+        if animation is not None:
+            animation.play(brain.entity, "idle", actor.facing)
+
     # --- outils ---------------------------------------------------------------
 
     def _player(self) -> EntityData | None:
@@ -349,6 +542,7 @@ class AIManager(Manager):
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.brains.clear()
+        self._clear_labels()
         for entity in scene.all_entities():
             component = entity.get_component("Brain")
             if component is None:
@@ -364,7 +558,18 @@ class AIManager(Manager):
                                 float(box.props.get("offset_y", 0)))
             elif circle is not None:
                 brain.radius = max(2.0, float(circle.props.get("radius", 8)))
-            zone = str(component.props.get("zone") or "")
-            brain.zone = self._map_object(zone) if zone else None
-            brain.path = self._path(str(component.props.get("path") or ""))
+            self._resolve_places(brain)
+            for name in fmt.events(component.props):
+                self._listen(name)
             self.brains[entity.uid] = brain
+
+    def _resolve_places(self, brain: BrainState) -> None:
+        """Zone d'errance et ronde (celles de l'état courant) ; la ronde reprend
+        au point le plus proche."""
+        zone = str(brain.get("zone", ""))
+        brain.zone = self._map_object(zone) if zone else None
+        brain.path = self._path(str(brain.get("path", "")))
+        if brain.path:
+            x, y = brain.entity.x, brain.entity.y
+            brain.step = min(range(len(brain.path)), key=lambda i: math.hypot(
+                brain.path[i][0] - x, brain.path[i][1] - y))

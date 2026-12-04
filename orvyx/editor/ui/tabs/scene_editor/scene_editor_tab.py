@@ -34,6 +34,7 @@ from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
+from orvyx.editor.ui.tabs.scene_editor.brain_panel import BrainPanel
 from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import HierarchyPanel
 from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
 from orvyx.editor.ui.tabs.scene_editor.project_panel import ProjectPanel
@@ -96,6 +97,7 @@ class SceneEditorTab(BaseEditorTab):
         self._selected_uid: str | None = None
         self._selected_uids: list[str] = []
         self._current_tool: str = "select"
+        self._debug_ai = False                 # option « Afficher l'état des IA en jeu »
 
         # Écoute l'ouverture ou la fermeture d'un projet
         app.project_manager.project_opened.connect(self._on_project_opened)
@@ -149,6 +151,10 @@ class SceneEditorTab(BaseEditorTab):
         self._window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector)
         self._window.resizeDocks([self._hierarchy, self._inspector], [220, 280],
                                  Qt.Orientation.Horizontal)
+
+        self._brain = BrainPanel(self._window)      # états de l'IA, sous la vue
+        self._window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._brain)
+        self._window.resizeDocks([self._brain], [280], Qt.Orientation.Vertical)
 
         self._status = SceneStatusBar()
         self._window.setStatusBar(self._status)
@@ -248,8 +254,14 @@ class SceneEditorTab(BaseEditorTab):
         for action_id in VIEW_OPTIONS:
             vm.addAction(tb.action(action_id))
         vm.addSeparator()
-        for dock in (self._hierarchy, self._project, self._inspector):
+        for dock in (self._hierarchy, self._project, self._inspector, self._brain):
             vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
+        vm.addSeparator()
+        self._act_debug_ai = self.add_menu_action(
+            QT_TRANSLATE_NOOP("SceneEd", "Show AI states in game"), self._set_debug_ai,
+            checkable=True)
+        self._act_debug_ai.setChecked(self._debug_ai)
+        vm.addAction(self._act_debug_ai)
         self._refresh_toolbar_state()
 
     def _connect_panel_signals(self) -> None:
@@ -284,6 +296,9 @@ class SceneEditorTab(BaseEditorTab):
         i.entity_visible_changed.connect(self._on_inspector_entity_changed)
         i.entity_locked_changed.connect(self._on_inspector_entity_changed)
         i.entity_name_changed.connect(self._on_inspector_entity_changed)
+
+        # États de l'IA → onglet
+        self._brain.changed.connect(self._on_brain_changed)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Thème / langue
@@ -352,7 +367,24 @@ class SceneEditorTab(BaseEditorTab):
 
     def _on_inspector_changed(self, *_) -> None:
         self._canvas.update()
+        self._brain.set_entity(self._brain_entity())    # Brain ajouté, retiré, réglé
         self._refresh_toolbar_state()
+
+    def _on_brain_changed(self, _uid: str) -> None:
+        self._inspector.end_edit_group()               # chaque panneau son point d'annulation
+        self._refresh_toolbar_state()
+
+    def _brain_entity(self) -> EntityData | None:
+        if len(self._selected_uids) == 1 and self._doc:
+            return self._doc.find_entity(self._selected_uids[0])
+        return None
+
+    def _set_debug_ai(self, on: bool) -> None:
+        """Option de débogage : le jeu lancé écrit l'état de chaque IA au-dessus d'elle."""
+        self._debug_ai = bool(on)
+        controller = getattr(self.window(), "play_controller", None)
+        if controller is not None:
+            controller.set_debug("ai", self._debug_ai)
 
     def _on_reparent_requested(self, uid: str, parent_uid, index: int) -> None:
         if self._doc is not None and self._doc.reparent_entity(uid, parent_uid, index):
@@ -748,6 +780,7 @@ class SceneEditorTab(BaseEditorTab):
         self.on_selection_changed([uid] if uid else [])
 
     def _show_selection_in_inspector(self) -> None:
+        self._brain.set_entity(self._brain_entity())
         if len(self._selected_uids) == 1 and self._doc:
             self._inspector.set_entity(self._doc.find_entity(self._selected_uids[0]))
         elif len(self._selected_uids) > 1:
@@ -786,6 +819,7 @@ class SceneEditorTab(BaseEditorTab):
         self._hierarchy.set_document(self._doc)
         self._canvas.set_document(self._doc)
         self._inspector.set_document(self._doc)
+        self._brain.set_document(self._doc)
         self._hierarchy.set_selection(self._selected_uids)
         self._canvas.set_selection(self._selected_uids)
         self._show_selection_in_inspector()

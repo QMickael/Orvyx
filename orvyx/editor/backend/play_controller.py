@@ -31,6 +31,8 @@ class PlayController(QObject):
         self._pm = project_manager
         self._process: subprocess.Popen | None = None
         self._was_running = False
+        #: Options de débogage du jeu lancé (``"ai"`` : état des IA), variable ``ORVYX_DEBUG``.
+        self.debug: set[str] = set()
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._poll)
         self._timer.start(POLL_MS)
@@ -41,6 +43,13 @@ class PlayController(QObject):
         if running != self._was_running:
             self._was_running = running
             self.running_changed.emit(running)
+
+    def set_debug(self, option: str, on: bool) -> None:
+        """Active ou coupe une option de débogage pour les prochains lancements."""
+        if on:
+            self.debug.add(option)
+        else:
+            self.debug.discard(option)
 
     def is_running(self) -> bool:
         """Le jeu lancé par ce contrôleur tourne-t-il encore ?"""
@@ -71,10 +80,13 @@ class PlayController(QObject):
         if not main_py.exists():
             return False
 
-        from orvyx.runtime.engine import START_MENU_ENV, START_SCENE_ENV
+        from orvyx.runtime.engine import DEBUG_ENV, START_MENU_ENV, START_SCENE_ENV
         env = dict(os.environ)
         env.pop(START_SCENE_ENV, None)
         env.pop(START_MENU_ENV, None)
+        env.pop(DEBUG_ENV, None)
+        if self.debug:
+            env[DEBUG_ENV] = ",".join(sorted(self.debug))
         if scene:
             env[START_SCENE_ENV] = scene
         if menu:

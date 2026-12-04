@@ -65,7 +65,8 @@ def _aller(engine, x, y, n=3):
 
 def test_le_format_decrit_exactement_les_actions_du_moteur():
     assert set(runner_module._BUILTIN_ACTIONS) == set(fmt.ACTIONS)
-    assert set(runner_module._BUILTIN_CHECKS) == set(fmt.CHECKS)
+    from orvyx.runtime.managers import ai
+    assert set(runner_module._BUILTIN_CHECKS) | set(ai.CHECKS) == set(fmt.CHECKS)
 
 
 def test_parse_lit_le_json_et_garde_le_reste():

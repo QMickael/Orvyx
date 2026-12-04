@@ -19,6 +19,7 @@ ou l'entité d'où elle vient) ; les suivantes s'exécutent quand même.
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -386,7 +387,37 @@ def _check_languages(runner: ActionRunner, cond: dict, c: Context) -> bool:
     return language is not None and len(language.languages) > 1
 
 
+def _player_distance(runner: ActionRunner, cond: dict, c: Context) -> float | None:
+    entity = runner._entity(cond.get("entity"), c)
+    player = runner._entity("player", c)
+    if entity is None or player is None:
+        return None
+    return math.hypot(entity.x - player.x, entity.y - player.y)
+
+
+def _check_player_near(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    distance = _player_distance(runner, cond, c)
+    return distance is not None and distance <= float(cond["distance"])
+
+
+def _check_player_far(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    distance = _player_distance(runner, cond, c)
+    return distance is not None and distance > float(cond["distance"])
+
+
+def _check_health_below(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    entity = runner._entity(cond.get("entity"), c)
+    health = entity.get_component("Health") if entity is not None else None
+    if health is None:
+        return False
+    maximum = max(1.0, float(health.props.get("maximum", 10)))
+    current = float(health.props.get("current", maximum))
+    return current / maximum * 100 < float(cond["percent"])
+
+
 _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "scene": _check_scene, "in_zone": _check_in_zone, "saved": _check_saved,
     "title_screen": _check_title_screen, "languages": _check_languages,
+    "player_near": _check_player_near, "player_far": _check_player_far,
+    "health_below": _check_health_below,
 }
