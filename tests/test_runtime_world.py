@@ -11,7 +11,7 @@ from orvyx.core.sprite import SpriteDocument
 from orvyx.core.tilemap import ImageLayer, TilemapDocument, TilesetRef
 from orvyx.runtime.engine import Engine
 from orvyx.runtime.managers import (
-    ActionRunner, CollisionManager, AnimationManager, CameraManager, EntityManager, InputManager, ObjectManager,
+    AIManager, ActionRunner, CollisionManager, AnimationManager, CameraManager, EntityManager, InputManager, ObjectManager,
     LevelManager, PhysicsManager, RenderManager, ResourceManager, ScreenManager, UIManager,
     WorldManager, DialogManager, LanguageManager, PreferencesManager, SaveManager, SoundManager,
     ParticleManager, ScriptManager, WeatherManager,
@@ -100,7 +100,7 @@ def test_engine_managers_par_defaut_dans_l_ordre(root):
     assert [type(m) for m in engine.managers] == [
         ResourceManager, LanguageManager, PreferencesManager, InputManager, ScreenManager,
         SaveManager, LevelManager, ActionRunner, DialogManager, ScriptManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
-        ObjectManager, AnimationManager, ParticleManager, WeatherManager, CameraManager,
+        AIManager, ObjectManager, AnimationManager, ParticleManager, WeatherManager, CameraManager,
         SoundManager, UIManager,
         RenderManager]
     assert engine.window is None

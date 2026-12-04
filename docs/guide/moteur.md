@@ -13,13 +13,41 @@ et où le régler.
 | Rôle | Comment le moteur le reconnaît (ScenEd) |
 |---|---|
 | Joueur | composant « Contrôle du joueur », ou étiquette `joueur` / `player` |
-| PNJ | étiquette `pnj` / `npc` |
+| PNJ | étiquette `pnj` / `npc`, ou composant « Cerveau » sans étiquette d'ennemi |
 | Ennemi | étiquette `ennemi` / `enemy` |
 | Objet | entité avec un Sprite, sans rôle ci-dessus (coffre, décor) |
 
 Le joueur se déplace avec les flèches, ZQSD, WASD ou une manette, à la vitesse
 de son « Contrôle du joueur ». Une « Animation » (planche : une ligne par
 direction) l'anime ; une « Caméra » principale le suit.
+
+## Comportements des PNJ et des ennemis
+
+Le composant **Cerveau** (*Brain*) fait agir une entité sans script. On choisit
+son comportement dans l'inspecteur :
+
+| Comportement | Ce qu'elle fait |
+|---|---|
+| Rester immobile | rien |
+| Errer | va vers un point au hasard de sa **zone d'errance** (un objet de la carte, nommé dans le champ), sinon d'un cercle de **rayon d'errance** autour de son poste ; s'arrête **Pause** secondes, recommence |
+| Faire une ronde | suit le **chemin de ronde** : un polygone de la carte (ses sommets dans l'ordre), ou des points nommés « Ronde 1 », « Ronde 2 »… (le champ vaut alors « Ronde ») ; pause à chaque point |
+| Poursuivre le joueur | quand elle le voit (à moins de **Portée de vue**, sans mur entre eux), court vers lui ; abandonne quand il est à plus de **Abandonne au-delà** |
+| Fuir le joueur | quand elle le voit, s'enfuit jusqu'à **Abandonne au-delà** |
+| Retourner au poste | revient à sa position de départ et y reste |
+
+**Au calme** dit ce que fait une entité qui poursuit ou fuit quand le joueur
+n'est pas en vue : rester immobile, errer, faire sa ronde ou retourner au poste.
+Elle marche à **Vitesse** et court à **Vitesse de course** (pixels par seconde).
+**Miroir vers la gauche** retourne son image quand elle va vers la gauche
+(image dessinée tournée vers la droite).
+
+Les murs sont évités : l'entité regarde devant elle et prend le chemin libre
+le plus proche de celui qu'elle voulait. Avec un « Corps rigide » et un
+collider, la physique l'arrête aussi contre les murs, comme le joueur.
+Pendant un dialogue avec elle, elle s'arrête.
+
+Dans la démo, le loup de la forêt (« Tanière du loup ») erre, poursuit le
+héros qui approche, et abandonne quand il s'éloigne.
 
 ## Murs, zones et portes (TileMapEd)
 

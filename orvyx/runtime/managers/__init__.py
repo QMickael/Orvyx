@@ -1,5 +1,6 @@
 """Managers du moteur, un par domaine (voir ``Orvyx engine.txt``)."""
 
+from orvyx.runtime.managers.ai import AIManager
 from orvyx.runtime.managers.actions import ActionRunner
 from orvyx.runtime.managers.animation import AnimationManager
 from orvyx.runtime.managers.base import Manager
@@ -52,6 +53,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     CollisionManager,
     WorldManager,
     EntityManager,
+    AIManager,
     ObjectManager,
     AnimationManager,
     ParticleManager,
@@ -63,7 +65,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 ]
 
 __all__ = [
-    "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
+    "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
     "DialogManager", "EntityManager", "InputManager", "LanguageManager", "LevelManager",
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
     "RenderManager",
