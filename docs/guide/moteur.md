@@ -125,6 +125,25 @@ Le composant « Particules » émet un effet : feu, fumée, neige, pluie, eau,
 étincelles ou poussière. « Tout l'écran » couvre la zone visible (neige,
 pluie) ; sinon l'émetteur suit l'entité, dans la zone Largeur × Hauteur.
 
+Choisir l'effet dans l'inspecteur affiche ses réglages, qu'on modifie ensuite
+sans code :
+
+| Réglage | Effet |
+|---|---|
+| Particules par seconde | débit (émission continue) |
+| Vitesse | vitesse de départ moyenne (pixels par seconde) |
+| Direction (°) | direction moyenne : 0 à droite, 90 vers le haut, -90 vers le bas |
+| Dispersion (°) | angle dans lequel partent les particules (0 : toutes dans la direction, 360 : partout) |
+| Durée de vie (s) | durée de vie moyenne |
+| Taille au début, à la fin | côté d'une particule, en pixels |
+| Couleur au début, à la fin | couleurs (l'effet garde ses fondus d'apparition et de disparition) |
+| Gravité | accélération vers le bas (négative : vers le haut) |
+| Émission | continue, ou en rafales : « Par rafale » particules toutes les « Rafale toutes les (s) » secondes (0 : une seule rafale) |
+
+Un réglage qu'on ne touche pas garde la valeur de l'effet ; changer d'effet
+remet tous les réglages à ceux du nouvel effet. Les réglages de l'émetteur
+« Météo » d'une scène s'appliquent à sa neige ou à sa pluie.
+
 ## Météo
 
 La neige et la pluie « tout l'écran » d'une scène sont sa **météo**. Une

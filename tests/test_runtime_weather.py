@@ -200,7 +200,8 @@ def _porte(engine, scene_cible):
     for loaded in engine.world.maps:
         for layer in loaded.object_layers:
             for obj in layer.objects:
-                if scene_cible in str(map_properties(obj.properties).get("cible", "")):
+                props = map_properties(obj.properties)
+                if scene_cible in str(props.get("cible", "")) + str(props.get("action", "")):
                     return loaded.object_center(obj)
     raise AssertionError(f"pas de porte vers {scene_cible}")
 

@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
+from orvyx.core import particles as _particles
 from orvyx.core.fileio import atomic_write_json
 from orvyx.core.undo import SnapshotUndo
 
@@ -63,6 +64,11 @@ class ComponentData:
     # ------------------------------------------------------------------
 
     REGISTRY: ClassVar[dict[str, list[dict]]] = {}   # rempli par register_builtin()
+    #: Valeurs liées : type → (propriété qui pilote, fonction(props) → valeurs par
+    #: défaut des autres). Elles ne sont enregistrées que si on les change ;
+    #: changer la propriété pilote les remet à leur défaut (choisir l'effet
+    #: d'un émetteur donne sa vitesse, ses couleurs…).
+    LINKED: ClassVar[dict[str, tuple[str, Any]]] = {}
 
     @classmethod
     def register_builtin(cls, type_id: str, editor_fields: list[dict]) -> None:
@@ -74,7 +80,37 @@ class ComponentData:
         """Crée une instance avec les valeurs par défaut du registry."""
         fields = cls.REGISTRY.get(type_id, [])
         props  = {f["key"]: f["default"] for f in fields}
+        linked = cls.LINKED.get(type_id)
+        if linked is not None:                   # valeurs liées : lues à la demande
+            for key in linked[1](props):
+                if key != linked[0]:
+                    props.pop(key, None)
         return cls(type_id=type_id, props=props)
+
+    def default_value(self, key: str) -> Any:
+        """Valeur par défaut de ``key`` : celle liée aux autres propriétés
+        (voir :attr:`LINKED`), sinon celle du registre."""
+        linked = self.LINKED.get(self.type_id)
+        if linked is not None:
+            values = linked[1](self.props)
+            if key in values:
+                return values[key]
+        return next((f["default"] for f in self.editor_fields if f["key"] == key), None)
+
+    def reset_linked(self, key: str) -> list[str]:
+        """``key`` vient de changer : les valeurs qu'elle pilote reprennent leur
+        défaut (elles sont retirées des propriétés et lues par :meth:`default_value`).
+
+        Returns:
+            Les propriétés remises à leur défaut (vide si ``key`` ne pilote rien).
+        """
+        linked = self.LINKED.get(self.type_id)
+        if linked is None or linked[0] != key:
+            return []
+        keys = [k for k in linked[1](self.props) if k != key]
+        for k in keys:
+            self.props.pop(k, None)
+        return keys
 
     @property
     def editor_fields(self) -> list[dict]:
@@ -211,7 +247,9 @@ ComponentData.register_builtin("Dialogue", [
     {"key": "speaker",    "label": QT_TRANSLATE_NOOP("Components", "Speaker name"), "type": "str", "default": ""},
 ])
 
-# Émetteur de particules (ParticleManager) : effet, débit, zone d'émission.
+# Émetteur de particules (ParticleManager) : effet, débit, zone d'émission, puis
+# réglages de l'effet (remplis par l'effet choisi, voir orvyx.core.particles).
+_SMOKE = _particles.settings_of("smoke")
 ComponentData.register_builtin("ParticleEmitter", [
     {"key": "effect",   "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "choice",
      "default": "smoke", "choices": [
@@ -224,14 +262,43 @@ ComponentData.register_builtin("ParticleEmitter", [
          ("dust",     QT_TRANSLATE_NOOP("Components", "Dust")),
      ]},
     {"key": "rate",     "label": QT_TRANSLATE_NOOP("Components", "Particles per second"),
-     "type": "float", "default": 0.0, "min": 0.0, "step": 1.0},
+     "type": "float", "default": _SMOKE["rate"], "min": 0.0, "step": 1.0},
     {"key": "width",    "label": QT_TRANSLATE_NOOP("Components", "Width"),  "type": "float", "default": 0.0,
      "min": 0.0},
     {"key": "height",   "label": QT_TRANSLATE_NOOP("Components", "Height"), "type": "float", "default": 0.0,
      "min": 0.0},
     {"key": "screen",   "label": QT_TRANSLATE_NOOP("Components", "Whole screen"), "type": "bool",
      "default": False},
+    {"key": "speed",    "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
+     "default": _SMOKE["speed"], "min": 0.0, "step": 5.0},
+    {"key": "direction", "label": QT_TRANSLATE_NOOP("Components", "Direction (°)"),
+     "type": "float", "default": _SMOKE["direction"], "min": -360.0, "max": 360.0, "step": 15.0},
+    {"key": "spread",   "label": QT_TRANSLATE_NOOP("Components", "Spread (°)"), "type": "float",
+     "default": _SMOKE["spread"], "min": 0.0, "max": 360.0, "step": 10.0},
+    {"key": "life",     "label": QT_TRANSLATE_NOOP("Components", "Lifetime (s)"), "type": "float",
+     "default": _SMOKE["life"], "min": 0.01, "step": 0.1},
+    {"key": "size_start", "label": QT_TRANSLATE_NOOP("Components", "Start size"), "type": "float",
+     "default": _SMOKE["size_start"], "min": 0.0, "step": 0.5},
+    {"key": "size_end", "label": QT_TRANSLATE_NOOP("Components", "End size"), "type": "float",
+     "default": _SMOKE["size_end"], "min": 0.0, "step": 0.5},
+    {"key": "color_start", "label": QT_TRANSLATE_NOOP("Components", "Start color"), "type": "color",
+     "default": _SMOKE["color_start"]},
+    {"key": "color_end", "label": QT_TRANSLATE_NOOP("Components", "End color"), "type": "color",
+     "default": _SMOKE["color_end"]},
+    {"key": "gravity",  "label": QT_TRANSLATE_NOOP("Components", "Gravity"), "type": "float",
+     "default": _SMOKE["gravity"], "step": 10.0},
+    {"key": "mode",     "label": QT_TRANSLATE_NOOP("Components", "Emission"), "type": "choice",
+     "default": _particles.CONTINUOUS, "choices": [
+         (_particles.CONTINUOUS, QT_TRANSLATE_NOOP("Components", "Continuous")),
+         (_particles.BURST,      QT_TRANSLATE_NOOP("Components", "Bursts")),
+     ]},
+    {"key": "burst",    "label": QT_TRANSLATE_NOOP("Components", "Per burst"), "type": "int",
+     "default": _SMOKE["burst"], "min": 0},
+    {"key": "interval", "label": QT_TRANSLATE_NOOP("Components", "Burst every (s)"),
+     "type": "float", "default": _SMOKE["interval"], "min": 0.0, "step": 0.1},
 ])
+ComponentData.LINKED["ParticleEmitter"] = (
+    "effect", lambda props: _particles.settings_of(str(props.get("effect", "smoke"))))
 
 # Noms affichables pour les composants (clés i18n)
 COMPONENT_DISPLAY_NAMES: dict[str, str] = {
