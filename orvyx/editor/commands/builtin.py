@@ -153,7 +153,12 @@ class PlaySceneCommand(Command):
         return ctx.window is not None and ctx.app.project_manager.is_open
 
     def run(self, ctx: CommandContext) -> None:
-        """Enregistre la scène de ScenEd si besoin, puis lance le jeu sur elle."""
+        """Enregistre la scène de ScenEd si besoin, puis lance le jeu sur elle ;
+        dans ScreenEd, montre le menu ouvert dans le jeu."""
+        editor = ctx.window.current_editor()
+        if hasattr(editor, "preview_in_game"):              # ScreenEd : aperçu du menu
+            editor.preview_in_game()
+            return
         title = translate("MainWindow", "Run from this scene")
         scenes = ctx.window.scene_editor_tab
         path = scenes.scene_path

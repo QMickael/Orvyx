@@ -41,7 +41,7 @@ aventure/
 └── scripts/
 ```
 
-Dans l'éditeur, la barre de gauche donne accès aux cinq éditeurs. **ScenEd**
+Dans l'éditeur, la barre de gauche donne accès aux six éditeurs. **ScenEd**
 s'ouvre sur la scène principale ; son panneau **Projet** montre ces dossiers, et
 l'explorateur de **CodEd** aussi. Le détail est dans
 [Format d'un projet](../guide/format-projet.md).

@@ -82,6 +82,7 @@ ICONS: dict[str, str] = {
     "dialog.choices": "fa5s.list-ul",
     "dialog.branch":  "fa5s.code-branch",
     "dialog.actions": "fa5s.bolt",
+    "audio.volume":   "fa5s.volume-up",
     "media.pause":    "fa5s.pause",
     "media.restart":  "fa5s.redo-alt",
     "media.burst":    "fa5s.bahai",

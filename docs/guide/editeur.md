@@ -6,7 +6,7 @@
   lancer, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
   de CodEd, grille de TileMapEd, dossier des projets…
-- **Barre de gauche** : les cinq éditeurs ; dessous, **Tout enregistrer** et
+- **Barre de gauche** : les six éditeurs ; dessous, **Tout enregistrer** et
   **Lancer le jeu** / **Arrêter le jeu**.
 
 Chaque éditeur a ses propres menus, sa barre d'outils et sa barre d'état. Ses
@@ -124,6 +124,33 @@ Chaque modification s'annule (++ctrl+z++). **Enregistrer** écrit tous les
 fichiers ; **Relire les fichiers** reprend ceux du disque (modifiés à la main
 ou par un autre outil). Le jeu lancé les relit seul (voir le
 [moteur](moteur.md)).
+
+## ScreenEd
+
+Les menus du jeu (`menus/*.json`, voir [menus à soi](moteur.md#menus-a-soi)),
+construits à la souris.
+
+- **Menus** (à gauche) : ceux du projet, et ceux du moteur (titre, pause,
+  options, marqués « moteur ») ; double-clic pour en ouvrir un. Enregistrer un
+  menu du moteur crée le fichier du projet qui le remplace. **Nouveau menu**
+  (++ctrl+n++) en crée un, par exemple `credits`.
+- **Éléments** : la palette (texte, image, bouton, curseur, case à cocher,
+  choix) ; double-clic pour ajouter un élément après celui choisi.
+- **Zone de placement** : le menu à la résolution du jeu (fenêtre du projet),
+  textes dans la langue par défaut. Un clic choisit un élément (sur le fond :
+  le menu), glisser le déplace ; ++ctrl+1++ taille réelle, ++ctrl+0++ ajuster.
+- **Inspecteur** (à droite) : texte, taille, couleurs, police ; l'**action**
+  d'un bouton et la condition d'affichage, choisies dans des listes (comme
+  dans les dialogues de LangEd) ; l'ancrage et la position. Sans élément
+  choisi : le fond, la colonne et le style de tout le menu.
+- **Ordre de navigation** : l'ordre dans lequel haut et bas parcourent les
+  éléments en jeu ; les flèches le changent.
+- La barre d'état compte les **problèmes** que le jeu signalerait (action
+  inconnue, image sans fichier…) ; l'infobulle les détaille.
+
+Toutes les modifications s'annulent (++ctrl+z++). **Aperçu dans le jeu**
+(▶, ou ++shift+f5++ quand ScreenEd est affiché) enregistre le menu et lance le
+jeu directement sur lui.
 
 ## Thèmes et langue
 
