@@ -152,7 +152,7 @@ class Drawable:
 
 
 class Widget:
-    """Élément d'interface (rectangle ou texte), en coordonnées de l'écran :
+    """Élément d'interface (rectangle, texte ou image), en coordonnées de l'écran :
     pixels, origine en haut à gauche, y vers le bas ; dessiné par-dessus le monde,
     sans caméra.
 
@@ -160,7 +160,7 @@ class Widget:
     :meth:`set` change ses attributs et met à jour le dessin.
 
     Attributes:
-        kind: ``"rect"`` ou ``"text"``.
+        kind: ``"rect"``, ``"text"`` ou ``"image"``.
         x: position (bord gauche, ou point d'ancrage du texte).
         y: position (bord haut, ou point d'ancrage du texte).
         width: largeur (rectangle) ; pour un texte, largeur où il passe à
@@ -173,6 +173,8 @@ class Widget:
         anchor_y: ``"top"``, ``"center"`` ou ``"bottom"`` (texte).
         layer: ordre de dessin parmi les éléments d'interface.
         visible: affiché ?
+        font: police du texte (nom, ou fichier du projet ; ``None`` : celle du jeu).
+        image: fichier de l'image (``"image"``), étirée sur ``width`` × ``height``.
         shape: l'objet pyglet (``None`` si le rendu est inactif).
     """
 
@@ -189,6 +191,8 @@ class Widget:
         self.anchor_y = "top"
         self.layer = 0
         self.visible = True
+        self.font: str | None = None
+        self.image: Path | None = None
         self.shape = None
         for name, value in attrs.items():
             setattr(self, name, value)
@@ -284,6 +288,7 @@ class RenderManager(Manager):
         self.batch = None
         self.ui_batch = None
         self._ui_layers: dict[int, Any] = {}
+        self._fonts: dict[str, str | None] = {}
         #: Famille de la police du jeu (``None`` : police par défaut de pyglet).
         self.font_name: str | None = None
         self._camera = None
@@ -382,7 +387,7 @@ class RenderManager(Manager):
     def add_text(self, owner: object, text: str, x: float, y: float, *,
                  font_size: float = 16.0, color=(255, 255, 255, 255),
                  anchor_x: str = "left", anchor_y: str = "top", layer: int = 0,
-                 width: float = 0.0) -> Widget:
+                 width: float = 0.0, font: str | None = None) -> Widget:
         """Ajoute un texte à l'interface (coordonnées de l'écran, voir :class:`Widget`).
 
         Args:
@@ -390,9 +395,28 @@ class RenderManager(Manager):
         """
         widget = Widget(self, owner, "text", text=text, x=x, y=y, font_size=font_size,
                         color=color, anchor_x=anchor_x, anchor_y=anchor_y, layer=layer,
-                        width=width)
+                        width=width, font=font)
         self._owned[id(owner)].append(widget)
         return widget
+
+    def add_ui_image(self, owner: object, image: Path, x: float, y: float, width: float,
+                     height: float, *, layer: int = 0, opacity: float = 1.0) -> Widget:
+        """Ajoute une image à l'interface, étirée sur ``width`` × ``height``
+        (coordonnées de l'écran, voir :class:`Widget`)."""
+        widget = Widget(self, owner, "image", image=Path(image), x=x, y=y, width=width,
+                        height=height, layer=layer,
+                        color=(255, 255, 255, round(255 * max(0.0, min(1.0, opacity)))))
+        self._owned[id(owner)].append(widget)
+        return widget
+
+    def font_family(self, font: str | None) -> str | None:
+        """Famille d'une police : un nom, ou un fichier ``.ttf`` / ``.otf`` du
+        projet (chargé une fois) ; ``None`` : la police du jeu."""
+        if not font:
+            return self.font_name
+        if font not in self._fonts:
+            self._fonts[font] = self._load_font(font) if self.active else font
+        return self._fonts[font] or self.font_name
 
     def add_dot(self, owner: object, x: float, y: float, size: float, color,
                 layer: int = 0) -> Dot:
@@ -402,7 +426,7 @@ class RenderManager(Manager):
         return dot
 
     def measure_text(self, text: str, font_size: float = 16.0,
-                     width: float = 0.0) -> tuple[float, float]:
+                     width: float = 0.0, font: str | None = None) -> tuple[float, float]:
         """Taille en pixels de ``text`` affiché (passé à la ligne à ``width`` si > 0).
 
         Sans fenêtre, une estimation (largeur moyenne des lettres).
@@ -410,7 +434,7 @@ class RenderManager(Manager):
         if self.active:
             import pyglet
 
-            label = pyglet.text.Label(text, font_name=self.font_name, font_size=font_size,
+            label = pyglet.text.Label(text, font_name=self.font_family(font), font_size=font_size,
                                       width=int(width) or None, multiline=width > 0)
             size = float(label.content_width), float(label.content_height)
             label.delete()
@@ -479,9 +503,14 @@ class RenderManager(Manager):
         group = self._ui_layer(widget.layer)
         if widget.kind == "rect":
             shape = pyglet.shapes.Rectangle(0, 0, 1, 1, batch=self.ui_batch, group=group)
+        elif widget.kind == "image":
+            texture = self._texture(widget.image) if widget.image is not None else None
+            if texture is None:
+                return None
+            shape = pyglet.sprite.Sprite(texture, 0, 0, batch=self.ui_batch, group=group)
         else:
-            shape = pyglet.text.Label("", font_name=self.font_name, batch=self.ui_batch,
-                                      group=group)
+            shape = pyglet.text.Label("", font_name=self.font_family(widget.font),
+                                      batch=self.ui_batch, group=group)
         widget.shape = shape
         self._sync_widget(widget)
         return shape
@@ -492,6 +521,14 @@ class RenderManager(Manager):
         if widget.kind == "rect":
             shape.position = (widget.x, screen_height - widget.y - widget.height)
             shape.width, shape.height = widget.width, widget.height
+        elif widget.kind == "image":
+            texture = shape.image
+            shape.update(x=widget.x, y=screen_height - widget.y - widget.height,
+                         scale_x=widget.width / max(1, texture.width),
+                         scale_y=widget.height / max(1, texture.height))
+            shape.opacity = widget.color[3]
+            shape.visible = widget.visible
+            return
         else:
             shape.text = widget.text
             shape.font_size = widget.font_size

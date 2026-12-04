@@ -60,6 +60,8 @@ ACTION_LABELS = {
     "quit": QT_TRANSLATE_NOOP("LangEd", "Quit the game"),
     "call": QT_TRANSLATE_NOOP("LangEd", "Call a script method"),
     "emit": QT_TRANSLATE_NOOP("LangEd", "Publish an event"),
+    "new_game": QT_TRANSLATE_NOOP("LangEd", "Start a new game"),
+    "continue": QT_TRANSLATE_NOOP("LangEd", "Resume the saved game"),
 }
 
 # Sortes de conditions proposées : (identifiant, libellé).

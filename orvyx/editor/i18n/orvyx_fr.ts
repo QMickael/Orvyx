@@ -924,8 +924,8 @@
         <translation>Retirer la clé</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="592"/>
         <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="147"/>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="590"/>
         <source>Add a line</source>
         <translation>Ajouter une réplique</translation>
     </message>
@@ -1130,319 +1130,329 @@
         <translation>Publier un événement</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="67"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="63"/>
+        <source>Start a new game</source>
+        <translation>Lancer une nouvelle partie</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="64"/>
+        <source>Resume the saved game</source>
+        <translation>Reprendre la partie sauvegardée</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="69"/>
         <source>Always</source>
         <translation>Toujours</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="68"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="70"/>
         <source>Variable is true</source>
         <translation>Variable vraie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="69"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="71"/>
         <source>Variable is false</source>
         <translation>Variable fausse</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="70"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="72"/>
         <source>Compare a variable</source>
         <translation>Comparer une variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="71"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="73"/>
         <source>Current scene is</source>
         <translation>La scène est</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="72"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="74"/>
         <source>Player is in zone</source>
         <translation>Le joueur est dans la zone</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="73"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="75"/>
         <source>A save exists</source>
         <translation>Une sauvegarde existe</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="74"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="76"/>
         <source>Other (JSON)</source>
         <translation>Autre (JSON)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="80"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="82"/>
         <source>Never reached: the dialogue has ended before</source>
         <translation>Jamais atteinte : le dialogue s&apos;est arrêté avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="81"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="83"/>
         <source>Never reached: its condition is always false here</source>
         <translation>Jamais atteinte : sa condition est toujours fausse ici</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="82"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="84"/>
         <source>Never taken: the condition is always the same</source>
         <translation>Jamais prise : la condition donne toujours le même résultat</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="106"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="108"/>
         <source>{var} (character)</source>
         <translation>{var} (personnage)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="111"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="113"/>
         <source>not {var}</source>
         <translation>non {var}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="115"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="117"/>
         <source>scene {scene}</source>
         <translation>scène {scene}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="117"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="119"/>
         <source>in zone {zone}</source>
         <translation>dans la zone {zone}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="119"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="121"/>
         <source>a save exists</source>
         <translation>une sauvegarde existe</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="121"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="123"/>
         <source>always</source>
         <translation>toujours</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="251"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="253"/>
         <source>If {condition}</source>
         <translation>Si {condition}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="253"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="255"/>
         <source>Choices</source>
         <translation>Choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="261"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="263"/>
         <source>if {condition}</source>
         <translation>si {condition}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="266"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="268"/>
         <source>then « {key} »</source>
         <translation>puis « {key} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="268"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="270"/>
         <source>end</source>
         <translation>fin</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="323"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="325"/>
         <source>of the game</source>
         <translation>de la partie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="324"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="326"/>
         <source>of this character</source>
         <translation>de ce personnage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="325"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="327"/>
         <source>variable</source>
         <translation>variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="326"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="328"/>
         <source>value</source>
         <translation>valeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="377"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="379"/>
         <source>zone</source>
         <translation>zone</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="444"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="446"/>
         <source>Add an action</source>
         <translation>Ajouter une action</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="445"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="447"/>
         <source>Remove the action</source>
         <translation>Retirer l&apos;action</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="531"/>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="536"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="533"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="538"/>
         <source>(optional)</source>
         <translation>(facultatif)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="592"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="594"/>
         <source>Add choices</source>
         <translation>Ajouter des choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="594"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="596"/>
         <source>Add a choice</source>
         <translation>Ajouter un choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="596"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="598"/>
         <source>Add a condition (if / else)</source>
         <translation>Ajouter une condition (si / sinon)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="598"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="600"/>
         <source>Add actions without a line</source>
         <translation>Ajouter des actions sans réplique</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="601"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="603"/>
         <source>Move up</source>
         <translation>Monter</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="603"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="605"/>
         <source>Move down</source>
         <translation>Descendre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="605"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="607"/>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="608"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="610"/>
         <source>Play the dialogue</source>
         <translation>Jouer le dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="668"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="670"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="669"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="671"/>
         <source>Speaker</source>
         <translation>Nom affiché</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="670"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="672"/>
         <source>Condition</source>
         <translation>Condition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="907"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="909"/>
         <source>Question (optional)</source>
         <translation>Question (facultative)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="917"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="919"/>
         <source>Choose a step in the tree, or add one.</source>
         <translation>Choisir une étape dans l&apos;arbre, ou en ajouter une.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="991"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="993"/>
         <source>Play « {key} »</source>
         <translation>Jouer « {key} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1001"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1003"/>
         <source>Restart</source>
         <translation>Rejouer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1014"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1016"/>
         <source>Next</source>
         <translation>Suivant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1020"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1022"/>
         <source>What happened</source>
         <translation>Ce qui s&apos;est passé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1025"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1027"/>
         <source>Game variables</source>
         <translation>Variables du jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1027"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1029"/>
         <source>Variable</source>
         <translation>Variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1027"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1029"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1032"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1034"/>
         <source>Add a variable</source>
         <translation>Ajouter une variable</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1061"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1063"/>
         <source>  {var} = {value}</source>
         <translation>  {var} = {value}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1110"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1112"/>
         <source>→ {choice}</source>
         <translation>→ {choice}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1118"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1120"/>
         <source>(end of the dialogue)</source>
         <translation>(fin du dialogue)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1119"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1121"/>
         <source>— end —</source>
         <translation>— fin —</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1141"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1143"/>
         <source>  test {name}: false in the preview</source>
         <translation>  test {name} : faux dans l&apos;aperçu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1160"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="1162"/>
         <source>  action {action}</source>
         <translation>  action {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="256"/>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="671"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="258"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="673"/>
         <source>Actions</source>
         <translation>Actions</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="672"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="674"/>
         <source>End of the dialogue</source>
         <translation>Fin du dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="673"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="675"/>
         <source>Then the dialogue</source>
         <translation>Puis le dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="676"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="678"/>
         <source>(the character)</source>
         <translation>(le personnage)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="736"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="738"/>
         <source>Then</source>
         <translation>Alors</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="737"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="739"/>
         <source>Else</source>
         <translation>Sinon</translation>
     </message>

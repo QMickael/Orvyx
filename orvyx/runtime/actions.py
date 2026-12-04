@@ -80,7 +80,8 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("sound", ("path",), ("volume",), "Play a sound of the project"),
     ActionSpec("dialog", ("key",), ("entity", "speaker"),
                "Open a dialogue of the language file"),
-    ActionSpec("open_menu", ("menu",), (), "Open a menu: pause, options or title"),
+    ActionSpec("open_menu", ("menu",), (),
+               "Open a menu: title, pause, options, or one of the project (menus/*.json)"),
     ActionSpec("close_menu", (), ("all",), "Close the menu on top (all: every menu)"),
     ActionSpec("move", ("entity",), ("x", "y", "to", "dx", "dy", "keep"),
                "Move an entity to x, y, to a map object (to), or by dx, dy; "
@@ -93,6 +94,8 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("call", ("entity", "method"), ("args",),
                "Call a method of the entity's scripts"),
     ActionSpec("emit", ("event",), ("args",), "Publish an engine event"),
+    ActionSpec("new_game", (), (), "Start a new game (from the first scene)"),
+    ActionSpec("continue", (), (), "Resume the saved game"),
 )}
 
 #: Comparaisons d'une condition sur une variable.
@@ -103,6 +106,8 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "scene": ("scene",),          # la scène courante est ce fichier
     "in_zone": ("zone",),         # l'entité (``entity``, par défaut le joueur) est dans la zone
     "saved": (),                  # une sauvegarde existe
+    "title_screen": (),           # le jeu a un menu titre
+    "languages": (),              # le jeu propose plusieurs langues
 }
 
 #: Clés réservées d'une action (en plus de ses réglages).

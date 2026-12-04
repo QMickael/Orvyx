@@ -76,6 +76,17 @@ class InputManager(Manager):
         self._keys_down: set[str] = set()
         self._previous: set[str] = set()
         self._stick = (0.0, 0.0)
+        #: Souris, en pixels de la fenêtre (y vers le bas) ; ``None`` : hors fenêtre.
+        self.mouse: tuple[float, float] | None = None
+        #: La souris a bougé pendant cette image.
+        self.mouse_moved = False
+        #: Le bouton gauche vient d'être enfoncé (une seule image).
+        self.clicked = False
+        #: Le bouton gauche est tenu.
+        self.mouse_down = False
+        self._mouse_in: tuple[float, float] | None = None
+        self._moved_in = False
+        self._clicked_in = False
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -86,7 +97,12 @@ class InputManager(Manager):
             return
         window.push_handlers(on_key_press=self.on_key_press,
                              on_key_release=self.on_key_release,
-                             on_deactivate=self.release_all)
+                             on_deactivate=self.release_all,
+                             on_mouse_motion=self.on_mouse_motion,
+                             on_mouse_drag=self.on_mouse_drag,
+                             on_mouse_press=self.on_mouse_press,
+                             on_mouse_release=self.on_mouse_release,
+                             on_mouse_leave=self.on_mouse_leave)
         try:
             import pyglet
 
@@ -112,6 +128,9 @@ class InputManager(Manager):
                 down.add(action)
         self._down = down
         self._stick = stick
+        self.mouse_moved, self._moved_in = self._moved_in, False
+        self.clicked, self._clicked_in = self._clicked_in, False
+        self.mouse = self._mouse_in
 
     def shutdown(self) -> None:
         """Ferme les manettes."""
@@ -139,6 +158,36 @@ class InputManager(Manager):
     def on_key_release(self, symbol: int, modifiers: int) -> None:
         """pyglet : une touche est relâchée."""
         self._held.discard(symbol)
+
+    def _to_screen(self, x: float, y: float) -> tuple[float, float]:
+        """pyglet (y vers le haut) → pixels de la fenêtre, y vers le bas."""
+        return float(x), self.engine.view_size[1] - float(y)
+
+    def on_mouse_motion(self, x: float, y: float, dx: float, dy: float) -> None:
+        """pyglet : la souris bouge."""
+        self._mouse_in = self._to_screen(x, y)
+        self._moved_in = True
+
+    def on_mouse_drag(self, x: float, y: float, dx: float, dy: float, buttons: int,
+                      modifiers: int) -> None:
+        """pyglet : la souris bouge, un bouton tenu."""
+        self.on_mouse_motion(x, y, dx, dy)
+
+    def on_mouse_press(self, x: float, y: float, button: int, modifiers: int) -> None:
+        """pyglet : un bouton de la souris est enfoncé (seul le gauche compte)."""
+        self._mouse_in = self._to_screen(x, y)
+        if button == 1:                              # pyglet.window.mouse.LEFT
+            self._clicked_in = True
+            self.mouse_down = True
+
+    def on_mouse_release(self, x: float, y: float, button: int, modifiers: int) -> None:
+        """pyglet : un bouton de la souris est relâché."""
+        if button == 1:
+            self.mouse_down = False
+
+    def on_mouse_leave(self, x: float, y: float) -> None:
+        """pyglet : la souris sort de la fenêtre."""
+        self._mouse_in = None
 
     def release_all(self) -> None:
         """Relâche tout (la fenêtre perd le focus)."""

@@ -29,7 +29,6 @@ from orvyx.runtime import actions as fmt
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.physics import map_properties
-from orvyx.runtime.managers.screens import OptionsScreen, PauseScreen
 from orvyx.runtime.tree import translate
 
 log = logging.getLogger(__name__)
@@ -272,16 +271,20 @@ def _dialog(runner: ActionRunner, a: dict, c: Context) -> bool:
 
 
 def _open_menu(runner: ActionRunner, a: dict, c: Context) -> bool:
-    screens = runner.engine.screens
-    name = a["menu"]
-    if name == "title":
-        screens.show_title()
-        return True
-    cls = {"pause": PauseScreen, "options": OptionsScreen}.get(name)
-    if cls is None:
-        raise ValueError(f"menu inconnu « {name} »")
-    screens.push(cls(screens))
+    try:
+        runner.engine.screens.open_menu(str(a["menu"]))
+    except KeyError:
+        raise ValueError(f"menu inconnu « {a['menu']} »") from None
     return True
+
+
+def _new_game(runner: ActionRunner, a: dict, c: Context) -> bool:
+    runner.engine.screens.new_game()
+    return True
+
+
+def _continue(runner: ActionRunner, a: dict, c: Context) -> bool:
+    return runner.engine.screens.continue_game()
 
 
 def _close_menu(runner: ActionRunner, a: dict, c: Context) -> bool:
@@ -348,6 +351,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "sound": _sound,
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
+    "new_game": _new_game, "continue": _continue,
 }
 
 
@@ -373,6 +377,16 @@ def _check_saved(runner: ActionRunner, cond: dict, c: Context) -> bool:
     return saves.exists(cond["slot"]) if "slot" in cond else saves.exists()
 
 
+def _check_title_screen(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    return bool(runner.engine.project.title_screen)
+
+
+def _check_languages(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    language = getattr(runner.engine, "language", None)
+    return language is not None and len(language.languages) > 1
+
+
 _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "scene": _check_scene, "in_zone": _check_in_zone, "saved": _check_saved,
+    "title_screen": _check_title_screen, "languages": _check_languages,
 }

@@ -22,9 +22,16 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
+from orvyx.runtime import actions as actions_format
+from orvyx.runtime import menus
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.language import builtin_text
+
+#: Dossier des menus, dans le projet.
+MENUS_FOLDER = "menus"
 
 log = logging.getLogger(__name__)
 
@@ -124,136 +131,229 @@ class GameScreen(Screen):
             self.manager.push(PauseScreen(self.manager))
 
 
-class TitleScreen(Screen):
-    """Menu titre : continuer (s'il y a une sauvegarde), nouvelle partie,
-    options, quitter."""
+class MenuScreen(Screen):
+    """Un écran décrit par un menu (voir :mod:`orvyx.runtime.menus`).
 
-    name = "title"
-    opaque = True
-    can_go_back = False
-
-    def __init__(self, manager: ScreenManager) -> None:
-        super().__init__(manager)
-        saves = getattr(self.engine, "saves", None)
-        self.items = []
-        if saves is not None and saves.exists():
-            self.items.append(MenuItem(lambda: self.text("menu.continue"), self.continue_game))
-        self.items += [
-            MenuItem(lambda: self.text("menu.new_game"), self.new_game),
-            MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))),
-            MenuItem(lambda: self.text("menu.quit"), self.engine.quit),
-        ]
-
-    @property
-    def title(self) -> str:
-        """Titre du jeu (traduit si le fichier de langue le connaît)."""
-        return self.text(self.engine.project.title)
-
-    def new_game(self) -> None:
-        """Lance le jeu ; après une partie, repart de la première scène."""
-        if self.manager.played:
-            level = getattr(self.engine, "level", None)
-            if level is not None:
-                level.goto(0, carry=False)
-            self.engine.events.emit("game.new")
-        self.manager.played = True
-        self.manager.reset()
-
-    def continue_game(self) -> None:
-        """Reprend la sauvegarde ; si elle est illisible, la ligne disparaît."""
-        saves = getattr(self.engine, "saves", None)
-        if saves is None or not saves.load():
-            self.items = [i for i in self.items if i.action != self.continue_game]
-            self.selected = 0
-            return
-        self.manager.played = True
-        self.manager.reset()
-
-
-class PauseScreen(Screen):
-    """Pause : reprendre, sauvegarder, options, menu principal (s'il existe)
-    ou quitter.
+    Les éléments qu'on peut choisir (boutons, curseurs, cases, choix)
+    deviennent les lignes :attr:`items`, parcourues au clavier et à la
+    manette ; la souris choisit l'élément qu'elle survole et le valide d'un
+    clic (sur un curseur : règle la valeur à l'endroit du clic).
 
     Attributes:
-        saved: résultat de la dernière sauvegarde faite depuis ce menu
-            (``None`` : pas encore sauvegardé) ; la ligne l'affiche.
+        menu: la description du menu.
+        shown: ``(index, élément)`` des éléments affichés (conditions vraies).
     """
 
-    name = "pause"
-    title_key = "menu.pause"
-
-    def __init__(self, manager: ScreenManager) -> None:
+    def __init__(self, manager: ScreenManager, name: str, menu: dict | None = None) -> None:
         super().__init__(manager)
-        self.saved: bool | None = None
-        self.items = [MenuItem(lambda: self.text("menu.resume"), manager.pop)]
-        if getattr(self.engine, "saves", None) is not None:
-            self.items.append(MenuItem(self._save_label, self.save))
-        self.items.append(
-            MenuItem(lambda: self.text("menu.options"), lambda: manager.push(OptionsScreen(manager))))
-        if self.engine.project.title_screen:
-            self.items.append(MenuItem(lambda: self.text("menu.main_menu"), manager.show_title))
-        self.items.append(MenuItem(lambda: self.text("menu.quit_game"), self.engine.quit))
+        self.name = name
+        self.menu = menu if menu is not None else manager.menu(name)
+        opaque = self.menu.get("opaque", False)
+        self.opaque = (manager.top is not None and manager.top.opaque) if opaque is None \
+            else bool(opaque)
+        self.pauses_game = bool(self.menu.get("pauses_game", True))
+        self.can_go_back = self.menu.get("back", True) is not False
+        self.shown: list[tuple[int, dict]] = []
+        self._item_index: list[int] = []            # ligne → index de l'élément
+        self._after: dict[int, bool] = {}           # résultat de la dernière action d'un bouton
+        self._hidden: set[int] = set()
+        self.refresh()
 
-    def save(self) -> None:
-        """Sauvegarde la partie ; la ligne dit si c'est fait."""
-        self.saved = self.engine.saves.save()
+    # --- éléments -------------------------------------------------------------------
 
-    def _save_label(self) -> str:
-        if self.saved is None:
-            return self.text("menu.save")
-        return self.text("menu.saved" if self.saved else "menu.save_failed")
+    @property
+    def elements(self) -> list[dict]:
+        """Les éléments du menu."""
+        elements = self.menu.get("elements")
+        return [e for e in elements if isinstance(e, dict)] if isinstance(elements, list) else []
+
+    def refresh(self) -> None:
+        """Relit les conditions des éléments (``if``) et refait les lignes."""
+        keep = self._item_index[self.selected] if self._item_index and \
+            self.selected < len(self._item_index) else None
+        actions = getattr(self.engine, "actions", None)
+        self.shown = []
+        for index, element in enumerate(self.elements):
+            if index in self._hidden:
+                continue
+            if "if" in element and actions is not None and not actions.test(
+                    element["if"], source=f"menu {self.name}"):
+                continue
+            self.shown.append((index, element))
+        focusable = [(i, e) for i, e in self.shown if e.get("type") in menus.FOCUSABLE]
+        focusable.sort(key=lambda pair: (pair[1].get("order", pair[0]), pair[0]))
+        self._item_index = [i for i, _ in focusable]
+        self.items = [self._item(i, e) for i, e in focusable]
+        self.selected = self._item_index.index(keep) if keep in self._item_index else 0
+
+    def label(self, index: int) -> str:
+        """Texte affiché de l'élément ``index`` (traduit, valeur comprise)."""
+        element = self.elements[index]
+        text = str(element.get("text", ""))
+        after = element.get("after")
+        if isinstance(after, dict) and index in self._after:
+            text = str(after.get("ok" if self._after[index] else "failed", text))
+        if not text:
+            return ""
+        values = {"title": self.text(self.engine.project.title)}
+        if element.get("type") in menus.BINDINGS:
+            values["value"] = self._value_text(element)
+        return self.text(text, **values)
+
+    def element_of(self, item: int) -> int:
+        """Index de l'élément de la ligne ``item``."""
+        return self._item_index[item]
+
+    def _item(self, index: int, element: dict) -> MenuItem:
+        kind = element.get("type")
+        label = lambda i=index: self.label(i)  # noqa: E731
+        if kind == "button":
+            return MenuItem(label, lambda: self.press(index))
+        if kind == "slider":
+            step = float(element.get("step", VOLUME_STEP) or VOLUME_STEP)
+            return MenuItem(label, lambda: self._set(element, _next_volume(self.value(element))),
+                            lambda d: self._set(element, self.value(element) + d * step))
+        if kind == "checkbox":
+            return MenuItem(label, lambda: self._set(element, not self.value(element)),
+                            lambda d: self._set(element, not self.value(element)))
+        return MenuItem(label, lambda: self._cycle(element, 1),
+                        lambda d: self._cycle(element, d))
+
+    def press(self, index: int) -> bool:
+        """Fait les actions du bouton ``index``."""
+        element = self.elements[index]
+        actions = getattr(self.engine, "actions", None)
+        ok = True if actions is None else actions.run(element.get("action") or [],
+                                                      source=f"menu {self.name}")
+        if isinstance(element.get("after"), dict):
+            self._after[index] = ok
+        if not ok and element.get("hide_if_failed"):
+            self._hidden.add(index)
+            self.selected = 0
+        self.refresh()
+        return ok
+
+    # --- valeurs (curseurs, cases, choix) ---------------------------------------------
+
+    def value(self, element: dict) -> Any:
+        """Valeur réglée par un curseur, une case ou un choix."""
+        binding = element.get("value")
+        sound = getattr(self.engine, "sound", None)
+        if binding == "music_volume":
+            return sound.music_volume if sound is not None else 1.0
+        if binding == "sound_volume":
+            return sound.sound_volume if sound is not None else 1.0
+        if binding == "fullscreen":
+            window = self.engine.window
+            return bool(window is not None and window.fullscreen)
+        if binding == "language":
+            language = getattr(self.engine, "language", None)
+            return language.current if language is not None else ""
+        return None
+
+    def _value_text(self, element: dict) -> str:
+        value = self.value(element)
+        kind = element.get("type")
+        if kind == "slider":
+            return str(round((value or 0) * 100))
+        if kind == "checkbox":
+            return self.text("common.yes" if value else "common.no")
+        language = getattr(self.engine, "language", None)
+        if element.get("value") == "language" and language is not None:
+            return language.name_of(value)
+        return str(value)
+
+    def _set(self, element: dict, value: Any) -> None:
+        binding = element.get("value")
+        sound = getattr(self.engine, "sound", None)
+        if binding == "music_volume" and sound is not None:
+            sound.set_music_volume(value)
+        elif binding == "sound_volume" and sound is not None:
+            sound.set_sound_volume(value)
+        elif binding == "fullscreen":
+            window = self.engine.window
+            if window is not None and bool(window.fullscreen) != bool(value):
+                window.set_fullscreen(bool(value))
+                self.engine.events.emit("window.fullscreen_changed", bool(window.fullscreen))
+
+    def _cycle(self, element: dict, step: int) -> None:
+        language = getattr(self.engine, "language", None)
+        if element.get("value") == "language" and language is not None:
+            language.cycle(step)
+
+    def set_fraction(self, item: int, fraction: float) -> None:
+        """Règle le curseur de la ligne ``item`` à ``fraction`` (0 à 1, souris)."""
+        element = self.elements[self.element_of(item)]
+        if element.get("type") == "slider":
+            step = float(element.get("step", VOLUME_STEP) or VOLUME_STEP)
+            self._set(element, round(max(0.0, min(1.0, fraction)) / step) * step)
+
+    # --- entrées --------------------------------------------------------------------
 
     def update(self, dt: float) -> None:
-        """L'action ``pause`` referme la pause."""
-        if self.engine.input.pressed("pause"):
+        """Souris, puis clavier et manette."""
+        if self.menu.get("close_on_pause") and self.engine.input.pressed("pause"):
             self.manager.pop()
+            return
+        if self._mouse():
             return
         super().update(dt)
 
+    def _mouse(self) -> bool:
+        """Survol et clic ; ``True`` si un clic a été traité."""
+        inp = self.engine.input
+        ui = getattr(self.engine, "ui", None)
+        if ui is None or inp.mouse is None or ui.placed_screen is not self:
+            return False
+        hit = next((p for p in ui.placed if p.index in self._item_index
+                    and p.contains(*inp.mouse)), None)
+        if hit is None:
+            return False
+        item = self._item_index.index(hit.index)
+        if inp.mouse_moved and item != self.selected:
+            self.selected = item
+            self.engine.events.emit("menu.moved", self)
+        if not inp.clicked:
+            return False
+        self.selected = item
+        self.engine.events.emit("menu.confirmed", self)
+        if hit.element.get("type") == "slider":
+            bar_x = hit.x + hit.width - menus.SLIDER_WIDTH
+            self.set_fraction(item, (inp.mouse[0] - bar_x) / menus.SLIDER_WIDTH)
+        else:
+            self.items[item].action()
+        return True
 
-class OptionsScreen(Screen):
-    """Options : plein écran, langue (si le jeu en a plusieurs), volumes."""
 
-    name = "options"
-    title_key = "menu.options"
+class TitleScreen(MenuScreen):
+    """Menu titre (menu ``title``) : continuer, nouvelle partie, options, quitter."""
 
     def __init__(self, manager: ScreenManager) -> None:
-        super().__init__(manager)
-        self.opaque = manager.top is not None and manager.top.opaque
-        yes_no = lambda on: self.text("common.yes" if on else "common.no")  # noqa: E731
-        self.items = [
-            MenuItem(lambda: self.text("options.fullscreen", value=yes_no(self.fullscreen)),
-                     self.toggle_fullscreen, lambda step: self.toggle_fullscreen()),
-        ]
-        language = getattr(self.engine, "language", None)
-        if language is not None and len(language.languages) > 1:
-            self.items.append(MenuItem(
-                lambda: self.text("options.language", value=language.name_of(language.current)),
-                language.cycle, language.cycle))
-        sound = getattr(self.engine, "sound", None)
-        if sound is not None:
-            self.items += [
-                MenuItem(lambda: self.text("options.music", value=round(sound.music_volume * 100)),
-                         lambda: sound.set_music_volume(_next_volume(sound.music_volume)),
-                         lambda step: sound.set_music_volume(sound.music_volume + step * VOLUME_STEP)),
-                MenuItem(lambda: self.text("options.sounds", value=round(sound.sound_volume * 100)),
-                         lambda: sound.set_sound_volume(_next_volume(sound.sound_volume)),
-                         lambda step: sound.set_sound_volume(sound.sound_volume + step * VOLUME_STEP)),
-            ]
-        self.items.append(MenuItem(lambda: self.text("menu.back"), manager.pop))
+        super().__init__(manager, "title")
 
-    @property
-    def fullscreen(self) -> bool:
-        """La fenêtre est-elle en plein écran ?"""
-        window = self.engine.window
-        return bool(window is not None and window.fullscreen)
+    def new_game(self) -> None:
+        """Lance une nouvelle partie (voir :meth:`ScreenManager.new_game`)."""
+        self.manager.new_game()
 
-    def toggle_fullscreen(self) -> None:
-        """Passe en plein écran ou en revient (publie ``"window.fullscreen_changed"``)."""
-        window = self.engine.window
-        if window is not None:
-            window.set_fullscreen(not window.fullscreen)
-            self.engine.events.emit("window.fullscreen_changed", bool(window.fullscreen))
+
+class PauseScreen(MenuScreen):
+    """Pause (menu ``pause``) : reprendre, sauvegarder, options, menu principal, quitter."""
+
+    def __init__(self, manager: ScreenManager) -> None:
+        super().__init__(manager, "pause")
+
+
+class OptionsScreen(MenuScreen):
+    """Options (menu ``options``) : plein écran, langue, volumes."""
+
+    def __init__(self, manager: ScreenManager) -> None:
+        super().__init__(manager, "options")
+
+
+#: Écrans des menus du moteur (les autres menus sont des :class:`MenuScreen`).
+SCREEN_CLASSES: dict[str, type[MenuScreen]] = {
+    "title": TitleScreen, "pause": PauseScreen, "options": OptionsScreen,
+}
 
 
 #: Pas de réglage des volumes.
@@ -281,10 +381,13 @@ class ScreenManager(Manager):
         super().__init__(engine)
         self.stack: list[Screen] = []
         self.played = False
+        self.menus: dict[str, dict] = {}
 
     def setup(self) -> None:
-        """Le jeu au fond de la pile, le menu titre par-dessus si le projet l'active
-        (sauf départ sur une scène choisie : « Lancer depuis cette scène »)."""
+        """Lit les menus, pose le jeu au fond de la pile, et le menu titre
+        par-dessus si le projet l'active (sauf départ sur une scène choisie :
+        « Lancer depuis cette scène »)."""
+        self.menus = self.load_menus()
         self.stack = [GameScreen(self)]
         if self.engine.project.title_screen and not getattr(self.engine, "start_scene", None):
             self.push(TitleScreen(self))
@@ -335,6 +438,72 @@ class ScreenManager(Manager):
         """Revient au menu titre."""
         del self.stack[1:]
         self.push(TitleScreen(self))
+
+    def menu(self, name: str) -> dict:
+        """Le menu ``name`` (celui du projet, sinon celui du moteur).
+
+        Raises:
+            KeyError: ce menu n'existe pas.
+        """
+        if name in self.menus:
+            return self.menus[name]
+        default = menus.default_menu(name)
+        if default is None:
+            raise KeyError(name)
+        return default
+
+    def open_menu(self, name: str) -> MenuScreen:
+        """Ouvre le menu ``name`` par-dessus (``title`` : revient au menu titre).
+
+        Raises:
+            KeyError: ce menu n'existe pas.
+        """
+        if name == "title":
+            self.show_title()
+            return self.top
+        self.menu(name)
+        screen = SCREEN_CLASSES[name](self) if name in SCREEN_CLASSES else MenuScreen(self, name)
+        self.push(screen)
+        return screen
+
+    def new_game(self) -> None:
+        """Lance le jeu ; après une partie, repart de la première scène."""
+        if self.played:
+            level = getattr(self.engine, "level", None)
+            if level is not None:
+                level.goto(0, carry=False)
+            self.engine.events.emit("game.new")
+        self.played = True
+        self.reset()
+
+    def continue_game(self) -> bool:
+        """Reprend la sauvegarde.
+
+        Returns:
+            ``False`` si elle est absente ou illisible.
+        """
+        saves = getattr(self.engine, "saves", None)
+        if saves is None or not saves.load():
+            return False
+        self.played = True
+        self.reset()
+        return True
+
+    def load_menus(self) -> dict[str, dict]:
+        """Menus du moteur, remplacés ou complétés par ceux du projet (``menus/*.json``)."""
+        found = {name: menus.default_menu(name) for name in menus.DEFAULT_MENUS}
+        folder = Path(self.engine.project.root) / MENUS_FOLDER
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else ():
+            try:
+                menu = menus.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                log.warning("Menu illisible (%s) : %s", path.name, e)
+                continue
+            for problem in menus.validate(menu, check_actions=actions_format.validate,
+                                          check_condition=actions_format.validate_condition):
+                log.warning("Menu %s : %s", path.name, problem)
+            found[path.stem] = menu
+        return found
 
     @property
     def names(self) -> list[str]:
