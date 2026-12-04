@@ -108,6 +108,13 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "saved": (),                  # une sauvegarde existe
     "title_screen": (),           # le jeu a un menu titre
     "languages": (),              # le jeu propose plusieurs langues
+    "player_near": ("distance",), # le joueur est à moins de ``distance`` pixels de l'entité
+    "player_far": ("distance",),  # … à plus de ``distance`` pixels
+    "health_below": ("percent",), # la vie de l'entité est sous ``percent`` % de son maximum
+    # Tests d'une entité qui a un Brain à états (voir orvyx.runtime.brain) :
+    "sees_player": (),            # le joueur est à portée de vue, sans mur entre eux
+    "timer": ("seconds",),        # l'entité est dans son état depuis ``seconds`` secondes
+    "event": ("event",),          # l'événement a été publié depuis l'entrée dans l'état
 }
 
 #: Clés réservées d'une action (en plus de ses réglages).

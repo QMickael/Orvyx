@@ -722,6 +722,11 @@ class InspectorPanel(OrvyxDockWidget):
         self._doc.push_undo()
         self._last_edit = edit
 
+    def end_edit_group(self) -> None:
+        """La prochaine modification aura son propre point d'annulation (même
+        si elle touche le même champ que la précédente)."""
+        self._last_edit = None
+
     # ──────────────────────────────────────────────────────────────────────────
     #  Ajouter un composant
     # ──────────────────────────────────────────────────────────────────────────

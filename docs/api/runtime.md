@@ -16,6 +16,7 @@
 ::: orvyx.runtime.managers.level
 ::: orvyx.runtime.actions
 ::: orvyx.runtime.menus
+::: orvyx.runtime.brain
 ::: orvyx.runtime.managers.actions
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.ai

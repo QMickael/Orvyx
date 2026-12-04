@@ -32,6 +32,9 @@ Compose les scènes du jeu.
   avec des curseurs, voir [Particules](moteur.md#apercu)).
 - **Projet** : les fichiers du projet. Double-clic sur une scène pour l'ouvrir ;
   glisser une image dans la vue pour créer une entité Sprite.
+- **États de l'IA** (sous la vue) : la machine à états du composant Cerveau de
+  l'entité sélectionnée, en boîtes et en flèches (voir
+  [États et transitions](moteur.md#etats-et-transitions)).
 
 Toutes les modifications s'annulent (++ctrl+z++).
 
