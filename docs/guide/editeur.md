@@ -70,12 +70,48 @@ côte. Une colonne par langue ; la langue par défaut vient en premier.
 
 - **Textes** : une ligne par clé (nom d'un personnage, texte d'un script).
   Double-cliquer sur une case pour la remplir, sur la clé pour la renommer.
-- **Dialogues** : à gauche les dialogues (`garde`, `ancien`…), à droite leurs
-  répliques, une ligne par réplique. **Ajouter une réplique** (++ctrl+enter++)
-  l'insère après la ligne choisie, dans toutes les langues. Un dialogue à
-  choix ([format](moteur.md#choix-conditions-et-actions)) montre ses textes
-  (répliques et choix) dans l'ordre du fichier, à traduire ; ses choix,
-  conditions et actions sont gardés tels quels.
+- **Dialogues** : à gauche les dialogues (`garde`, `ancien`…). À droite, en
+  haut, l'**arbre des étapes** du dialogue ; en bas, ses textes dans chaque
+  langue, une ligne par texte, à traduire. Pour un dialogue sans choix,
+  **Ajouter une réplique** (++ctrl+enter++) insère une ligne après celle choisie,
+  dans toutes les langues.
+
+### Dialogues à choix
+
+La barre de l'arbre ajoute, après l'étape choisie (ou dans la branche ou le
+choix choisi) :
+
+| Bouton | Ajoute |
+|---|---|
+| Réplique | une réplique |
+| Choix | une question et deux réponses ; ▸ **Ajouter un choix** en ajoute une |
+| Condition (si / sinon) | un embranchement, avec ses branches **Alors** et **Sinon** |
+| Actions | des actions sans réplique |
+
+Monter, Descendre et Retirer agissent sur l'étape choisie. À droite, ses
+réglages :
+
+- **Texte** (dans la langue par défaut) et **Nom affiché** ;
+- **Condition**, choisie dans une liste : toujours, variable vraie ou fausse
+  (de la partie ou de ce personnage), comparaison (`pieces ≥ 10`), scène,
+  zone, sauvegarde, ou autre condition écrite en JSON ;
+- **Actions**, choisies dans la liste des actions du moteur
+  (`set`, `add`, `goto`, `move`…), avec un champ par réglage ;
+- **Fin du dialogue**, et **Puis le dialogue** (continuer par un autre).
+
+Une étape qui ne peut jamais être atteinte (après une fin, ou dont la
+condition est toujours fausse à cet endroit, comme « non vu » dans la branche
+« vu ») est marquée d'une alerte, avec la raison en infobulle.
+
+**Jouer le dialogue** (▶) le lit comme le jeu : on clique sur les choix, le
+journal note les répliques, les choix et les actions. Les variables du jeu se
+règlent dans le tableau ; `set`, `add` et `toggle` les changent, les autres
+actions sont seulement notées. **Rejouer** repart du début en gardant les
+variables : après un achat, un marchand qui « ne parle plus » n'affiche
+plus rien. La liste en haut choisit la langue.
+
+La structure est la même dans toutes les langues ; un nouveau texte est vide
+dans les autres langues, et signalé comme traduction manquante.
 - **Traductions manquantes** : une case vide alors qu'une autre langue a le
   texte est surlignée ; un dialogue incomplet a une icône d'alerte. La barre
   d'état les compte, et le bouton d'alerte n'affiche qu'elles. Dans la

@@ -70,9 +70,6 @@ CHOICE_COLOR = (90, 86, 100, 255)
 CHOICE_MARK = "> "
 CHOICE_GAP = 4
 
-#: Au-delà, un dialogue qui ne montre rien (boucle de ``goto``) est arrêté.
-MAX_STEPS = 1000
-
 
 @dataclass
 class Dialogue:
@@ -84,10 +81,7 @@ class Dialogue:
             (voir :mod:`orvyx.core.dialogue`).
         speaker: nom affiché par défaut, déjà traduit.
         entity: qui parle (bulle au-dessus de lui) ; ``None`` : cadre en bas.
-        text: réplique affichée.
-        name: nom affiché avec cette réplique.
-        choices: choix proposés (textes et choix d'origine), vide sinon.
-        selected: choix sélectionné.
+        cursor: la lecture en cours (:class:`orvyx.core.dialogue.Cursor`).
         lines: répliques déjà affichées.
     """
 
@@ -95,13 +89,28 @@ class Dialogue:
     steps: list
     speaker: str = ""
     entity: EntityData | None = None
-    text: str = ""
-    name: str = ""
-    choices: list[tuple[str, dict]] = field(default_factory=list)
-    selected: int = 0
+    cursor: fmt.Cursor | None = None
     lines: list[str] = field(default_factory=list)
-    _stack: list[list] = field(default_factory=list, repr=False)
-    _after: dict | None = field(default=None, repr=False)
+
+    @property
+    def text(self) -> str:
+        """Réplique affichée."""
+        return self.cursor.text if self.cursor is not None else ""
+
+    @property
+    def name(self) -> str:
+        """Nom affiché avec cette réplique."""
+        return self.cursor.name if self.cursor is not None else self.speaker
+
+    @property
+    def choices(self) -> list[tuple[str, dict]]:
+        """Choix proposés (textes et choix d'origine), vide sinon."""
+        return self.cursor.choices if self.cursor is not None else []
+
+    @property
+    def selected(self) -> int:
+        """Choix sélectionné."""
+        return self.cursor.selected if self.cursor is not None else 0
 
 
 def dialogue_of(entity: EntityData) -> tuple[str, str] | None:
@@ -248,16 +257,12 @@ class DialogManager(Manager):
         elif current.choices:
             self.choose(current.selected)
         else:
-            after, current._after = current._after, None
-            if after is not None and not self._finish(after, current):
-                return
-            self._continue(current)
+            self._continue(current, current.cursor.advance())
 
     def select(self, step: int) -> None:
         """Sélectionne le choix suivant (``step`` = 1) ou précédent (-1)."""
-        current = self.current
-        if current is not None and current.choices:
-            current.selected = (current.selected + step) % len(current.choices)
+        if self.current is not None:
+            self.current.cursor.select(step)
 
     def choose(self, index: int) -> bool:
         """Valide le choix ``index`` : ses actions, puis ses étapes (``then``),
@@ -269,14 +274,9 @@ class DialogManager(Manager):
         current = self.current
         if current is None or not 0 <= index < len(current.choices):
             return False
-        text, choice = current.choices[index]
-        current.choices = []
+        text = current.choices[index][0]
         self.engine.events.emit("dialog.choice", current.key, index, text)
-        if self._finish(choice, current):
-            then = choice.get("then")
-            if isinstance(then, list) and then:
-                current._stack.append([then, 0])
-            self._continue(current)
+        self._continue(current, current.cursor.choose(index))
         return True
 
     def close(self) -> None:
@@ -342,13 +342,36 @@ class DialogManager(Manager):
     def _open(self, dialogue: Dialogue) -> bool:
         """Ouvre ``dialogue`` s'il a quelque chose à montrer."""
         self._clear()
-        dialogue._stack = [[dialogue.steps, 0]]
-        if not self._next(dialogue):
+        dialogue.cursor = self._cursor(dialogue)
+        if not dialogue.cursor.start():
             return False
         self.current, self.index, self.shown = dialogue, 0, 0.0
         self.engine.events.emit("dialog.started", dialogue.key, dialogue.entity)
         self._shown(dialogue)
         return True
+
+    def _cursor(self, dialogue: Dialogue) -> fmt.Cursor:
+        """Lecteur de ``dialogue`` : conditions et actions par l'ActionRunner."""
+        source = f"dialogue {dialogue.key}"
+        language = getattr(self.engine, "language", None)
+
+        def test(condition: Any) -> bool:
+            actions = getattr(self.engine, "actions", None)
+            return True if actions is None else actions.test(
+                condition, entity=dialogue.entity, source=source)
+
+        def run(todo: Any) -> bool:
+            actions = getattr(self.engine, "actions", None)
+            if actions is not None:
+                actions.run(todo, entity=dialogue.entity, source=source)
+            # une action a ouvert un autre dialogue : celui-ci s'arrête là
+            return self.current is dialogue or self.current is None
+
+        return fmt.Cursor(
+            dialogue.steps, test=test, run=run,
+            lookup=lambda key: language.dialogue(key) if language is not None else [],
+            speaker=dialogue.speaker, localize=self._localized,
+            warn=lambda message: log.warning("Dialogue « %s » : %s", dialogue.key, message))
 
     def _shown(self, dialogue: Dialogue) -> None:
         dialogue.lines.append(dialogue.text)
@@ -356,105 +379,19 @@ class DialogManager(Manager):
         if dialogue.choices:
             self.engine.events.emit("dialog.choices", [t for t, _ in dialogue.choices])
 
-    def _continue(self, dialogue: Dialogue) -> None:
-        """Passe à la réplique ou aux choix suivants, ou ferme le dialogue."""
+    def _continue(self, dialogue: Dialogue, more: bool) -> None:
+        """Après une avancée du lecteur : montre la suite, ou ferme le dialogue."""
         if self.current is not dialogue:            # une action a ouvert autre chose
             return
-        previous = dialogue.text
-        if self._next(dialogue):
-            self.index += 1
-            self.shown = float(len(previous)) if dialogue.text is previous and \
-                dialogue.choices else 0.0
-            self._layout_key = None
-            self._shown(dialogue)
-        elif self.current is dialogue:
+        if not more:
             self.close()
-
-    def _test(self, condition: Any, dialogue: Dialogue) -> bool:
-        actions = getattr(self.engine, "actions", None)
-        if actions is None:
-            return True
-        return actions.test(condition, entity=dialogue.entity,
-                            source=f"dialogue {dialogue.key}")
-
-    def _finish(self, node: dict, dialogue: Dialogue) -> bool:
-        """Actions, ``goto`` et ``end`` d'une étape ou d'un choix.
-
-        Returns:
-            ``False`` si le dialogue s'arrête là (fin, ou une action a
-            ouvert autre chose).
-        """
-        if node.get("actions") is not None:
-            actions = getattr(self.engine, "actions", None)
-            if actions is not None:
-                actions.run(node["actions"], entity=dialogue.entity,
-                            source=f"dialogue {dialogue.key}")
-            if self.current is not dialogue and self.current is not None:
-                return False                          # une action a ouvert un autre dialogue
-        if node.get("end"):
-            if self.current is dialogue:
-                self.close()
-            return False
-        goto = node.get("goto")
-        if isinstance(goto, str) and goto:
-            language = getattr(self.engine, "language", None)
-            steps = language.dialogue(goto) if language is not None else []
-            if not steps:
-                log.warning("Dialogue « %s » : suite inconnue « %s »", dialogue.key, goto)
-            dialogue._stack[:] = [[steps, 0]]
-        return True
-
-    def _next(self, dialogue: Dialogue) -> bool:
-        """Avance jusqu'à la prochaine réplique ou aux prochains choix.
-
-        Returns:
-            ``False`` si le dialogue est fini.
-        """
-        stack = dialogue._stack
-        budget = MAX_STEPS
-        while stack:
-            budget -= 1
-            if budget < 0:
-                log.warning("Dialogue « %s » : trop d'étapes sans réplique, arrêté", dialogue.key)
-                return False
-            frame = stack[-1]
-            steps, i = frame
-            if i >= len(steps):
-                stack.pop()
-                continue
-            frame[1] = i + 1
-            step = steps[i]
-            sort = fmt.kind(step)
-            if sort is None:
-                log.warning("Dialogue « %s » : étape illisible %r", dialogue.key, step)
-                continue
-            if isinstance(step, str):
-                dialogue.text, dialogue.name, dialogue._after = step, dialogue.speaker, None
-                return True
-            if sort == "branch":
-                branch = step.get("then" if self._test(step.get("if", True), dialogue) else "else")
-                if isinstance(branch, list) and branch:
-                    stack.append([branch, 0])
-                continue
-            if "if" in step and not self._test(step["if"], dialogue):
-                continue
-            name = self._localized(str(step["speaker"])) if step.get("speaker") else dialogue.speaker
-            if sort == "line":
-                dialogue.text, dialogue.name, dialogue._after = str(step["text"]), name, step
-                return True
-            if sort == "choice":
-                options = [(str(c.get("text", "")), c) for c in step.get("choices") or []
-                           if isinstance(c, dict)
-                           and ("if" not in c or self._test(c["if"], dialogue))]
-                if not options:
-                    continue
-                if step.get("text"):
-                    dialogue.text, dialogue.name = str(step["text"]), name
-                dialogue.choices, dialogue.selected, dialogue._after = options, 0, None
-                return True
-            if not self._finish(step, dialogue):           # "do" : actions seules
-                return False
-        return False
+            return
+        previous = dialogue.lines[-1] if dialogue.lines else ""
+        self.index += 1
+        same = dialogue.choices and dialogue.text == previous
+        self.shown = float(len(dialogue.text)) if same else 0.0
+        self._layout_key = None
+        self._shown(dialogue)
 
     def _clear(self) -> None:
         self.current = None

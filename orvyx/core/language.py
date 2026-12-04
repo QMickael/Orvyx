@@ -26,6 +26,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from orvyx.core import dialogue
 from orvyx.core.project import find_project_file, read_project, write_project
@@ -326,6 +327,98 @@ class LanguageDocument:
                 del lines[index]
                 if code in self._files and key in self._files[code]["dialogues"]:
                     self._files[code]["dialogues"][key] = lines
+
+    # ── Structure d'un dialogue (choix, conditions, actions) ──────────────
+
+    def structure(self, key: str) -> list:
+        """Étapes du dialogue, textes de la langue par défaut (copie)."""
+        return copy.deepcopy(dialogue.as_steps(self._dialogue(self.default, key)))
+
+    def unreachable(self, key: str) -> dict:
+        """Étapes et branches impossibles à atteindre (voir :func:`orvyx.core.dialogue.unreachable`)."""
+        return dialogue.unreachable(self.structure(key))
+
+    def _edit(self, key: str, label: str, change, *, codes=None) -> Any:
+        """Applique ``change(étapes, langue)`` à la structure du dialogue dans
+        chaque langue (toutes partagent la structure de la langue par défaut).
+
+        Returns:
+            Ce que rend ``change`` pour la langue par défaut.
+        """
+        if key not in self.dialogue_keys():
+            raise KeyError(key)
+        structure = self.structure(key)
+        if self._dialogue(self.default, key) is None:       # seulement dans d'autres langues
+            base = next(self._dialogue(c, key) for c in self._languages
+                        if self._dialogue(c, key) is not None)
+            structure = dialogue.with_texts(base, [])
+        copies = {code: structure if code == self.default
+                  else dialogue.with_texts(structure, self.lines(code, key))
+                  for code in self._languages}
+        self._history.checkpoint(label)
+        result = None
+        for code in codes or self._languages:
+            out = change(copies[code], code)
+            if code == self.default:
+                result = out
+        for code in self._languages:
+            self._files[code]["dialogues"][key] = copies[code]
+        return result
+
+    def insert_step(self, key: str, list_path: tuple, index: int, node) -> tuple:
+        """Insère une étape (ou un choix, dans une liste ``choices``) ; ses textes
+        sont ceux de la langue par défaut, vides dans les autres. Rend son chemin."""
+        blank = dialogue.with_texts([copy.deepcopy(node)], [])[0]
+        return self._edit(key, "Add step", lambda steps, code: dialogue.insert(
+            steps, tuple(list_path), index, copy.deepcopy(node) if code == self.default
+            else copy.deepcopy(blank)))
+
+    def remove_step(self, key: str, path: tuple) -> None:
+        """Retire l'étape ou le choix au chemin ``path``, dans toutes les langues."""
+        self._edit(key, "Remove step", lambda steps, code: dialogue.remove(steps, tuple(path)))
+
+    def move_step(self, key: str, path: tuple, delta: int) -> tuple | None:
+        """Monte (``delta`` = -1) ou descend une étape ; rend son nouveau chemin."""
+        if dialogue.move(self.structure(key), tuple(path), delta) is None:
+            return None
+        return self._edit(key, "Move step",
+                          lambda steps, code: dialogue.move(steps, tuple(path), delta))
+
+    def set_step_field(self, key: str, path: tuple, name: str, value) -> None:
+        """Change un réglage (``if``, ``actions``, ``end``, ``goto``, ``speaker``)
+        d'une étape ou d'un choix, dans toutes les langues (``None`` : le retire)."""
+        if name == "text":
+            raise ValueError("le texte se change par langue : set_step_text")
+        node = dialogue.node_at(self.structure(key), tuple(path))
+        current = node.get(name) if isinstance(node, dict) else None
+        if current == value or (current is None and value in (None, False)):
+            return
+        self._edit(key, "Edit step", lambda steps, code: dialogue.set_field(
+            steps, tuple(path), name, copy.deepcopy(value)))
+
+    def step_text(self, code: str, key: str, path: tuple) -> str:
+        """Texte d'une étape ou d'un choix dans la langue ``code``."""
+        structure = self.structure(key)
+        where = dialogue.text_path(structure, tuple(path))
+        if where is None:
+            return ""
+        try:
+            index = dialogue.text_paths(structure).index(where)
+        except ValueError:
+            return ""
+        lines = self.lines(code, key)
+        return lines[index] if index < len(lines) else ""
+
+    def set_step_text(self, code: str, key: str, path: tuple, value: str) -> None:
+        """Change le texte d'une étape ou d'un choix dans la langue ``code``."""
+        if self.step_text(code, key, path) == value:
+            return
+
+        def change(steps, _code):
+            where = dialogue.text_path(steps, tuple(path))
+            if where is not None:
+                dialogue.set_at(steps, where, value)
+        self._edit(key, "Edit line", change, codes=[code])
 
     def add_dialogue(self, key: str) -> bool:
         """Ajoute un dialogue (sans répliques)."""

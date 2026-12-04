@@ -44,6 +44,7 @@ servent pour proposer des listes) ; c'est
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -205,3 +206,63 @@ def validate_condition(condition: Any) -> list[str]:
             return [f"une seule comparaison à la fois ({', '.join(ops)})"]
         return [] if var else ["nom de variable vide"]
     return [f"condition invalide : {condition!r}"]
+
+
+# --- évaluation ----------------------------------------------------------------------
+
+def compare(op: str, value: Any, other: Any) -> bool:
+    """Comparaison ``op`` (voir :data:`OPERATORS`) de ``value`` avec ``other``
+    (une variable absente n'est ni plus petite ni plus grande)."""
+    if op == "eq":
+        return value == other
+    if op == "ne":
+        return value != other
+    if op == "in":
+        return value in (other or ())
+    if value is None:
+        return False
+    return {"lt": value < other, "le": value <= other,
+            "gt": value > other, "ge": value >= other}[op]
+
+
+def evaluate(condition: Any, get: Callable[[str, Any], Any],
+             check: Callable[[dict], bool]) -> bool:
+    """Valeur d'une condition (le moteur et l'aperçu des dialogues s'en servent).
+
+    Args:
+        get: ``get(variable, entité ou None)`` : valeur d'une variable.
+        check: ``check(condition)`` : un test du moteur (``{"check": …}``).
+
+    Raises:
+        ValueError: condition invalide.
+    """
+    def test(c: Any) -> bool:
+        if isinstance(c, bool):
+            return c
+        if isinstance(c, str):
+            negate = c.startswith("!")
+            return bool(get(c.lstrip("!"), None)) != negate
+        if isinstance(c, list):
+            return all(test(x) for x in c)
+        if not isinstance(c, dict):
+            raise ValueError("condition invalide")
+        if "not" in c:
+            return not test(c["not"])
+        if "all" in c:
+            return all(test(x) for x in c["all"])
+        if "any" in c:
+            return any(test(x) for x in c["any"])
+        if "check" in c:
+            return bool(check(c))
+        if "if" in c:
+            var = c["if"]
+            if not isinstance(var, str):
+                return test(var)
+            value = get(var, c.get("entity"))
+            for op in OPERATORS:
+                if op in c:
+                    return compare(op, value, c[op])
+            return bool(value)
+        raise ValueError("condition invalide")
+
+    return test(condition)

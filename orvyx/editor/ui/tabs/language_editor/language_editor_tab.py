@@ -6,7 +6,7 @@ language_editor_tab.py — LangEd : les fichiers de langue du jeu (``lang/*.json
   │  OrvyxToolBar : langue, recharger, enregistrer │ clé │ réplique │ │
   ├──────────────────────────────────────────────────────────────────┤
   │  [Textes] clé │ Français │ English │ …     (cases manquantes      │
-  │  [Dialogues] clés │ répliques × langues     surlignées)           │
+  │  [Dialogues] clés │ étapes (DialogueEditor) / répliques × langues │
   ├──────────────────────────────────────────────────────────────────┤
   │  OrvyxStatusBar : langues, traductions manquantes                 │
   └──────────────────────────────────────────────────────────────────┘
@@ -28,6 +28,7 @@ from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
+from orvyx.editor.ui.tabs.language_editor.dialogue_editor import DialogueEditor
 
 CTX = "LangEd"
 
@@ -100,8 +101,14 @@ class LanguageEditorTab(BaseEditorTab):
         self._keys.itemChanged.connect(self._on_dialogue_renamed)
         self._lines = QTableWidget()
         self._lines.itemChanged.connect(self._on_line_changed)
+        self._dialogue = DialogueEditor()
+        self._dialogue.edited.connect(self.refresh)
+        self._right = QSplitter(Qt.Orientation.Vertical)
+        self._right.addWidget(self._dialogue)
+        self._right.addWidget(self._lines)
+        self._right.setSizes([360, 240])
         self._split.addWidget(self._keys)
-        self._split.addWidget(self._lines)
+        self._split.addWidget(self._right)
         self._split.setStretchFactor(1, 1)
         self._split.setSizes([220, 600])
         self._pages.addTab(self._split, "")
@@ -193,6 +200,7 @@ class LanguageEditorTab(BaseEditorTab):
         self.menu_bar.clear()
         self._build_menu()
         self._retitle_pages()
+        self._dialogue.retranslate()
         self.refresh()
 
     # ── Document ──────────────────────────────────────────────────────────
@@ -328,6 +336,8 @@ class LanguageEditorTab(BaseEditorTab):
         current = (table.currentRow(), table.currentColumn())
         was_filling, self._filling = self._filling, True
         table.clear()
+        self._dialogue.set_dialogue(doc, key)
+        self._dialogue.refresh()
         if doc is None or key is None:
             table.setRowCount(0)
             table.setColumnCount(0)
@@ -336,9 +346,8 @@ class LanguageEditorTab(BaseEditorTab):
             return
         codes = doc.languages
         table.setToolTip(translate(
-            "LangEd", "Dialogue with choices: translate its texts here; its choices, "
-            "conditions and actions are in the default language file")
-            if doc.is_branched(key) else "")
+            "LangEd", "Dialogue with choices: translate its texts here, in the order of "
+            "the steps; the steps are edited above") if doc.is_branched(key) else "")
         table.setColumnCount(len(codes))
         table.setHorizontalHeaderLabels([self._header(c) for c in codes])
         count = doc.line_count(key)
@@ -542,8 +551,8 @@ class LanguageEditorTab(BaseEditorTab):
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_splitters(self) -> list[QSplitter]:
-        """Séparation entre la liste des dialogues et leurs répliques."""
-        return [self._split]
+        """Séparations : liste des dialogues | éditeur / traductions."""
+        return [self._split, self._right]
 
     def session_state(self) -> dict:
         """Page affichée."""
