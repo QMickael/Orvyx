@@ -22,6 +22,10 @@ log = logging.getLogger(__name__)
 #: par l'éditeur (« Lancer depuis cette scène ») ; ignorée par un jeu exporté.
 START_SCENE_ENV = "ORVYX_START_SCENE"
 
+#: Variable d'environnement : menu ouvert au démarrage, par-dessus le jeu
+#: (aperçu d'un menu de ScreenEd) ; ignorée par un jeu exporté.
+START_MENU_ENV = "ORVYX_START_MENU"
+
 
 class Engine:
     """Cœur du moteur : projet, scène, bus d'événements et managers.
@@ -45,16 +49,24 @@ class Engine:
         start_scene: scène de départ (fichier, relatif au projet) au lieu
             de la première du manifeste ; le menu titre est alors sauté.
             ``None`` : celle de la variable :data:`START_SCENE_ENV`, s'il y en a une.
+        start_menu: menu ouvert au démarrage, par-dessus le jeu, au lieu du
+            menu titre (aperçu de ScreenEd) ; ``None`` : celui de la variable
+            :data:`START_MENU_ENV`, s'il y en a un.
     """
 
     def __init__(self, project: Project,
                  managers: Iterable[type[Manager]] | None = None, *,
-                 start_scene: str | Path | None = None) -> None:
+                 start_scene: str | Path | None = None,
+                 start_menu: str | None = None) -> None:
         self.project = project
         if start_scene is None and not is_frozen():
             start_scene = os.environ.get(START_SCENE_ENV) or None
+        if start_menu is None and not is_frozen():
+            start_menu = os.environ.get(START_MENU_ENV) or None
         #: Scène de départ choisie (``None`` : la première du manifeste).
         self.start_scene: str | Path | None = start_scene
+        #: Menu ouvert au démarrage (``None`` : le menu titre, s'il y en a un).
+        self.start_menu: str | None = start_menu
         self.events = EventBus()
         self.scene: SceneDocument | None = None
         #: Fichier de la scène courante.

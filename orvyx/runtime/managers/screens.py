@@ -389,6 +389,14 @@ class ScreenManager(Manager):
         « Lancer depuis cette scène »)."""
         self.menus = self.load_menus()
         self.stack = [GameScreen(self)]
+        start_menu = getattr(self.engine, "start_menu", None)
+        if start_menu:                       # aperçu d'un menu (ScreenEd)
+            self.played = True
+            try:
+                self.open_menu(start_menu)
+                return
+            except KeyError:
+                log.warning("Menu de départ inconnu : %s", start_menu)
         if self.engine.project.title_screen and not getattr(self.engine, "start_scene", None):
             self.push(TitleScreen(self))
         else:

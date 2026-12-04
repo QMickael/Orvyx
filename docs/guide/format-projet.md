@@ -53,6 +53,13 @@ SpritEd enregistre des PNG : une image, ou une planche pour un sprite animé
 des GIF et des planches PNG. Le modèle connaît aussi un format natif `.osprite` (calques et
 animation), que l'éditeur n'utilise pas encore.
 
+## Les menus `menus/*.json`
+
+Facultatifs. Chaque fichier décrit un écran du jeu ; `menus/title.json`,
+`menus/pause.json` et `menus/options.json` remplacent les menus du moteur.
+Le format est décrit dans [Menus à soi](moteur.md#menus-a-soi) ; ScreenEd
+les construit sans écrire de JSON.
+
 ## `main.py`
 
 Point d'entrée du jeu, créé avec le projet : il charge le projet et ouvre la
