@@ -23,8 +23,8 @@ import logging
 import random
 
 from orvyx.core.particles import (
-    ALIASES, EFFECTS, WEATHER_EFFECTS, Color, Effect, Emitter, Particle, color_at,
-    effect_id, emitter_from, spawn, step,
+    ALIASES, EFFECTS, MAX_PARTICLES, WEATHER_EFFECTS, Color, Effect, Emitter, Particle,
+    color_at, effect_id, emitter_from, prefill_count, screen_zone, spawn, step,
 )
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime.managers.base import Manager
@@ -37,9 +37,6 @@ __all__ = [
     "ALIASES", "EFFECTS", "MAP_KEYS", "MAX_PARTICLES", "TOP_LAYER", "WEATHER_EFFECTS", "Color",
     "Effect", "Emitter", "Particle", "ParticleManager", "color_at", "effect_id",
 ]
-
-#: Au-delà, les nouvelles particules sont ignorées.
-MAX_PARTICLES = 3000
 
 #: Ordre de dessin des effets « au-dessus de tout » (fumée, neige…).
 TOP_LAYER = 1_000_000
@@ -116,8 +113,7 @@ class ParticleManager(Manager):
             emitter.rate = EFFECTS[eid].rate
         self.emitters.append(emitter)
         if screen and prefill:                       # déjà en place à l'arrivée
-            fx = emitter.effect_data
-            for _ in range(round(emitter.rate * (fx.life[0] + fx.life[1]) / 2)):
+            for _ in range(prefill_count(emitter)):
                 p = self._spawn(emitter)
                 if p is not None:
                     p.age = self.rng.uniform(0, p.life)
@@ -164,7 +160,7 @@ class ParticleManager(Manager):
             else:
                 w, h = self.engine.view_size
                 cx, cy = w / 2, h / 2
-            return cx, cy, w + 32, h + 32
+            return screen_zone(cx, cy, w, h)
         x, y = emitter.x, emitter.y
         if emitter.entity is not None:
             x, y = x + emitter.entity.x, y + emitter.entity.y
