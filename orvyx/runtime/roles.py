@@ -31,8 +31,10 @@ def is_player(entity: EntityData) -> bool:
 
 
 def is_actor(entity: EntityData) -> bool:
-    """L'entité relève-t-elle de l'EntityManager (joueur, PNJ, ennemi) ?"""
-    return is_player(entity) or bool(_tags(entity) & ACTOR_TAGS)
+    """L'entité relève-t-elle de l'EntityManager (joueur, PNJ, ennemi, ou
+    entité qui a un ``Brain``) ?"""
+    return (is_player(entity) or bool(_tags(entity) & ACTOR_TAGS)
+            or entity.has_component("Brain"))
 
 
 def is_object(entity: EntityData) -> bool:
@@ -47,6 +49,6 @@ def kind(entity: EntityData) -> str:
     tags = _tags(entity)
     if tags & ENEMY_TAGS:
         return "enemy"
-    if tags & NPC_TAGS:
+    if tags & NPC_TAGS or entity.has_component("Brain"):
         return "npc"
     return "object"

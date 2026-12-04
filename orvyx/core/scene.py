@@ -297,6 +297,44 @@ ComponentData.register_builtin("ParticleEmitter", [
     {"key": "interval", "label": QT_TRANSLATE_NOOP("Components", "Burst every (s)"),
      "type": "float", "default": _SMOKE["interval"], "min": 0.0, "step": 0.1},
 ])
+# Intelligence d'un PNJ ou d'un ennemi (AIManager, orvyx.runtime.managers.ai) :
+# un comportement, et ce qu'il fait au calme (sans joueur en vue).
+ComponentData.register_builtin("Brain", [
+    {"key": "behaviour", "label": QT_TRANSLATE_NOOP("Components", "Behaviour"), "type": "choice",
+     "default": "wander", "choices": [
+         ("idle",   QT_TRANSLATE_NOOP("Components", "Stand still")),
+         ("wander", QT_TRANSLATE_NOOP("Components", "Wander")),
+         ("patrol", QT_TRANSLATE_NOOP("Components", "Patrol a path")),
+         ("chase",  QT_TRANSLATE_NOOP("Components", "Chase the player")),
+         ("flee",   QT_TRANSLATE_NOOP("Components", "Flee the player")),
+         ("return", QT_TRANSLATE_NOOP("Components", "Go back to its post")),
+     ]},
+    {"key": "calm", "label": QT_TRANSLATE_NOOP("Components", "When calm"), "type": "choice",
+     "default": "wander", "choices": [
+         ("idle",   QT_TRANSLATE_NOOP("Components", "Stand still")),
+         ("wander", QT_TRANSLATE_NOOP("Components", "Wander")),
+         ("patrol", QT_TRANSLATE_NOOP("Components", "Patrol a path")),
+         ("return", QT_TRANSLATE_NOOP("Components", "Go back to its post")),
+     ]},
+    {"key": "speed", "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
+     "default": 30.0, "min": 0.0, "step": 5.0},
+    {"key": "run_speed", "label": QT_TRANSLATE_NOOP("Components", "Running speed"),
+     "type": "float", "default": 55.0, "min": 0.0, "step": 5.0},
+    {"key": "sight", "label": QT_TRANSLATE_NOOP("Components", "Sight range"), "type": "float",
+     "default": 80.0, "min": 0.0, "step": 8.0},
+    {"key": "give_up", "label": QT_TRANSLATE_NOOP("Components", "Gives up beyond"),
+     "type": "float", "default": 140.0, "min": 0.0, "step": 8.0},
+    {"key": "pause", "label": QT_TRANSLATE_NOOP("Components", "Pause (s)"), "type": "float",
+     "default": 1.5, "min": 0.0, "step": 0.5},
+    {"key": "radius", "label": QT_TRANSLATE_NOOP("Components", "Wander radius"),
+     "type": "float", "default": 48.0, "min": 0.0, "step": 8.0},
+    {"key": "zone", "label": QT_TRANSLATE_NOOP("Components", "Wander zone"), "type": "str",
+     "default": ""},
+    {"key": "path", "label": QT_TRANSLATE_NOOP("Components", "Patrol path"), "type": "str",
+     "default": ""},
+    {"key": "turn", "label": QT_TRANSLATE_NOOP("Components", "Mirror when walking left"),
+     "type": "bool", "default": False},
+])
 ComponentData.LINKED["ParticleEmitter"] = (
     "effect", lambda props: _particles.settings_of(str(props.get("effect", "smoke"))))
 
@@ -316,6 +354,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
+    "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -333,6 +372,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Health",
     "Dialogue",
     "ParticleEmitter",
+    "Brain",
 ]
 
 

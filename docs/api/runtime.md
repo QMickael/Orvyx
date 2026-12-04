@@ -18,6 +18,7 @@
 ::: orvyx.runtime.menus
 ::: orvyx.runtime.managers.actions
 ::: orvyx.runtime.managers.entities
+::: orvyx.runtime.managers.ai
 ::: orvyx.runtime.managers.objects
 ::: orvyx.runtime.managers.animation
 ::: orvyx.runtime.managers.ui

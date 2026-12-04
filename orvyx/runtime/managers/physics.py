@@ -247,6 +247,26 @@ class PhysicsManager(Manager):
         body.target = None if vx is None else (float(vx), float(vy))
         return True
 
+    def obstacle(self, start: tuple[float, float], end: tuple[float, float],
+                 radius: float = 0.0, *, ignore: tuple = (),
+                 kinds: tuple[str, ...] = (KIND_WALL, KIND_ENTITY)) -> Collidable | None:
+        """Premier obstacle sur le segment ``start`` → ``end`` (épaissi de
+        ``radius``) : un mur ou une entité qui bloque, sauf les entités de
+        ``ignore`` ; ``None`` si la voie est libre. Les capteurs ne comptent pas."""
+        hits = self.space.segment_query(tuple(start), tuple(end), radius, pymunk.ShapeFilter())
+        for info in sorted(hits, key=lambda i: i.alpha):
+            collidable = self._shapes.get(info.shape)
+            if collidable is None or info.shape.sensor or collidable.kind not in kinds:
+                continue
+            if collidable.entity is not None and any(collidable.entity is e for e in ignore):
+                continue
+            return collidable
+        return None
+
+    def line_of_sight(self, start: tuple[float, float], end: tuple[float, float]) -> bool:
+        """Aucun mur entre ``start`` et ``end`` ?"""
+        return self.obstacle(start, end, kinds=(KIND_WALL,)) is None
+
     def collidables_at(self, x: float, y: float) -> list[Collidable]:
         """Ce qui se trouve au point ``(x, y)`` du monde."""
         found = []
