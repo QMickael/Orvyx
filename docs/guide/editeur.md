@@ -72,7 +72,10 @@ côte. Une colonne par langue ; la langue par défaut vient en premier.
   Double-cliquer sur une case pour la remplir, sur la clé pour la renommer.
 - **Dialogues** : à gauche les dialogues (`garde`, `ancien`…), à droite leurs
   répliques, une ligne par réplique. **Ajouter une réplique** (++ctrl+enter++)
-  l'insère après la ligne choisie, dans toutes les langues.
+  l'insère après la ligne choisie, dans toutes les langues. Un dialogue à
+  choix ([format](moteur.md#choix-conditions-et-actions)) montre ses textes
+  (répliques et choix) dans l'ordre du fichier, à traduire ; ses choix,
+  conditions et actions sont gardés tels quels.
 - **Traductions manquantes** : une case vide alors qu'une autre langue a le
   texte est surlignée ; un dialogue incomplet a une icône d'alerte. La barre
   d'état les compte, et le bouton d'alerte n'affiche qu'elles. Dans la

@@ -58,6 +58,10 @@ class Context:
     source: str = ""
 
 
+#: Mémoire d'entité où ``move`` (avec ``keep``) garde la position.
+KEPT_POSITION = "_position"
+
+
 class ActionRunner(Manager):
     """Actions et conditions sans script.
 
@@ -74,10 +78,22 @@ class ActionRunner(Manager):
         self._checks: dict[str, CheckHandler] = dict(_BUILTIN_CHECKS)
 
     def setup(self) -> None:
-        """Écoute les zones."""
+        """Écoute les zones et les scènes."""
         events = self.engine.events
         events.subscribe("trigger.enter", lambda zone, other: self._zone(zone, other, ENTER_KEYS))
         events.subscribe("trigger.exit", lambda zone, other: self._zone(zone, other, EXIT_KEYS))
+        events.subscribe("scene.loaded", self._on_scene_loaded)
+
+    def _on_scene_loaded(self, scene) -> None:
+        """Remet en place les entités déplacées par ``move`` avec ``keep``."""
+        scripts = getattr(self.engine, "scripts", None)
+        if scripts is None:
+            return
+        for entity in scene.all_entities():
+            state = scripts.existing_state(entity)
+            kept = state.get(KEPT_POSITION) if state else None
+            if isinstance(kept, (list, tuple)) and len(kept) == 2:
+                translate(entity, float(kept[0]) - entity.x, float(kept[1]) - entity.y)
 
     # --- API --------------------------------------------------------------
 
@@ -324,6 +340,8 @@ def _move(runner: ActionRunner, a: dict, c: Context) -> bool:
         x = float(a.get("x", entity.x)) + float(a.get("dx", 0))
         y = float(a.get("y", entity.y)) + float(a.get("dy", 0))
     translate(entity, x - entity.x, y - entity.y)
+    if a.get("keep"):                         # gardée d'une visite (et d'une sauvegarde) à l'autre
+        runner.engine.scripts.state_of(entity)[KEPT_POSITION] = [x, y]
     return True
 
 

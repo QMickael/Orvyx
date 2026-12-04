@@ -7,7 +7,8 @@ Chaque fichier a deux sections, lues par le moteur
 (:mod:`orvyx.runtime.managers.language`) :
 
 * ``texts`` : clé → texte (noms, titres, textes des scripts) ;
-* ``dialogues`` : clé → répliques (liste de textes).
+* ``dialogues`` : clé → répliques (liste de textes), ou dialogue à choix
+  (voir :mod:`orvyx.core.dialogue` : on n'en traduit ici que les textes).
 
 :class:`LanguageDocument` les réunit pour les éditer côte à côte : une clé,
 une valeur par langue. Il repère les traductions manquantes (une clé, ou une
@@ -26,6 +27,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from orvyx.core import dialogue
 from orvyx.core.project import find_project_file, read_project, write_project
 from orvyx.core.undo import SnapshotUndo
 
@@ -249,9 +251,30 @@ class LanguageDocument:
             keys.update(dict.fromkeys(self._files[code]["dialogues"]))
         return list(keys)
 
+    def _dialogue(self, code: str, key: str):
+        return self._files.get(code, {}).get("dialogues", {}).get(key)
+
+    def is_branched(self, key: str) -> bool:
+        """Le dialogue a-t-il des choix, des conditions ou des actions ?
+
+        Sa structure est celle de la langue par défaut ; les répliques
+        (:meth:`lines`) sont alors ses textes, dans l'ordre du fichier : on
+        les traduit, on n'en ajoute pas ici (voir :mod:`orvyx.core.dialogue`).
+        """
+        return dialogue.is_branched(self._dialogue(self.default, key))
+
     def lines(self, code: str, key: str) -> list[str]:
         """Répliques du dialogue ``key`` dans la langue ``code``."""
-        return list(self._files.get(code, {}).get("dialogues", {}).get(key) or [])
+        if self.is_branched(key):
+            value = self._dialogue(code, key)
+            out = []
+            for path in dialogue.text_paths(self._dialogue(self.default, key)):
+                text = dialogue.get_at(value, path)
+                out.append(text if isinstance(text, str) else "")
+            while out and not out[-1] and code != self.default:
+                out.pop()
+            return out
+        return list(self._dialogue(code, key) or [])
 
     def line_count(self, key: str) -> int:
         """Nombre de répliques du dialogue dans la langue qui en a le plus."""
@@ -267,13 +290,20 @@ class LanguageDocument:
         self._history.checkpoint("Edit line")
         lines += [""] * (index + 1 - len(lines))
         lines[index] = value
+        if self.is_branched(key):                   # même structure, textes de la langue
+            structure = self._dialogue(self.default, key)
+            if code == self.default:
+                lines += [""] * (len(dialogue.text_paths(structure)) - len(lines))
+            self._files[code]["dialogues"][key] = dialogue.with_texts(structure, lines)
+            return
         while lines and not lines[-1]:              # pas de répliques vides à la fin
             lines.pop()
         self._files[code]["dialogues"][key] = lines
 
     def insert_line(self, key: str, index: int) -> None:
-        """Insère une réplique vide en ``index`` dans toutes les langues."""
-        if key not in self.dialogue_keys():
+        """Insère une réplique vide en ``index`` dans toutes les langues
+        (pas dans un dialogue à choix)."""
+        if key not in self.dialogue_keys() or self.is_branched(key):
             return
         self._history.checkpoint("Add line")
         for code in self._languages:
@@ -285,8 +315,9 @@ class LanguageDocument:
                 self._files[code]["dialogues"][key] = lines + [""] * (index + 1 - len(lines))
 
     def remove_line(self, key: str, index: int) -> None:
-        """Retire la réplique ``index`` dans toutes les langues."""
-        if not 0 <= index < self.line_count(key):
+        """Retire la réplique ``index`` dans toutes les langues (pas dans un
+        dialogue à choix)."""
+        if not 0 <= index < self.line_count(key) or self.is_branched(key):
             return
         self._history.checkpoint("Remove line")
         for code in self._languages:
@@ -380,7 +411,8 @@ class LanguageDocument:
         data["texts"] = ({str(k): "" if v is None else str(v) for k, v in texts.items()}
                          if isinstance(texts, dict) else {})
         dialogues = data.get("dialogues")
-        data["dialogues"] = ({str(k): _lines(v) for k, v in dialogues.items()}
+        data["dialogues"] = ({str(k): v if dialogue.is_branched(v) else _lines(v)
+                              for k, v in dialogues.items()}
                              if isinstance(dialogues, dict) else {})
         return data
 

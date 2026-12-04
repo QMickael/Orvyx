@@ -81,8 +81,9 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "Open a dialogue of the language file"),
     ActionSpec("open_menu", ("menu",), (), "Open a menu: pause, options or title"),
     ActionSpec("close_menu", (), ("all",), "Close the menu on top (all: every menu)"),
-    ActionSpec("move", ("entity",), ("x", "y", "to", "dx", "dy"),
-               "Move an entity to x, y, to a map object (to), or by dx, dy",
+    ActionSpec("move", ("entity",), ("x", "y", "to", "dx", "dy", "keep"),
+               "Move an entity to x, y, to a map object (to), or by dx, dy; "
+               "keep: it stays there when the scene is loaded again",
                one_of=("x", "y", "to", "dx", "dy")),
     ActionSpec("weather", ("effect",), ("intensity", "fade"),
                "Change the weather: snow, rain or none"),

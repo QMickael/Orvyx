@@ -970,7 +970,7 @@
     </message>
     <message>
         <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="211"/>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="493"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="500"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -1007,49 +1007,54 @@
         <translation>Des répliques ne sont pas traduites</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="414"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="338"/>
+        <source>Dialogue with choices: translate its texts here; its choices, conditions and actions are in the default language file</source>
+        <translation>Dialogue à choix : on traduit ici ses textes ; ses choix, conditions et actions sont dans le fichier de la langue par défaut</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="418"/>
         <source>New text</source>
         <translation>Nouveau texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="414"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="418"/>
         <source>New dialogue</source>
         <translation>Nouveau dialogue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="415"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="419"/>
         <source>Key:</source>
         <translation>Clé :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="417"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="421"/>
         <source>This key already exists.</source>
         <translation>Cette clé existe déjà.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="446"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="450"/>
         <source>Add a language</source>
         <translation>Ajouter une langue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="447"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="451"/>
         <source>Language code (fr, en, es, pt-BR…):</source>
         <translation>Code de la langue (fr, en, es, pt-BR…) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="452"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="456"/>
         <source>Invalid code, or the game already has this language.</source>
         <translation>Code invalide, ou le jeu a déjà cette langue.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="494"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="501"/>
         <source>Could not save:
 {error}</source>
         <translation>Impossible de sauvegarder :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="519"/>
+        <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="526"/>
         <source>Languages</source>
         <translation>Langues</translation>
     </message>

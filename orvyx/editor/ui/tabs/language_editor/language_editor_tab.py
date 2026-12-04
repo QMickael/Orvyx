@@ -335,6 +335,10 @@ class LanguageEditorTab(BaseEditorTab):
             self._refresh_actions()
             return
         codes = doc.languages
+        table.setToolTip(translate(
+            "LangEd", "Dialogue with choices: translate its texts here; its choices, "
+            "conditions and actions are in the default language file")
+            if doc.is_branched(key) else "")
         table.setColumnCount(len(codes))
         table.setHorizontalHeaderLabels([self._header(c) for c in codes])
         count = doc.line_count(key)
@@ -466,8 +470,11 @@ class LanguageEditorTab(BaseEditorTab):
         for action_id in ("file.new", "file.open", "file.save", "key.add", "key.remove",
                           "view.missing"):
             tb.action(action_id).setEnabled(on)
-        tb.action("line.add").setEnabled(on and dialogues and self.current_dialogue() is not None)
-        tb.action("line.remove").setEnabled(on and dialogues and self._lines.rowCount() > 0)
+        key = self.current_dialogue()
+        fixed = bool(on and key is not None and doc.is_branched(key))   # structure du fichier
+        tb.action("line.add").setEnabled(on and dialogues and key is not None and not fixed)
+        tb.action("line.remove").setEnabled(on and dialogues and self._lines.rowCount() > 0
+                                            and not fixed)
         tb.action("edit.undo").setEnabled(bool(doc and doc.can_undo))
         tb.action("edit.redo").setEnabled(bool(doc and doc.can_redo))
         if doc is None:
