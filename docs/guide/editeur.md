@@ -28,7 +28,8 @@ Compose les scènes du jeu.
   colliders et des caméras.
 - **Inspecteur** : les composants de l'entité sélectionnée — Transform, Sprite,
   Corps rigide, Collider boîte ou cercle, Caméra, Script, Source audio,
-  Rendu de tilemap.
+  Rendu de tilemap, Particules (bouton **Aperçu…** : l'effet animé, réglé
+  avec des curseurs, voir [Particules](moteur.md#apercu)).
 - **Projet** : les fichiers du projet. Double-clic sur une scène pour l'ouvrir ;
   glisser une image dans la vue pour créer une entité Sprite.
 

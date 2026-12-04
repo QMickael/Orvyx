@@ -20,6 +20,7 @@ Couleurs : rôles du ThemeManager ; textes : contextes « SceneEd » et « Compo
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
@@ -34,9 +35,13 @@ from orvyx.core.scene import (
 )
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.tabs.scene_editor.particle_preview import ParticlePreviewDialog
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset, resolve_asset
+
+#: Composants qui ont une fenêtre d'aperçu (bouton « Aperçu… » de leur section).
+PREVIEWABLE = ("ParticleEmitter",)
 
 FIELD_HEIGHT = 22
 #: Largeur minimale d'un champ : sans elle, Qt réserve la place du plus grand
@@ -235,8 +240,9 @@ class _ComponentSection(QWidget):
     Bloc pliable pour un composant.
     En-tête : nom + bouton supprimer. Corps : champs générés depuis editor_fields.
     """
-    remove_requested = Signal(str)               # type_id
-    prop_changed     = Signal(str, str, object)  # type_id, key, value
+    remove_requested  = Signal(str)               # type_id
+    prop_changed      = Signal(str, str, object)  # type_id, key, value
+    preview_requested = Signal(str)               # type_id (aperçu des particules)
 
     def __init__(self, comp: ComponentData, parent=None, *, asset_root: str | None = None):
         super().__init__(parent)
@@ -296,6 +302,12 @@ class _ComponentSection(QWidget):
         self._field_labels: list[tuple[QLabel, str]] = []
         self._choice_fields: list[tuple[QComboBox, list]] = []
         self._build_fields()
+        self._btn_preview: QPushButton | None = None
+        if self._comp.type_id in PREVIEWABLE:
+            self._btn_preview = QPushButton()
+            self._btn_preview.setObjectName("inspector_preview")
+            self._btn_preview.clicked.connect(lambda: self.preview_requested.emit(self._comp.type_id))
+            self._form.addRow(self._btn_preview)
         root.addWidget(self._body)
         self.retranslate()
 
@@ -393,6 +405,8 @@ class _ComponentSection(QWidget):
         self._update_expand_icon()
         if self._btn_remove:
             self._btn_remove.setIcon(t.get_icon("nav.close", "danger"))
+        if self._btn_preview:
+            self._btn_preview.setIcon(t.get_icon("particles"))
         for w in self._field_widgets.values():
             if isinstance(w, _ColorButton):
                 w._refresh()
@@ -407,6 +421,9 @@ class _ComponentSection(QWidget):
                 combo.setItemText(i, translate("Components", label))
         if self._btn_remove:
             self._btn_remove.setToolTip(translate("SceneEd", "Remove component"))
+        if self._btn_preview:
+            self._btn_preview.setText(translate("SceneEd", "Preview…"))
+            self._btn_preview.setToolTip(translate("SceneEd", "Animated preview with sliders"))
 
     def sync_from_entity(self, entity: EntityData):
         """Re-lit les propriétés du composant et met à jour les champs."""
@@ -477,6 +494,9 @@ class InspectorPanel(OrvyxDockWidget):
         self._multi_count = 0
         self._last_edit: tuple | None = None    # champ de la dernière modification
         self._asset_root: str | None = None     # racine du projet (chemins des assets)
+        self._preview: ParticlePreviewDialog | None = None
+        #: Taille de la vue du jeu (pixels du monde) pour l'aperçu « tout l'écran ».
+        self.view_size_provider: Callable[[], tuple[float, float]] | None = None
         super().__init__("scene.inspector", QT_TRANSLATE_NOOP("SceneEd", "Inspector"), parent,
                          tr_context="SceneEd", floatable=True, movable=True)
         self._build_ui()
@@ -577,6 +597,12 @@ class InspectorPanel(OrvyxDockWidget):
                 border-radius: {Metrics.RADIUS}px; padding: {Spacing.XS}px {Spacing.MD}px;
             }}
             QPushButton#inspector_add:hover {{ background: {t.get_css("surface.hover")}; }}
+            QPushButton#inspector_preview {{
+                background: {t.get_css("surface")}; color: {t.get_css("text")};
+                border: {Metrics.BORDER}px solid {t.get_css("border")};
+                border-radius: {Metrics.RADIUS}px; padding: {Spacing.XS}px {Spacing.MD}px;
+            }}
+            QPushButton#inspector_preview:hover {{ background: {t.get_css("surface.hover")}; }}
             QPushButton#inspector_add:disabled {{ color: {t.get_css("text.dim")}; }}
         """ + _input_css(t))
         self._btn_add_comp.setIcon(t.get_icon("list.add"))
@@ -626,6 +652,7 @@ class InspectorPanel(OrvyxDockWidget):
         self._multi_count = 0
         self._last_edit = None
         self._clear_sections()
+        self._follow_preview(entity)
         has = entity is not None
         self._header.setEnabled(has)
         self._btn_add_comp.setEnabled(has)
@@ -654,6 +681,7 @@ class InspectorPanel(OrvyxDockWidget):
         """Relit les valeurs (entité déplacée dans la vue…) sans reconstruire."""
         if entity is not None:
             self._entity = entity
+            self._follow_preview(entity)
         self._last_edit = None
         if self._entity is None:
             return
@@ -668,6 +696,7 @@ class InspectorPanel(OrvyxDockWidget):
         section = _ComponentSection(comp, asset_root=self._asset_root)
         section.remove_requested.connect(self._on_remove_comp)
         section.prop_changed.connect(self._on_prop_changed)
+        section.preview_requested.connect(self.open_preview)
         self._content_layout.insertWidget(self._content_layout.count() - 1, section)  # avant l'étirement
         self._sections.append(section)
 
@@ -741,6 +770,8 @@ class InspectorPanel(OrvyxDockWidget):
                 if section.type_id == type_id:
                     self._remove_section(section)
                     break
+            if type_id in PREVIEWABLE:
+                self.close_preview()
             self.component_removed.emit(self._entity.uid, type_id)
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -767,7 +798,7 @@ class InspectorPanel(OrvyxDockWidget):
             self._entity.locked = checked
             self.entity_locked_changed.emit(self._entity.uid, checked)
 
-    def _on_prop_changed(self, type_id: str, key: str, value) -> None:
+    def _on_prop_changed(self, type_id: str, key: str, value, from_preview: bool = False) -> None:
         if self._entity is None:
             return
         comp = self._entity.get_component(type_id)
@@ -776,11 +807,67 @@ class InspectorPanel(OrvyxDockWidget):
         self._checkpoint((self._entity.uid, type_id, key))
         comp.props[key] = value
         linked = comp.reset_linked(key)        # l'effet choisi donne ses réglages
-        if linked:
+        if linked or from_preview:
             for section in self._sections:
                 if section.type_id == type_id:
                     section.sync_from_entity(self._entity)
+        if self._preview is not None and type_id in PREVIEWABLE:
+            self._preview.refresh()
         self.prop_changed.emit(self._entity.uid, type_id, key, value)
         for linked_key in linked:
             self.prop_changed.emit(self._entity.uid, type_id, linked_key,
                                    comp.default_value(linked_key))
+
+    # ──────────────────────────────────────────────────────────────────────────
+    #  Aperçu des particules
+    # ──────────────────────────────────────────────────────────────────────────
+
+    @property
+    def preview(self) -> ParticlePreviewDialog | None:
+        """Fenêtre d'aperçu ouverte (``None`` : aucune)."""
+        return self._preview
+
+    def open_preview(self, type_id: str = "ParticleEmitter") -> ParticlePreviewDialog | None:
+        """Ouvre (ou ramène devant) l'aperçu du composant ``type_id`` de l'entité."""
+        comp = self._entity.get_component(type_id) if self._entity else None
+        if comp is None:
+            return None
+        if self._preview is not None and self._preview.entity_uid != self._entity.uid:
+            self.close_preview()
+        if self._preview is None:
+            view = self.view_size_provider() if self.view_size_provider else (320.0, 240.0)
+            dialog = ParticlePreviewDialog(comp, view, self.window())
+            dialog.entity_uid = self._entity.uid
+            dialog.value_changed.connect(
+                lambda key, value, t=type_id: self._on_prop_changed(t, key, value, True))
+            dialog.destroyed.connect(lambda *_: self._forget_preview(dialog))
+            dialog.finished.connect(lambda *_: self._forget_preview(dialog))
+            self._preview = dialog
+        self._preview.show()
+        self._preview.raise_()
+        self._preview.activateWindow()
+        return self._preview
+
+    def close_preview(self) -> None:
+        """Ferme la fenêtre d'aperçu (s'il y en a une)."""
+        dialog, self._preview = self._preview, None
+        if dialog is not None:
+            dialog.close()
+
+    def _forget_preview(self, dialog: ParticlePreviewDialog) -> None:
+        if self._preview is dialog:
+            self._preview = None
+
+    def _follow_preview(self, entity: EntityData | None) -> None:
+        """Autre entité affichée : l'aperçu suit la même entité (après une
+        annulation, l'objet change) ou se ferme."""
+        if self._preview is None:
+            return
+        comp = None
+        if entity is not None and entity.uid == self._preview.entity_uid:
+            comp = next((entity.get_component(t) for t in PREVIEWABLE
+                         if entity.get_component(t) is not None), None)
+        if comp is None:
+            self.close_preview()
+        else:
+            self._preview.set_component(comp)

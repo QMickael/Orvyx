@@ -144,6 +144,7 @@ class SceneEditorTab(BaseEditorTab):
         self._window.resizeDocks([self._hierarchy, self._project], [300, 260], Qt.Orientation.Vertical)
 
         self._inspector = InspectorPanel(self._window)
+        self._inspector.view_size_provider = self.game_view_size
         self._inspector.setMinimumWidth(230)
         self._window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector)
         self._window.resizeDocks([self._hierarchy, self._inspector], [220, 280],
@@ -462,6 +463,11 @@ class SceneEditorTab(BaseEditorTab):
         """La scène a-t-elle des modifications non enregistrées ?"""
         return self._doc is not None and self._doc.modified
 
+    def shutdown(self) -> None:
+        """Ferme l'aperçu des particules."""
+        self._inspector.close_preview()
+        super().shutdown()
+
     def undo_edit(self) -> None:
         """Annule la dernière modification de la scène."""
         self._on_undo()
@@ -752,6 +758,21 @@ class SceneEditorTab(BaseEditorTab):
     # ──────────────────────────────────────────────────────────────────────────
     #  Rafraîchissement
     # ──────────────────────────────────────────────────────────────────────────
+
+    def game_view_size(self) -> tuple[float, float]:
+        """Vue du jeu en pixels du monde : fenêtre du projet divisée par le zoom
+        de la caméra principale de la scène (comme le CameraManager)."""
+        engine = self.app.project_manager.data.get("engine", {}) if self.app.project_manager.is_open \
+            else {}
+        width, height = float(engine.get("width", 1280)), float(engine.get("height", 720))
+        zoom = 1.0
+        if self._doc is not None:
+            cameras = [e for e in self._doc.all_entities() if e.has_component("Camera")]
+            main = next((e for e in cameras if e.get_component("Camera").props.get("is_main")),
+                        cameras[0] if cameras else None)
+            if main is not None:
+                zoom = float(main.get_component("Camera").props.get("zoom", 1.0) or 1.0)
+        return width / zoom, height / zoom
 
     def _refresh_panels(self) -> None:
         """Après un changement de structure (ajout, annulation…) : les panneaux

@@ -401,3 +401,90 @@ def emitter_from(props: dict, **kwargs: Any) -> Emitter:
                   interval=_number(props, "interval", DEFAULT_INTERVAL))
     values.update(kwargs)
     return Emitter(**values)
+
+
+#: Au-delà, les nouvelles particules sont ignorées.
+MAX_PARTICLES = 3000
+
+#: Marge autour de la vue d'un effet « tout l'écran » (pixels du monde).
+SCREEN_MARGIN = 32
+
+
+def screen_zone(cx: float, cy: float, view_w: float, view_h: float) -> tuple[float, float,
+                                                                              float, float]:
+    """Zone d'émission ``(x, y, largeur, hauteur)`` d'un effet « tout l'écran »
+    pour une vue de centre ``(cx, cy)``."""
+    return cx, cy, view_w + SCREEN_MARGIN, view_h + SCREEN_MARGIN
+
+
+def prefill_count(emitter: Emitter) -> int:
+    """Particules déjà en place quand un effet « tout l'écran » commence."""
+    fx = emitter.effect_data
+    return round(emitter.rate * (fx.life[0] + fx.life[1]) / 2)
+
+
+class Simulation:
+    """Un émetteur seul et ses particules, au même déroulé que le moteur.
+
+    Sert à l'aperçu des particules de ScenEd : à chaque pas, l'émetteur
+    émet (:meth:`Emitter.count`), les nouvelles particules naissent
+    (:func:`spawn`), puis toutes vivent (:func:`step`) — comme dans
+    :class:`~orvyx.runtime.managers.particles.ParticleManager`.
+
+    Args:
+        emitter: l'émetteur.
+        zone: zone d'émission ``(x, y, largeur, hauteur)`` (centre).
+        rng: tirages aléatoires (graine fixe : aperçu reproductible).
+    """
+
+    def __init__(self, emitter: Emitter, zone: tuple[float, float, float, float],
+                 rng: random.Random | None = None) -> None:
+        self.emitter = emitter
+        self.zone = zone
+        self.rng = rng or random.Random()
+        self.particles: list[Particle] = []
+
+    def spawn(self) -> Particle | None:
+        """Une particule de plus (``None`` : trop de particules)."""
+        if len(self.particles) >= MAX_PARTICLES:
+            return None
+        p = spawn(self.emitter.effect_data, self.rng, *self.zone, 0)
+        self.particles.append(p)
+        return p
+
+    def update(self, dt: float) -> None:
+        """Avance de ``dt`` secondes."""
+        if self.emitter.active:
+            for _ in range(self.emitter.count(dt)):
+                self.spawn()
+        self.particles = step(self.particles, dt)
+
+    def prefill(self) -> None:
+        """Effet déjà en place (neige, pluie « tout l'écran »)."""
+        for _ in range(prefill_count(self.emitter)):
+            p = self.spawn()
+            if p is not None:
+                p.age = self.rng.uniform(0, p.life)
+
+    def burst(self, count: int | None = None) -> int:
+        """Une gerbe tout de suite (par défaut : la rafale de l'émetteur).
+
+        Returns:
+            Le nombre de particules émises.
+        """
+        n = count if count is not None else (self.emitter.burst or self.emitter.effect_data.burst)
+        return sum(self.spawn() is not None for _ in range(n))
+
+    def restart(self) -> None:
+        """Repart de zéro : plus de particules, l'émetteur recommence."""
+        self.particles = []
+        self.emitter.restart()
+        if self.emitter.screen:
+            self.prefill()
+
+    def set_emitter(self, emitter: Emitter) -> None:
+        """Nouveaux réglages : les particules vivantes finissent leur vie,
+        l'émission continue là où elle en était."""
+        old = self.emitter
+        emitter._carry, emitter._clock, emitter._fired = old._carry, old._clock, old._fired
+        self.emitter = emitter

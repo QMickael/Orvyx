@@ -144,6 +144,22 @@ Un réglage qu'on ne touche pas garde la valeur de l'effet ; changer d'effet
 remet tous les réglages à ceux du nouvel effet. Les réglages de l'émetteur
 « Météo » d'une scène s'appliquent à sa neige ou à sa pluie.
 
+### Aperçu
+
+Le bouton **Aperçu…** du composant ouvre une fenêtre qui anime l'effet, avec
+des curseurs pour la largeur, la hauteur, le débit, la vitesse, la durée de
+vie, les tailles et la gravité :
+
+- chaque changement s'applique tout de suite à la scène (l'inspecteur suit),
+  et s'annule avec Ctrl+Z — un glissement de curseur s'annule d'un coup ;
+- **Pause** fige l'animation, **Rejouer** repart de zéro, **Rafale** émet
+  une rafale tout de suite ;
+- un effet « tout l'écran » est montré dans un cadre de la taille de la vue
+  du jeu (fenêtre du projet, zoom de la caméra principale).
+
+L'aperçu simule les particules exactement comme le moteur : ce qu'on y règle
+est ce qu'on verra en jeu.
+
 ## Météo
 
 La neige et la pluie « tout l'écran » d'une scène sont sa **météo**. Une
