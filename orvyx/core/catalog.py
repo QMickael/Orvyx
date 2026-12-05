@@ -5,7 +5,7 @@ voir la faute de frappe qu'en jeu), les éditeurs proposent les noms qui
 existent. :func:`build` les rassemble :
 
 - scènes, menus (ceux du moteur et ``menus/*.json``), sons, images ;
-- clés de dialogue et de texte des fichiers de langue ;
+- clés de dialogue et de texte des fichiers de langue ; objets (``items/*.json``) ;
 - objets des cartes, par scène (zones, points, chemins de ronde) ;
 - variables : celles qu'une action écrit (``set``, ``add``, ``toggle``, ou un
   script : ``self.game["x"] = …``) et celles qu'une condition lit.
@@ -32,12 +32,13 @@ from orvyx.core.scene import SceneDocument
 from orvyx.core.tilemap import ObjectLayer, TilemapDocument, property_items
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import brain as brain_format
+from orvyx.runtime import items as items_format
 from orvyx.runtime import menus as menu_format
 from orvyx.runtime.texts import BUILTIN_TEXTS
 
 #: Sortes de valeurs (argument ``kind`` de :meth:`Catalog.choices`).
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
-         "object", "path", "spawn", "effect", "weather")
+         "object", "path", "spawn", "effect", "weather", "item")
 
 #: Entités que les actions nomment toujours (l'entité elle-même, le joueur).
 SPECIAL_ENTITIES = ("self", "player")
@@ -47,7 +48,7 @@ WEATHERS = (*particles.WEATHER_EFFECTS, "none")
 SOUND_EXTENSIONS = (".wav", ".ogg", ".mp3", ".flac")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")
 #: Dossiers lus pour l'empreinte du projet (voir :func:`fingerprint`).
-FOLDERS = ("scenes", "maps", "lang", "menus", "scripts", "assets")
+FOLDERS = ("scenes", "maps", "lang", "menus", "scripts", "assets", "items")
 
 # Variables écrites ou lues par un script : self.game["x"] = …, self.state.get("x")…
 _SCRIPT_WRITE = re.compile(
@@ -92,6 +93,7 @@ class Catalog:
     texts: list[str] = field(default_factory=list)
     sounds: list[str] = field(default_factory=list)
     images: list[str] = field(default_factory=list)
+    items: list[str] = field(default_factory=list)
     written: set[str] = field(default_factory=set)
     read: set[str] = field(default_factory=set)
     scene_maps: dict[str, list[str]] = field(default_factory=dict)
@@ -149,8 +151,8 @@ class Catalog:
         if kind == "weather":
             return list(WEATHERS)
         return list({"scene": self.scenes, "menu": self.menus, "dialogue": self.dialogues,
-                     "text": self.texts, "sound": self.sounds, "image": self.images}
-                    .get(kind, []))
+                     "text": self.texts, "sound": self.sounds, "image": self.images,
+                     "item": self.items}.get(kind, []))
 
     def known(self, kind: str, value: Any, scene: str | None = None) -> bool | None:
         """La valeur existe-t-elle ? ``None`` : on ne peut pas le dire (entités
@@ -202,6 +204,13 @@ def build(root: str | Path | None) -> Catalog:
     assets = [p for p in sorted(root.rglob("*")) if p.is_file() and _in_project(root, p)]
     catalog.sounds = [_rel(root, p) for p in assets if p.suffix.lower() in SOUND_EXTENSIONS]
     catalog.images = [_rel(root, p) for p in assets if p.suffix.lower() in IMAGE_EXTENSIONS]
+    items_dir = root / items_format.FOLDER
+    catalog.items = [p.stem for p in sorted(items_dir.glob("*.json"))] if items_dir.is_dir() else []
+    for path in sorted(items_dir.glob("*.json")) if items_dir.is_dir() else ():
+        try:
+            _actions(items_format.read(path.read_text(encoding="utf-8")).get("use"), catalog)
+        except (OSError, ValueError):
+            pass
 
     languages = _languages(root)
     if languages is not None:

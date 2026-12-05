@@ -56,9 +56,26 @@ animation), que l'éditeur n'utilise pas encore.
 ## Les menus `menus/*.json`
 
 Facultatifs. Chaque fichier décrit un écran du jeu ; `menus/title.json`,
-`menus/pause.json` et `menus/options.json` remplacent les menus du moteur.
+`menus/pause.json`, `menus/options.json`, `menus/inventory.json` et `menus/defeat.json`
+remplacent les menus du moteur.
 Le format est décrit dans [Menus à soi](moteur.md#menus-a-soi) ; ScreenEd
 les construit sans écrire de JSON.
+
+## Les objets `items/*.json`
+
+Facultatifs. Un fichier par objet du jeu, son nom de fichier est
+l'identifiant de l'objet (`items/potion.json` → `potion`) :
+
+```json
+{"name": "item.potion", "description": "item.potion.desc",
+ "icon": "assets/items/potion.png", "stack": true, "price": 10,
+ "use": [{"action": "heal", "amount": 3}], "consume": true}
+```
+
+`name` et `description` sont des textes ou des clés des fichiers de langue ;
+`stack` : on peut en avoir plusieurs ; `use` : actions quand le joueur
+l'utilise ; `consume` : l'utiliser le retire. **Jeu → Objets du jeu…** les
+édite sans ouvrir de JSON (voir [Inventaire](moteur.md#inventaire)).
 
 ## `main.py`
 

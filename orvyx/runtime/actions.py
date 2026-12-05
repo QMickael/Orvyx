@@ -101,6 +101,10 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("new_game", (), (), "Start a new game (from the first scene)"),
     ActionSpec("continue", (), (), "Resume the saved game"),
     ActionSpec("load_game", (), ("slot",), "Load the saved game (defeat menu)"),
+    ActionSpec("give", ("item",), ("count",), "Give items to the player (1 by default)"),
+    ActionSpec("take", ("item",), ("count",),
+               "Take items from the player (fails if there are not enough)"),
+    ActionSpec("use_item", ("item",), (), "The player uses an item (its use actions)"),
     ActionSpec("restart", (), (), "Restart the current scene, the player healed"),
 )}
 
@@ -112,6 +116,7 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "scene": ("scene",),          # la scène courante est ce fichier
     "in_zone": ("zone",),         # l'entité (``entity``, par défaut le joueur) est dans la zone
     "saved": (),                  # une sauvegarde existe
+    "has_item": ("item",),        # le joueur a l'objet (``count`` : au moins tant)
     "title_screen": (),           # le jeu a un menu titre
     "languages": (),              # le jeu propose plusieurs langues
     "player_near": ("distance",), # le joueur est à moins de ``distance`` pixels de l'entité

@@ -173,6 +173,20 @@ class UIManager(Manager):
         color = selected if chosen else normal
         cx, cy = placed.center
         label = placed.label
+        if kind == "button" and element.get("image"):          # icône, puis le texte
+            icon = menus.icon_size(size)
+            render.add_ui_image(owner, self.engine.resources.resolve(str(element["image"])),
+                                placed.x, cy - icon / 2, icon, icon, layer=layer)
+            text_left = placed.x + icon + menus.ICON_GAP
+            if chosen:                           # les repères encadrent l'icône et le texte
+                for mark, x, anchor in (("›", placed.x - menus.ICON_GAP, "right"),
+                                        ("‹", placed.x + placed.width + menus.ICON_GAP, "left")):
+                    render.add_text(owner, mark, x, cy, font_size=size, color=color,
+                                    anchor_x=anchor, anchor_y="center", layer=layer, font=font)
+            render.add_text(owner, label, (text_left + placed.x + placed.width) / 2, cy,
+                            font_size=size, color=color, anchor_x="center", anchor_y="center",
+                            layer=layer, font=font)
+            return
         if kind in ("text", "button", "choice"):
             if chosen and kind != "text":
                 label = f"›  {label}  ‹"

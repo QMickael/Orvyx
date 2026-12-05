@@ -165,6 +165,34 @@ perdus, source), `health.healed` (entité, points rendus), `health.dead`
 30}` lit cette vie : un loup blessé peut passer dans un état « Fuite » de son
 Cerveau.
 
+## Inventaire
+
+Les objets du jeu sont décrits dans `items/*.json` (voir [le format du
+projet](format-projet.md#les-objets-itemsjson)) : nom et description
+(traduits), icône, s'empile ou non, prix, actions quand on l'utilise, se
+consomme ou non. **Jeu → Objets du jeu…** les édite dans l'éditeur.
+
+Le joueur les reçoit sans script :
+
+| Action ou test | Effet |
+|---|---|
+| `{"action": "give", "item": "potion", "count": 2}` | donne des objets (un seul s'il ne s'empile pas) |
+| `{"action": "take", "item": "cle"}` | en retire ; échoue s'il n'y en a pas assez |
+| `{"action": "use_item", "item": "potion"}` | le joueur l'utilise (ses actions, puis il disparaît s'il se consomme) |
+| `{"check": "has_item", "item": "cle", "count": 1}` | le joueur en a au moins tant |
+
+L'inventaire est rangé dans la mémoire de la partie (`self.game["inventaire"]`) :
+il est sauvegardé avec elle. Un script s'en sert aussi :
+`self.engine.inventory.give("potion")`, `.take(…)`, `.has(…)`, `.use(…)`,
+`.contents`.
+
+**Menu Inventaire** : touche **I** ou **Tab** (bouton **Y** de la manette), ou
+« Inventaire » dans la pause. Il montre chaque objet (icône, nom, nombre) et
+la description de celui qu'on choisit ; Entrée l'utilise (une potion soigne).
+La même touche le referme. Un `menus/inventory.json` du projet le remplace :
+l'élément d'`id` `items` y devient la liste des objets, l'élément
+`description` la description.
+
 ## Murs, zones et portes (TileMapEd)
 
 Ils se dessinent avec les outils d'objets de TileMapEd (voir le
@@ -492,6 +520,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `heal` | `amount` (toute la vie par défaut), `entity` (le joueur par défaut) | rend de la vie |
 | `new_game` | | lance une nouvelle partie |
 | `load_game` | `slot` | reprend la sauvegarde (menu de défaite) |
+| `give`, `take`, `use_item` | `item`, `count` | objets du joueur (voir [Inventaire](#inventaire)) |
 | `restart` | | recommence la scène, le joueur soigné |
 | `continue` | | reprend la sauvegarde |
 
@@ -514,6 +543,7 @@ pour l'inverse), une comparaison `{"if": "pieces", "ge": 10}` (`eq`, `ne`,
 `lt`, `le`, `gt`, `ge`, `in`), `{"not": …}`, `{"all": [...]}`, `{"any": [...]}`,
 ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
 `{"check": "in_zone", "zone": "Pré"}`, `{"check": "saved"}`,
+`{"check": "has_item", "item": "cle"}`,
 `{"check": "player_near", "distance": 40}` (le joueur est à moins de 40 pixels
 de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`.
 Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et

@@ -82,7 +82,7 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     assert (garde.x, garde.y) != garde_avant                       # il s'est écarté
     garde_ecarte = (garde.x, garde.y)
     _parler(engine, "Coffre")
-    assert "Épée en bois" in engine.scripts.game["inventaire"]
+    assert engine.inventory.has("epee_bois")
     _aller(engine, 520, 120)
     heros_sauve = (_heros(engine).x, _heros(engine).y)
     _pause_sauvegarder(engine)
@@ -99,16 +99,15 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     assert (_heros(engine).x, _heros(engine).y) == pytest.approx(heros_sauve, abs=0.5)
     garde = _entite(engine, "Garde du pont")
     assert (garde.x, garde.y) == pytest.approx(garde_ecarte)       # resté écarté
-    assert engine.scripts.game["inventaire"] == ["Épée en bois", "3 pièces d'or"]
+    assert engine.inventory.contents == {"epee_bois": 1, "piece_or": 3, "potion": 1}
     _parler(engine, "Coffre")                                       # vide : rien de plus
-    assert engine.scripts.game["inventaire"] == ["Épée en bois", "3 pièces d'or"]
+    assert engine.inventory.contents == {"epee_bois": 1, "piece_or": 3, "potion": 1}
 
     # --- « Nouvelle partie » repart de zéro ---
     _tape(engine, key.ESCAPE)
-    _tape(engine, key.DOWN)
-    _tape(engine, key.DOWN)
-    _tape(engine, key.DOWN)
-    assert engine.ui.menu_lines[3] == "Menu principal"
+    for _ in range(4):
+        _tape(engine, key.DOWN)
+    assert engine.ui.menu_lines[4] == "Menu principal"
     _tape(engine, key.RETURN)
     _tape(engine, key.DOWN)                                         # Continuer → Nouvelle partie
     _tape(engine, key.RETURN)
@@ -197,7 +196,7 @@ def test_sauvegarde_impossible(tmp_path, monkeypatch, caplog):
 def test_menus_en_anglais(tmp_path):
     engine = _engine(_projet(tmp_path, langues=("en",)))
     _tape(engine, key.ESCAPE)
-    assert engine.ui.menu_lines[:3] == ["Back to the game", "Save", "Options"]    # reprise : texte du projet
+    assert engine.ui.menu_lines[:4] == ["Back to the game", "Save", "Inventory", "Options"]    # reprise : texte du projet
     _tape(engine, key.DOWN)
     _tape(engine, key.RETURN)
     assert engine.ui.menu_lines[1] == "Game saved"

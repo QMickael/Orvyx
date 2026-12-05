@@ -75,6 +75,10 @@ ELEMENT_KEYS = ("type", "id", "text", "image", "action", "value", "anchor", "x",
                 "height", "size", "color", "selected_color", "font", "if", "order", "margin",
                 "after", "hide_if_failed", "step")
 
+#: Icône d'un bouton (réglage ``image``) : côté (part de la taille du texte), écart au texte.
+ICON_RATIO = 1.4
+ICON_GAP = 10
+
 #: Mise en page par défaut.
 TEXT_SIZE = 20
 TEXT_COLOR = "#f0f0f0"
@@ -107,6 +111,8 @@ DEFAULT_MENUS: dict[str, dict] = {
              "action": {"action": "close_menu"}},
             {"type": "button", "id": "save", "text": "menu.save", "action": {"action": "save"},
              "after": {"ok": "menu.saved", "failed": "menu.save_failed"}},
+            {"type": "button", "id": "inventory", "text": "menu.inventory",
+             "action": {"action": "open_menu", "menu": "inventory"}},
             {"type": "button", "id": "options", "text": "menu.options",
              "action": {"action": "open_menu", "menu": "options"}},
             {"type": "button", "id": "main_menu", "text": "menu.main_menu",
@@ -127,6 +133,18 @@ DEFAULT_MENUS: dict[str, dict] = {
             {"type": "slider", "id": "music", "text": "options.music", "value": "music_volume"},
             {"type": "slider", "id": "sounds", "text": "options.sounds",
              "value": "sound_volume"},
+            {"type": "button", "id": "back", "text": "menu.back",
+             "action": {"action": "close_menu"}},
+        ],
+    },
+    # Les objets du joueur (InventoryScreen) : « items » devient une ligne par objet,
+    # « description » montre celle de l'objet choisi.
+    "inventory": {
+        "close_on_pause": True,
+        "elements": [
+            {"type": "text", "text": "menu.inventory", "size": 32, "margin": 24},
+            {"type": "text", "id": "items", "text": "menu.inventory_empty"},
+            {"type": "text", "id": "description", "text": "", "size": 16, "margin": 12},
             {"type": "button", "id": "back", "text": "menu.back",
              "action": {"action": "close_menu"}},
         ],
@@ -263,6 +281,11 @@ def style(menu: dict, element: dict, key: str, default: Any) -> Any:
     return default
 
 
+def icon_size(text_size: float) -> float:
+    """Côté de l'icône d'un bouton (``image``) pour un texte de ``text_size``."""
+    return round(text_size * ICON_RATIO)
+
+
 def element_size(menu: dict, element: dict, label: str,
                  measure: Callable[[str, float, str | None], tuple[float, float]],
                  image_size: Callable[[str], tuple[float, float]]) -> tuple[float, float]:
@@ -280,6 +303,9 @@ def element_size(menu: dict, element: dict, label: str,
         return w, h
     size = float(style(menu, element, "size", TEXT_SIZE))
     w, h = measure(label, size, style(menu, element, "font", None))
+    if kind == "button" and element.get("image"):          # icône devant le texte
+        icon = icon_size(size)
+        return icon + ICON_GAP + w, max(h, icon)
     if kind == "slider":
         return w + SLIDER_GAP + SLIDER_WIDTH, max(h, SLIDER_HEIGHT)
     if kind == "checkbox":

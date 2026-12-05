@@ -21,6 +21,8 @@
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.ai
 ::: orvyx.runtime.managers.health
+::: orvyx.runtime.managers.inventory
+::: orvyx.runtime.items
 ::: orvyx.runtime.managers.objects
 ::: orvyx.runtime.managers.animation
 ::: orvyx.runtime.managers.ui

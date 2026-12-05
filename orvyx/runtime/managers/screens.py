@@ -43,6 +43,8 @@ MENUS_FOLDER = "menus"
 DEFEAT_DELAY = 1.0
 #: Menu ouvert quand le joueur tombe.
 DEFEAT_MENU = "defeat"
+#: Menu de l'inventaire (touche ``inventory``, ou depuis la pause).
+INVENTORY_MENU = "inventory"
 
 log = logging.getLogger(__name__)
 
@@ -137,9 +139,15 @@ class GameScreen(Screen):
     pauses_game = False
 
     def update(self, dt: float) -> None:
-        """Ouvre la pause sur l'action ``pause``."""
-        if self.engine.input.pressed("pause"):
+        """Ouvre la pause sur l'action ``pause``, l'inventaire sur ``inventory``
+        (pas pendant un dialogue)."""
+        inp = self.engine.input
+        if inp.pressed("pause"):
             self.manager.push(PauseScreen(self.manager))
+        elif inp.pressed("inventory"):
+            dialog = getattr(self.engine, "dialog", None)
+            if dialog is None or not dialog.active:
+                self.manager.open_menu(INVENTORY_MENU)
 
 
 class MenuScreen(Screen):
@@ -354,6 +362,68 @@ class PauseScreen(MenuScreen):
         super().__init__(manager, "pause")
 
 
+class InventoryScreen(MenuScreen):
+    """Inventaire (menu ``inventory``) : les objets du joueur.
+
+    Dans le menu, l'élément d'``id`` ``items`` est remplacé par une ligne par
+    objet (icône, nom, nombre) quand le sac n'est pas vide ; valider une ligne
+    utilise l'objet (action ``use_item``). L'élément ``description`` montre
+    celle de l'objet choisi. Un ``menus/inventory.json`` du projet peut donc
+    changer la mise en page en gardant ces deux éléments.
+    """
+
+    def __init__(self, manager: ScreenManager) -> None:
+        super().__init__(manager, INVENTORY_MENU)
+
+    @property
+    def elements(self) -> list[dict]:
+        """Les éléments du menu, avec les objets du sac."""
+        inventory = getattr(self.engine, "inventory", None)
+        contents = inventory.contents if inventory is not None else {}
+        elements: list[dict] = []
+        description = None
+        for element in super().elements:
+            if element.get("id") == "items" and contents:
+                for item, count in contents.items():
+                    spec = inventory.items.get(item, {})
+                    name = inventory.item_name(item)
+                    line = {"type": "button", "id": f"item:{item}",
+                            "text": f"{name}  ×{count}" if count > 1 or spec.get("stack") else name,
+                            "action": {"action": "use_item", "item": item}
+                            if inventory.can_use(item) else []}
+                    if spec.get("icon"):
+                        line["image"] = spec["icon"]
+                    elements.append({**{k: v for k, v in element.items()
+                                        if k not in ("type", "id", "text")}, **line})
+            elif element.get("id") == "description":
+                description = len(elements)
+                elements.append(dict(element))
+            else:
+                elements.append(element)
+        if description is not None:
+            chosen = self.chosen_item(elements)
+            text = inventory.description(chosen) if chosen and inventory is not None else ""
+            elements[description]["text"] = text
+        return elements
+
+    def chosen_item(self, elements: list[dict] | None = None) -> str | None:
+        """Objet de la ligne choisie (``None`` : une autre ligne)."""
+        elements = elements if elements is not None else self.elements
+        index = getattr(self, "_item_index", None)
+        selected = getattr(self, "selected", 0)
+        if not index or selected >= len(index) or index[selected] >= len(elements):
+            return None
+        element_id = str(elements[index[selected]].get("id") or "")
+        return element_id[5:] if element_id.startswith("item:") else None
+
+    def update(self, dt: float) -> None:
+        """La touche de l'inventaire le referme."""
+        if self.engine.input.pressed("inventory"):
+            self.manager.pop()
+            return
+        super().update(dt)
+
+
 class OptionsScreen(MenuScreen):
     """Options (menu ``options``) : plein écran, langue, volumes."""
 
@@ -364,6 +434,7 @@ class OptionsScreen(MenuScreen):
 #: Écrans des menus du moteur (les autres menus sont des :class:`MenuScreen`).
 SCREEN_CLASSES: dict[str, type[MenuScreen]] = {
     "title": TitleScreen, "pause": PauseScreen, "options": OptionsScreen,
+    "inventory": InventoryScreen,
 }
 
 
