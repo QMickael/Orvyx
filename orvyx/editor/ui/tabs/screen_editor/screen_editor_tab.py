@@ -603,6 +603,16 @@ class ScreenEditorTab(BaseEditorTab):
         if self._doc is not None and self._doc.redo():
             self.refresh()
 
+    def reveal(self, path, ref: tuple = ()) -> bool:
+        """Ouvre le menu du fichier ``path`` (``menus/<nom>.json``) ; ``ref``
+        ``("element", index)`` y choisit l'élément."""
+        name = Path(path).stem
+        if (self._doc is None or self._doc.name != name) and not self.open_menu(name):
+            return False
+        if len(ref) == 2 and ref[0] == "element":
+            self.select(ref[1])
+        return True
+
     def maybe_save(self) -> bool:
         """Menu modifié : propose de l'enregistrer. ``False`` = annulé."""
         if not self.has_unsaved_changes():

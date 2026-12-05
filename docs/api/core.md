@@ -7,5 +7,6 @@
 ::: orvyx.core.language
 ::: orvyx.core.dialogue
 ::: orvyx.core.particles
+::: orvyx.core.checks
 ::: orvyx.core.undo
 ::: orvyx.core.fileio

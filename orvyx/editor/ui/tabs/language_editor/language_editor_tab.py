@@ -528,6 +528,23 @@ class LanguageEditorTab(BaseEditorTab):
         if self._doc is not None and self._doc.redo():
             self.refresh()
 
+    def reveal(self, path, ref: tuple = ()) -> bool:
+        """Montre le texte (``("text", clé)``) ou le dialogue (``("dialogue", clé)``)
+        des fichiers de langue."""
+        if self._doc is None:
+            return False
+        if len(ref) == 2 and ref[0] == "dialogue":
+            self.show_page(PAGE_DIALOGUES)
+            self.select_dialogue(ref[1])
+        elif len(ref) == 2 and ref[0] == "text":
+            self.show_page(PAGE_TEXTS)
+            for row in range(self._texts.rowCount()):
+                item = self._texts.item(row, 0)
+                if item is not None and item.data(Qt.ItemDataRole.UserRole) == ref[1]:
+                    self._texts.setCurrentCell(row, 1)
+                    break
+        return True
+
     def maybe_save(self) -> bool:
         """Langues modifiées : propose de les enregistrer. ``False`` = annulé."""
         if not self.has_unsaved_changes():

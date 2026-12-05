@@ -1,0 +1,616 @@
+"""Vérification d'un projet : les références cassées, avant de lancer le jeu.
+
+Une faute de frappe dans un nom de scène, de dialogue ou d'objet de carte ne
+se voit d'habitude qu'en jeu, au moment où elle sert. :func:`check_project`
+parcourt tout le projet et rend la liste des problèmes :
+
+- manifeste : scènes, images, sons et police qui n'existent pas ;
+- scènes : fichiers d'un composant absents (image, carte, son, script),
+  dialogue inconnu, effet de particules inconnu, zone d'errance ou chemin de
+  ronde introuvables dans les cartes de la scène, états d'IA invalides ou
+  jamais atteints, actions et conditions des états ;
+- cartes : images des tilesets ; propriétés des objets (porte vers une scène
+  absente, point d'arrivée introuvable, dialogue, particules, météo,
+  actions) ;
+- langues : fichier illisible, dialogues invalides (``goto`` vers un dialogue
+  inconnu, actions…), branches jamais atteintes, traductions manquantes ;
+- menus (``menus/*.json``) : format, images, actions, textes ;
+- scripts (``scripts/*.py``) : erreurs de syntaxe.
+
+Les actions et conditions (voir :mod:`orvyx.runtime.actions`) sont vérifiées
+deux fois : leur format, puis ce qu'elles nomment (scène, son, dialogue,
+menu, entité, objet de carte).
+
+Chaque problème dit où il est (:class:`Problem`) : l'éditeur ouvre le bon
+fichier au bon endroit, ``orvyx check`` l'écrit dans le terminal.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from orvyx.core import dialogue as dialogue_format
+from orvyx.core import particles
+from orvyx.core.language import LANG_FOLDER, LanguageDocument
+from orvyx.core.project import find_project_file
+from orvyx.core.scene import SceneDocument
+from orvyx.core.tilemap import ObjectLayer, TilemapDocument, property_items
+from orvyx.runtime import actions as fmt
+from orvyx.runtime import brain as brain_format
+from orvyx.runtime import menus as menu_format
+from orvyx.runtime.texts import BUILTIN_TEXTS
+
+#: Gravité d'un problème : le jeu se trompera (erreur), ou c'est sans doute un
+#: oubli (avertissement : traduction manquante, état jamais atteint…).
+ERROR, WARNING = "error", "warning"
+
+# Propriétés des objets de carte lues par le moteur (voir les managers).
+TARGET_KEYS = ("cible", "target", "scene")
+SPAWN_KEYS = ("arrivee", "arrivée", "spawn")
+DIALOGUE_KEYS = ("dialogue",)
+PARTICLE_KEYS = ("particules", "particles")
+WEATHER_KEYS = ("meteo", "météo", "weather")
+WEATHER_NONE = ("", "aucune", "aucun", "none", "stop", "rien", "beau", "clair")
+ACTION_KEYS = ("action", "actions", "action_sortie", "exit_action")
+
+#: Entités que les actions nomment sans qu'elles soient dans la scène.
+SPECIAL_ENTITIES = ("", "self", "player", "joueur")
+
+MENU_FOLDER = "menus"
+SCRIPT_FOLDER = "scripts"
+
+#: Un texte de menu qui ressemble à une clé (``menu.credits``) doit en être une.
+_KEY_PATTERN = re.compile(r"^[A-Za-z_][\w-]*(\.[\w-]+)+$")
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Un problème du projet.
+
+    Attributes:
+        severity: :data:`ERROR` ou :data:`WARNING`.
+        file: fichier concerné, relatif au projet (``scenes/village.scene``).
+        where: endroit dans le fichier, lisible (« entité « Garde du pont » »).
+        message: ce qui ne va pas.
+        ref: endroit pour l'éditeur : ``("entity", uid[, état])``,
+            ``("object", calque, id)``, ``("dialogue", clé)``, ``("text", clé)``,
+            ``("element", index)``, ``("line", numéro)`` ; vide : le fichier.
+    """
+
+    severity: str
+    file: str
+    where: str
+    message: str
+    ref: tuple = field(default=())
+
+    @property
+    def is_error(self) -> bool:
+        """Est-ce une erreur (et non un avertissement) ?"""
+        return self.severity == ERROR
+
+    def __str__(self) -> str:
+        where = f" ({self.where})" if self.where else ""
+        label = "erreur" if self.is_error else "avertissement"
+        return f"{self.file}{where} : {label} : {self.message}"
+
+
+@dataclass
+class _Context:
+    """Ce que les actions d'un endroit peuvent nommer : entités et objets de carte
+    (``None`` : inconnu, on ne vérifie pas)."""
+
+    entities: set[str] | None = None
+    objects: set[str] | None = None
+
+
+def check_project(root: str | Path) -> list[Problem]:
+    """Problèmes du projet de ``root`` : les erreurs d'abord, puis par fichier.
+
+    Raises:
+        FileNotFoundError: pas de manifeste ``.orvyx`` dans ``root``.
+    """
+    return _Checker(Path(root)).run()
+
+
+def count(problems: Iterable[Problem]) -> tuple[int, int]:
+    """Nombre d'erreurs et d'avertissements."""
+    problems = list(problems)
+    errors = sum(1 for p in problems if p.is_error)
+    return errors, len(problems) - errors
+
+
+def map_objects(document: TilemapDocument) -> set[str]:
+    """Noms des objets d'une carte (calques d'objets)."""
+    return {obj.name for layer in document.layers if isinstance(layer, ObjectLayer)
+            for obj in layer.objects if obj.name}
+
+
+def has_path(objects: set[str], name: str) -> bool:
+    """Le chemin de ronde ``name`` existe-t-il : un objet de ce nom, ou des
+    points « nom 1 », « nom 2 »… (comme l'IA les cherche)."""
+    if name in objects:
+        return True
+    return any(o.startswith(name) and o[len(name):].strip().isdigit() for o in objects)
+
+
+def _first(props: dict, keys: tuple[str, ...]) -> Any:
+    for k in keys:
+        value = props.get(k)
+        if value not in (None, ""):
+            return value
+    return None
+
+
+class _Checker:
+    """Un passage de vérification (garde ce qui est lu : cartes, langues…)."""
+
+    def __init__(self, root: Path) -> None:
+        manifest = find_project_file(root)
+        if manifest is None:
+            raise FileNotFoundError(f"Aucun projet .orvyx dans {root}")
+        self.root = root
+        self.manifest = manifest
+        self.problems: list[Problem] = []
+        self.data: dict = {}
+        self.scenes: list[str] = []
+        self._maps: dict[Path, TilemapDocument | None] = {}
+        self._scene_objects: dict[str, set[str] | None] = {}
+        self._scene_docs: dict[str, SceneDocument | None] = {}
+        self.languages: LanguageDocument | None = None
+        self.dialogues: set[str] = set()
+        self.texts: set[str] = set()
+
+    # --- outils -------------------------------------------------------------------
+
+    def add(self, severity: str, file: str | Path, where: str, message: str,
+            ref: tuple = ()) -> None:
+        self.problems.append(Problem(severity, self.rel(file), where, message, ref))
+
+    def rel(self, path: str | Path) -> str:
+        path = Path(path)
+        try:
+            return path.resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+    def exists(self, relative: str, folder: Path | None = None) -> bool:
+        return bool(relative) and ((folder or self.root) / relative).is_file()
+
+    def map_document(self, path: Path) -> TilemapDocument | None:
+        """Carte lue une seule fois (``None`` : illisible, déjà signalé)."""
+        path = path.resolve()
+        if path not in self._maps:
+            try:
+                self._maps[path] = TilemapDocument.load_file(path)
+            except Exception as e:  # noqa: BLE001 — une carte abîmée est un problème du projet
+                self._maps[path] = None
+                self.add(ERROR, path, "", f"carte illisible : {e}")
+        return self._maps[path]
+
+    def scene_document(self, scene: str) -> SceneDocument | None:
+        """Scène lue une seule fois (``None`` : absente ou illisible)."""
+        if scene not in self._scene_docs:
+            path = self.root / scene
+            doc = None
+            if path.is_file():
+                try:
+                    doc = SceneDocument.load(path)
+                except Exception as e:  # noqa: BLE001
+                    self.add(ERROR, path, "", f"scène illisible : {e}")
+            self._scene_docs[scene] = doc
+        return self._scene_docs[scene]
+
+    def scene_objects(self, scene: str) -> set[str] | None:
+        """Objets des cartes d'une scène (``None`` : scène illisible)."""
+        if scene not in self._scene_objects:
+            doc = self.scene_document(scene)
+            objects: set[str] | None = None
+            if doc is not None:
+                objects = set()
+                for entity in doc.all_entities():
+                    tilemap = entity.get_component("TilemapRenderer")
+                    asset = str(tilemap.props.get("asset", "") or "") if tilemap else ""
+                    if asset and self.exists(asset):
+                        document = self.map_document(self.root / asset)
+                        if document is not None:
+                            objects |= map_objects(document)
+            self._scene_objects[scene] = objects
+        return self._scene_objects[scene]
+
+    def scene_name(self, value: Any) -> str:
+        """Fichier de scène d'une cible (un numéro : la scène du manifeste)."""
+        text = str(value).strip()
+        if text.isdigit() and int(text) < len(self.scenes):
+            return self.scenes[int(text)]
+        return text
+
+    def known_menu(self, name: str) -> bool:
+        return name in menu_format.DEFAULT_MENUS or (self.root / MENU_FOLDER / f"{name}.json").is_file()
+
+    # --- passage ------------------------------------------------------------------
+
+    def run(self) -> list[Problem]:
+        self.check_manifest()
+        self.load_languages()
+        scene_files = list(dict.fromkeys(
+            [*self.scenes, *(self.rel(p) for p in sorted((self.root / "scenes").glob("*.scene")))]))
+        map_users: dict[Path, set[str]] = {}
+        for scene in scene_files:
+            if self.exists(scene):
+                for path in self.check_scene(scene):
+                    map_users.setdefault(path.resolve(), set()).add(scene)
+        tilemaps = [self.root / p for p in (self.data.get("assets") or {}).get("tilemaps") or []
+                    if isinstance(p, str) and self.exists(p)]
+        for path in tilemaps:
+            map_users.setdefault(path.resolve(), set())
+        for path, users in sorted(map_users.items()):
+            self.check_map(path, users)
+        self.check_languages()
+        self.check_menus()
+        self.check_scripts()
+        unique = list(dict.fromkeys(self.problems))
+        return sorted(unique, key=lambda p: (not p.is_error, p.file, p.where))
+
+    # --- manifeste ----------------------------------------------------------------
+
+    def check_manifest(self) -> None:
+        name = self.manifest
+        try:
+            data = json.loads(name.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            self.add(ERROR, name, "", f"manifeste illisible : {e}")
+            return
+        if not isinstance(data, dict):
+            self.add(ERROR, name, "", "le manifeste doit être un objet JSON")
+            return
+        self.data = data
+        self.scenes = [s for s in data.get("scenes") or [] if isinstance(s, str)]
+        if not self.scenes:
+            self.add(ERROR, name, "scenes", "le jeu n'a aucune scène")
+        for scene in self.scenes:
+            if not self.exists(scene):
+                self.add(ERROR, name, "scenes", f"scène absente : {scene}")
+        for kind, paths in (data.get("assets") or {}).items():
+            for path in paths if isinstance(paths, list) else ():
+                if isinstance(path, str) and not self.exists(path):
+                    self.add(ERROR, name, f"assets, {kind}", f"fichier absent : {path}")
+        engine = data.get("engine") or {}
+        sounds = engine.get("sounds") or {}
+        for key, path in sounds.items() if isinstance(sounds, dict) else ():
+            if path and not self.exists(str(path)):
+                self.add(ERROR, name, f"engine, sounds, {key}", f"son absent : {path}")
+        for key in ("font",):
+            if engine.get(key) and not self.exists(str(engine[key])):
+                self.add(ERROR, name, f"engine, {key}", f"fichier absent : {engine[key]}")
+        if data.get("icon") and not self.exists(str(data["icon"])):
+            self.add(ERROR, name, "icon", f"fichier absent : {data['icon']}")
+
+    # --- langues ------------------------------------------------------------------
+
+    def load_languages(self) -> None:
+        try:
+            self.languages = LanguageDocument.load(self.root)
+        except (OSError, ValueError):
+            return
+        self.dialogues = set(self.languages.dialogue_keys())
+        self.texts = set(self.languages.text_keys())
+
+    def check_languages(self) -> None:
+        doc = self.languages
+        if doc is None:
+            return
+        for code in doc.languages:
+            path = self.root / LANG_FOLDER / f"{code}.json"
+            if not path.is_file():
+                self.add(WARNING, self.manifest, "i18n", f"fichier de langue absent : {self.rel(path)}")
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                self.add(ERROR, path, "", f"fichier de langue illisible : {e}")
+                continue
+            if not isinstance(data, dict):
+                self.add(ERROR, path, "", "un objet JSON est attendu")
+                continue
+            missing = doc.missing(code)
+            for key in missing.texts:
+                self.add(WARNING, path, f"texte « {key} »", "traduction manquante", ("text", key))
+            for key in missing.dialogues:
+                self.add(WARNING, path, f"dialogue « {key} »", "répliques manquantes",
+                         ("dialogue", key))
+        default = self.root / LANG_FOLDER / f"{doc.default}.json"
+        context = _Context()
+        for key in sorted(self.dialogues):
+            where, ref = f"dialogue « {key} »", ("dialogue", key)
+            structure = doc.structure(key)
+            for message in dialogue_format.validate(
+                    structure, check_condition=fmt.validate_condition,
+                    check_actions=fmt.validate, known=lambda k: k in self.dialogues):
+                self.add(ERROR, default, where, message, ref)
+            for actions, condition in _dialogue_parts(structure):
+                for message in self.action_refs(actions, context):
+                    self.add(ERROR, default, where, message, ref)
+                for message in self.condition_refs(condition, context):
+                    self.add(ERROR, default, where, message, ref)
+            if dialogue_format.is_branched(structure):
+                for path, reason in doc.unreachable(key).items():
+                    step = " > ".join(str(i + 1) for i in path if isinstance(i, int))
+                    self.add(WARNING, default, where,
+                             f"branche jamais atteinte (étape {step}) : {reason}", ref)
+
+    def known_text(self, key: str) -> bool:
+        return key in self.texts or any(key in texts for texts in BUILTIN_TEXTS.values())
+
+    # --- scènes -------------------------------------------------------------------
+
+    def check_scene(self, scene: str) -> list[Path]:
+        """Vérifie une scène ; rend les cartes qu'elle utilise."""
+        doc = self.scene_document(scene)
+        if doc is None:
+            return []
+        path = self.root / scene
+        entities = doc.all_entities()
+        context = _Context({e.name for e in entities}, self.scene_objects(scene))
+        maps: list[Path] = []
+        for entity in entities:
+            where, ref = f"entité « {entity.name} »", ("entity", entity.uid)
+            for component in entity.components:
+                here = f"{where}, {component.type_id}"
+                for f in component.editor_fields:
+                    value = component.props.get(f["key"])
+                    if f.get("type") == "asset" and value and not self.exists(str(value)):
+                        self.add(ERROR, path, here, f"fichier absent : {value}", ref)
+                props = component.props
+                if component.type_id == "TilemapRenderer" and self.exists(str(props.get("asset") or "")):
+                    maps.append(self.root / str(props["asset"]))
+                elif component.type_id == "Dialogue":
+                    key = str(props.get("key") or "")
+                    if key and key not in self.dialogues:
+                        self.add(ERROR, path, here, f"dialogue inconnu « {key} »", ref)
+                elif component.type_id == "ParticleEmitter":
+                    effect = props.get("effect")
+                    if effect and particles.effect_id(str(effect)) is None:
+                        self.add(ERROR, path, here, f"effet de particules inconnu « {effect} »", ref)
+                elif component.type_id == "Brain":
+                    self.check_brain(path, entity, props, context)
+        return maps
+
+    def check_brain(self, path: Path, entity, props: dict, context: _Context) -> None:
+        where, ref = f"entité « {entity.name} », Brain", ("entity", entity.uid)
+        objects = context.objects
+        self.check_places(path, where, ref, props, objects)
+        for message in brain_format.validate(props):
+            self.add(ERROR, path, where, message, ref)
+        for name in brain_format.unreachable(props):
+            self.add(WARNING, path, where, f"état « {name} » jamais atteint",
+                     ("entity", entity.uid, name))
+        for state in brain_format.states(props):
+            name = str(state.get("name", ""))
+            here, there = f"{where}, état « {name} »", ("entity", entity.uid, name)
+            self.check_places(path, here, there, state, objects)
+            for key in ("enter", "exit"):
+                for message in self.action_refs(state.get(key), context):
+                    self.add(ERROR, path, here, f"{key} : {message}", there)
+            for i, transition in enumerate(brain_format.transitions(state), 1):
+                for message in self.condition_refs(transition.get("when"), context):
+                    self.add(ERROR, path, here, f"transition {i} : {message}", there)
+
+    def check_places(self, path: Path, where: str, ref: tuple, props: dict,
+                     objects: set[str] | None) -> None:
+        """Zone d'errance et chemin de ronde : des objets des cartes de la scène."""
+        if objects is None:
+            return
+        zone, route = str(props.get("zone") or ""), str(props.get("path") or "")
+        if zone and zone not in objects:
+            self.add(ERROR, path, where, f"zone d'errance introuvable dans les cartes : « {zone} »", ref)
+        if route and not has_path(objects, route):
+            self.add(ERROR, path, where, f"chemin de ronde introuvable dans les cartes : « {route} »",
+                     ref)
+
+    # --- cartes -------------------------------------------------------------------
+
+    def check_map(self, path: Path, users: set[str]) -> None:
+        document = self.map_document(path)
+        if document is None:
+            return
+        for tileset in document.tilesets:
+            if tileset.image and not self.exists(tileset.image, path.parent):
+                self.add(ERROR, path, f"tileset « {tileset.name} »",
+                         f"image absente : {tileset.image}")
+        objects = map_objects(document)
+        for scene in users:
+            objects |= self.scene_objects(scene) or set()
+        entities: set[str] | None = None
+        if len(users) == 1:
+            doc = self.scene_document(next(iter(users)))
+            entities = {e.name for e in doc.all_entities()} if doc is not None else None
+        context = _Context(entities, objects)
+        for index, layer in enumerate(document.layers):
+            if not isinstance(layer, ObjectLayer):
+                continue
+            for obj in layer.objects:
+                where = f"objet « {obj.name or obj.id} » (calque {layer.name})"
+                self.check_object(path, where, ("object", index, obj.id),
+                                  dict(property_items(obj.properties)), context)
+
+    def check_object(self, path: Path, where: str, ref: tuple, props: dict,
+                     context: _Context) -> None:
+        def error(message: str) -> None:
+            self.add(ERROR, path, where, message, ref)
+
+        target = _first(props, TARGET_KEYS)
+        if target is not None:
+            scene = self.scene_name(target)
+            if not self.exists(scene):
+                error(f"la porte mène à une scène absente : {scene}")
+            else:
+                spawn = _first(props, SPAWN_KEYS)
+                objects = self.scene_objects(scene)
+                if spawn is not None and objects is not None and str(spawn) not in objects:
+                    error(f"point d'arrivée « {spawn} » introuvable dans {scene}")
+        key = _first(props, DIALOGUE_KEYS)
+        if key is not None and str(key) not in self.dialogues:
+            error(f"dialogue inconnu « {key} »")
+        effect = _first(props, PARTICLE_KEYS)
+        if effect is not None and particles.effect_id(str(effect)) is None:
+            error(f"effet de particules inconnu « {effect} »")
+        weather = _first(props, WEATHER_KEYS)
+        if weather is not None and str(weather).strip().lower() not in WEATHER_NONE \
+                and particles.effect_id(str(weather)) not in particles.WEATHER_EFFECTS:
+            error(f"météo inconnue « {weather} »")
+        for name in ACTION_KEYS:
+            if name not in props:
+                continue
+            try:
+                actions = fmt.parse(props[name])
+            except ValueError as e:
+                error(f"{name} : {e}")
+                continue
+            for message in fmt.validate(actions):
+                error(f"{name} : {message}")
+            for message in self.action_refs(actions, context):
+                error(f"{name} : {message}")
+
+    # --- menus --------------------------------------------------------------------
+
+    def check_menus(self) -> None:
+        folder = self.root / MENU_FOLDER
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else ():
+            try:
+                menu = menu_format.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                self.add(ERROR, path, "", f"menu illisible : {e}")
+                continue
+            for message in menu_format.validate(menu, check_actions=fmt.validate,
+                                                check_condition=fmt.validate_condition):
+                self.add(ERROR, path, "", message)
+            background = menu.get("background")
+            image = background.get("image") if isinstance(background, dict) else None
+            if image and not self.exists(str(image)):
+                self.add(ERROR, path, "fond", f"image absente : {image}")
+            context = _Context()
+            elements = menu.get("elements")
+            for i, element in enumerate(elements if isinstance(elements, list) else ()):
+                if not isinstance(element, dict):
+                    continue
+                where = f"élément {i + 1} « {element.get('id') or element.get('type')} »"
+                ref = ("element", i)
+                if element.get("image") and not self.exists(str(element["image"])):
+                    self.add(ERROR, path, where, f"image absente : {element['image']}", ref)
+                for message in self.action_refs(element.get("action"), context):
+                    self.add(ERROR, path, where, message, ref)
+                for message in self.condition_refs(element.get("if"), context):
+                    self.add(ERROR, path, where, message, ref)
+                text = element.get("text")
+                if isinstance(text, str) and _KEY_PATTERN.match(text) and not self.known_text(text):
+                    self.add(WARNING, path, where, f"texte inconnu « {text} » (affiché tel quel)", ref)
+
+    # --- scripts ------------------------------------------------------------------
+
+    def check_scripts(self) -> None:
+        folder = self.root / SCRIPT_FOLDER
+        for path in sorted(folder.rglob("*.py")) if folder.is_dir() else ():
+            try:
+                source = path.read_text(encoding="utf-8")
+                compile(source, str(path), "exec")
+            except SyntaxError as e:
+                self.add(ERROR, path, f"ligne {e.lineno}", f"erreur de syntaxe : {e.msg}",
+                         ("line", e.lineno or 1))
+            except (OSError, ValueError) as e:
+                self.add(ERROR, path, "", f"script illisible : {e}")
+
+    # --- références des actions et conditions -------------------------------------
+
+    def action_refs(self, actions: Any, context: _Context) -> list[str]:
+        """Ce que nomment des actions et qui n'existe pas."""
+        problems: list[str] = []
+        for i, action in enumerate(fmt.as_list(actions), 1):
+            if not isinstance(action, dict):
+                continue
+            where = f"action {i}"
+            problems += [f"{where} : {p}" for p in self.condition_refs(action.get("if"), context)]
+            for branch in ("then", "else"):
+                problems += [f"{where}, {branch} : {p}"
+                             for p in self.action_refs(action.get(branch), context)]
+            name = action.get("action")
+            problems += [f"{where} ({name}) : {p}" for p in self._action_ref(action, context)]
+        return problems
+
+    def _action_ref(self, action: dict, context: _Context) -> list[str]:
+        name = action.get("action")
+        problems: list[str] = []
+        if name == "goto" and action.get("scene"):
+            scene = self.scene_name(action["scene"])
+            if not self.exists(scene):
+                problems.append(f"scène absente : {scene}")
+            elif action.get("spawn"):
+                objects = self.scene_objects(scene)
+                if objects is not None and str(action["spawn"]) not in objects:
+                    problems.append(f"point d'arrivée « {action['spawn']} » introuvable dans {scene}")
+        elif name == "sound" and action.get("path") and not self.exists(str(action["path"])):
+            problems.append(f"son absent : {action['path']}")
+        elif name == "dialog" and action.get("key") and str(action["key"]) not in self.dialogues:
+            problems.append(f"dialogue inconnu « {action['key']} »")
+        elif name == "open_menu" and action.get("menu") and not self.known_menu(str(action["menu"])):
+            problems.append(f"menu inconnu « {action['menu']} »")
+        elif name == "weather" and action.get("effect"):
+            effect = str(action["effect"])
+            if effect.strip().lower() not in WEATHER_NONE \
+                    and particles.effect_id(effect) not in particles.WEATHER_EFFECTS:
+                problems.append(f"météo inconnue « {effect} »")
+        if name == "move" and action.get("to") and context.objects is not None \
+                and str(action["to"]) not in context.objects:
+            problems.append(f"objet de carte introuvable « {action['to']} »")
+        problems += self._entity_ref(action.get("entity"), context)
+        return problems
+
+    def _entity_ref(self, entity: Any, context: _Context) -> list[str]:
+        if context.entities is None or not isinstance(entity, str) or entity in SPECIAL_ENTITIES:
+            return []
+        return [] if entity in context.entities else [f"entité introuvable « {entity} »"]
+
+    def condition_refs(self, condition: Any, context: _Context) -> list[str]:
+        """Ce que nomme une condition et qui n'existe pas."""
+        if isinstance(condition, list):
+            return [p for c in condition for p in self.condition_refs(c, context)]
+        if not isinstance(condition, dict):
+            return []
+        problems: list[str] = []
+        for key in ("not", "all", "any"):
+            if key in condition:
+                problems += self.condition_refs(condition[key], context)
+        check = condition.get("check")
+        if check == "scene" and condition.get("scene"):
+            scene = self.scene_name(condition["scene"])
+            if not self.exists(scene):
+                problems.append(f"test scene : scène absente : {scene}")
+        elif check == "in_zone" and condition.get("zone") and context.objects is not None \
+                and str(condition["zone"]) not in context.objects:
+            problems.append(f"test in_zone : zone introuvable « {condition['zone']} »")
+        if "if" in condition and not isinstance(condition["if"], str):
+            problems += self.condition_refs(condition["if"], context)
+        problems += self._entity_ref(condition.get("entity"), context)
+        return problems
+
+
+def _dialogue_parts(steps: Any) -> list[tuple[Any, Any]]:
+    """Actions et conditions d'un dialogue : ``[(actions, condition)]``."""
+    found: list[tuple[Any, Any]] = []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, list):
+            for item in value:
+                walk(item)
+        elif isinstance(value, dict):
+            found.append((value.get("actions"), value.get("if")))
+            for key in ("then", "else", "choices"):
+                if key in value:
+                    walk(value[key])
+
+    walk(dialogue_format.as_steps(steps))
+    return found

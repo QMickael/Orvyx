@@ -3,7 +3,7 @@
 ## La fenêtre
 
 - **Menu Jeu** : projets (lanceur, nouveau, importer, fermer), tout enregistrer,
-  lancer, compiler et exporter le jeu, quitter.
+  lancer, vérifier, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
   de CodEd, grille de TileMapEd, dossier des projets…
 - **Barre de gauche** : les six éditeurs ; dessous, **Tout enregistrer** et
@@ -14,6 +14,34 @@ Chaque éditeur a ses propres menus, sa barre d'outils et sa barre d'état. Ses
 fenêtres ou se ferment ; le menu **Vue** de l'éditeur les rouvre. La
 disposition est retenue d'une session à l'autre, comme les fichiers ouverts,
 l'onglet affiché et la taille de la fenêtre.
+
+### Vérifier le projet
+
+**Jeu → Vérifier le projet** enregistre tout, puis cherche les références
+cassées, qui sinon ne se verraient qu'en jeu :
+
+- une porte (`cible`, action `goto`) vers une scène absente, ou un point
+  d'arrivée qui n'existe pas dans la carte de cette scène ;
+- une image, un son, une police, une carte ou un script introuvables (manifeste,
+  composants, tilesets, menus) ;
+- un dialogue inconnu (composant Dialogue, propriété `dialogue`, action
+  `dialog`, `goto` d'un dialogue), un menu inconnu (`open_menu`), un effet de
+  particules ou de météo inconnu ;
+- une zone d'errance ou un chemin de ronde de l'IA introuvables dans les cartes
+  de la scène, un état d'IA invalide ;
+- une action ou une condition mal écrite (JSON invalide, réglage manquant), une
+  entité ou un objet de carte qu'elle nomme et qui n'existe pas ;
+- une erreur de syntaxe dans un script.
+
+Ce sont des **erreurs**. Les **avertissements** signalent plutôt un oubli :
+traduction manquante, état d'IA jamais atteint, branche de dialogue
+impossible, texte de menu qui ressemble à une clé inconnue.
+
+Un double-clic sur un problème ouvre son fichier au bon endroit : l'entité
+dans ScenEd (et l'état fautif dans le panneau des états de l'IA), l'objet
+dans TileMapEd, le dialogue ou le texte dans LangEd, l'élément dans ScreenEd,
+la ligne dans CodEd. **Vérifier de nouveau** relance la vérification après
+correction. La même vérification existe en ligne de commande : `orvyx check`.
 
 ## ScenEd
 

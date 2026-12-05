@@ -4,8 +4,11 @@ orvyx/editor/commands/project.py
 Actions sur le projet, utilisées par les commandes de la fenêtre : créer,
 choisir dans le lanceur, ouvrir un dossier, fermer. Avant de quitter le
 projet courant, chaque éditeur peut refuser (document non enregistré).
+Aussi : ouvrir un problème de la vérification du projet dans son éditeur.
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 from PySide6.QtWidgets import QMessageBox
 
@@ -54,3 +57,43 @@ def close_project(window) -> None:
     """Ferme le projet ouvert, si chaque éditeur l'accepte."""
     if window.app.project_manager.is_open and can_leave_project(window):
         window.app.project_manager.close()
+
+
+def check_dialog(window):
+    """Fenêtre « Vérifier le projet » de ``window`` (créée à la première
+    demande ; son double-clic ouvre le problème, voir :func:`reveal_problem`)."""
+    dialog = getattr(window, "check_dialog", None)
+    if dialog is None:
+        from orvyx.editor.ui.dialogs.check_dialog import CheckDialog
+        dialog = window.check_dialog = CheckDialog(window)
+        dialog.reveal_requested.connect(lambda problem: reveal_problem(window, problem))
+    return dialog
+
+
+def reveal_problem(window, problem) -> bool:
+    """Ouvre le fichier d'un problème de la vérification du projet dans son
+    éditeur, au bon endroit (voir :class:`orvyx.core.checks.Problem`)."""
+    root = window.app.project_manager.root
+    if root is None:
+        return False
+    path = root / problem.file
+    tab = editor_for(window, path)
+    if tab is None or not tab.reveal(path, tuple(problem.ref)):
+        return False
+    window.tab_bar.setCurrentIndex(window.stack.indexOf(tab))
+    return True
+
+
+def editor_for(window, path: Path):
+    """Éditeur qui ouvre ``path`` : scène, carte, langue, menu ; sinon CodEd
+    (``None`` : le fichier n'existe pas)."""
+    suffix, folder = path.suffix.lower(), path.parent.name
+    if suffix == ".scene":
+        return window.scene_editor_tab
+    if suffix in (".tmj", ".omap") or (suffix == ".json" and folder == "maps"):
+        return window.tilemap_editor_tab
+    if suffix == ".json" and folder == "lang":
+        return window.language_editor_tab
+    if suffix == ".json" and folder == "menus":
+        return window.screen_editor_tab
+    return window.code_editor_tab if path.is_file() else None
