@@ -99,9 +99,9 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     assert (_heros(engine).x, _heros(engine).y) == pytest.approx(heros_sauve, abs=0.5)
     garde = _entite(engine, "Garde du pont")
     assert (garde.x, garde.y) == pytest.approx(garde_ecarte)       # resté écarté
-    assert engine.inventory.contents == {"epee_bois": 1, "piece_or": 3, "potion": 1}
+    assert engine.inventory.contents == {"epee_bois": 1, "potion": 1}
     _parler(engine, "Coffre")                                       # vide : rien de plus
-    assert engine.inventory.contents == {"epee_bois": 1, "piece_or": 3, "potion": 1}
+    assert engine.inventory.contents == {"epee_bois": 1, "potion": 1}
 
     # --- « Nouvelle partie » repart de zéro ---
     _tape(engine, key.ESCAPE)

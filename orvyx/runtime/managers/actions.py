@@ -304,6 +304,22 @@ def _use_item(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.inventory.use(a["item"])
 
 
+def _buy(runner: ActionRunner, a: dict, c: Context) -> bool:
+    price = a.get("price")
+    return runner.engine.inventory.buy(a["item"], None if price is None else int(price),
+                                       int(a.get("count", 1)))
+
+
+def _sell(runner: ActionRunner, a: dict, c: Context) -> bool:
+    price = a.get("price")
+    return runner.engine.inventory.sell(a["item"], None if price is None else int(price))
+
+
+def _shop(runner: ActionRunner, a: dict, c: Context) -> bool:
+    runner.engine.screens.open_shop(a)
+    return True
+
+
 def _load_game(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.screens.continue_game(a.get("slot"))
 
@@ -398,6 +414,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart,
     "give": _give, "take": _take, "use_item": _use_item,
+    "buy": _buy, "sell": _sell, "shop": _shop,
 }
 
 

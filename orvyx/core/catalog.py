@@ -40,6 +40,9 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
          "object", "path", "spawn", "effect", "weather", "item")
 
+#: Variables de partie que le moteur écrit lui-même (inventaire, monnaie).
+ENGINE_VARIABLES = ("inventaire", "argent")
+
 #: Entités que les actions nomment toujours (l'entité elle-même, le joueur).
 SPECIAL_ENTITIES = ("self", "player")
 #: Météos d'une action ``weather`` ou d'une zone ``meteo`` (``none`` : l'arrêter).
@@ -190,6 +193,7 @@ def build(root: str | Path | None) -> Catalog:
     if manifest is None:
         return Catalog()
     catalog = Catalog()
+    catalog.written.update(ENGINE_VARIABLES)
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except (OSError, ValueError):

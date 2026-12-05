@@ -70,6 +70,9 @@ ACTION_LABELS = {
     "give": QT_TRANSLATE_NOOP("LangEd", "Give an item"),
     "take": QT_TRANSLATE_NOOP("LangEd", "Take an item"),
     "use_item": QT_TRANSLATE_NOOP("LangEd", "Use an item"),
+    "buy": QT_TRANSLATE_NOOP("LangEd", "Buy an item"),
+    "sell": QT_TRANSLATE_NOOP("LangEd", "Sell an item"),
+    "shop": QT_TRANSLATE_NOOP("LangEd", "Open the shop"),
     "restart": QT_TRANSLATE_NOOP("LangEd", "Restart the scene"),
 }
 

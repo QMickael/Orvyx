@@ -105,6 +105,11 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("take", ("item",), ("count",),
                "Take items from the player (fails if there are not enough)"),
     ActionSpec("use_item", ("item",), (), "The player uses an item (its use actions)"),
+    ActionSpec("buy", ("item",), ("price", "count"),
+               "Buy an item (its price by default); fails without enough money"),
+    ActionSpec("sell", ("item",), ("price",), "Sell an item (half its price by default)"),
+    ActionSpec("shop", ("items",), ("sell", "title"),
+               "Open the shop: items (identifiers, or {item, price}); sell: the player can sell"),
     ActionSpec("restart", (), (), "Restart the current scene, the player healed"),
 )}
 

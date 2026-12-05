@@ -217,19 +217,20 @@ def test_interface_en_francais(app, tab, tmp_path):
 
 # ── Critère d'acceptation : la démo ─────────────────────────────────────────
 # (écrit pour le garde ; depuis le ticket 9.3, son dialogue a des choix, dont la
-# structure ne s'édite pas ici : la même manipulation se fait sur la marchande)
+# structure ne s'édite pas ici : la même manipulation se fait sur le panneau, la
+# marchande ayant elle aussi des choix depuis le ticket 10.7)
 
-def test_demo_replique_de_la_marchande_en_francais_et_en_anglais(tab, tmp_path):
+def test_demo_replique_du_panneau_en_francais_et_en_anglais(tab, tmp_path):
     if not (DEMO / "demo_rpg.orvyx").is_file():
         pytest.skip("démo absente (~/Bureau/demo_rpg)")
     root = tmp_path / "demo_rpg"
     shutil.copytree(DEMO, root, ignore=shutil.ignore_patterns("__pycache__"))
     tab.load_project(str(root))
-    avant = tab.document.lines("fr", "marchande")
+    avant = tab.document.lines("fr", "panneau")
     assert tab._status._fields["missing"].text() == "All translated"
 
     tab.show_page(1)
-    tab.select_dialogue("marchande")
+    tab.select_dialogue("panneau")
     tab._lines.setCurrentCell(len(avant) - 1, 0)
     tab.add_line()                                                    # à la fin
     row = len(avant)
@@ -244,14 +245,14 @@ def test_demo_replique_de_la_marchande_en_francais_et_en_anglais(tab, tmp_path):
     tab.save_document()
 
     fr, en = _lire(root, "fr"), _lire(root, "en")
-    assert fr["dialogues"]["marchande"] == [*avant, "Reviens quand l'ancien t'aura parlé."]
-    assert en["dialogues"]["marchande"][-1] == "Come back once the elder has spoken to you."
+    assert fr["dialogues"]["panneau"] == [*avant, "Reviens quand l'ancien t'aura parlé."]
+    assert en["dialogues"]["panneau"][-1] == "Come back once the elder has spoken to you."
     assert fr["texts"] == json.loads((DEMO / "lang" / "fr.json").read_text())["texts"]
 
     from orvyx.runtime.engine import Engine
     from orvyx.runtime.project import Project
     engine = Engine(Project.load(str(root)))
     engine.start()
-    assert engine.language.lines("marchande")[-1] == "Reviens quand l'ancien t'aura parlé."
+    assert engine.language.lines("panneau")[-1] == "Reviens quand l'ancien t'aura parlé."
     engine.language.set_language("en")
-    assert engine.language.lines("marchande")[-1] == "Come back once the elder has spoken to you."
+    assert engine.language.lines("panneau")[-1] == "Come back once the elder has spoken to you."
