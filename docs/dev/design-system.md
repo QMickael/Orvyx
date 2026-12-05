@@ -29,6 +29,7 @@ thème : `t.is_dark` dit si le fond est sombre.
 | `OrvyxStatusBar` | barre d'état à champs nommés (`add_field`, `set_field`) |
 | `OrvyxDockWidget` | panneau ancrable : en-tête avec titre et boutons (`add_title_action`), identifiant stable pour la session |
 | `OrvyxComboBox` | liste déroulante : menu ouvert sous le champ, survol aux couleurs du thème |
+| `ChoiceBox` | champ texte avec liste de choix (noms du projet, voir `orvyx.core.catalog`) ; une valeur inconnue s'écrit en rouge (`offer(box, catalog, "scene")`) |
 | `Metrics`, `Spacing` | tailles et espacements communs : icônes (`ICON_*`), boutons (`BUTTON_XS/SM/MD`), cases de couleur (`SWATCH`), lignes (`ROW_HEIGHT`)… ; aucune taille en dur dans les éditeurs (`tests/test_coherence.py`) |
 | `icons.ICONS` | noms d'icônes sémantiques (`"tool.pencil"`, `"file.folder"`…) |
 

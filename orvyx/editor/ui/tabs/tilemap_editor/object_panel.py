@@ -8,6 +8,10 @@ Les propriétés sont celles que lit le moteur : ``cible`` et ``arrivee``
 (porte), ``dialogue`` (panneau), ``particules`` et ``debit`` (cheminée…),
 ou toute autre propriété libre, lue par les scripts. Chaque changement est une
 modification annulable de la carte.
+
+La valeur d'une propriété connue se choisit dans une liste tirée du projet
+(scènes, points d'arrivée de la scène visée, dialogues, effets) ; une valeur
+inconnue s'écrit en rouge (voir :mod:`orvyx.core.catalog`).
 """
 from __future__ import annotations
 
@@ -16,13 +20,14 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
-    QAbstractItemView, QDoubleSpinBox, QFormLayout, QHeaderView, QInputDialog, QLabel,
+    QAbstractItemView, QStyledItemDelegate, QDoubleSpinBox, QFormLayout, QHeaderView, QInputDialog, QLabel,
     QLineEdit, QMenu, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout,
     QWidget,
 )
 
 from orvyx.core.tilemap import property_items, properties_like
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
 
@@ -50,6 +55,16 @@ KNOWN_PROPERTIES: dict[str, str] = {
     "action_sortie": QT_TRANSLATE_NOOP(
         "TileMapEd", "Zone: actions when the player leaves, in JSON"),
 }
+
+#: Propriété → sorte de valeur du catalogue du projet (liste de choix).
+PROPERTY_SOURCES: dict[str, str] = {
+    "cible": "scene", "target": "scene", "scene": "scene",
+    "arrivee": "spawn", "arrivée": "spawn", "spawn": "spawn",
+    "dialogue": "dialogue", "particules": "effect", "particles": "effect",
+    "meteo": "weather", "météo": "weather", "weather": "weather",
+}
+#: Propriétés qui nomment la scène d'une porte (pour les points d'arrivée).
+TARGET_PROPERTIES = ("cible", "target", "scene")
 
 #: Forme de l'objet → libellé source.
 SHAPES = {
@@ -88,6 +103,38 @@ def _convert(text: str, like: Any) -> Any:
         except ValueError:
             return text
     return text
+
+
+class _ValueDelegate(QStyledItemDelegate):
+    """Colonne « Valeur » : une liste de choix pour les propriétés connues."""
+
+    def __init__(self, panel: ObjectPanel) -> None:
+        super().__init__(panel._table)
+        self._panel = panel
+
+    def createEditor(self, parent, option, index):  # noqa: N802 (API Qt)
+        """Qt : une :class:`ChoiceBox` si la propriété a une liste, sinon le champ habituel."""
+        kind = self._panel.source_of(index.row())
+        if kind is None:
+            return super().createEditor(parent, option, index)
+        box = ChoiceBox(parent)
+        offer(box, self._panel.catalog(), kind, scene=self._panel.target_scene())
+        box.activated.connect(lambda _i, b=box: self.commitData.emit(b))
+        return box
+
+    def setEditorData(self, editor, index) -> None:  # noqa: N802
+        """Qt : valeur de la cellule dans le champ."""
+        if isinstance(editor, ChoiceBox):
+            editor.setText(str(index.data() or ""))
+        else:
+            super().setEditorData(editor, index)
+
+    def setModelData(self, editor, model, index) -> None:  # noqa: N802
+        """Qt : valeur du champ dans la cellule."""
+        if isinstance(editor, ChoiceBox):
+            model.setData(index, editor.text())
+        else:
+            super().setModelData(editor, model, index)
 
 
 class ObjectPanel(OrvyxDockWidget):
@@ -166,6 +213,7 @@ class ObjectPanel(OrvyxDockWidget):
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._table.itemChanged.connect(self._on_property_changed)
+        self._table.setItemDelegateForColumn(1, _ValueDelegate(self))
         lay.addWidget(self._table, 1)
         self._stack.addWidget(body)
         self.setWidget(self._stack)
@@ -244,6 +292,22 @@ class ObjectPanel(OrvyxDockWidget):
             return None
         return self._doc.map_object(*self._key)
 
+    def catalog(self):
+        """Noms du projet ouvert (listes de choix des valeurs)."""
+        pm = getattr(self.app, "project_manager", None)
+        return pm.catalog() if pm is not None and pm.is_open else None
+
+    def source_of(self, row: int) -> str | None:
+        """Sorte de valeur de la propriété de la ligne ``row`` (``None`` : libre)."""
+        item = self._table.item(row, 0)
+        return PROPERTY_SOURCES.get(item.text()) if item is not None else None
+
+    def target_scene(self) -> str | None:
+        """Scène visée par la porte affichée (pour ses points d'arrivée)."""
+        obj = self.current_object()
+        props = dict(property_items(obj.properties)) if obj is not None else {}
+        return next((str(props[k]) for k in TARGET_PROPERTIES if props.get(k)), None)
+
     def _show_empty(self) -> None:
         self._stack.setCurrentIndex(0)
         for action_id in ("property.add", "property.remove", "object.delete"):
@@ -277,6 +341,7 @@ class ObjectPanel(OrvyxDockWidget):
 
     def _fill_table(self, obj: TilemapObject) -> None:
         items = property_items(obj.properties)
+        catalog, target = self.catalog(), self.target_scene()
         self._table.blockSignals(True)
         self._table.setRowCount(len(items))
         for row, (name, value) in enumerate(items):
@@ -287,6 +352,12 @@ class ObjectPanel(OrvyxDockWidget):
             self._table.setItem(row, 0, key)
             cell = QTableWidgetItem("" if value is None else str(value))
             cell.setData(Qt.ItemDataRole.UserRole, value)
+            kind = PROPERTY_SOURCES.get(name)
+            if catalog is not None and kind is not None \
+                    and catalog.known(kind, value, target) is False:
+                cell.setForeground(self.theme.get_color("danger"))
+                cell.setToolTip(translate("Editor", "Unknown in the project: “{value}”")
+                                .format(value=value))
             self._table.setItem(row, 1, cell)
         self._table.blockSignals(False)
 

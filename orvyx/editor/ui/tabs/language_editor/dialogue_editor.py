@@ -24,6 +24,7 @@ Couleurs : rôles du ThemeManager ; textes : contexte « LangEd ».
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
@@ -36,6 +37,7 @@ from PySide6.QtWidgets import (
 from orvyx.core import dialogue as fmt
 from orvyx.core.language import LanguageDocument
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -63,6 +65,11 @@ ACTION_LABELS = {
     "new_game": QT_TRANSLATE_NOOP("LangEd", "Start a new game"),
     "continue": QT_TRANSLATE_NOOP("LangEd", "Resume the saved game"),
 }
+
+# Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
+PARAM_KINDS = {"var": "variable", "entity": "entity", "scene": "scene", "spawn": "spawn",
+               "path": "sound", "key": "dialogue", "menu": "menu", "to": "object",
+               "effect": "weather"}
 
 # Sortes de conditions proposées : (identifiant, libellé).
 CONDITION_KINDS = (
@@ -103,6 +110,10 @@ UNREACHABLE = {
 
 def _value_text(value: Any) -> str:
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def _text(value: Any) -> str | None:
+    return str(value) if value not in (None, "") else None
 
 
 def _parse_value(text: str) -> Any:
@@ -333,8 +344,7 @@ class ConditionEditor(QWidget):
             self.kind.addItem("", value)
         row = QHBoxLayout()
         row.setSpacing(Spacing.SM)
-        self.var = QComboBox()
-        self.var.setEditable(True)
+        self.var = ChoiceBox()
         self.owner = QComboBox()
         self.owner.addItem("", False)
         self.owner.addItem("", True)
@@ -343,17 +353,20 @@ class ConditionEditor(QWidget):
             self.op.addItem(sign, op)
         self.value = QLineEdit()
         self.value.setMaximumWidth(80)
-        self.text = QLineEdit()                     # scène, zone ou JSON
-        for w in (self.var, self.owner, self.op, self.value, self.text):
+        self.place = ChoiceBox()                    # scène ou zone, dans les listes du projet
+        self.text = QLineEdit()                     # événement ou JSON
+        for w in (self.var, self.owner, self.op, self.value, self.place, self.text):
             row.addWidget(w)
         row.setStretch(0, 1)
         lay.addWidget(self.kind)
         lay.addLayout(row)
         self._filling = False
         self._json_value: Any = None
+        self._catalog = None
+        self._variables: list[str] = []
         self.kind.currentIndexChanged.connect(self._on_kind)
-        self.var.lineEdit().editingFinished.connect(self._emit)
-        self.var.activated.connect(lambda _i: self._emit())
+        self.var.editingFinished.connect(self._emit)
+        self.place.editingFinished.connect(self._emit)
         self.owner.currentIndexChanged.connect(lambda _i: self._emit())
         self.op.currentIndexChanged.connect(lambda _i: self._emit())
         self.value.editingFinished.connect(self._emit)
@@ -367,17 +380,28 @@ class ConditionEditor(QWidget):
             self.kind.setItemText(i, translate("LangEd", label))
         self.owner.setItemText(0, translate("LangEd", "of the game"))
         self.owner.setItemText(1, translate("LangEd", "of this character"))
-        self.var.lineEdit().setPlaceholderText(translate("LangEd", "variable"))
+        self.var.setPlaceholderText(translate("LangEd", "variable"))
         self.value.setPlaceholderText(translate("LangEd", "value"))
+        self._update_visible()
 
     def set_variables(self, names: list[str]) -> None:
-        """Variables proposées dans la liste."""
-        text = self.var.currentText()
-        self._filling = True
-        self.var.clear()
-        self.var.addItems(names)
-        self.var.setCurrentText(text)
-        self._filling = False
+        """Variables proposées dans la liste (en plus de celles du projet)."""
+        self._variables = list(names)
+        self._offer()
+
+    def set_catalog(self, catalog) -> None:
+        """Noms du projet (:class:`orvyx.core.catalog.Catalog`) : listes de
+        variables, scènes et zones ; une variable que rien n'écrit, une scène
+        ou une zone inconnues sont signalées."""
+        self._catalog = catalog
+        self._offer()
+
+    def _offer(self) -> None:
+        was_filling, self._filling = self._filling, True
+        offer(self.var, self._catalog, "variable", extra=self._variables)
+        kind = self.kind.currentData()
+        offer(self.place, self._catalog, "object" if kind == "zone" else "scene")
+        self._filling = was_filling
 
     def set_condition(self, condition: Any) -> None:
         """Affiche ``condition`` (sans émettre :attr:`changed`)."""
@@ -395,7 +419,8 @@ class ConditionEditor(QWidget):
         else:
             self.value.clear()
         self._json_value = condition if kind == "json" else None
-        self.text.setText(fields.get("scene") or fields.get("zone") or fields.get("event") or (
+        self.place.setText(fields.get("scene") or fields.get("zone") or "")
+        self.text.setText(fields.get("event") or (
             json.dumps(condition, ensure_ascii=False) if kind == "json" else ""))
         self._filling = False
         self._update_visible()
@@ -405,7 +430,7 @@ class ConditionEditor(QWidget):
         kind = self.kind.currentData()
         fields = {"var": self.var.currentText(), "self": bool(self.owner.currentData()),
                   "op": self.op.currentData(), "value": _parse_value(self.value.text()),
-                  "scene": self.text.text().strip(), "zone": self.text.text().strip(),
+                  "scene": self.place.text().strip(), "zone": self.place.text().strip(),
                   "event": self.text.text().strip()}
         if kind == "json":
             text = self.text.text().strip()
@@ -422,12 +447,15 @@ class ConditionEditor(QWidget):
         self.owner.setVisible(on_var)
         self.op.setVisible(kind == "compare")
         self.value.setVisible(kind == "compare" or kind in _AI_NUMBER_CHECKS)
-        self.text.setVisible(kind in ("scene", "zone", "json", "event"))
-        self.text.setPlaceholderText({"scene": "scenes/maison.scene", "zone": translate("LangEd", "zone"),
-                                      "event": "dialog.ended",
+        self.place.setVisible(kind in ("scene", "zone"))
+        self.place.setPlaceholderText({"scene": "scenes/maison.scene",
+                                       "zone": translate("LangEd", "zone")}.get(kind, ""))
+        self.text.setVisible(kind in ("json", "event"))
+        self.text.setPlaceholderText({"event": "dialog.ended",
                                       "json": '{"any": ["a", "b"]}'}.get(kind, ""))
 
     def _on_kind(self, _index: int) -> None:
+        self._offer()
         self._update_visible()
         self._emit()
 
@@ -450,6 +478,7 @@ class ActionListEditor(QWidget):
         super().__init__(parent)
         self._actions: list[dict] = []
         self._variables: list[str] = []
+        self._catalog = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(Spacing.XS)
@@ -499,8 +528,15 @@ class ActionListEditor(QWidget):
         self._refresh_list()
 
     def set_variables(self, names: list[str]) -> None:
-        """Variables proposées dans les champs ``var``."""
+        """Variables proposées dans les champs ``var`` (en plus de celles du projet)."""
         self._variables = list(names)
+
+    def set_catalog(self, catalog) -> None:
+        """Noms du projet (:class:`orvyx.core.catalog.Catalog`) : listes de
+        scènes, sons, dialogues, menus, entités, objets de carte… ; une valeur
+        inconnue est signalée."""
+        self._catalog = catalog
+        self._show_params(self.list.currentRow())
 
     def set_actions(self, actions: Any) -> None:
         """Affiche ``actions`` (sans émettre :attr:`changed`)."""
@@ -525,11 +561,7 @@ class ActionListEditor(QWidget):
 
     def set_param(self, key: str, text: str) -> None:
         """Comme si l'utilisateur tapait ``text`` dans le champ ``key`` de l'action choisie."""
-        widget = self._fields[key]
-        if isinstance(widget, QComboBox):
-            widget.setCurrentText(text)
-        else:
-            widget.setText(text)
+        self._fields[key].setText(text)
         self._param_done(key)
 
     def remove_action(self) -> None:
@@ -570,15 +602,18 @@ class ActionListEditor(QWidget):
         if spec is None:
             return
         for key in (*spec.required, *spec.optional):
-            if key in ("var", "entity"):
-                w = QComboBox()
-                w.setEditable(True)
-                w.addItems(self._variables if key == "var" else ["", "self", "player"])
-                w.setCurrentText(_value_text(action[key]) if key in action else "")
-                w.lineEdit().editingFinished.connect(lambda k=key: self._param_done(k))
-                w.activated.connect(lambda _i, k=key: self._param_done(k))
+            kind = PARAM_KINDS.get(key)
+            if action.get("action") in ("call", "emit") and key != "entity":
+                kind = None                          # path/key n'y sont pas des fichiers
+            if kind is not None:
+                w = ChoiceBox()
+                # Une variable qu'on écrit peut être nouvelle : rien n'est signalé.
+                offer(w, self._catalog, kind, scene=_text(action.get("scene")),
+                      check=kind != "variable", extra=self._variables if kind == "variable" else ())
+                w.setText(_value_text(action[key]) if key in action else "")
+                w.editingFinished.connect(lambda k=key: self._param_done(k))
                 if key not in spec.required:
-                    w.lineEdit().setPlaceholderText(translate("LangEd", "(optional)"))
+                    w.setPlaceholderText(translate("LangEd", "(optional)"))
             else:
                 w = QLineEdit(_value_text(action[key]) if key in action else "")
                 w.editingFinished.connect(lambda k=key: self._param_done(k))
@@ -592,7 +627,7 @@ class ActionListEditor(QWidget):
         if not 0 <= row < len(self._actions):
             return
         widget = self._fields.get(key)
-        text = widget.currentText() if isinstance(widget, QComboBox) else widget.text()
+        text = widget.text()
         action = self._actions[row]
         old = action.get(key)
         if text.strip():
@@ -602,6 +637,9 @@ class ActionListEditor(QWidget):
         if action.get(key) != old:
             self._refresh_list()
             self._emit()
+            if key == "scene" and "spawn" in self._fields:      # points d'arrivée de cette scène
+                spawn = self._fields["spawn"]
+                offer(spawn, self._catalog, "spawn", scene=_text(action.get("scene")))
 
     def _emit(self) -> None:
         self.changed.emit(self.actions())
@@ -629,6 +667,8 @@ class DialogueEditor(QWidget):
         self._player: DialoguePlayer | None = None
         self._unreachable: dict = {}
         self._remembered: dict[str, tuple] = {}         # étape choisie, par dialogue
+        #: Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).
+        self.catalog_provider: Callable[[], Any] | None = None
 
         split = QSplitter(Qt.Orientation.Horizontal)
         left = QWidget()
@@ -755,6 +795,9 @@ class DialogueEditor(QWidget):
             names = variables(self._doc)
             self.condition.set_variables(names)
             self.actions.set_variables(names)
+            catalog = self.catalog_provider() if self.catalog_provider is not None else None
+            self.condition.set_catalog(catalog)
+            self.actions.set_catalog(catalog)
             self.goto.clear()
             self.goto.addItem("", None)
             for other in self._doc.dialogue_keys():

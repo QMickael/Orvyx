@@ -20,6 +20,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
+from orvyx.core import catalog as core_catalog
 from orvyx.core import project as core_project
 
 RECENT_KEY = "project.recent"
@@ -54,6 +55,7 @@ class ProjectManager(QObject):
         self._root: Path | None = None
         self._file: Path | None = None   # manifeste .orvyx ouvert
         self._data: dict        = {}
+        self._catalog: tuple[tuple, core_catalog.Catalog] | None = None
 
     # ------------------------------------------------------------------ #
     # Propriétés                                                           #
@@ -67,6 +69,16 @@ class ProjectManager(QObject):
     def root(self) -> Path | None:
         """Dossier du projet ouvert (``None`` : aucun)."""
         return self._root
+
+    def catalog(self) -> core_catalog.Catalog:
+        """Noms du projet ouvert pour les listes de choix des éditeurs (voir
+        :mod:`orvyx.core.catalog`) ; relu seulement si un fichier a changé."""
+        if self._root is None:
+            return core_catalog.Catalog()
+        stamp = (str(self._root), core_catalog.fingerprint(self._root))
+        if self._catalog is None or self._catalog[0] != stamp:
+            self._catalog = (stamp, core_catalog.build(self._root))
+        return self._catalog[1]
 
     @property
     def data(self) -> dict:

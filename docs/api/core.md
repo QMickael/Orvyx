@@ -8,5 +8,6 @@
 ::: orvyx.core.dialogue
 ::: orvyx.core.particles
 ::: orvyx.core.checks
+::: orvyx.core.catalog
 ::: orvyx.core.undo
 ::: orvyx.core.fileio

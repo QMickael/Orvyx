@@ -245,6 +245,25 @@ def validate(value: Any, *, check_condition: Callable[[Any], list[str]] | None =
     return problems
 
 
+def parts(value: Any) -> list[tuple[Any, Any]]:
+    """Actions et conditions d'un dialogue, à tous les niveaux (choix,
+    embranchements) : ``[(actions, condition)]`` (``None`` si absentes)."""
+    found: list[tuple[Any, Any]] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            found.append((node.get("actions"), node.get("if")))
+            for key in ("then", "else", "choices"):
+                if key in node:
+                    walk(node[key])
+
+    walk(as_steps(value))
+    return found
+
+
 # --- lecture ---------------------------------------------------------------------------
 
 #: Au-delà, un dialogue qui ne montre rien (boucle de ``goto``) est arrêté.

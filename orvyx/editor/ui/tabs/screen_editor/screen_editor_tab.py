@@ -128,6 +128,7 @@ class ScreenEditorTab(BaseEditorTab):
                                     QT_TRANSLATE_NOOP("ScreenEd", "Navigation order"), nav,
                                     Qt.DockWidgetArea.LeftDockWidgetArea)
         self.inspector = ScreenInspector(lambda: self._root())
+        self.inspector.catalog_provider = self.catalog
         self.inspector.changed.connect(self._on_inspector)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -377,6 +378,11 @@ class ScreenEditorTab(BaseEditorTab):
             self.inspector.show_element(self._current, doc.elements[self._current])
         else:
             self.inspector.show_element(-1, doc.data)
+
+    def catalog(self):
+        """Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`)."""
+        pm = getattr(self.app, "project_manager", None)
+        return pm.catalog() if pm is not None and pm.is_open else None
 
     def _variables(self) -> list[str]:
         found: set[str] = set()

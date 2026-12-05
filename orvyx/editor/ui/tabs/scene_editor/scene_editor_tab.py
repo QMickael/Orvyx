@@ -147,12 +147,14 @@ class SceneEditorTab(BaseEditorTab):
 
         self._inspector = InspectorPanel(self._window)
         self._inspector.view_size_provider = self.game_view_size
+        self._inspector.catalog_provider = self.catalog
         self._inspector.setMinimumWidth(230)
         self._window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector)
         self._window.resizeDocks([self._hierarchy, self._inspector], [220, 280],
                                  Qt.Orientation.Horizontal)
 
         self._brain = BrainPanel(self._window)      # états de l'IA, sous la vue
+        self._brain.catalog_provider = self.catalog
         self._window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._brain)
         self._window.resizeDocks([self._brain], [280], Qt.Orientation.Vertical)
 
@@ -373,6 +375,11 @@ class SceneEditorTab(BaseEditorTab):
     def _on_brain_changed(self, _uid: str) -> None:
         self._inspector.end_edit_group()               # chaque panneau son point d'annulation
         self._refresh_toolbar_state()
+
+    def catalog(self):
+        """Noms du projet pour les listes de choix, avec les entités et les
+        cartes de la scène ouverte (même pas encore enregistrée)."""
+        return self.app.project_manager.catalog().for_scene(self._doc)
 
     def _brain_entity(self) -> EntityData | None:
         if len(self._selected_uids) == 1 and self._doc:

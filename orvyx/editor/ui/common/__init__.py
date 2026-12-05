@@ -2,6 +2,7 @@
 
 Démonstration : ``python -m orvyx.editor.ui.common.demo``.
 """
+from orvyx.editor.ui.common.choice_box import ChoiceBox
 from orvyx.editor.ui.common.combobox import OrvyxComboBox
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.fonts import FontProvider
@@ -14,4 +15,5 @@ from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 __all__ = [
     "ThemeManager", "ROLES", "Metrics", "Spacing", "IconProvider", "ICONS", "FontProvider",
     "OrvyxToolBar", "OrvyxStatusBar", "OrvyxDockWidget", "OrvyxComboBox",
+    "ChoiceBox",
 ]

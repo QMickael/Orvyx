@@ -20,7 +20,7 @@ Couleurs : rôles du ThemeManager ; textes : contextes « SceneEd » et « Compo
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
@@ -34,6 +34,7 @@ from orvyx.core.scene import (
     ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES, ComponentData, EntityData, SceneDocument,
 )
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.tabs.scene_editor.particle_preview import ParticlePreviewDialog
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
@@ -244,9 +245,11 @@ class _ComponentSection(QWidget):
     prop_changed      = Signal(str, str, object)  # type_id, key, value
     preview_requested = Signal(str)               # type_id (aperçu des particules)
 
-    def __init__(self, comp: ComponentData, parent=None, *, asset_root: str | None = None):
+    def __init__(self, comp: ComponentData, parent=None, *, asset_root: str | None = None,
+                 catalog=None):
         super().__init__(parent)
         self._asset_root = asset_root
+        self._catalog = catalog
         self.setObjectName("inspector_section")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._comp       = comp
@@ -342,6 +345,13 @@ class _ComponentSection(QWidget):
             w.setRange(int(field_def.get("min", -999999)), int(field_def.get("max", 999999)))
             w.setValue(int(value))
             w.valueChanged.connect(lambda v, k=key: self._emit(k, v))
+            return w
+        if ftype == "str" and field_def.get("source"):
+            # Nom à choisir dans le projet (zone, chemin de ronde, dialogue…)
+            w = _compact(ChoiceBox())
+            offer(w, self._catalog, field_def["source"])
+            w.setText(str(value))
+            w.editTextChanged.connect(lambda v, k=key: self._emit(k, v))
             return w
         if ftype == "str":
             w = _compact(QLineEdit(str(value)))
@@ -442,7 +452,7 @@ class _ComponentSection(QWidget):
                 widget.setValue(float(value))
             elif isinstance(widget, QSpinBox):
                 widget.setValue(int(value))
-            elif isinstance(widget, QLineEdit):
+            elif isinstance(widget, (QLineEdit, ChoiceBox)):
                 widget.setText(str(value))
             elif isinstance(widget, QCheckBox):
                 widget.setChecked(bool(value))
@@ -497,6 +507,8 @@ class InspectorPanel(OrvyxDockWidget):
         self._preview: ParticlePreviewDialog | None = None
         #: Taille de la vue du jeu (pixels du monde) pour l'aperçu « tout l'écran ».
         self.view_size_provider: Callable[[], tuple[float, float]] | None = None
+        #: Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).
+        self.catalog_provider: Callable[[], Any] | None = None
         super().__init__("scene.inspector", QT_TRANSLATE_NOOP("SceneEd", "Inspector"), parent,
                          tr_context="SceneEd", floatable=True, movable=True)
         self._build_ui()
@@ -693,7 +705,8 @@ class InspectorPanel(OrvyxDockWidget):
     # ──────────────────────────────────────────────────────────────────────────
 
     def _add_section(self, comp: ComponentData) -> None:
-        section = _ComponentSection(comp, asset_root=self._asset_root)
+        catalog = self.catalog_provider() if self.catalog_provider is not None else None
+        section = _ComponentSection(comp, asset_root=self._asset_root, catalog=catalog)
         section.remove_requested.connect(self._on_remove_comp)
         section.prop_changed.connect(self._on_prop_changed)
         section.preview_requested.connect(self.open_preview)

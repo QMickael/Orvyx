@@ -13,6 +13,7 @@ Textes : contexte « ScreenEd ».
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,9 @@ from PySide6.QtWidgets import (
     QPushButton, QSizePolicy, QToolButton, QWidget,
 )
 
+from orvyx.core.catalog import looks_like_key
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.choice_box import ChoiceBox
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.language_editor.dialogue_editor import ActionListEditor, ConditionEditor
@@ -64,18 +67,18 @@ _OPAQUE = {"yes": True, "no": False, "inherit": None}
 
 # Champs : (clé, sorte, libellé). Une clé « a.b » est le réglage b du dictionnaire a.
 FIELDS: dict[str, list[tuple[str, str, str]]] = {
-    "text": [("text", "line", QT_TRANSLATE_NOOP("ScreenEd", "Text")), ("size", "number", QT_TRANSLATE_NOOP("ScreenEd", "Size")),
+    "text": [("text", "text_key", QT_TRANSLATE_NOOP("ScreenEd", "Text")), ("size", "number", QT_TRANSLATE_NOOP("ScreenEd", "Size")),
              ("color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Color")), ("font", "line", QT_TRANSLATE_NOOP("ScreenEd", "Font"))],
     "image": [("image", "file", QT_TRANSLATE_NOOP("ScreenEd", "Image")),
               ("width", "number", QT_TRANSLATE_NOOP("ScreenEd", "Width")),
               ("height", "number", QT_TRANSLATE_NOOP("ScreenEd", "Height"))],
-    "button": [("text", "line", QT_TRANSLATE_NOOP("ScreenEd", "Text")),
+    "button": [("text", "text_key", QT_TRANSLATE_NOOP("ScreenEd", "Text")),
                ("action", "actions", QT_TRANSLATE_NOOP("ScreenEd", "Action")),
                ("hide_if_failed", "check", QT_TRANSLATE_NOOP("ScreenEd", "Hide if the action fails")),
                ("size", "number", QT_TRANSLATE_NOOP("ScreenEd", "Size")), ("color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Color")),
                ("selected_color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Selected color")),
                ("font", "line", QT_TRANSLATE_NOOP("ScreenEd", "Font"))],
-    "control": [("text", "line", QT_TRANSLATE_NOOP("ScreenEd", "Text")), ("value", "value", QT_TRANSLATE_NOOP("ScreenEd", "Sets")),
+    "control": [("text", "text_key", QT_TRANSLATE_NOOP("ScreenEd", "Text")), ("value", "value", QT_TRANSLATE_NOOP("ScreenEd", "Sets")),
                 ("size", "number", QT_TRANSLATE_NOOP("ScreenEd", "Size")), ("color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Color")),
                 ("selected_color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Selected color")),
                 ("font", "line", QT_TRANSLATE_NOOP("ScreenEd", "Font"))],
@@ -223,6 +226,9 @@ class ScreenInspector(QWidget):
         self.fields: dict[str, QWidget] = {}
         self.index = -1
         self._variables: list[str] = []
+        #: Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).
+        self.catalog_provider: Callable[[], Any] | None = None
+        self._catalog = None
         self.show_element(-1, {})
 
     def set_variables(self, names: list[str]) -> None:
@@ -232,6 +238,7 @@ class ScreenInspector(QWidget):
     def show_element(self, index: int, data: dict) -> None:
         """Affiche les réglages de l'élément ``index`` (-1 : du menu ``data``)."""
         self.index = index
+        self._catalog = self.catalog_provider() if self.catalog_provider is not None else None
         while self._form.rowCount():
             self._form.removeRow(0)
         self.fields.clear()
@@ -268,6 +275,19 @@ class ScreenInspector(QWidget):
 
     def _make(self, key: str, sort: str, data: dict) -> QWidget:
         value = get_value(data, key)
+        if sort == "text_key":
+            # Clé de texte du projet (traduite) ou texte affiché tel quel :
+            # seul un texte qui ressemble à une clé inconnue est signalé.
+            w = ChoiceBox()
+            catalog = self._catalog
+            known = (lambda v: catalog.known("text", v) if looks_like_key(v) else True) \
+                if catalog is not None else None
+            w.set_choices(catalog.choices("text") if catalog is not None else [], known,
+                          translate("ScreenEd", "No text has the key “{value}”: "
+                                                "it will be shown as is."))
+            w.setText("" if value is None else str(value))
+            w.editingFinished.connect(lambda k=key, e=w: self._emit(k, e.text().strip() or None))
+            return w
         if sort in ("line", "length", "number"):
             w = QLineEdit("" if value is None else str(value))
             if sort == "line":
@@ -316,6 +336,7 @@ class ScreenInspector(QWidget):
             w = ActionListEditor()
             w.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
             w.set_variables(self._variables)
+            w.set_catalog(self._catalog)
             w.set_actions(value)
             w.changed.connect(lambda a, k=key: self._emit(
                 k, None if not a else a[0] if len(a) == 1 else a))
@@ -323,6 +344,7 @@ class ScreenInspector(QWidget):
         if sort == "condition":
             w = ConditionEditor()
             w.set_variables(self._variables)
+            w.set_catalog(self._catalog)
             w.set_condition(value)
             w.changed.connect(lambda c, k=key: self._emit(k, c))
             return w

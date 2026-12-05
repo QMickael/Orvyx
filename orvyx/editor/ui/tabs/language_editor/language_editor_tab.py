@@ -17,6 +17,8 @@ s'annule (Ctrl+Z) ; « Enregistrer » écrit tous les fichiers.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QInputDialog, QListWidget, QListWidgetItem, QMenuBar, QMessageBox, QSplitter, QTableWidget,
@@ -102,6 +104,7 @@ class LanguageEditorTab(BaseEditorTab):
         self._lines = QTableWidget()
         self._lines.itemChanged.connect(self._on_line_changed)
         self._dialogue = DialogueEditor()
+        self._dialogue.catalog_provider = self.catalog
         self._dialogue.edited.connect(self.refresh)
         self._right = QSplitter(Qt.Orientation.Vertical)
         self._right.addWidget(self._dialogue)
@@ -209,6 +212,18 @@ class LanguageEditorTab(BaseEditorTab):
     def document(self) -> LanguageDocument | None:
         """Les langues du projet ouvert (``None`` : pas de projet)."""
         return self._doc
+
+    def catalog(self):
+        """Noms du projet pour les listes de choix, avec les dialogues et les
+        textes de LangEd (même pas encore enregistrés)."""
+        pm = getattr(self.app, "project_manager", None)
+        if pm is None or not pm.is_open:
+            return None
+        catalog = pm.catalog()
+        if self._doc is None:
+            return catalog
+        return replace(catalog, dialogues=sorted(self._doc.dialogue_keys()),
+                       texts=sorted(self._doc.text_keys()))
 
     def load_project(self, root: str) -> None:
         """Lit les langues du projet ``root``."""
