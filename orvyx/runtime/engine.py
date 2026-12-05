@@ -30,6 +30,10 @@ START_MENU_ENV = "ORVYX_START_MENU"
 #: (``ai`` : l'état de chaque IA au-dessus d'elle) ; ignorée par un jeu exporté.
 DEBUG_ENV = "ORVYX_DEBUG"
 
+#: Variable d'environnement : fichier où le jeu lancé par l'éditeur écrit son
+#: état (scène, états des IA), relu par l'éditeur ; ignorée par un jeu exporté.
+STATUS_ENV = "ORVYX_STATUS_FILE"
+
 
 class Engine:
     """Cœur du moteur : projet, scène, bus d'événements et managers.
@@ -75,8 +79,12 @@ class Engine:
         self.start_menu: str | None = start_menu
         #: Options de débogage (``"ai"`` : afficher l'état des IA), voir :data:`DEBUG_ENV`.
         self.debug: set[str] = set()
+        #: Fichier d'état pour l'éditeur (voir :data:`STATUS_ENV`), ``None`` : aucun.
+        self.status_file: Path | None = None
         if not is_frozen():
             self.debug = {o.strip() for o in os.environ.get(DEBUG_ENV, "").split(",") if o.strip()}
+            status = os.environ.get(STATUS_ENV, "").strip()
+            self.status_file = Path(status) if status else None
         self.events = EventBus()
         self.scene: SceneDocument | None = None
         #: Fichier de la scène courante.

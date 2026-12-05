@@ -39,6 +39,7 @@ from orvyx.core.scene import (
     SceneDocument, EntityData,
 )
 from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.tabs.scene_editor.ai_overlay import AIOverlay
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import SpriteImageCache
 from orvyx.editor.ui.tabs.scene_editor.tilemap_images import TilemapImageCache
 
@@ -116,6 +117,9 @@ class SceneCanvasWidget(QWidget):
         self._asset_root: Path | None = None
         self._sprite_images = SpriteImageCache()
         self._tilemap_images = TilemapImageCache()
+        self._ai_overlay = AIOverlay()
+        #: État choisi dans le panneau « États de l'IA » (dessin de l'IA de la sélection).
+        self.ai_state_provider = None
 
         # ── État souris ───────────────────────────────────────────────────────
         self._tool              = TOOL_SELECT
@@ -794,6 +798,13 @@ class SceneCanvasWidget(QWidget):
 
         # Entités
         self._draw_entities(painter)
+
+        # IA de l'entité sélectionnée : portées, zone, ronde, distances
+        if len(self._selected_uids) == 1:
+            entity = self._doc.find_entity(next(iter(self._selected_uids)))
+            if entity is not None and entity.has_component("Brain"):
+                state = self.ai_state_provider() if self.ai_state_provider else ""
+                self._ai_overlay.draw(painter, self, self._doc, entity, self._asset_root, state)
 
         # Gizmo sélection
         if self._doc:

@@ -111,6 +111,8 @@ class StateGraph(QWidget):
         self.current: str = ""
         self.current_transition: tuple[str, int] | None = None
         self.unreachable: set[str] = set()
+        # État où est l'entité dans le jeu lancé (``""`` : le jeu ne tourne pas).
+        self.live: str = ""
         self.empty_text = ""
         self._drag: tuple[str, QPointF] | None = None     # état, décalage du clic
         self._link: tuple[str, QPointF] | None = None     # état source, point courant
@@ -299,6 +301,12 @@ class StateGraph(QWidget):
             pen.setStyle(Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.setBrush(t.get_color("surface.selected" if chosen else "surface"))
+        if name == self.live:                            # l'état en cours, dans le jeu
+            painter.save()
+            painter.setPen(QPen(t.get_color("success"), 3.0))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(rect.adjusted(-4, -4, 4, 4), 8, 8)
+            painter.restore()
         painter.drawRoundedRect(rect, 6, 6)
         title = ("▶ " if first else "") + (name or "?")
         painter.setPen(t.get_color("text.dim" if name in self.unreachable else "text"))
@@ -313,6 +321,11 @@ class StateGraph(QWidget):
         painter.drawText(bottom, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                          metrics.elidedText(behaviour, Qt.TextElideMode.ElideRight,
                                             bottom.width()))
+        if name == self.live:
+            painter.setPen(t.get_color("success"))
+            painter.drawText(QRectF(rect.left(), rect.top() - 18, rect.width(), 14),
+                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                             "● " + translate("SceneEd", "in game"))
         handle = self.handle_center(name)
         painter.setPen(QPen(t.get_color("accent"), 1.5))
         painter.setBrush(t.get_color("canvas.bg"))
@@ -394,6 +407,8 @@ class BrainPanel(OrvyxDockWidget):
         self._entity: EntityData | None = None
         self._last_edit: Any = None
         self._filling = False
+        #: État de chaque IA dans le jeu lancé : uid → nom de l'état.
+        self.live_states: dict[str, str] = {}
         #: Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).
         self.catalog_provider: Callable[[], Any] | None = None
         super().__init__("scene.brain", QT_TRANSLATE_NOOP("SceneEd", "AI states"), parent,
@@ -784,10 +799,23 @@ class BrainPanel(OrvyxDockWidget):
 
     # --- affichage ----------------------------------------------------------
 
+    def set_live_states(self, states: dict[str, str]) -> None:
+        """États des IA dans le jeu lancé (uid → état ; vide : il ne tourne
+        pas) : celui de l'entité affichée est surligné dans le graphe."""
+        self.live_states = dict(states)
+        self._update_live()
+
+    def _update_live(self) -> None:
+        live = self.live_states.get(self._entity.uid, "") if self._entity is not None else ""
+        if live != self.graph.live:
+            self.graph.live = live
+            self.graph.update()
+
     def _refresh(self, keep_form: bool = False) -> None:
         props = self.props
         if self._content is None:
             return
+        self._update_live()
         self._pages.setCurrentIndex(0 if props is None else 1)
         self.graph.set_brain(props)
         if props is None:

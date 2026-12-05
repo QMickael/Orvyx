@@ -92,6 +92,28 @@ Compose les scènes du jeu.
 
 Toutes les modifications s'annulent (++ctrl+z++).
 
+### Voir l'IA
+
+Quand l'entité sélectionnée a un Cerveau, la vue dessine ce qu'elle fait :
+
+| Dessin | Couleur | Quoi |
+|---|---|---|
+| cercle tireté | jaune | portée de vue (poursuite, fuite, test « voit le joueur ») |
+| cercle pointillé | rouge | distance d'abandon d'une poursuite |
+| zone en transparence | vert | zone d'errance (objet de carte) ; sans zone, cercle du rayon d'errance |
+| points numérotés et reliés | accent | chemin de ronde, dans l'ordre (la ronde revient au premier) |
+| cercle tiret-point | orange | distance d'une transition : « → Halte : joueur à moins de 40 px » |
+
+Avec un état choisi dans le panneau « États de l'IA », seulement ce que fait
+cet état ; sinon, tout ce que font ses états.
+
+**En jeu** : pendant que le jeu lancé depuis l'éditeur (++f5++,
+++shift+f5++) tourne sur la scène ouverte, l'état où se trouve chaque IA est
+entouré de vert dans le panneau, avec « ● en jeu » : on voit le garde passer
+de « Ronde » à « Halte » quand le héros l'approche. Le jeu écrit cet état
+dans un fichier temporaire (variable `ORVYX_STATUS_FILE`) que l'éditeur relit ;
+un jeu exporté ne l'écrit pas.
+
 **Scène → Lancer depuis cette scène** (++shift+f5++) lance le jeu directement
 dans la scène affichée, sans menu titre : pratique pour essayer une pièce sans
 traverser tout le jeu. La scène est d'abord enregistrée si elle a été

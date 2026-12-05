@@ -33,6 +33,7 @@ sert) ; c'est :class:`~orvyx.runtime.managers.ai.AIManager` qui exécute.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Any
 
 from orvyx.runtime import actions as fmt
@@ -223,3 +224,113 @@ def validate(props: dict) -> list[str]:
                 problems += [f"{where}, transition {i} : {p}"
                              for p in fmt.validate_condition(t["when"])]
     return problems
+
+
+# --- ce que l'éditeur dessine -------------------------------------------------------
+
+#: Valeurs par défaut des réglages dessinés (celles du composant ``Brain``).
+DEFAULTS = {"behaviour": "wander", "calm": "wander", "sight": 80.0, "give_up": 140.0,
+            "radius": 48.0, "zone": "", "path": ""}
+#: Comportements qui regardent le joueur (portée de vue, distance d'abandon).
+WATCHING = ("chase", "flee")
+
+
+@dataclass
+class Distance:
+    """Distance d'une transition (test ``player_near`` / ``player_far``).
+
+    Attributes:
+        source: état de départ.
+        target: état d'arrivée.
+        check: ``"player_near"`` ou ``"player_far"``.
+        distance: en pixels.
+    """
+
+    source: str
+    target: str
+    check: str
+    distance: float
+
+
+@dataclass
+class Overlay:
+    """Ce qu'un Brain fait dans l'espace, pour l'éditeur : portées, zone
+    d'errance, rondes, distances des transitions.
+
+    Attributes:
+        sight: portée de vue (``None`` : il ne regarde pas le joueur).
+        give_up: distance d'abandon d'une poursuite (``None`` : il ne poursuit pas).
+        zones: zones d'errance (objets de carte).
+        radius: rayon d'errance autour du poste (sans zone), ``None`` s'il n'erre pas.
+        paths: chemins de ronde (objets de carte, ou points numérotés).
+        distances: distances des transitions.
+    """
+
+    sight: float | None = None
+    give_up: float | None = None
+    zones: list[str] = field(default_factory=list)
+    radius: float | None = None
+    paths: list[str] = field(default_factory=list)
+    distances: list[Distance] = field(default_factory=list)
+
+
+def setting(props: dict, state: dict | None, key: str) -> Any:
+    """Réglage ``key`` d'un état : le sien, sinon celui du composant."""
+    if state is not None and state.get(key) not in (None, ""):
+        return state[key]
+    value = props.get(key)
+    return DEFAULTS.get(key) if value is None else value
+
+
+def _checks(condition: Any) -> list[dict]:
+    """Tests du moteur d'une condition, à tous les niveaux."""
+    found: list[dict] = []
+    if isinstance(condition, list):
+        for c in condition:
+            found += _checks(c)
+    elif isinstance(condition, dict):
+        if "check" in condition:
+            found.append(condition)
+        for key in ("not", "all", "any", "if"):
+            if key in condition and not isinstance(condition[key], str):
+                found += _checks(condition[key])
+    return found
+
+
+def overlay(props: dict, state_name: str = "") -> Overlay:
+    """Ce que dessine l'éditeur pour un Brain : avec ``state_name``, cet état
+    seulement ; sinon, tout ce que font ses états (ou le composant, sans états)."""
+    all_states = states(props)
+    chosen = [find(props, state_name)] if state_name and find(props, state_name) else all_states
+    result = Overlay()
+    for state in chosen or [None]:
+        behaviour = str(setting(props, state, "behaviour"))
+        calm = str(setting(props, state, "calm"))
+        moves = {behaviour, calm} if behaviour in WATCHING else {behaviour}
+        sees = any(c.get("check") == "sees_player"
+                   for t in (transitions(state) if state else ()) for c in _checks(t.get("when")))
+        if behaviour in WATCHING or sees:
+            result.sight = max(result.sight or 0.0, float(setting(props, state, "sight")))
+        if behaviour == "chase":
+            result.give_up = max(result.give_up or 0.0, float(setting(props, state, "give_up")))
+        if "wander" in moves:
+            zone = str(setting(props, state, "zone") or "")
+            if zone:
+                if zone not in result.zones:
+                    result.zones.append(zone)
+            else:
+                result.radius = max(result.radius or 0.0, float(setting(props, state, "radius")))
+        if "patrol" in moves:
+            path = str(setting(props, state, "path") or "")
+            if path and path not in result.paths:
+                result.paths.append(path)
+        for t in transitions(state) if state else ():
+            for c in _checks(t.get("when")):
+                if c.get("check") in ("player_near", "player_far") and "distance" in c:
+                    try:
+                        distance = float(c["distance"])
+                    except (TypeError, ValueError):
+                        continue
+                    result.distances.append(Distance(str(state.get("name", "")),
+                                                     str(t.get("to", "")), c["check"], distance))
+    return result
