@@ -131,6 +131,23 @@ DEFAULT_MENUS: dict[str, dict] = {
              "action": {"action": "close_menu"}},
         ],
     },
+    # Ouvert quand le joueur tombe à 0 (voir ScreenManager) ; le jeu reste visible, assombri.
+    "defeat": {
+        "back": False,
+        "elements": [
+            {"type": "text", "text": "menu.defeat", "size": 32, "margin": 36},
+            {"type": "button", "id": "load_game", "text": "menu.load_game",
+             "action": {"action": "load_game"}, "if": {"check": "saved"},
+             "hide_if_failed": True},
+            {"type": "button", "id": "restart", "text": "menu.restart",
+             "action": {"action": "restart"}},
+            {"type": "button", "id": "main_menu", "text": "menu.main_menu",
+             "action": {"action": "open_menu", "menu": "title"},
+             "if": {"check": "title_screen"}},
+            {"type": "button", "id": "quit", "text": "menu.quit_game",
+             "action": {"action": "quit"}},
+        ],
+    },
 }
 
 

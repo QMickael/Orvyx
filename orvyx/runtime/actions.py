@@ -100,6 +100,8 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "Heal the player (or entity) by amount points, fully by default"),
     ActionSpec("new_game", (), (), "Start a new game (from the first scene)"),
     ActionSpec("continue", (), (), "Resume the saved game"),
+    ActionSpec("load_game", (), ("slot",), "Load the saved game (defeat menu)"),
+    ActionSpec("restart", (), (), "Restart the current scene, the player healed"),
 )}
 
 #: Comparaisons d'une condition sur une variable.

@@ -140,7 +140,10 @@ class EntityManager(Manager):
     def _drive(self, actor: Actor, dt: float) -> None:
         dx, dy = self.engine.input.axis()
         dialog = getattr(self.engine, "dialog", None)
+        health = getattr(self.engine, "health", None)
         if dialog is not None and dialog.active:       # il écoute : il ne bouge pas
+            dx = dy = 0.0
+        if health is not None and health.is_dead(actor.entity):    # à terre
             dx = dy = 0.0
         actor.moving = (dx, dy) != (0.0, 0.0)
         vx, vy = dx * actor.speed, dy * actor.speed

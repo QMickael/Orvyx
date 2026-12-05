@@ -66,6 +66,8 @@ ACTION_LABELS = {
     "heal": QT_TRANSLATE_NOOP("LangEd", "Heal the player"),
     "new_game": QT_TRANSLATE_NOOP("LangEd", "Start a new game"),
     "continue": QT_TRANSLATE_NOOP("LangEd", "Resume the saved game"),
+    "load_game": QT_TRANSLATE_NOOP("LangEd", "Load the save"),
+    "restart": QT_TRANSLATE_NOOP("LangEd", "Restart the scene"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
