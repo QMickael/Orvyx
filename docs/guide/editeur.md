@@ -15,6 +15,32 @@ fenêtres ou se ferment ; le menu **Vue** de l'éditeur les rouvre. La
 disposition est retenue d'une session à l'autre, comme les fichiers ouverts,
 l'onglet affiché et la taille de la fenêtre.
 
+### Listes de choix
+
+Les champs qui nomment quelque chose du projet proposent une liste au lieu
+d'un nom à taper : scènes, menus, sons, clés de dialogue et de texte,
+variables déjà utilisées, entités de la scène, objets des cartes (zone
+d'errance, chemin de ronde, point d'arrivée). On peut toujours taper un nom ;
+la liste se filtre au fur et à mesure.
+
+| Où | Champs |
+|---|---|
+| Inspecteur de ScenEd | Brain : zone d'errance, chemin de ronde ; Dialogue : clé |
+| États de l'IA | zone, ronde, actions d'entrée et de sortie, conditions des transitions |
+| Actions (partout) | `var`, `entity`, `scene`, `spawn` (objets de la scène choisie), `path` (sons), `key` (dialogues), `menu`, `to`, `effect` |
+| Conditions (partout) | variable, scène, zone |
+| TileMapEd, propriétés | `cible`, `arrivee` (objets de la scène visée), `dialogue`, `particules`, `meteo` |
+| ScreenEd | texte d'un élément (clés de texte), actions, condition « Affiché si » |
+
+Une valeur **inconnue** s'écrit en rouge, avec une infobulle : une scène,
+un dialogue ou un objet qui n'existent pas, ou une variable lue par une
+condition alors qu'aucune action ni aucun script ne lui donne de valeur (la
+condition serait toujours fausse). Écrire une variable nouvelle (`set`) n'est
+pas signalé, et un texte de menu n'est signalé que s'il ressemble à une clé
+(`menu.credits`). Les listes sont relues quand un fichier du projet change ;
+LangEd et ScenEd y ajoutent ce qui n'est pas encore enregistré (dialogues,
+entités, cartes de la scène ouverte).
+
 ### Vérifier le projet
 
 **Jeu → Vérifier le projet** enregistre tout, puis cherche les références

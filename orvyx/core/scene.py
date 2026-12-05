@@ -63,6 +63,10 @@ class ComponentData:
     # Composants built-in avec leurs __editor_fields__
     # ------------------------------------------------------------------
 
+    #: Champs de chaque type : ``key``, ``label``, ``type`` (float, int, str,
+    #: bool, color, vec2, asset, choice), ``default`` ; facultatifs : ``min``,
+    #: ``max``, ``step``, ``accept`` (asset), ``choices`` (choice), ``source``
+    #: (str : liste de choix du projet, voir :mod:`orvyx.core.catalog`).
     REGISTRY: ClassVar[dict[str, list[dict]]] = {}   # rempli par register_builtin()
     #: Valeurs liées : type → (propriété qui pilote, fonction(props) → valeurs par
     #: défaut des autres). Elles ne sont enregistrées que si on les change ;
@@ -243,7 +247,8 @@ ComponentData.register_builtin("Health", [
 # Dialogue d'un personnage ou d'un objet : les répliques viennent du fichier
 # de langue du projet (lang/<code>.json, section « dialogues »).
 ComponentData.register_builtin("Dialogue", [
-    {"key": "key",        "label": QT_TRANSLATE_NOOP("Components", "Dialogue key"), "type": "str", "default": ""},
+    {"key": "key",        "label": QT_TRANSLATE_NOOP("Components", "Dialogue key"), "type": "str", "default": "",
+     "source": "dialogue"},
     {"key": "speaker",    "label": QT_TRANSLATE_NOOP("Components", "Speaker name"), "type": "str", "default": ""},
 ])
 
@@ -329,9 +334,9 @@ ComponentData.register_builtin("Brain", [
     {"key": "radius", "label": QT_TRANSLATE_NOOP("Components", "Wander radius"),
      "type": "float", "default": 48.0, "min": 0.0, "step": 8.0},
     {"key": "zone", "label": QT_TRANSLATE_NOOP("Components", "Wander zone"), "type": "str",
-     "default": ""},
+     "default": "", "source": "object"},
     {"key": "path", "label": QT_TRANSLATE_NOOP("Components", "Patrol path"), "type": "str",
-     "default": ""},
+     "default": "", "source": "path"},
     {"key": "turn", "label": QT_TRANSLATE_NOOP("Components", "Mirror when walking left"),
      "type": "bool", "default": False},
 ])

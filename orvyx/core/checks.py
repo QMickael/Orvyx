@@ -28,7 +28,6 @@ fichier au bon endroit, ``orvyx check`` l'écrit dans le terminal.
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -36,6 +35,7 @@ from typing import Any
 
 from orvyx.core import dialogue as dialogue_format
 from orvyx.core import particles
+from orvyx.core.catalog import looks_like_key
 from orvyx.core.language import LANG_FOLDER, LanguageDocument
 from orvyx.core.project import find_project_file
 from orvyx.core.scene import SceneDocument
@@ -64,8 +64,6 @@ SPECIAL_ENTITIES = ("", "self", "player", "joueur")
 MENU_FOLDER = "menus"
 SCRIPT_FOLDER = "scripts"
 
-#: Un texte de menu qui ressemble à une clé (``menu.credits``) doit en être une.
-_KEY_PATTERN = re.compile(r"^[A-Za-z_][\w-]*(\.[\w-]+)+$")
 
 
 @dataclass(frozen=True)
@@ -332,7 +330,7 @@ class _Checker:
                     structure, check_condition=fmt.validate_condition,
                     check_actions=fmt.validate, known=lambda k: k in self.dialogues):
                 self.add(ERROR, default, where, message, ref)
-            for actions, condition in _dialogue_parts(structure):
+            for actions, condition in dialogue_format.parts(structure):
                 for message in self.action_refs(actions, context):
                     self.add(ERROR, default, where, message, ref)
                 for message in self.condition_refs(condition, context):
@@ -507,7 +505,7 @@ class _Checker:
                 for message in self.condition_refs(element.get("if"), context):
                     self.add(ERROR, path, where, message, ref)
                 text = element.get("text")
-                if isinstance(text, str) and _KEY_PATTERN.match(text) and not self.known_text(text):
+                if isinstance(text, str) and looks_like_key(text) and not self.known_text(text):
                     self.add(WARNING, path, where, f"texte inconnu « {text} » (affiché tel quel)", ref)
 
     # --- scripts ------------------------------------------------------------------
@@ -597,20 +595,3 @@ class _Checker:
         problems += self._entity_ref(condition.get("entity"), context)
         return problems
 
-
-def _dialogue_parts(steps: Any) -> list[tuple[Any, Any]]:
-    """Actions et conditions d'un dialogue : ``[(actions, condition)]``."""
-    found: list[tuple[Any, Any]] = []
-
-    def walk(value: Any) -> None:
-        if isinstance(value, list):
-            for item in value:
-                walk(item)
-        elif isinstance(value, dict):
-            found.append((value.get("actions"), value.get("if")))
-            for key in ("then", "else", "choices"):
-                if key in value:
-                    walk(value[key])
-
-    walk(dialogue_format.as_steps(steps))
-    return found

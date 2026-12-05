@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -64,6 +65,8 @@ TEXT_SETTINGS = {
     "path": QT_TRANSLATE_NOOP("Components", "Patrol path"),
     "zone": QT_TRANSLATE_NOOP("Components", "Wander zone"),
 }
+# … et la liste de choix du projet de chacun (voir orvyx.core.catalog).
+TEXT_SETTINGS_SOURCES = {"path": "path", "zone": "object"}
 NUMBER_SETTINGS = {
     "speed": QT_TRANSLATE_NOOP("Components", "Speed"),
     "run_speed": QT_TRANSLATE_NOOP("Components", "Running speed"),
@@ -391,6 +394,8 @@ class BrainPanel(OrvyxDockWidget):
         self._entity: EntityData | None = None
         self._last_edit: Any = None
         self._filling = False
+        #: Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).
+        self.catalog_provider: Callable[[], Any] | None = None
         super().__init__("scene.brain", QT_TRANSLATE_NOOP("SceneEd", "AI states"), parent,
                          tr_context="SceneEd", floatable=True, movable=True)
         self._build_ui()
@@ -480,9 +485,9 @@ class BrainPanel(OrvyxDockWidget):
             lambda _i: self._set_setting("calm", self.calm.currentData() or None))
         self.look = QCheckBox()
         self.look.toggled.connect(lambda on: self._set_setting("look", True if on else None))
-        self.settings: dict[str, QLineEdit] = {}
+        self.settings: dict[str, QLineEdit | ChoiceBox] = {}
         for key in (*TEXT_SETTINGS, *NUMBER_SETTINGS):
-            edit = QLineEdit()
+            edit = ChoiceBox() if key in TEXT_SETTINGS else QLineEdit()
             edit.editingFinished.connect(lambda k=key: self._on_setting(k))
             self.settings[key] = edit
         self.enter = ActionListEditor()
@@ -814,6 +819,11 @@ class BrainPanel(OrvyxDockWidget):
             state.get("behaviour", "idle"))))
         self.calm.setCurrentIndex(max(0, self.calm.findData(state.get("calm") or "")))
         self.look.setChecked(bool(state.get("look", False)))
+        catalog = self.catalog_provider() if self.catalog_provider is not None else None
+        for key, kind in TEXT_SETTINGS_SOURCES.items():
+            offer(self.settings[key], catalog, kind)
+        for editor in (self.enter, self.exit, self.condition):
+            editor.set_catalog(catalog)
         for key, edit in self.settings.items():
             value = state.get(key)
             edit.setText("" if value in (None, "") else str(value))
