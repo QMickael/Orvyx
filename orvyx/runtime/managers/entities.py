@@ -34,6 +34,8 @@ class Actor:
         speed: vitesse en pixels par seconde.
         facing: direction regardée (``"down"``, ``"left"``, ``"right"``, ``"up"``).
         moving: se déplace-t-elle pendant cette image ?
+        attacking: temps qui reste au clip ``attack`` (voir
+            :meth:`~orvyx.runtime.managers.health.HealthManager.attack`).
     """
 
     entity: EntityData
@@ -42,6 +44,7 @@ class Actor:
     speed: float = DEFAULT_SPEED
     facing: str = "down"
     moving: bool = False
+    attacking: float = 0.0
 
 
 class EntityManager(Manager):
@@ -63,6 +66,7 @@ class EntityManager(Manager):
     def setup(self) -> None:
         """S'abonne au chargement des scènes."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("entity.removed", self._on_removed)
 
     def shutdown(self) -> None:
         """Retire les entités."""
@@ -122,6 +126,17 @@ class EntityManager(Manager):
             actor.drawable = create_sprite(self.engine, self, entity)
             self.actors.append(actor)
 
+    def _on_removed(self, entity: EntityData) -> None:
+        actor = self.find(entity.uid)
+        if actor is None:
+            return
+        animation = getattr(self.engine, "animation", None)
+        if animation is not None:
+            animation.detach(entity)
+        if actor.drawable is not None:
+            actor.drawable.delete()
+        self.actors.remove(actor)
+
     def _drive(self, actor: Actor, dt: float) -> None:
         dx, dy = self.engine.input.axis()
         dialog = getattr(self.engine, "dialog", None)
@@ -136,8 +151,10 @@ class EntityManager(Manager):
         if actor.moving:
             actor.facing = facing(dx, dy, actor.facing)
         animation = getattr(self.engine, "animation", None)
+        actor.attacking = max(0.0, actor.attacking - dt)
         if animation is not None:
-            animation.play(actor.entity, "walk" if actor.moving else "idle", actor.facing)
+            clip = "attack" if actor.attacking > 0.0 else "walk" if actor.moving else "idle"
+            animation.play(actor.entity, clip, actor.facing)
 
 
 def facing(dx: float, dy: float, current: str) -> str:

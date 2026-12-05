@@ -12,6 +12,7 @@ move_left      ←, A (QWERTY), Q (AZERTY)        stick gauche, croix
 move_right     →, D                             stick gauche, croix
 confirm        Entrée, Espace                   A
 cancel         Retour arrière, X                B
+attack         J, C                             X
 pause          P, Échap                         Start
 =============  ===============================  ==================
 
@@ -39,12 +40,14 @@ DEFAULT_KEYS: dict[str, tuple[int, ...]] = {
     "move_right": (key.RIGHT, key.D),
     "confirm": (key.ENTER, key.RETURN, key.SPACE),
     "cancel": (key.BACKSPACE, key.X),
+    "attack": (key.J, key.C),
     "pause": (key.P, key.ESCAPE),
 }
 
 DEFAULT_BUTTONS: dict[str, tuple[str, ...]] = {
     "confirm": ("a",),
     "cancel": ("b",),
+    "attack": ("x",),
     "pause": ("start",),
 }
 

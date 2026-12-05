@@ -376,6 +376,11 @@ class _Checker:
                         self.add(ERROR, path, here, f"effet de particules inconnu « {effect} »", ref)
                 elif component.type_id == "Brain":
                     self.check_brain(path, entity, props, context)
+                elif component.type_id == "Health" and props.get("on_death"):
+                    for message in fmt.validate(props["on_death"]):
+                        self.add(ERROR, path, here, f"on_death : {message}", ref)
+                    for message in self.action_refs(props["on_death"], context):
+                        self.add(ERROR, path, here, f"on_death : {message}", ref)
         return maps
 
     def check_brain(self, path: Path, entity, props: dict, context: _Context) -> None:

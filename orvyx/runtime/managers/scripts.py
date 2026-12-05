@@ -84,6 +84,7 @@ class ScriptManager(Manager):
         events.subscribe("collision.begin", self._on_collision)
         events.subscribe("dialog.ended", self._on_dialog_ended)
         events.subscribe("game.new", self.reset_memory)
+        events.subscribe("entity.removed", self._on_removed)
 
     def update(self, dt: float) -> None:
         """Recharge les scripts modifiés, démarre les nouveaux comportements,
@@ -352,6 +353,12 @@ class ScriptManager(Manager):
         self._failed.clear()
         self._crashed.clear()
         self._script_of.clear()
+
+    def _on_removed(self, entity: EntityData) -> None:
+        """Les comportements d'une entité qui quitte le jeu s'arrêtent (sa
+        mémoire, elle, reste : voir :meth:`state_of`)."""
+        self.behaviours = [b for b in self.behaviours if b.entity is not entity]
+        self._pending_start = [b for b in self._pending_start if b.entity is not entity]
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self._stop_all()

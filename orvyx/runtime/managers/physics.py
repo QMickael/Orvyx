@@ -206,6 +206,7 @@ class PhysicsManager(Manager):
         self.space.gravity = DEFAULT_GRAVITY if project.gravity_enabled else (0.0, 0.0)
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("world.loaded", self._on_world_loaded)
+        self.engine.events.subscribe("entity.removed", self._on_removed)
 
     def update(self, dt: float) -> None:
         """Suit les entités déplacées, consomme ``dt`` par pas fixes de
@@ -314,6 +315,16 @@ class PhysicsManager(Manager):
             body = self._entity_body(entity)
             if body is not None:
                 self.bodies[entity.uid] = body
+
+    def _on_removed(self, entity: EntityData) -> None:
+        """Retire le corps d'une entité qui quitte le jeu (le registre d'abord :
+        les fins de contact signalées pendant le retrait sont ignorées)."""
+        body = self.bodies.pop(entity.uid, None)
+        if body is None:
+            return
+        for shape in body.shapes:
+            self._shapes.pop(shape, None)
+        self.space.remove(body.body, *body.shapes)
 
     def _entity_body(self, entity: EntityData) -> PhysicsBody | None:
         rigid = entity.get_component("RigidBody")

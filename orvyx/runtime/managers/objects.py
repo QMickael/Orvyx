@@ -52,6 +52,7 @@ class ObjectManager(Manager):
     def setup(self) -> None:
         """S'abonne au chargement des scènes."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("entity.removed", self._on_removed)
 
     def shutdown(self) -> None:
         """Retire les objets."""
@@ -88,3 +89,12 @@ class ObjectManager(Manager):
             if entity.get_component("TilemapRenderer") is not None or not roles.is_object(entity):
                 continue
             self.objects.append(GameObject(entity, create_sprite(self.engine, self, entity)))
+
+    def _on_removed(self, entity: EntityData) -> None:
+        for obj in [o for o in self.objects if o.entity is entity]:
+            animation = getattr(self.engine, "animation", None)
+            if animation is not None:
+                animation.detach(entity)
+            if obj.drawable is not None:
+                obj.drawable.delete()
+            self.objects.remove(obj)

@@ -36,6 +36,7 @@ from orvyx.core.scene import (
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
+from orvyx.editor.ui.tabs.language_editor.dialogue_editor import ActionListEditor
 from orvyx.editor.ui.tabs.scene_editor.particle_preview import ParticlePreviewDialog
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -379,6 +380,13 @@ class _ComponentSection(QWidget):
             w = _AssetField(str(value), field_def.get("accept", "*.*"), self._asset_root)
             w.value_changed.connect(lambda v, k=key: self._emit(k, v))
             return w
+        if ftype == "actions":
+            # Liste d'actions sans script (actions à la mort…), comme dans LangEd
+            w = ActionListEditor()
+            w.set_catalog(self._catalog)
+            w.set_actions(value if isinstance(value, list) else [])
+            w.changed.connect(lambda a, k=key: self._emit(k, list(a)))
+            return w
         if ftype == "choice":
             # Liste de valeurs : (valeur enregistrée, libellé traduit dans « Components »).
             w = _compact(QComboBox())
@@ -454,6 +462,9 @@ class _ComponentSection(QWidget):
                 widget.setValue(int(value))
             elif isinstance(widget, (QLineEdit, ChoiceBox)):
                 widget.setText(str(value))
+            elif isinstance(widget, ActionListEditor):
+                if widget.actions() != value:
+                    widget.set_actions(value if isinstance(value, list) else [])
             elif isinstance(widget, QCheckBox):
                 widget.setChecked(bool(value))
             elif isinstance(widget, _ColorButton):
