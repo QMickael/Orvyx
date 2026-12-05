@@ -23,7 +23,8 @@ Chaque carte du monde apporte ses calques d'objets (voir :func:`is_collision_lay
 
 Pour piloter un corps dynamique, :meth:`PhysicsManager.set_velocity` fixe sa
 vitesse *pendant* le pas, avant la résolution des contacts : imposée avant le
-pas, elle ferait entrer le corps dans les murs.
+pas, elle ferait entrer le corps dans les murs. :meth:`PhysicsManager.knock`
+le repousse un court instant (recul d'un coup), par-dessus cette vitesse.
 
 Chaque forme renvoie à un :class:`Collidable` (:meth:`PhysicsManager.collidable`).
 """
@@ -53,6 +54,9 @@ COLLISION_LAYER_NAMES = frozenset({"collision", "collisions", "colliders", "murs
 
 #: Frottement des murs (multiplié par celui du corps qui les touche).
 WALL_FRICTION = 1.0
+
+#: Durée d'un recul (:meth:`PhysicsManager.knock`), en secondes.
+KNOCK_TIME = 0.15
 
 #: Épaisseur des murs posés autour du monde.
 EDGE_THICKNESS = 32.0
@@ -130,6 +134,8 @@ class PhysicsBody:
         target: vitesse imposée à chaque pas (:meth:`PhysicsManager.set_velocity`),
             ``None`` pour laisser faire la physique.
         gravity_scale: part de la gravité subie.
+        push: vitesse d'un recul en cours (voir :meth:`PhysicsManager.knock`).
+        push_time: temps qui reste au recul (secondes).
     """
 
     entity: EntityData
@@ -139,12 +145,20 @@ class PhysicsBody:
     last: tuple[float, float] = (0.0, 0.0)
     target: tuple[float, float] | None = None
     gravity_scale: float = 1.0
+    push: tuple[float, float] = (0.0, 0.0)
+    push_time: float = 0.0
 
     def _velocity(self, body, gravity, damping, dt) -> None:
-        """Rappel pymunk : intègre la vitesse, puis impose :attr:`target`."""
+        """Rappel pymunk : intègre la vitesse, puis impose le recul en cours,
+        sinon :attr:`target`."""
         scale = self.gravity_scale
         pymunk.Body.update_velocity(body, (gravity[0] * scale, gravity[1] * scale), damping, dt)
-        if self.target is not None:
+        if self.push_time > 0.0:
+            self.push_time -= dt
+            body.velocity = self.push
+            if self.push_time <= 0.0 and self.target is None:
+                body.velocity = (0.0, 0.0)          # le recul fini, il s'arrête
+        elif self.target is not None:
             body.velocity = self.target
 
     @property
@@ -245,6 +259,22 @@ class PhysicsManager(Manager):
         if body is None or not body.dynamic:
             return False
         body.target = None if vx is None else (float(vx), float(vy))
+        return True
+
+    def knock(self, entity: EntityData, vx: float, vy: float,
+              duration: float = KNOCK_TIME) -> bool:
+        """Repousse ``entity`` à la vitesse ``(vx, vy)`` pendant ``duration``
+        secondes, par-dessus la vitesse imposée (le joueur ne peut pas résister) ;
+        les murs l'arrêtent comme d'habitude.
+
+        Returns:
+            ``False`` si l'entité n'a pas de corps dynamique (rien n'est fait).
+        """
+        body = self.body_of(entity)
+        if body is None or not body.dynamic:
+            return False
+        body.push = (float(vx), float(vy))
+        body.push_time = max(0.0, float(duration))
         return True
 
     def obstacle(self, start: tuple[float, float], end: tuple[float, float],

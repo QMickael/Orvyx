@@ -94,6 +94,10 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("call", ("entity", "method"), ("args",),
                "Call a method of the entity's scripts"),
     ActionSpec("emit", ("event",), ("args",), "Publish an engine event"),
+    ActionSpec("damage", (), ("amount", "entity"),
+               "Hurt the player (or entity) by amount points, 1 by default"),
+    ActionSpec("heal", (), ("amount", "entity"),
+               "Heal the player (or entity) by amount points, fully by default"),
     ActionSpec("new_game", (), (), "Start a new game (from the first scene)"),
     ActionSpec("continue", (), (), "Resume the saved game"),
 )}

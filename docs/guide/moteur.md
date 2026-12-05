@@ -102,6 +102,39 @@ composant :
    "transitions": [{"to": "Ronde", "when": {"check": "player_far", "distance": 56}}]}]}
 ```
 
+## Vie et dégâts
+
+Une entité a de la vie avec le composant **Santé** (`Health` : vie actuelle
+et maximum ; la barre du joueur est en haut à gauche de l'écran). Elle en perd
+au contact d'une entité qui a le composant **Dégâts au contact** (`Damage`) :
+
+| Réglage | Défaut | Effet |
+|---|---|---|
+| Dégâts (`amount`) | 1 | points de vie retirés à chaque coup |
+| Blesse (`target`) | le joueur | `player`, `enemies` (entités au tag `ennemi`) ou `all` |
+| Portée (`reach`) | 10 px | écart maximum entre les deux colliders |
+| Recharge (`cooldown`) | 1 s | au plus un coup par recharge, pour chaque victime |
+| Recul (`knockback`) | 140 px/s | la victime est repoussée (il lui faut un `RigidBody`) ; les murs l'arrêtent |
+
+Après un coup, la victime est **invulnérable** un court moment (réglage
+« Invulnérable après un coup » de sa Santé, 0,6 s par défaut) et **clignote**
+(« Clignote quand touché »). À 0, elle est morte : elle ne prend plus de coups
+et ne blesse plus personne.
+
+Sans composant : les actions `damage` et `heal` (voir
+[Actions sans script](#actions-sans-script)), par exemple une source qui
+soigne dans la propriété `action` d'une zone :
+
+```json
+[{"action": "heal"}, {"action": "sound", "path": "assets/sounds/confirm.wav"}]
+```
+
+Un script s'en sert aussi : `engine.health.hit(entité, 2)`,
+`engine.health.heal(entité)`. Le moteur publie `health.hit` (entité, points
+perdus, source), `health.healed` (entité, points rendus) et `health.dead`
+(entité, source). La condition `{"check": "health_below", "percent": 30}` lit
+cette vie : un loup blessé peut passer dans un état « Fuite » de son Cerveau.
+
 ## Murs, zones et portes (TileMapEd)
 
 Ils se dessinent avec les outils d'objets de TileMapEd (voir le
@@ -411,6 +444,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `quit` | | quitte le jeu |
 | `call` | `entity`, `method`, `args` | appelle une méthode des scripts de l'entité |
 | `emit` | `event`, `args` | publie un événement du moteur |
+| `damage` | `amount` (1 par défaut), `entity` (le joueur par défaut) | retire de la vie (voir [Vie et dégâts](#vie-et-degats)) |
+| `heal` | `amount` (toute la vie par défaut), `entity` (le joueur par défaut) | rend de la vie |
 | `new_game` | | lance une nouvelle partie |
 | `continue` | | reprend la sauvegarde |
 

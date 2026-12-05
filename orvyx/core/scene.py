@@ -242,6 +242,31 @@ ComponentData.register_builtin("Health", [
      "min": 1},
     {"key": "current",    "label": QT_TRANSLATE_NOOP("Components", "Current"),    "type": "int",   "default": 10,
      "min": 0},
+    # Après un coup : rien ne la touche pendant ce temps, et elle clignote.
+    {"key": "invulnerable", "label": QT_TRANSLATE_NOOP("Components", "Invulnerable after a hit (s)"),
+     "type": "float", "default": 0.6, "min": 0.0, "step": 0.1},
+    {"key": "blink",      "label": QT_TRANSLATE_NOOP("Components", "Blink when hit"), "type": "bool",
+     "default": True},
+])
+
+# Dégâts au contact (HealthManager) : l'entité blesse celles qui ont une Health
+# quand leurs colliders sont à moins de « reach » pixels l'un de l'autre.
+ComponentData.register_builtin("Damage", [
+    {"key": "amount",    "label": QT_TRANSLATE_NOOP("Components", "Damage"), "type": "int",
+     "default": 1, "min": 0},
+    {"key": "target",    "label": QT_TRANSLATE_NOOP("Components", "Hurts"), "type": "choice",
+     "default": "player", "choices": [
+         ("player",  QT_TRANSLATE_NOOP("Components", "The player")),
+         ("enemies", QT_TRANSLATE_NOOP("Components", "Enemies")),
+         ("all",     QT_TRANSLATE_NOOP("Components", "Everyone")),
+     ]},
+    # 10 px : un poursuivant de l'IA s'arrête à 14 px du joueur (centre à centre).
+    {"key": "reach",     "label": QT_TRANSLATE_NOOP("Components", "Reach (px)"), "type": "float",
+     "default": 10.0, "min": 0.0, "step": 1.0},
+    {"key": "cooldown",  "label": QT_TRANSLATE_NOOP("Components", "Cooldown (s)"), "type": "float",
+     "default": 1.0, "min": 0.0, "step": 0.1},
+    {"key": "knockback", "label": QT_TRANSLATE_NOOP("Components", "Knockback (px/s)"), "type": "float",
+     "default": 140.0, "min": 0.0, "step": 10.0},
 ])
 
 # Dialogue d'un personnage ou d'un objet : les répliques viennent du fichier
@@ -357,6 +382,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Animation":       QT_TRANSLATE_NOOP("Components", "Animation"),
     "PlayerController": QT_TRANSLATE_NOOP("Components", "Player Controller"),
     "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
+    "Damage":          QT_TRANSLATE_NOOP("Components", "Contact damage"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -375,6 +401,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Animation",
     "PlayerController",
     "Health",
+    "Damage",
     "Dialogue",
     "ParticleEmitter",
     "Brain",
