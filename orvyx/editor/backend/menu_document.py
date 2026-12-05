@@ -3,7 +3,7 @@ menu_document.py — le menu ouvert dans ScreenEd (pur Python, sans Qt).
 
 Un menu est un fichier ``menus/<nom>.json`` du projet (format :
 :mod:`orvyx.runtime.menus`). Ouvrir un menu du moteur (``title``, ``pause``,
-``options``) que le projet ne remplace pas encore part de sa version par
+``options``, ``defeat``) que le projet ne remplace pas encore part de sa version par
 défaut ; l'enregistrer crée le fichier du projet, qui la remplace.
 
 Chaque modification passe par une méthode qui pose un point d'annulation.

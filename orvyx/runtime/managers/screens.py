@@ -15,6 +15,12 @@ Les textes des menus sont traduits par le LanguageManager (:mod:`.language`).
 
 Le menu titre n'est montré que si le projet l'active (``"title_screen": true``
 dans la section ``engine`` du manifeste) : sinon F5 mène droit au jeu.
+
+**Défaite** : quand le joueur tombe à 0 (``health.dead``), le menu ``defeat``
+s'ouvre après :data:`DEFEAT_DELAY` secondes (le temps de voir sa chute) :
+reprendre la sauvegarde (action ``load_game``), recommencer la scène
+(``restart``), menu principal ou quitter. Un ``menus/defeat.json`` du projet
+le remplace.
 """
 
 from __future__ import annotations
@@ -26,12 +32,17 @@ from pathlib import Path
 from typing import Any
 
 from orvyx.runtime import actions as actions_format
-from orvyx.runtime import menus
+from orvyx.runtime import menus, roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.language import builtin_text
 
 #: Dossier des menus, dans le projet.
 MENUS_FOLDER = "menus"
+
+#: Délai entre la chute du joueur et le menu de défaite (secondes).
+DEFEAT_DELAY = 1.0
+#: Menu ouvert quand le joueur tombe.
+DEFEAT_MENU = "defeat"
 
 log = logging.getLogger(__name__)
 
@@ -368,7 +379,9 @@ def _next_volume(volume: float) -> float:
 class ScreenManager(Manager):
     """Pile d'écrans ; l'écran du dessus est actif.
 
-    Événements : publie ``"screen.changed"`` (top) quand la pile change.
+    Événements : écoute ``"health.dead"`` (défaite du joueur) ; publie
+    ``"screen.changed"`` (top) quand la pile change, ``"game.defeat"`` quand
+    le menu de défaite s'ouvre et ``"game.restart"`` quand la scène recommence.
 
     Attributes:
         stack: les écrans, du fond (le jeu) au dessus.
@@ -382,6 +395,7 @@ class ScreenManager(Manager):
         self.stack: list[Screen] = []
         self.played = False
         self.menus: dict[str, dict] = {}
+        self._defeat: float | None = None           # temps avant le menu de défaite
 
     def setup(self) -> None:
         """Lit les menus, pose le jeu au fond de la pile, et le menu titre
@@ -389,6 +403,7 @@ class ScreenManager(Manager):
         « Lancer depuis cette scène »)."""
         self.menus = self.load_menus()
         self.stack = [GameScreen(self)]
+        self.engine.events.subscribe("health.dead", self._on_dead)
         start_menu = getattr(self.engine, "start_menu", None)
         if start_menu:                       # aperçu d'un menu (ScreenEd)
             self.played = True
@@ -408,6 +423,11 @@ class ScreenManager(Manager):
         top = self.top
         if top is not None:
             top.update(dt)
+        if self._defeat is not None and not self.engine.paused:
+            self._defeat -= dt
+            if self._defeat <= 0.0:
+                self._defeat = None
+                self._open_defeat()
         self._apply_pause()
 
     def shutdown(self) -> None:
@@ -484,17 +504,36 @@ class ScreenManager(Manager):
         self.played = True
         self.reset()
 
-    def continue_game(self) -> bool:
-        """Reprend la sauvegarde.
+    def continue_game(self, slot: str | None = None) -> bool:
+        """Reprend la sauvegarde (``slot`` : celle-là, sinon la partie).
 
         Returns:
             ``False`` si elle est absente ou illisible.
         """
         saves = getattr(self.engine, "saves", None)
-        if saves is None or not saves.load():
+        if saves is None or not (saves.load(slot) if slot else saves.load()):
             return False
+        self._defeat = None
         self.played = True
         self.reset()
+        return True
+
+    def restart(self) -> bool:
+        """Recommence la scène courante, telle qu'elle est enregistrée (le
+        joueur y retrouve sa vie) ; la mémoire de la partie est gardée.
+
+        Returns:
+            ``False`` s'il n'y a pas de scène en cours.
+        """
+        path = getattr(self.engine, "scene_path", None)
+        level = getattr(self.engine, "level", None)
+        if path is None or level is None:
+            return False
+        level.goto(str(path), carry=False)
+        self._defeat = None
+        self.played = True
+        self.reset()
+        self.engine.events.emit("game.restart")
         return True
 
     def load_menus(self) -> dict[str, dict]:
@@ -519,6 +558,24 @@ class ScreenManager(Manager):
         return [s.name for s in self.stack]
 
     # --- interne ----------------------------------------------------------
+
+    def _on_dead(self, entity, _source=None) -> None:
+        if roles.is_player(entity):
+            self._defeat = DEFEAT_DELAY
+
+    def _open_defeat(self) -> None:
+        """Ouvre le menu de défaite si le joueur est toujours à terre, en jeu."""
+        entities = getattr(self.engine, "entities", None)
+        health = getattr(self.engine, "health", None)
+        player = entities.player if entities is not None else None
+        if player is None or health is None or not health.is_dead(player.entity) \
+                or self.names != ["game"]:
+            return
+        try:
+            self.open_menu(DEFEAT_MENU)
+        except KeyError:
+            return
+        self.engine.events.emit("game.defeat")
 
     def _apply_pause(self) -> None:
         top = self.top

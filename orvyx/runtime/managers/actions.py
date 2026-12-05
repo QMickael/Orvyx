@@ -288,6 +288,14 @@ def _continue(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.screens.continue_game()
 
 
+def _load_game(runner: ActionRunner, a: dict, c: Context) -> bool:
+    return runner.engine.screens.continue_game(a.get("slot"))
+
+
+def _restart(runner: ActionRunner, a: dict, c: Context) -> bool:
+    return runner.engine.screens.restart()
+
+
 def _close_menu(runner: ActionRunner, a: dict, c: Context) -> bool:
     screens = runner.engine.screens
     if a.get("all"):
@@ -372,6 +380,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
+    "load_game": _load_game, "restart": _restart,
 }
 
 

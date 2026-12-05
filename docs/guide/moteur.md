@@ -154,7 +154,7 @@ Ce que règle sa Santé :
   revient quand on recharge la scène.
 
 Si son Cerveau a un état nommé « Mort » (ou « dead »), elle y passe au lieu
-de disparaître. Le joueur, lui, reste : l'écran de défaite s'en occupe.
+de disparaître. Le joueur, lui, reste : le [menu de défaite](#menus) s'ouvre.
 
 Un script s'en sert aussi : `engine.health.hit(entité, 2)`,
 `engine.health.heal(entité)`, `engine.health.attack(entité)`,
@@ -192,6 +192,20 @@ comme dans Tiled.
 Quitter le jeu).
 `"title_screen": true` dans la section `engine` du manifeste ouvre le jeu sur
 un menu titre. Options règle le plein écran, la langue et les volumes.
+
+**Défaite** : quand le joueur tombe à 0, le menu « Vous êtes tombé » s'ouvre
+une seconde plus tard (le temps de le voir tomber ; il ne bouge plus), et le
+jeu se fige dessous. Il propose :
+
+- **Reprendre la sauvegarde** (s'il y en a une ; action `load_game`) ;
+- **Recommencer** : la scène repart telle qu'elle est enregistrée, le joueur
+  à sa place de départ avec toute sa vie ; la mémoire de la partie (variables)
+  est gardée (action `restart`) ;
+- **Menu principal** (si le jeu a un menu titre) et **Quitter le jeu**.
+
+Retour arrière et Échap ne le ferment pas. Un menu `menus/defeat.json` du
+projet le remplace (voir [Menus à soi](#menus-a-soi)) : dans ScreenEd, ouvrir
+« defeat » part de celui du moteur.
 
 Le jeu retient ces réglages d'un lancement à l'autre. Ils sont enregistrés
 dans le dossier du joueur, pas dans le projet, et chaque joueur a donc les
@@ -235,7 +249,7 @@ garde de la démo), les dialogues en cours et les particules.
 
 Les menus titre, pause et options sont décrits en JSON, comme ceux qu'on
 ajoute. Un fichier `menus/<nom>.json` du projet ajoute un menu, ou remplace
-celui du moteur qui a le même nom (`title`, `pause`, `options`). Le menu titre
+celui du moteur qui a le même nom (`title`, `pause`, `options`, `defeat`). Le menu titre
 de la démo (`menus/title.json`) :
 
 ```json
@@ -477,6 +491,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `damage` | `amount` (1 par défaut), `entity` (le joueur par défaut) | retire de la vie (voir [Vie et dégâts](#vie-et-degats)) |
 | `heal` | `amount` (toute la vie par défaut), `entity` (le joueur par défaut) | rend de la vie |
 | `new_game` | | lance une nouvelle partie |
+| `load_game` | `slot` | reprend la sauvegarde (menu de défaite) |
+| `restart` | | recommence la scène, le joueur soigné |
 | `continue` | | reprend la sauvegarde |
 
 Les variables sont celles des scripts : la mémoire de la partie
