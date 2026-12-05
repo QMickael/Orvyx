@@ -343,6 +343,25 @@ def _call(runner: ActionRunner, a: dict, c: Context) -> bool:
     return True
 
 
+def _life_target(runner: ActionRunner, a: dict, c: Context) -> EntityData:
+    """Entité de ``damage`` / ``heal`` : le joueur par défaut."""
+    entity = runner._require_entity(a.get("entity") or "player", c)
+    if not entity.has_component("Health"):
+        raise ValueError(f"{entity.name} n'a pas de composant Health")
+    return entity
+
+
+def _damage(runner: ActionRunner, a: dict, c: Context) -> bool:
+    runner.engine.health.hit(_life_target(runner, a, c), int(a.get("amount", 1)), c.entity)
+    return True                    # invulnérable : rien, mais ce n'est pas une erreur
+
+
+def _heal(runner: ActionRunner, a: dict, c: Context) -> bool:
+    amount = a.get("amount")
+    runner.engine.health.heal(_life_target(runner, a, c), None if amount is None else int(amount))
+    return True
+
+
 def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
     args = a.get("args", [])
     runner.engine.events.emit(a["event"], *(args if isinstance(args, list) else [args]))
@@ -352,7 +371,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "sound": _sound,
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
-    "new_game": _new_game, "continue": _continue,
+    "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
 }
 
 

@@ -8,6 +8,7 @@ from orvyx.runtime.managers.camera import CameraManager
 from orvyx.runtime.managers.collision import CollisionManager
 from orvyx.runtime.managers.dialog import DialogManager
 from orvyx.runtime.managers.entities import EntityManager
+from orvyx.runtime.managers.health import HealthManager
 from orvyx.runtime.managers.input import InputManager
 from orvyx.runtime.managers.language import LanguageManager
 from orvyx.runtime.managers.level import LevelManager
@@ -36,7 +37,9 @@ from orvyx.runtime.managers.world import WorldManager
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
-#: juste après (elle repart de particules vidées par la scène), le rendu
+#: juste après (elle repart de particules vidées par la scène), la vie après
+#: les entités et l'IA (les coups au contact se jugent sur les positions de
+#: cette image), le rendu
 #: en dernier : il dessine l'état laissé par les autres.
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
@@ -54,6 +57,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     WorldManager,
     EntityManager,
     AIManager,
+    HealthManager,
     ObjectManager,
     AnimationManager,
     ParticleManager,
@@ -66,7 +70,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
-    "DialogManager", "EntityManager", "InputManager", "LanguageManager", "LevelManager",
+    "DialogManager", "EntityManager", "HealthManager", "InputManager", "LanguageManager", "LevelManager",
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",

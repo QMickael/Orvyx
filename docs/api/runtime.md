@@ -20,6 +20,7 @@
 ::: orvyx.runtime.managers.actions
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.ai
+::: orvyx.runtime.managers.health
 ::: orvyx.runtime.managers.objects
 ::: orvyx.runtime.managers.animation
 ::: orvyx.runtime.managers.ui
