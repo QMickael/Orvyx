@@ -193,6 +193,28 @@ La même touche le referme. Un `menus/inventory.json` du projet le remplace :
 l'élément d'`id` `items` y devient la liste des objets, l'élément
 `description` la description.
 
+### Monnaie et boutique
+
+L'argent du joueur est la variable de partie `argent` : on le donne avec
+`{"action": "add", "var": "argent", "value": 3}`, on le teste avec
+`{"if": "argent", "ge": 10}`. Il s'affiche dans l'inventaire.
+
+| Action | Effet |
+|---|---|
+| `{"action": "buy", "item": "potion"}` | achète un objet à son prix (`price` : un autre prix, `count` : plusieurs) ; échoue sans assez d'argent |
+| `{"action": "sell", "item": "epee"}` | vend un objet (la moitié de son prix, ou `price`) |
+| `{"action": "shop", "items": ["potion", {"item": "epee", "price": 8}], "sell": true, "title": "Chez Lise"}` | ouvre la boutique |
+
+La boutique (menu `shop`) montre l'argent du joueur, une ligne par objet
+(icône, nom, prix) et la description de celui qu'on choisit ; Entrée
+l'achète. Sans assez d'argent, l'achat est refusé : « Pas assez d'argent. »
+(de même pour un objet qui ne s'empile pas et qu'on a déjà). Avec
+`"sell": true`, « Vendre » passe à la liste des objets du joueur qui ont un
+prix. Depuis un dialogue à choix, l'action `shop` dans les actions d'un choix
+ouvre la boutique (`"end": true` termine le dialogue en même temps). Un
+`menus/shop.json` du projet remplace la mise en page (éléments `title`,
+`money`, `items`, `description`, `message` et `mode`).
+
 ## Murs, zones et portes (TileMapEd)
 
 Ils se dessinent avec les outils d'objets de TileMapEd (voir le
@@ -521,6 +543,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `new_game` | | lance une nouvelle partie |
 | `load_game` | `slot` | reprend la sauvegarde (menu de défaite) |
 | `give`, `take`, `use_item` | `item`, `count` | objets du joueur (voir [Inventaire](#inventaire)) |
+| `buy`, `sell`, `shop` | `item`, `price`, `count` ; `items`, `sell`, `title` | achat, vente, boutique (voir [Monnaie et boutique](#monnaie-et-boutique)) |
 | `restart` | | recommence la scène, le joueur soigné |
 | `continue` | | reprend la sauvegarde |
 

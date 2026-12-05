@@ -214,20 +214,20 @@ def test_demo_le_coffre_remplit_l_inventaire_et_la_potion_soigne(tmp_path):
     engine.entities.find(heros.uid).facing = "up"
     _tick(engine, 0.05)
     _tape(engine, key.RETURN)                                      # ouvrir le coffre
-    assert engine.inventory.contents == {"epee_bois": 1, "piece_or": 3, "potion": 1}
-    assert "Épée en bois" in engine.dialog.line and "Pièce d'or ×3" in engine.dialog.line
+    assert engine.inventory.contents == {"epee_bois": 1, "potion": 1}
+    assert engine.inventory.money == 3                             # les pièces d'or (10.7)
+    assert "Épée en bois" in engine.dialog.line and "3 pièces d'or" in engine.dialog.line
     while engine.dialog.active:
         _tick(engine, 1.0)
         _tape(engine, key.RETURN)
     engine.health.hit(heros, 4)
     assert _vie(heros) == 2
     _tape(engine, key.I)
-    assert engine.ui.menu_lines == ["Épée en bois", "Pièce d'or  ×3", "Potion  ×1", "Retour"]
-    _tape(engine, key.DOWN)
+    assert engine.ui.menu_lines == ["Épée en bois", "Potion  ×1", "Retour"]
     _tape(engine, key.DOWN)
     _tape(engine, key.RETURN)                                      # boire la potion
     assert _vie(heros) == 5 and "potion" not in engine.inventory.contents
-    assert engine.ui.menu_lines == ["Épée en bois", "Pièce d'or  ×3", "Retour"]
+    assert engine.ui.menu_lines == ["Épée en bois", "Retour"]
 
 
 def test_demo_un_objet_s_edite_sans_json(tmp_path):
@@ -247,7 +247,7 @@ def test_demo_un_objet_s_edite_sans_json(tmp_path):
         assert "game.items" in w.actions
         w.commands.run("game.items")
         d = items_dialog(w)
-        assert d.isVisible() and d.ids() == ["epee_bois", "piece_or", "potion"]
+        assert d.isVisible() and d.ids() == ["epee_bois", "potion"]
         d.select("potion")
         assert d.name.text() == "item.potion" and d.name_preview.text() == "→ Potion"
         assert not d.icon.is_unknown and d.icon_preview.pixmap() is not None

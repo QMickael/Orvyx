@@ -56,7 +56,8 @@ animation), que l'éditeur n'utilise pas encore.
 ## Les menus `menus/*.json`
 
 Facultatifs. Chaque fichier décrit un écran du jeu ; `menus/title.json`,
-`menus/pause.json`, `menus/options.json`, `menus/inventory.json` et `menus/defeat.json`
+`menus/pause.json`, `menus/options.json`, `menus/inventory.json`, `menus/shop.json` et
+`menus/defeat.json`
 remplacent les menus du moteur.
 Le format est décrit dans [Menus à soi](moteur.md#menus-a-soi) ; ScreenEd
 les construit sans écrire de JSON.

@@ -590,9 +590,17 @@ class _Checker:
             problems.append(f"dialogue inconnu « {action['key']} »")
         elif name == "open_menu" and action.get("menu") and not self.known_menu(str(action["menu"])):
             problems.append(f"menu inconnu « {action['menu']} »")
-        elif name in ("give", "take", "use_item") and action.get("item") \
+        elif name in ("give", "take", "use_item", "buy", "sell") and action.get("item") \
                 and str(action["item"]) not in self.items:
             problems.append(f"objet inconnu « {action['item']} »")
+        elif name == "shop":
+            entries = action.get("items")
+            if not isinstance(entries, list):
+                problems.append("« items » attend une liste d'objets")
+            for entry in entries if isinstance(entries, list) else ():
+                item = entry.get("item") if isinstance(entry, dict) else entry
+                if not isinstance(item, str) or item not in self.items:
+                    problems.append(f"objet inconnu « {item} » dans la boutique")
         elif name == "weather" and action.get("effect"):
             effect = str(action["effect"])
             if effect.strip().lower() not in WEATHER_NONE \

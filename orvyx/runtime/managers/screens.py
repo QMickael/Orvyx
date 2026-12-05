@@ -45,6 +45,8 @@ DEFEAT_DELAY = 1.0
 DEFEAT_MENU = "defeat"
 #: Menu de l'inventaire (touche ``inventory``, ou depuis la pause).
 INVENTORY_MENU = "inventory"
+#: Menu de la boutique (action ``shop``).
+SHOP_MENU = "shop"
 
 log = logging.getLogger(__name__)
 
@@ -398,6 +400,9 @@ class InventoryScreen(MenuScreen):
             elif element.get("id") == "description":
                 description = len(elements)
                 elements.append(dict(element))
+            elif element.get("id") == "money" and inventory is not None:
+                elements.append({**element, "text": self.text(
+                    str(element.get("text") or "menu.money"), value=inventory.money)})
             else:
                 elements.append(element)
         if description is not None:
@@ -424,6 +429,134 @@ class InventoryScreen(MenuScreen):
         super().update(dt)
 
 
+class ShopScreen(InventoryScreen):
+    """Boutique (menu ``shop``), ouverte par l'action ``shop`` :
+
+    .. code-block:: json
+
+        {"action": "shop", "items": ["potion", {"item": "epee", "price": 8}],
+         "sell": true, "title": "Chez Lise"}
+
+    ``items`` : les objets proposés (au prix de leur fichier, ou à ``price``) ;
+    ``sell`` : le joueur peut aussi vendre ses objets (la moitié de leur prix) ;
+    ``title`` : le titre (un texte ou une clé). Acheter sans assez d'argent est
+    refusé, avec un message.
+    """
+
+    def __init__(self, manager: ScreenManager, spec: dict | None = None) -> None:
+        spec = spec or {}
+        self.offers: list[tuple[str, int | None]] = []
+        for entry in spec.get("items") or []:
+            if isinstance(entry, dict) and entry.get("item"):
+                price = entry.get("price")
+                self.offers.append((str(entry["item"]), None if price is None else int(price)))
+            elif isinstance(entry, str):
+                self.offers.append((entry, None))
+        self.can_sell = bool(spec.get("sell"))
+        self.shop_title = str(spec.get("title") or "")
+        self.selling = False
+        self.message = ""
+        MenuScreen.__init__(self, manager, SHOP_MENU)
+
+    def _price(self, item: str, price: int | None) -> int:
+        inventory = self.engine.inventory
+        return inventory.price(item) if price is None else price
+
+    @property
+    def elements(self) -> list[dict]:
+        """Les éléments du menu, avec les objets à acheter (ou à vendre)."""
+        inventory = getattr(self.engine, "inventory", None)
+        elements: list[dict] = []
+        description = None
+        for element in MenuScreen.elements.fget(self):
+            kind = element.get("id")
+            if kind == "items" and inventory is not None and self._lines(inventory):
+                for line in self._lines(inventory):
+                    elements.append({**{k: v for k, v in element.items()
+                                        if k not in ("type", "id", "text")}, **line})
+            elif kind == "title" and self.shop_title:
+                elements.append({**element, "text": self.shop_title})
+            elif kind == "money" and inventory is not None:
+                elements.append({**element, "text": self.text(
+                    str(element.get("text") or "menu.money"), value=inventory.money)})
+            elif kind == "message":
+                elements.append({**element, "text": self.message})
+            elif kind == "mode":
+                if self.can_sell:
+                    elements.append({**element, "text": "menu.shop_buy" if self.selling
+                                     else str(element.get("text") or "menu.shop_sell")})
+            elif kind == "description":
+                description = len(elements)
+                elements.append(dict(element))
+            else:
+                elements.append(element)
+        if description is not None:
+            chosen = self.chosen_item(elements)
+            elements[description]["text"] = inventory.description(chosen) \
+                if chosen and inventory is not None else ""
+        return elements
+
+    def _lines(self, inventory) -> list[dict]:
+        lines = []
+        if self.selling:
+            for item, count in inventory.contents.items():
+                if inventory.price(item) <= 0:
+                    continue                          # sans prix : ne se vend pas
+                lines.append(self._line(inventory, item, f"{inventory.item_name(item)}  ×{count}",
+                                        inventory.sell_price(item),
+                                        {"action": "sell", "item": item}))
+        else:
+            for item, price in self.offers:
+                if item not in inventory.items:
+                    continue
+                cost = self._price(item, price)
+                action = {"action": "buy", "item": item}
+                if price is not None:
+                    action["price"] = price
+                lines.append(self._line(inventory, item, inventory.item_name(item), cost, action))
+        return lines
+
+    @staticmethod
+    def _line(inventory, item: str, name: str, price: int, action: dict) -> dict:
+        line = {"type": "button", "id": f"item:{item}", "text": f"{name}  —  {price}",
+                "action": action}
+        icon = inventory.items.get(item, {}).get("icon")
+        if icon:
+            line["image"] = icon
+        return line
+
+    def press(self, index: int) -> bool:
+        """Achète, vend, ou passe de l'achat à la vente ; le message dit ce qui s'est passé."""
+        element = self.elements[index]
+        inventory = self.engine.inventory
+        if element.get("id") == "mode":
+            self.selling = not self.selling
+            self.message = ""
+            self.selected = 0
+            self.refresh()
+            return True
+        action = element.get("action")
+        if isinstance(action, dict) and action.get("action") == "buy":
+            item = action["item"]
+            refused = inventory.can_buy(item, action.get("price"))
+            if refused:
+                self.message = self.text("menu.shop_full" if refused == "full"
+                                         else "menu.shop_no_money")
+                self.engine.events.emit("shop.refused", item, refused)
+                self.refresh()
+                return False
+        ok = super().press(index)
+        if isinstance(action, dict) and ok and action.get("action") in ("buy", "sell"):
+            key = "menu.shop_bought" if action["action"] == "buy" else "menu.shop_sold"
+            self.message = self.text(key, item=inventory.item_name(action["item"]))
+            self.refresh()
+        return ok
+
+    def update(self, dt: float) -> None:
+        """Comme un menu (la touche de l'inventaire ne la ferme pas)."""
+        MenuScreen.update(self, dt)
+
+
 class OptionsScreen(MenuScreen):
     """Options (menu ``options``) : plein écran, langue, volumes."""
 
@@ -434,7 +567,7 @@ class OptionsScreen(MenuScreen):
 #: Écrans des menus du moteur (les autres menus sont des :class:`MenuScreen`).
 SCREEN_CLASSES: dict[str, type[MenuScreen]] = {
     "title": TitleScreen, "pause": PauseScreen, "options": OptionsScreen,
-    "inventory": InventoryScreen,
+    "inventory": InventoryScreen, "shop": ShopScreen,
 }
 
 
@@ -562,6 +695,12 @@ class ScreenManager(Manager):
             return self.top
         self.menu(name)
         screen = SCREEN_CLASSES[name](self) if name in SCREEN_CLASSES else MenuScreen(self, name)
+        self.push(screen)
+        return screen
+
+    def open_shop(self, spec: dict | None = None) -> MenuScreen:
+        """Ouvre la boutique décrite par ``spec`` (voir :class:`ShopScreen`)."""
+        screen = ShopScreen(self, spec)
         self.push(screen)
         return screen
 

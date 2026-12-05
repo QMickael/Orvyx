@@ -143,8 +143,25 @@ DEFAULT_MENUS: dict[str, dict] = {
         "close_on_pause": True,
         "elements": [
             {"type": "text", "text": "menu.inventory", "size": 32, "margin": 24},
+            {"type": "text", "id": "money", "text": "menu.money", "size": 16},
             {"type": "text", "id": "items", "text": "menu.inventory_empty"},
             {"type": "text", "id": "description", "text": "", "size": 16, "margin": 12},
+            {"type": "button", "id": "back", "text": "menu.back",
+             "action": {"action": "close_menu"}},
+        ],
+    },
+    # Boutique (action « shop », ShopScreen) : « items » devient une ligne par objet
+    # à acheter (ou à vendre), « money » l'argent du joueur, « message » le résultat
+    # du dernier achat, « mode » passe de l'achat à la vente (si la boutique achète).
+    "shop": {
+        "close_on_pause": True,
+        "elements": [
+            {"type": "text", "id": "title", "text": "menu.shop", "size": 32, "margin": 16},
+            {"type": "text", "id": "money", "text": "menu.money", "size": 16, "margin": 8},
+            {"type": "text", "id": "items", "text": "menu.shop_empty"},
+            {"type": "text", "id": "description", "text": "", "size": 16},
+            {"type": "text", "id": "message", "text": "", "size": 16, "color": "#ffd966"},
+            {"type": "button", "id": "mode", "text": "menu.shop_sell"},
             {"type": "button", "id": "back", "text": "menu.back",
              "action": {"action": "close_menu"}},
         ],

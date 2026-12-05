@@ -10,6 +10,13 @@ Sans script : actions ``give`` (``{"action": "give", "item": "potion",
 (``{"check": "has_item", "item": "cle", "count": 1}``). Le menu Inventaire
 (menu ``inventory``, touche I ou Tab, bouton Y, ou depuis la pause) montre
 les objets et les fait utiliser.
+
+**Monnaie** : la variable de partie ``argent`` (:data:`MONEY_KEY`), qu'on
+change comme les autres (``{"action": "add", "var": "argent", "value": 3}``)
+et qu'on teste de même (``{"if": "argent", "ge": 10}``). Les actions ``buy``
+et ``sell`` achètent et vendent un objet (au prix de son fichier, ou à
+``price``) ; ``shop`` ouvre la boutique (voir
+:class:`~orvyx.runtime.managers.screens.ShopScreen`).
 """
 
 from __future__ import annotations
@@ -23,13 +30,16 @@ log = logging.getLogger(__name__)
 
 #: Clé de l'inventaire dans la mémoire de la partie.
 MEMORY_KEY = "inventaire"
+#: Variable de partie de la monnaie.
+MONEY_KEY = "argent"
 
 
 class InventoryManager(Manager):
     """Objets du projet et inventaire du joueur.
 
-    Événements : publie ``"inventory.changed"`` (objet, nombre qu'on en a) et
-    ``"inventory.used"`` (objet).
+    Événements : publie ``"inventory.changed"`` (objet, nombre qu'on en a),
+    ``"inventory.used"`` (objet), ``"inventory.money"`` (argent qu'on a),
+    ``"shop.bought"`` et ``"shop.sold"`` (objet, prix).
 
     Attributes:
         items: objets du projet, par identifiant (valeurs par défaut comprises).
@@ -121,6 +131,62 @@ class InventoryManager(Manager):
         if spec.get("consume", True):
             self.take(item)
         self.engine.events.emit("inventory.used", item)
+        return True
+
+    # --- monnaie ----------------------------------------------------------
+
+    @property
+    def money(self) -> int:
+        """L'argent du joueur."""
+        value = self._game().get(MONEY_KEY, 0)
+        return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+    def add_money(self, amount: int) -> int:
+        """Ajoute ``amount`` (négatif : retire, sans descendre sous 0) ; rend l'argent."""
+        money = max(0, self.money + int(amount))
+        self._game()[MONEY_KEY] = money
+        self.engine.events.emit("inventory.money", money)
+        return money
+
+    def price(self, item: str) -> int:
+        """Prix de ``item`` (celui de son fichier)."""
+        spec = self.items.get(item)
+        return max(0, int(spec.get("price") or 0)) if spec else 0
+
+    def sell_price(self, item: str) -> int:
+        """Ce que rapporte ``item`` vendu : la moitié de son prix."""
+        return self.price(item) // 2
+
+    def can_buy(self, item: str, price: int | None = None, count: int = 1) -> str:
+        """``""`` si l'achat est possible, sinon pourquoi : ``"unknown"`` (objet
+        inconnu), ``"money"`` (pas assez d'argent), ``"full"`` (un objet qui ne
+        s'empile pas, qu'on a déjà)."""
+        spec = self.items.get(item)
+        if spec is None:
+            return "unknown"
+        if not spec["stack"] and self.has(item):
+            return "full"
+        cost = (self.price(item) if price is None else max(0, int(price))) * max(1, int(count))
+        return "money" if cost > self.money else ""
+
+    def buy(self, item: str, price: int | None = None, count: int = 1) -> bool:
+        """Achète ``count`` ``item`` au prix ``price`` (par défaut, le sien) ;
+        ``False`` (rien ne change) si :meth:`can_buy` le refuse."""
+        if self.can_buy(item, price, count):
+            return False
+        cost = (self.price(item) if price is None else max(0, int(price))) * max(1, int(count))
+        self.add_money(-cost)
+        self.give(item, count)
+        self.engine.events.emit("shop.bought", item, cost)
+        return True
+
+    def sell(self, item: str, price: int | None = None) -> bool:
+        """Vend un ``item`` (par défaut, la moitié de son prix) ; ``False`` si on n'en a pas."""
+        if not self.take(item):
+            return False
+        gain = self.sell_price(item) if price is None else max(0, int(price))
+        self.add_money(gain)
+        self.engine.events.emit("shop.sold", item, gain)
         return True
 
     # --- textes -----------------------------------------------------------

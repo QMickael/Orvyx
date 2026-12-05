@@ -47,7 +47,7 @@ def _ouvrir(app, tab, root):
 
 def test_document_d_un_menu(tmp_path):
     root = _projet(tmp_path)
-    assert menu_names(root) == ["title", "pause", "options", "inventory", "defeat"]
+    assert menu_names(root) == ["title", "pause", "options", "inventory", "shop", "defeat"]
     doc = MenuDocument.open(root, "pause")
     assert doc.is_default and doc.data == menus.DEFAULT_MENUS["pause"] and not doc.modified
     with pytest.raises(ValueError):
@@ -65,7 +65,7 @@ def test_document_d_un_menu(tmp_path):
     assert doc.redo() and doc.elements[1]["x"] == 30
     doc.save()
     assert not doc.is_default and not doc.modified
-    assert menu_names(root) == ["title", "pause", "options", "inventory", "defeat"]
+    assert menu_names(root) == ["title", "pause", "options", "inventory", "shop", "defeat"]
     assert json.loads((root / "menus" / "pause.json").read_text())["elements"][1]["x"] == 30
     assert MenuDocument.open(root, "pause").data == doc.data
 
@@ -105,9 +105,9 @@ def test_l_onglet_est_le_sixieme(app):
 def test_palette_inspecteur_et_zone_de_placement(app, tab, tmp_path):
     root = _projet(tmp_path, titre=True)
     doc = _ouvrir(app, tab, root)
-    assert [tab.menus_list.item(i).text() for i in range(5)] == [
+    assert [tab.menus_list.item(i).text() for i in range(6)] == [
         "title (engine)", "pause (engine)", "options (engine)", "inventory (engine)",
-        "defeat (engine)"]
+        "shop (engine)", "defeat (engine)"]
     # Tout est montré, même « Continuer » (affiché en jeu s'il y a une sauvegarde).
     assert [p.label for p in tab.canvas.placed][:3] == ["Jeu", "Continuer", "Nouvelle partie"]
     tab.select(2)                                            # « Nouvelle partie »
