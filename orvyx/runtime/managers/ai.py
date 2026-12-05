@@ -48,9 +48,13 @@ quand elle change d'état.
 
 from __future__ import annotations
 
+import json
+import logging
 import math
+import os
 import random
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from orvyx.core.scene import EntityData, SceneDocument
@@ -73,6 +77,12 @@ CATCH = 14.0
 DETOURS = (0, 30, -30, 60, -60, 90, -90, 125, -125)
 #: Au-delà (secondes sans avancer), l'entité est bloquée : elle change de but.
 STUCK_AFTER = 0.8
+
+#: Intervalle d'écriture de l'état des IA pour l'éditeur (secondes), voir
+#: :data:`orvyx.runtime.engine.STATUS_ENV`.
+STATUS_INTERVAL = 0.2
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -151,6 +161,8 @@ class AIManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self.brains: dict[str, BrainState] = {}
+        self._report_clock = 0.0
+        self._reported: dict | None = None
         self.rng = random.Random()
         self._listening: set[str] = set()
         self._labels: dict[str, Any] = {}
@@ -184,8 +196,44 @@ class AIManager(Manager):
             self._think(brain, dt)
         if self.debug:
             self._draw_labels()
+        self._report(dt)
 
     # --- API --------------------------------------------------------------
+
+    def status(self) -> dict:
+        """État des IA pour l'éditeur : ``{"scene": fichier relatif au projet,
+        "ai": {uid: {"state": état ou "", "mode": mode}}}``."""
+        path = getattr(self.engine, "scene_path", None)
+        scene = ""
+        if path is not None:
+            try:
+                scene = Path(path).resolve().relative_to(
+                    Path(self.engine.project.root).resolve()).as_posix()
+            except ValueError:
+                scene = Path(path).as_posix()
+        return {"scene": scene, "ai": {uid: {"state": b.state_name or "", "mode": b.mode}
+                                       for uid, b in self.brains.items()}}
+
+    def _report(self, dt: float) -> None:
+        """Écrit :meth:`status` dans le fichier d'état de l'éditeur, s'il a changé
+        (au plus toutes les :data:`STATUS_INTERVAL` secondes)."""
+        target = getattr(self.engine, "status_file", None)
+        if target is None:
+            return
+        self._report_clock -= dt
+        if self._report_clock > 0.0:
+            return
+        self._report_clock = STATUS_INTERVAL
+        status = self.status()
+        if status == self._reported:
+            return
+        self._reported = status
+        try:
+            tmp = Path(f"{target}.tmp")
+            tmp.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, target)                 # l'éditeur ne lit jamais un fichier à moitié écrit
+        except OSError as e:
+            log.debug("État des IA non écrit (%s) : %s", target, e)
 
     def brain(self, entity: EntityData | str) -> BrainState | None:
         """État de l'entité (ou de l'uid) ``entity``."""

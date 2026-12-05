@@ -155,6 +155,8 @@ class SceneEditorTab(BaseEditorTab):
 
         self._brain = BrainPanel(self._window)      # états de l'IA, sous la vue
         self._brain.catalog_provider = self.catalog
+        self._canvas.ai_state_provider = lambda: self._brain.graph.current
+        self._brain.graph.state_selected.connect(lambda _n: self._canvas.update())
         self._window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._brain)
         self._window.resizeDocks([self._brain], [280], Qt.Orientation.Vertical)
 
@@ -374,12 +376,40 @@ class SceneEditorTab(BaseEditorTab):
 
     def _on_brain_changed(self, _uid: str) -> None:
         self._inspector.end_edit_group()               # chaque panneau son point d'annulation
+        self._canvas.update()
         self._refresh_toolbar_state()
 
     def catalog(self):
         """Noms du projet pour les listes de choix, avec les entités et les
         cartes de la scène ouverte (même pas encore enregistrée)."""
         return self.app.project_manager.catalog().for_scene(self._doc)
+
+    def _follow_game(self) -> None:
+        """Écoute l'état du jeu lancé par la fenêtre (une seule fois)."""
+        controller = getattr(self.window(), "play_controller", None)
+        if controller is None or getattr(self, "_following", None) is controller:
+            return
+        self._following = controller
+        controller.status_changed.connect(self.on_game_status)
+
+    def on_game_status(self, status: dict) -> None:
+        """État du jeu lancé (voir :class:`~orvyx.editor.backend.play_controller.PlayController`) :
+        si le jeu tourne sur la scène ouverte, le panneau des états surligne
+        l'état courant de chaque IA."""
+        self._game_status = dict(status)
+        states = {}
+        scene = status.get("scene") if status else None
+        if scene and self._scene_path and self.app.project_manager.is_open:
+            try:
+                mine = Path(self._scene_path).resolve().relative_to(
+                    self.app.project_manager.root.resolve()).as_posix()
+            except ValueError:
+                mine = None
+            if mine == scene:
+                states = {uid: str(info.get("state") or "")
+                          for uid, info in (status.get("ai") or {}).items()
+                          if isinstance(info, dict)}
+        self._brain.set_live_states(states)
 
     def _brain_entity(self) -> EntityData | None:
         if len(self._selected_uids) == 1 and self._doc:
@@ -423,6 +453,7 @@ class SceneEditorTab(BaseEditorTab):
         data = pm.data
         scenes = data.get("scenes", [])
         self._set_asset_root(pm.root)
+        self._follow_game()
 
         self._refresh_toolbar_state()   # « Nouvelle scène » actif maintenant qu'un projet est ouvert
 
@@ -628,6 +659,7 @@ class SceneEditorTab(BaseEditorTab):
         self._scene_path = str(path)
         self._selected_uid = None
         self._selected_uids = []
+        self.on_game_status(getattr(self, "_game_status", {}))     # autre scène : autres IA
         self._update_scene_label()
         self._refresh_panels()
         self._refresh_toolbar_state()

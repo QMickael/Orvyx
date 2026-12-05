@@ -2,15 +2,24 @@
 play_controller.py — Lance le jeu du projet ouvert (``python main.py``) et
 l'arrête. Prévient quand le jeu démarre ou s'arrête, y compris tout seul
 (fenêtre du jeu fermée) : ``running_changed(bool)``.
+
+Le jeu lancé écrit son état (scène, état de chaque IA) dans un fichier
+temporaire (variable ``ORVYX_STATUS_FILE``, voir
+:meth:`orvyx.runtime.managers.ai.AIManager.status`) ; le contrôleur le relit
+et prévient quand il change : ``status_changed(dict)`` (``{}`` : le jeu ne
+tourne plus). ScenEd s'en sert pour surligner l'état courant d'une IA.
 """
+import json
 import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-#: Intervalle de vérification de l'état du processus du jeu (ms)
-POLL_MS = 500
+#: Intervalle de vérification du processus et de l'état du jeu (ms)
+POLL_MS = 200
 
 
 class PlayController(QObject):
@@ -25,6 +34,7 @@ class PlayController(QObject):
         parent: parent Qt.
     """
     running_changed = Signal(bool)
+    status_changed = Signal(dict)
 
     def __init__(self, project_manager, parent: QObject | None = None):
         super().__init__(parent)
@@ -33,6 +43,11 @@ class PlayController(QObject):
         self._was_running = False
         #: Options de débogage du jeu lancé (``"ai"`` : état des IA), variable ``ORVYX_DEBUG``.
         self.debug: set[str] = set()
+        #: Fichier où le jeu lancé écrit son état (un par éditeur ouvert).
+        self.status_file = Path(tempfile.gettempdir()) / f"orvyx-status-{os.getpid()}.json"
+        #: Dernier état lu (``{}`` : le jeu ne tourne pas).
+        self.status: dict = {}
+        self._status_stamp: int | None = None
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._poll)
         self._timer.start(POLL_MS)
@@ -40,9 +55,37 @@ class PlayController(QObject):
     def _poll(self) -> None:
         """Émet ``running_changed`` quand l'état du jeu change."""
         running = self.is_running()
+        if running:
+            self._read_status()
         if running != self._was_running:
             self._was_running = running
+            if not running:
+                self._clear_status()
             self.running_changed.emit(running)
+
+    def _read_status(self) -> None:
+        """Relit l'état écrit par le jeu s'il a changé."""
+        try:
+            stamp = self.status_file.stat().st_mtime_ns
+        except OSError:
+            return
+        if stamp == self._status_stamp:
+            return
+        self._status_stamp = stamp
+        try:
+            status = json.loads(self.status_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if isinstance(status, dict) and status != self.status:
+            self.status = status
+            self.status_changed.emit(status)
+
+    def _clear_status(self) -> None:
+        self._status_stamp = None
+        self.status_file.unlink(missing_ok=True)
+        if self.status:
+            self.status = {}
+            self.status_changed.emit({})
 
     def set_debug(self, option: str, on: bool) -> None:
         """Active ou coupe une option de débogage pour les prochains lancements."""
@@ -80,8 +123,10 @@ class PlayController(QObject):
         if not main_py.exists():
             return False
 
-        from orvyx.runtime.engine import DEBUG_ENV, START_MENU_ENV, START_SCENE_ENV
+        from orvyx.runtime.engine import DEBUG_ENV, START_MENU_ENV, START_SCENE_ENV, STATUS_ENV
+        self._clear_status()
         env = dict(os.environ)
+        env[STATUS_ENV] = str(self.status_file)
         env.pop(START_SCENE_ENV, None)
         env.pop(START_MENU_ENV, None)
         env.pop(DEBUG_ENV, None)
@@ -107,3 +152,4 @@ class PlayController(QObject):
             except subprocess.TimeoutExpired:
                 self._process.kill()
         self._process = None
+        self._clear_status()
