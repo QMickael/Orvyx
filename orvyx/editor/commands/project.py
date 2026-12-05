@@ -79,6 +79,15 @@ def items_dialog(window):
     return dialog
 
 
+def quests_dialog(window):
+    """Fenêtre « Quêtes du jeu » de ``window`` (créée à la première demande)."""
+    dialog = getattr(window, "quests_dialog", None)
+    if dialog is None:
+        from orvyx.editor.ui.dialogs.quests_dialog import QuestsDialog
+        dialog = window.quests_dialog = QuestsDialog(window.app, window)
+    return dialog
+
+
 def reveal_problem(window, problem) -> bool:
     """Ouvre le fichier d'un problème de la vérification du projet dans son
     éditeur, au bon endroit (voir :class:`orvyx.core.checks.Problem`)."""

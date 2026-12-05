@@ -2,6 +2,8 @@
 
 - **Barre de vie** : en haut à gauche, si le joueur a un composant ``Health``
   (``current`` sur ``maximum``) ; elle suit sa valeur à chaque image.
+- **Notifications** : messages courts en haut au centre (« Nouvelle quête :
+  … »), :meth:`UIManager.notify` ; chacun reste :data:`NOTE_TIME` secondes.
 - **Menus** : le menu de l'écran du dessus (voir :mod:`.screens` et
   :mod:`orvyx.runtime.menus`) : fond, textes, images, boutons, curseurs et
   cases placés par ancrage, l'élément choisi en surbrillance ; le jeu reste
@@ -32,6 +34,10 @@ BAR_MARGIN, BAR_WIDTH, BAR_HEIGHT = 16, 200, 18
 #: Calques de l'interface.
 HUD_LAYER, MENU_LAYER = 0, 10
 
+#: Notifications : durée (secondes), taille du texte, marge intérieure, écart.
+NOTE_TIME, NOTE_SIZE, NOTE_PADDING, NOTE_GAP = 3.0, 14, 8, 6
+NOTE_BACK = (20, 24, 32, 210)
+
 
 class UIManager(Manager):
     """Barre de vie et menus.
@@ -42,6 +48,7 @@ class UIManager(Manager):
         placed: éléments du menu affiché, placés (voir :func:`orvyx.runtime.menus.layout`).
         placed_screen: l'écran dont :attr:`placed` est la mise en page.
         health: ``(current, maximum)`` affichés, ``None`` sans barre de vie.
+        notes: notifications affichées : ``[texte, secondes restantes]``.
     """
 
     name = "ui"
@@ -59,12 +66,46 @@ class UIManager(Manager):
         self._bar = None
         self._fill = None
         self._label = None
+        self.notes: list[list] = []
+        self._notes = object()
+        self._notes_key = None
 
     def update(self, dt: float) -> None:
-        """Met la barre de vie et le menu à jour."""
+        """Met la barre de vie, les notifications et le menu à jour."""
         size = self.engine.view_size
         self._update_hud(size)
+        self._update_notes(dt, size)
         self._update_menu(size)
+
+    def notify(self, text: str, seconds: float = NOTE_TIME) -> None:
+        """Affiche ``text`` en haut au centre pendant ``seconds`` secondes."""
+        self.notes.append([str(text), float(seconds)])
+
+    def _update_notes(self, dt: float, size) -> None:
+        top = getattr(getattr(self.engine, "screens", None), "top", None)
+        if not (top is not None and top.pauses_game):      # le temps passe en jeu seulement
+            for note in self.notes:
+                note[1] -= dt
+            self.notes = [n for n in self.notes if n[1] > 0]
+        hidden = top is not None and top.opaque
+        key = (tuple(n[0] for n in self.notes), size, hidden)
+        if key == self._notes_key:
+            return
+        self._notes_key = key
+        render = self.engine.render
+        render.remove_owner(self._notes)
+        if hidden:
+            return
+        y = BAR_MARGIN
+        for text, _left in self.notes:
+            w, h = render.measure_text(text, NOTE_SIZE)
+            box_w, box_h = w + 2 * NOTE_PADDING, h + 2 * NOTE_PADDING
+            x = (size[0] - box_w) / 2
+            render.add_rect(self._notes, x, y, box_w, box_h, NOTE_BACK, layer=HUD_LAYER)
+            render.add_text(self._notes, text, size[0] / 2, y + box_h / 2, font_size=NOTE_SIZE,
+                            color=SELECTED_COLOR, anchor_x="center", anchor_y="center",
+                            layer=HUD_LAYER + 1)
+            y += box_h + NOTE_GAP
 
     def shutdown(self) -> None:
         """Retire l'interface."""
@@ -72,7 +113,9 @@ class UIManager(Manager):
         if render is not None:
             render.remove_owner(self._hud)
             render.remove_owner(self._menu)
-        self._menu_key = self._hud_size = None
+            render.remove_owner(self._notes)
+        self._menu_key = self._hud_size = self._notes_key = None
+        self.notes = []
         self._bar = self._fill = self._label = None
         self.menu_lines = []
         self.health = None

@@ -105,9 +105,9 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
 
     # --- « Nouvelle partie » repart de zéro ---
     _tape(engine, key.ESCAPE)
-    for _ in range(4):
+    for _ in range(5):
         _tape(engine, key.DOWN)
-    assert engine.ui.menu_lines[4] == "Menu principal"
+    assert engine.ui.menu_lines[5] == "Menu principal"
     _tape(engine, key.RETURN)
     _tape(engine, key.DOWN)                                         # Continuer → Nouvelle partie
     _tape(engine, key.RETURN)
@@ -196,7 +196,8 @@ def test_sauvegarde_impossible(tmp_path, monkeypatch, caplog):
 def test_menus_en_anglais(tmp_path):
     engine = _engine(_projet(tmp_path, langues=("en",)))
     _tape(engine, key.ESCAPE)
-    assert engine.ui.menu_lines[:4] == ["Back to the game", "Save", "Inventory", "Options"]    # reprise : texte du projet
+    assert engine.ui.menu_lines[:5] == ["Back to the game", "Save", "Inventory", "Quests",
+                                        "Options"]    # reprise : texte du projet
     _tape(engine, key.DOWN)
     _tape(engine, key.RETURN)
     assert engine.ui.menu_lines[1] == "Game saved"

@@ -113,6 +113,8 @@ DEFAULT_MENUS: dict[str, dict] = {
              "after": {"ok": "menu.saved", "failed": "menu.save_failed"}},
             {"type": "button", "id": "inventory", "text": "menu.inventory",
              "action": {"action": "open_menu", "menu": "inventory"}},
+            {"type": "button", "id": "quests", "text": "menu.quests",
+             "action": {"action": "open_menu", "menu": "quests"}},
             {"type": "button", "id": "options", "text": "menu.options",
              "action": {"action": "open_menu", "menu": "options"}},
             {"type": "button", "id": "main_menu", "text": "menu.main_menu",
@@ -146,6 +148,20 @@ DEFAULT_MENUS: dict[str, dict] = {
             {"type": "text", "id": "money", "text": "menu.money", "size": 16},
             {"type": "text", "id": "items", "text": "menu.inventory_empty"},
             {"type": "text", "id": "description", "text": "", "size": 16, "margin": 12},
+            {"type": "button", "id": "back", "text": "menu.back",
+             "action": {"action": "close_menu"}},
+        ],
+    },
+    # Journal (QuestsScreen) : « active » devient le titre et l'étape de chaque
+    # quête en cours, « finished » les quêtes terminées (sous « finished_title »).
+    "quests": {
+        "close_on_pause": True,
+        "elements": [
+            {"type": "text", "text": "menu.quests", "size": 32, "margin": 24},
+            {"type": "text", "id": "active", "text": "menu.quests_none"},
+            {"type": "text", "id": "finished_title", "text": "menu.quests_done", "size": 22,
+             "margin": 4},
+            {"type": "text", "id": "finished", "text": "", "size": 16, "color": "#a0a0a0"},
             {"type": "button", "id": "back", "text": "menu.back",
              "action": {"action": "close_menu"}},
         ],

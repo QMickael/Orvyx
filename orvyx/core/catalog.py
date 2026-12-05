@@ -33,15 +33,16 @@ from orvyx.core.tilemap import ObjectLayer, TilemapDocument, property_items
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import brain as brain_format
 from orvyx.runtime import items as items_format
+from orvyx.runtime import quests as quests_format
 from orvyx.runtime import menus as menu_format
 from orvyx.runtime.texts import BUILTIN_TEXTS
 
 #: Sortes de valeurs (argument ``kind`` de :meth:`Catalog.choices`).
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
-         "object", "path", "spawn", "effect", "weather", "item")
+         "object", "path", "spawn", "effect", "weather", "item", "quest")
 
 #: Variables de partie que le moteur écrit lui-même (inventaire, monnaie).
-ENGINE_VARIABLES = ("inventaire", "argent")
+ENGINE_VARIABLES = ("inventaire", "argent", "quetes")
 
 #: Entités que les actions nomment toujours (l'entité elle-même, le joueur).
 SPECIAL_ENTITIES = ("self", "player")
@@ -51,7 +52,7 @@ WEATHERS = (*particles.WEATHER_EFFECTS, "none")
 SOUND_EXTENSIONS = (".wav", ".ogg", ".mp3", ".flac")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")
 #: Dossiers lus pour l'empreinte du projet (voir :func:`fingerprint`).
-FOLDERS = ("scenes", "maps", "lang", "menus", "scripts", "assets", "items")
+FOLDERS = ("scenes", "maps", "lang", "menus", "scripts", "assets", "items", "quests")
 
 # Variables écrites ou lues par un script : self.game["x"] = …, self.state.get("x")…
 _SCRIPT_WRITE = re.compile(
@@ -97,6 +98,7 @@ class Catalog:
     sounds: list[str] = field(default_factory=list)
     images: list[str] = field(default_factory=list)
     items: list[str] = field(default_factory=list)
+    quests: list[str] = field(default_factory=list)
     written: set[str] = field(default_factory=set)
     read: set[str] = field(default_factory=set)
     scene_maps: dict[str, list[str]] = field(default_factory=dict)
@@ -155,7 +157,7 @@ class Catalog:
             return list(WEATHERS)
         return list({"scene": self.scenes, "menu": self.menus, "dialogue": self.dialogues,
                      "text": self.texts, "sound": self.sounds, "image": self.images,
-                     "item": self.items}.get(kind, []))
+                     "item": self.items, "quest": self.quests}.get(kind, []))
 
     def known(self, kind: str, value: Any, scene: str | None = None) -> bool | None:
         """La valeur existe-t-elle ? ``None`` : on ne peut pas le dire (entités
@@ -208,6 +210,9 @@ def build(root: str | Path | None) -> Catalog:
     assets = [p for p in sorted(root.rglob("*")) if p.is_file() and _in_project(root, p)]
     catalog.sounds = [_rel(root, p) for p in assets if p.suffix.lower() in SOUND_EXTENSIONS]
     catalog.images = [_rel(root, p) for p in assets if p.suffix.lower() in IMAGE_EXTENSIONS]
+    quests_dir = root / quests_format.FOLDER
+    catalog.quests = [p.stem for p in sorted(quests_dir.glob("*.json"))] \
+        if quests_dir.is_dir() else []
     items_dir = root / items_format.FOLDER
     catalog.items = [p.stem for p in sorted(items_dir.glob("*.json"))] if items_dir.is_dir() else []
     for path in sorted(items_dir.glob("*.json")) if items_dir.is_dir() else ():

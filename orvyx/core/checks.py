@@ -16,6 +16,7 @@ parcourt tout le projet et rend la liste des problèmes :
   inconnu, actions…), branches jamais atteintes, traductions manquantes ;
 - menus (``menus/*.json``) : format, images, actions, textes ;
 - objets (``items/*.json``) : format, icône, textes, actions ``use`` ;
+- quêtes (``quests/*.json``) : format, textes ;
 - scripts (``scripts/*.py``) : erreurs de syntaxe.
 
 Les actions et conditions (voir :mod:`orvyx.runtime.actions`) sont vérifiées
@@ -44,6 +45,7 @@ from orvyx.core.tilemap import ObjectLayer, TilemapDocument, property_items
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import brain as brain_format
 from orvyx.runtime import items as items_format
+from orvyx.runtime import quests as quests_format
 from orvyx.runtime import menus as menu_format
 from orvyx.runtime.texts import BUILTIN_TEXTS
 
@@ -166,6 +168,8 @@ class _Checker:
         self.texts: set[str] = set()
         folder = root / items_format.FOLDER
         self.items: set[str] = {p.stem for p in folder.glob("*.json")} if folder.is_dir() else set()
+        folder = root / quests_format.FOLDER
+        self.quests: set[str] = {p.stem for p in folder.glob("*.json")} if folder.is_dir() else set()
 
     # --- outils -------------------------------------------------------------------
 
@@ -254,6 +258,7 @@ class _Checker:
             self.check_map(path, users)
         self.check_languages()
         self.check_items()
+        self.check_quests()
         self.check_menus()
         self.check_scripts()
         unique = list(dict.fromkeys(self.problems))
@@ -542,6 +547,27 @@ class _Checker:
             for message in self.action_refs(data.get("use"), _Context()):
                 self.add(ERROR, path, "use", message)
 
+    # --- quêtes -------------------------------------------------------------------
+
+    def check_quests(self) -> None:
+        folder = self.root / quests_format.FOLDER
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else ():
+            if not quests_format.ID_PATTERN.match(path.stem):
+                self.add(WARNING, path, "", "nom de fichier à éviter (lettres, chiffres, _ et -)")
+            try:
+                data = quests_format.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                self.add(ERROR, path, "", f"quête illisible : {e}")
+                continue
+            for message in quests_format.validate(data):
+                self.add(ERROR, path, "", message)
+            texts = [("title", data.get("title")), ("description", data.get("description"))]
+            steps = data.get("steps")
+            texts += [(f"étape {i}", s) for i, s in enumerate(steps if isinstance(steps, list) else [], 1)]
+            for where, text in texts:
+                if isinstance(text, str) and looks_like_key(text) and not self.known_text(text):
+                    self.add(WARNING, path, where, f"texte inconnu « {text} » (affiché tel quel)")
+
     # --- scripts ------------------------------------------------------------------
 
     def check_scripts(self) -> None:
@@ -593,6 +619,9 @@ class _Checker:
         elif name in ("give", "take", "use_item", "buy", "sell") and action.get("item") \
                 and str(action["item"]) not in self.items:
             problems.append(f"objet inconnu « {action['item']} »")
+        elif name in ("quest_start", "quest_step", "quest_done") and action.get("quest") \
+                and str(action["quest"]) not in self.quests:
+            problems.append(f"quête inconnue « {action['quest']} »")
         elif name == "shop":
             entries = action.get("items")
             if not isinstance(entries, list):
@@ -632,6 +661,9 @@ class _Checker:
             scene = self.scene_name(condition["scene"])
             if not self.exists(scene):
                 problems.append(f"test scene : scène absente : {scene}")
+        elif check in ("quest_active", "quest_done") and condition.get("quest") \
+                and str(condition["quest"]) not in self.quests:
+            problems.append(f"test {check} : quête inconnue « {condition['quest']} »")
         elif check == "has_item" and condition.get("item") \
                 and str(condition["item"]) not in self.items:
             problems.append(f"test has_item : objet inconnu « {condition['item']} »")
