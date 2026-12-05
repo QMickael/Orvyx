@@ -5,8 +5,8 @@ import argparse
 from orvyx.cli.commands.init import CLI_TEMPLATES
 
 def create_parser():
-    """Analyseur des arguments : ``init``, ``run``, ``build``, ``export``, ``open``,
-    ``doctor``, ``version``, ``clean``.
+    """Analyseur des arguments : ``init``, ``run``, ``check``, ``build``, ``export``,
+    ``open``, ``doctor``, ``version``, ``clean``.
     """
     parser = argparse.ArgumentParser(prog="orvyx")
     sub = parser.add_subparsers(dest="cmd")
@@ -21,6 +21,10 @@ def create_parser():
     p_run.add_argument("project")
     p_run.add_argument("--scene", default=None,
                        help="scène de départ, relative au projet (scenes/maison.scene)")
+
+    # CHECK
+    p_check = sub.add_parser("check", help="vérifie les références du projet")
+    p_check.add_argument("project")
 
     # BUILD
     p_build = sub.add_parser("build")

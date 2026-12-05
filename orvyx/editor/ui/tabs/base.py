@@ -152,6 +152,12 @@ class BaseEditorTab(QWidget):
     def redo_edit(self) -> None:
         """Rétablit la dernière modification annulée."""
 
+    def reveal(self, path, ref: tuple = ()) -> bool:
+        """Ouvre ``path`` et montre l'endroit ``ref`` (voir
+        :class:`orvyx.core.checks.Problem`) ; ``False`` : l'éditeur ne sait pas
+        l'ouvrir, ou l'utilisateur a annulé."""
+        return False
+
     # ── Modifications non enregistrées ────────────────────────────────────
 
     def ask_save_changes(self, name: str) -> str:

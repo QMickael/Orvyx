@@ -266,6 +266,13 @@ class CodeEditorTab(BaseEditorTab):
 
     _open_file = open_file                           # ancien nom
 
+    def reveal(self, path, ref: tuple = ()) -> bool:
+        """Ouvre ``path`` ; ``ref`` ``("line", n)`` y place le curseur."""
+        self.open_file(str(path))
+        if len(ref) == 2 and ref[0] == "line":
+            self.docs.go_to(int(ref[1]))
+        return True
+
     def close_files(self, paths: list[str], with_children: bool = False) -> bool:
         """Voir :meth:`OpenDocuments.close_files`."""
         return self.docs.close_files(paths, with_children)

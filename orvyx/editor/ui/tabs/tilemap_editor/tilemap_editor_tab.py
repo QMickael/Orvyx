@@ -522,6 +522,26 @@ class TilemapEditorTab(BaseEditorTab):
         """Rétablit la dernière modification annulée."""
         self._on_redo()
 
+    def reveal(self, path, ref: tuple = ()) -> bool:
+        """Ouvre la carte ``path`` ; ``ref`` ``("object", calque, id)`` y
+        sélectionne l'objet."""
+        path = Path(path)
+        current = self._doc.path if self._doc is not None else None
+        if current is None or Path(current).resolve() != path.resolve():
+            if not self.maybe_save():
+                return False
+            try:
+                self._load_doc(TilemapDocument.load_file(path))
+            except Exception as e:  # noqa: BLE001 — carte illisible : on le dit
+                QMessageBox.critical(self, translate("TileMapEd", "Error"),
+                                     translate("TileMapEd", "Could not open:\n{error}").format(error=e))
+                return False
+        if len(ref) == 3 and ref[0] == "object":
+            self._layers_panel.set_active_layer(ref[1])
+            self._canvas.select_object(ref[1], ref[2])
+            self._object_panel.show_object(ref[1], ref[2])
+        return True
+
     def maybe_save(self) -> bool:
         """Carte modifiée : propose de l'enregistrer. ``False`` = annulé."""
         if self._doc is None or not self._doc.modified:

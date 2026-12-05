@@ -4,6 +4,7 @@ from orvyx.cli.parser import create_parser
 from orvyx.cli.commands.init import init_cmd
 from orvyx.cli.commands.run import run_cmd
 from orvyx.cli.commands.build import build_cmd
+from orvyx.cli.commands.check import check_cmd
 from orvyx.cli.commands.export import export_cmd
 from orvyx.cli.commands.open import open_cmd
 from orvyx.cli.commands.doctor import doctor_cmd
@@ -19,6 +20,8 @@ def main():
             init_cmd(args.name, args.template)
         case "run":
             run_cmd(args.project, args.scene)
+        case "check":
+            check_cmd(args.project)
         case "build":
             build_cmd(args.project)
         case "export":

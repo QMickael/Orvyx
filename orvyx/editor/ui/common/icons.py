@@ -54,6 +54,9 @@ ICONS: dict[str, str] = {
     "game.play":      "fa5s.play",
     "game.stop":      "fa5s.stop",
     "game.build":     "fa5s.hammer",
+    "game.check":     "fa5s.clipboard-check",
+    "check.error":    "fa5s.times-circle",
+    "check.warning":  "fa5s.exclamation-triangle",
     "file.save_all":  "fa5s.save",
     # Plan du code (CodEd)
     "outline.class":     "mdi.alpha-c-box-outline",

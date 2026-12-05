@@ -7,7 +7,7 @@ Commandes d'éditeur (agissent sur l'onglet visé, via ``BaseEditorTab``) :
     file.open, file.save, file.save_as, edit.undo, edit.redo
 
 Commandes de fenêtre (menu principal, barre latérale, raccourcis globaux) :
-    app.save_all, game.play, game.play_scene, game.build, game.export,
+    app.save_all, game.play, game.play_scene, game.check, game.build, game.export,
     project.launcher, project.new, project.open, project.close, project.settings,
     app.preferences, app.quit, help.about, help.doc, help.tuto
 """
@@ -183,6 +183,22 @@ class PlaySceneCommand(Command):
                                                         "from the project."))
 
 
+class CheckProjectCommand(Command):
+    """Enregistre tout, puis vérifie les références du projet (scènes, images,
+    dialogues…) et montre les problèmes (voir :mod:`orvyx.core.checks`)."""
+    id, text = "game.check", QT_TRANSLATE_NOOP("MainWindow", "Check the project")
+    icon = "game.check"
+
+    def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible avec un projet ouvert."""
+        return ctx.window is not None and ctx.app.project_manager.is_open
+
+    def run(self, ctx: CommandContext) -> None:
+        """Enregistre tout (la vérification lit les fichiers), puis vérifie."""
+        if save_all(ctx):
+            project.check_dialog(ctx.window).check(ctx.app.project_manager.root)
+
+
 class BuildCommand(Command):
     """Enregistre tout, puis construit un exécutable (``orvyx build``, PyInstaller)."""
     id, text = "game.build", QT_TRANSLATE_NOOP("MainWindow", "Build Game")
@@ -307,7 +323,7 @@ class QuitCommand(_WindowCommand):
 
 BUILTIN_COMMANDS: tuple[type[Command], ...] = (
     OpenCommand, SaveCommand, SaveAsCommand, UndoCommand, RedoCommand,
-    SaveAllCommand, PlayCommand, PlaySceneCommand, BuildCommand, ExportCommand,
+    SaveAllCommand, PlayCommand, PlaySceneCommand, CheckProjectCommand, BuildCommand, ExportCommand,
     LauncherCommand, NewProjectCommand, OpenProjectCommand, CloseProjectCommand,
     GameSettingsCommand, PreferencesCommand, AboutCommand, DocumentationCommand,
     TutorialsCommand, QuitCommand,

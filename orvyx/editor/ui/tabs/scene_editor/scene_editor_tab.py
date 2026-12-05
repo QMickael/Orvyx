@@ -508,6 +508,24 @@ class SceneEditorTab(BaseEditorTab):
         """Rétablit la dernière modification annulée."""
         self._on_redo()
 
+    def reveal(self, path, ref: tuple = ()) -> bool:
+        """Ouvre la scène ``path`` ; ``ref`` ``("entity", uid[, état])`` y
+        sélectionne l'entité (et l'état de son Brain)."""
+        path = Path(path)
+        current = Path(self._scene_path).resolve() if self._scene_path else None
+        if current != path.resolve():
+            if not self.maybe_save():
+                return False
+            self._load_scene(str(path))
+            if self._scene_path != str(path):
+                return False
+        if len(ref) >= 2 and ref[0] == "entity" and self._doc is not None \
+                and self._doc.find_entity(ref[1]) is not None:
+            self.on_selection_changed([ref[1]])
+            if len(ref) > 2:
+                self._brain.graph.select(ref[2])
+        return True
+
     # ── Modifications non enregistrées ────────────────────────────────────
 
     def maybe_save(self) -> bool:
