@@ -66,7 +66,8 @@ class ComponentData:
     #: Champs de chaque type : ``key``, ``label``, ``type`` (float, int, str,
     #: bool, color, vec2, asset, choice), ``default`` ; facultatifs : ``min``,
     #: ``max``, ``step``, ``accept`` (asset), ``choices`` (choice), ``source``
-    #: (str : liste de choix du projet, voir :mod:`orvyx.core.catalog`).
+    #: (str : liste de choix du projet, voir :mod:`orvyx.core.catalog`) ; type
+    #: ``actions`` : liste d'actions (voir :mod:`orvyx.runtime.actions`).
     REGISTRY: ClassVar[dict[str, list[dict]]] = {}   # rempli par register_builtin()
     #: Valeurs liées : type → (propriété qui pilote, fonction(props) → valeurs par
     #: défaut des autres). Elles ne sont enregistrées que si on les change ;
@@ -83,7 +84,7 @@ class ComponentData:
     def make(cls, type_id: str) -> "ComponentData":
         """Crée une instance avec les valeurs par défaut du registry."""
         fields = cls.REGISTRY.get(type_id, [])
-        props  = {f["key"]: f["default"] for f in fields}
+        props  = {f["key"]: deepcopy(f["default"]) for f in fields}
         linked = cls.LINKED.get(type_id)
         if linked is not None:                   # valeurs liées : lues à la demande
             for key in linked[1](props):
@@ -230,6 +231,7 @@ ComponentData.register_builtin("Animation", [
      "default": "down,left,right,up"},
     {"key": "idle",       "label": QT_TRANSLATE_NOOP("Components", "Idle frames"), "type": "str", "default": "0"},
     {"key": "walk",       "label": QT_TRANSLATE_NOOP("Components", "Walk frames"), "type": "str", "default": "1,2"},
+    {"key": "attack",     "label": QT_TRANSLATE_NOOP("Components", "Attack frames"), "type": "str", "default": ""},
 ])
 
 ComponentData.register_builtin("PlayerController", [
@@ -247,6 +249,37 @@ ComponentData.register_builtin("Health", [
      "type": "float", "default": 0.6, "min": 0.0, "step": 0.1},
     {"key": "blink",      "label": QT_TRANSLATE_NOOP("Components", "Blink when hit"), "type": "bool",
      "default": True},
+    # À 0 : effet de particules, actions (« self » : l'entité), puis elle disparaît
+    # (sauf le joueur, ou si son Brain a un état « dead » / « mort »).
+    {"key": "death_effect", "label": QT_TRANSLATE_NOOP("Components", "Effect at death"), "type": "str",
+     "default": "dust", "source": "effect"},
+    {"key": "on_death",   "label": QT_TRANSLATE_NOOP("Components", "Actions at death"), "type": "actions",
+     "default": []},
+    {"key": "remove",     "label": QT_TRANSLATE_NOOP("Components", "Disappears at death"), "type": "bool",
+     "default": True},
+])
+
+# Attaque (HealthManager) : la touche « attack » (le joueur), ou engine.health.attack,
+# frappe devant l'entité une boîte de « range » × « width » pixels.
+ComponentData.register_builtin("Attack", [
+    {"key": "amount",    "label": QT_TRANSLATE_NOOP("Components", "Damage"), "type": "int",
+     "default": 1, "min": 0},
+    {"key": "target",    "label": QT_TRANSLATE_NOOP("Components", "Hurts"), "type": "choice",
+     "default": "enemies", "choices": [
+         ("enemies", QT_TRANSLATE_NOOP("Components", "Enemies")),
+         ("player",  QT_TRANSLATE_NOOP("Components", "The player")),
+         ("all",     QT_TRANSLATE_NOOP("Components", "Everyone")),
+     ]},
+    {"key": "range",     "label": QT_TRANSLATE_NOOP("Components", "Range in front (px)"), "type": "float",
+     "default": 14.0, "min": 0.0, "step": 1.0},
+    {"key": "width",     "label": QT_TRANSLATE_NOOP("Components", "Width (px)"), "type": "float",
+     "default": 16.0, "min": 0.0, "step": 1.0},
+    {"key": "cooldown",  "label": QT_TRANSLATE_NOOP("Components", "Cooldown (s)"), "type": "float",
+     "default": 0.4, "min": 0.0, "step": 0.1},
+    {"key": "knockback", "label": QT_TRANSLATE_NOOP("Components", "Knockback (px/s)"), "type": "float",
+     "default": 160.0, "min": 0.0, "step": 10.0},
+    {"key": "effect",    "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "str",
+     "default": "sparkles", "source": "effect"},
 ])
 
 # Dégâts au contact (HealthManager) : l'entité blesse celles qui ont une Health
@@ -383,6 +416,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "PlayerController": QT_TRANSLATE_NOOP("Components", "Player Controller"),
     "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
     "Damage":          QT_TRANSLATE_NOOP("Components", "Contact damage"),
+    "Attack":          QT_TRANSLATE_NOOP("Components", "Attack"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -402,6 +436,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "PlayerController",
     "Health",
     "Damage",
+    "Attack",
     "Dialogue",
     "ParticleEmitter",
     "Brain",
@@ -717,13 +752,15 @@ class SceneDocument:
                 return
         self.entities.append(entity)
 
-    def remove_entity(self, uid: str) -> bool:
-        """Supprime l'entité ``uid`` et ses enfants (point d'annulation).
+    def remove_entity(self, uid: str, *, undo: bool = True) -> bool:
+        """Supprime l'entité ``uid`` et ses enfants (point d'annulation, sauf
+        avec ``undo=False`` : le moteur, en jeu).
 
         Returns:
             ``False`` si l'entité n'existe pas.
         """
-        self.push_undo()
+        if undo:
+            self.push_undo()
         # Racines
         for i, e in enumerate(self.entities):
             if e.uid == uid:

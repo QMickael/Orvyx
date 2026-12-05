@@ -44,6 +44,8 @@ class Engine:
     - ``"engine.started"`` () : tous les managers sont prêts ;
     - ``"scene.loaded"`` (scene) : une scène vient d'être chargée
       (:attr:`scene_path` donne son fichier) ;
+    - ``"entity.removed"`` (entity) : une entité quitte le jeu
+      (:meth:`remove_entity`) ; chaque manager l'oublie ;
     - ``"engine.stopping"`` () : juste avant l'arrêt des managers.
 
     Args:
@@ -84,6 +86,7 @@ class Engine:
         self.paused = False
         self._updating = False
         self._quit_requested = False
+        self._removals: list = []           # entités à retirer à la fin de l'image
         #: Fenêtre pyglet, attachée par :class:`~orvyx.runtime.window.GameWindow`.
         self.window = None
         self._managers: list[Manager] = []
@@ -154,6 +157,35 @@ class Engine:
         self.events.emit("scene.loaded", self.scene)
         return self.scene
 
+    def remove_entity(self, entity) -> bool:
+        """Retire ``entity`` et ses sous-entités du jeu (un ennemi vaincu…).
+
+        Pendant une image, le retrait attend la fin de l'image (aucun manager
+        ne voit sa liste changer en la parcourant). Chaque entité retirée est
+        publiée (``"entity.removed"``), les sous-entités d'abord. La scène en
+        mémoire est modifiée, pas son fichier : revenir dans la scène la
+        recharge telle qu'elle est enregistrée.
+
+        Returns:
+            ``False`` si l'entité n'est pas dans la scène courante.
+        """
+        if self.scene is None or self.scene.find_entity(entity.uid) is None:
+            return False
+        if all(e is not entity for e in self._removals):
+            self._removals.append(entity)
+        if not self._updating:
+            self._flush_removals()
+        return True
+
+    def _flush_removals(self) -> None:
+        removals, self._removals = self._removals, []
+        for entity in removals:
+            if self.scene is None or self.scene.find_entity(entity.uid) is None:
+                continue                        # scène changée entre-temps
+            for gone in reversed(entity.all_entities()):
+                self.events.emit("entity.removed", gone)
+            self.scene.remove_entity(entity.uid, undo=False)
+
     def _scene_file(self, target: int | str | Path) -> Path:
         """Fichier d'une scène : rang dans le manifeste, ou chemin (relatif au projet)."""
         if isinstance(target, int):
@@ -172,6 +204,8 @@ class Engine:
                     manager.update(dt)
         finally:
             self._updating = False
+        if self._removals:
+            self._flush_removals()
         if self._quit_requested:
             self.quit()
 

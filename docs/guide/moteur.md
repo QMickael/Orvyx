@@ -129,11 +129,41 @@ soigne dans la propriété `action` d'une zone :
 [{"action": "heal"}, {"action": "sound", "path": "assets/sounds/confirm.wav"}]
 ```
 
+### Attaquer
+
+Le composant **Attaque** (`Attack`) frappe une boîte devant l'entité, dans
+la direction où elle regarde : **Portée devant** (14 px par défaut) sur
+**Largeur** (16 px), en partant du bord de son collider. Le joueur attaque
+avec **J** ou **C** au clavier, le bouton **X** de la manette (action
+d'entrée `attack`) ; pas pendant un dialogue. Chaque cible touchée (réglage
+**Blesse** : les ennemis par défaut) perd **Dégâts** points et recule ; une
+gerbe de particules (**Effet**, étincelles par défaut) marque le coup.
+**Recharge** (0,4 s) sépare deux attaques. Si l'Animation de l'entité a des
+**Images d'attaque**, elles se jouent pendant le coup.
+
+### Mourir
+
+À 0, l'entité est morte : elle ne prend plus de coups et ne blesse plus.
+Ce que règle sa Santé :
+
+- **Effet à la mort** : une gerbe de particules (poussière par défaut) ;
+- **Actions à la mort** : des [actions](#actions-sans-script) (`"self"` :
+  l'entité morte), par exemple compter les loups chassés :
+  `{"action": "add", "var": "loups_chasses"}` ;
+- **Disparaît à la mort** (coché par défaut) : elle quitte le jeu ; elle
+  revient quand on recharge la scène.
+
+Si son Cerveau a un état nommé « Mort » (ou « dead »), elle y passe au lieu
+de disparaître. Le joueur, lui, reste : l'écran de défaite s'en occupe.
+
 Un script s'en sert aussi : `engine.health.hit(entité, 2)`,
-`engine.health.heal(entité)`. Le moteur publie `health.hit` (entité, points
-perdus, source), `health.healed` (entité, points rendus) et `health.dead`
-(entité, source). La condition `{"check": "health_below", "percent": 30}` lit
-cette vie : un loup blessé peut passer dans un état « Fuite » de son Cerveau.
+`engine.health.heal(entité)`, `engine.health.attack(entité)`,
+`engine.remove_entity(entité)`. Le moteur publie `health.hit` (entité, points
+perdus, source), `health.healed` (entité, points rendus), `health.dead`
+(entité, source), `health.attack` (attaquant, entités touchées) et
+`entity.removed` (entité). La condition `{"check": "health_below", "percent":
+30}` lit cette vie : un loup blessé peut passer dans un état « Fuite » de son
+Cerveau.
 
 ## Murs, zones et portes (TileMapEd)
 

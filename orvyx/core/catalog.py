@@ -220,6 +220,9 @@ def build(root: str | Path | None) -> Catalog:
         catalog.scene_maps[scene] = _maps_of(doc)
         maps.update(catalog.scene_maps[scene])
         for entity in doc.all_entities():
+            health = entity.get_component("Health")
+            if health is not None:
+                _actions(health.props.get("on_death"), catalog)
             brain = entity.get_component("Brain")
             if brain is not None:
                 for state in brain_format.states(brain.props):

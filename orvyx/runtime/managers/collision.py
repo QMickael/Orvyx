@@ -47,6 +47,7 @@ class CollisionManager(Manager):
         """Branche les rappels sur l'espace de la physique."""
         self.engine.physics.space.on_collision(begin=self._begin, separate=self._separate)
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("entity.removed", self._on_removed)
 
     def update(self, dt: float) -> None:
         """Publie les contacts survenus pendant le pas de physique."""
@@ -124,6 +125,14 @@ class CollisionManager(Manager):
 
     def _on_scene_loaded(self, scene) -> None:
         self._reset()
+
+    def _on_removed(self, entity: EntityData) -> None:
+        """Oublie les contacts d'une entité qui quitte le jeu."""
+        for counter in (self._inside, self._contacts):
+            for pair in [p for p in counter if any(c.entity is entity for c in p)]:
+                del counter[pair]
+        self._pending = [e for e in self._pending
+                         if not any(c.entity is entity for c in e[1:])]
 
     def _reset(self) -> None:
         self._pending.clear()

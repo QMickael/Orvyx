@@ -13,15 +13,26 @@ Une entité a de la vie avec un composant ``Health`` (``current`` sur
 - par l'action ``damage`` (``{"action": "damage", "amount": 2}``), ou un
   script (``engine.health.hit(entité, 2)``).
 
+- par une **attaque** : une entité qui a un composant ``Attack`` frappe une
+  boîte de ``range`` × ``width`` pixels devant elle (dans la direction où
+  elle regarde) ; le joueur attaque avec l'action d'entrée ``attack`` (J, C,
+  bouton X), un script avec ``engine.health.attack(entité)``. Chaque cible
+  touchée perd ``amount`` points ; une gerbe de particules (``effect``)
+  marque le coup, et le clip ``attack`` de son Animation se joue s'il a des
+  images.
+
 Après un coup, l'entité est invulnérable ``invulnerable`` secondes, et
 clignote si ``blink`` est coché. L'action ``heal`` la soigne
 (``{"action": "heal", "amount": 3}`` ; sans ``amount`` : toute sa vie). Ces
 deux actions visent le joueur par défaut (``"entity": "self"`` : l'entité qui
 les porte).
 
-À 0, l'entité est **morte** : elle ne prend plus de coups et ne blesse plus ;
-ce qu'il advient d'elle est publié (événement ``health.dead``) pour la suite
-du jeu.
+À 0, l'entité est **morte** : elle ne prend plus de coups et ne blesse plus.
+Une gerbe de particules (``death_effect``) la marque, ses actions
+``on_death`` s'exécutent (``"self"`` : elle), puis elle quitte le jeu
+(``remove``, voir :meth:`~orvyx.runtime.engine.Engine.remove_entity`) — sauf
+si son Brain a un état « dead » ou « mort » : elle y passe et reste. Le
+joueur, lui, reste toujours (l'écran de défaite s'en occupe).
 
 La condition ``health_below`` (``{"check": "health_below", "percent": 30}``)
 lit cette vie : un loup blessé peut fuir (voir :mod:`orvyx.runtime.brain`).
@@ -41,6 +52,11 @@ log = logging.getLogger(__name__)
 
 #: Cibles d'un composant ``Damage``.
 TARGETS = ("player", "enemies", "all")
+#: Noms (casse ignorée) de l'état du Brain où passe une entité morte.
+DEAD_STATES = ("dead", "mort")
+#: Durée du clip ``attack`` (secondes) et nombre de particules d'un coup.
+ATTACK_TIME = 0.25
+ATTACK_PARTICLES = 8
 #: Durée d'une phase du clignotement (secondes) et opacité pendant la phase cachée.
 BLINK_PERIOD = 0.08
 BLINK_OPACITY = 0.25
@@ -86,6 +102,21 @@ def collider_box(entity: EntityData) -> Box:
     return Box(x, y, x, y)
 
 
+def attack_box(entity: EntityData, facing: str, reach: float, width: float) -> Box:
+    """Boîte frappée par ``entity`` : ``reach`` pixels devant son collider,
+    dans la direction ``facing``, sur ``width`` pixels de large."""
+    box = collider_box(entity)
+    cx, cy = box.center
+    half = width / 2
+    if facing == "left":
+        return Box(box.x0 - reach, cy - half, box.x0, cy + half)
+    if facing == "right":
+        return Box(box.x1, cy - half, box.x1 + reach, cy + half)
+    if facing == "up":
+        return Box(cx - half, box.y0 - reach, cx + half, box.y0)
+    return Box(cx - half, box.y1, cx + half, box.y1 + reach)
+
+
 def hurts(target: str, entity: EntityData) -> bool:
     """Un ``Damage`` de cible ``target`` blesse-t-il ``entity`` ?"""
     if target == "all":
@@ -98,9 +129,10 @@ def hurts(target: str, entity: EntityData) -> bool:
 class HealthManager(Manager):
     """Vie des entités : coups, invulnérabilité, clignotement, soins.
 
-    Événements : écoute ``"scene.loaded"`` ; publie ``"health.hit"`` (entité,
-    points perdus, source ou ``None``), ``"health.healed"`` (entité, points
-    rendus) et ``"health.dead"`` (entité, source ou ``None``).
+    Événements : écoute ``"scene.loaded"`` et ``"entity.removed"`` ; publie
+    ``"health.hit"`` (entité, points perdus, source ou ``None``),
+    ``"health.healed"`` (entité, points rendus), ``"health.dead"`` (entité,
+    source ou ``None``) et ``"health.attack"`` (attaquant, entités touchées).
     """
 
     name = "health"
@@ -113,10 +145,12 @@ class HealthManager(Manager):
         self._blinking: set[str] = set()
         self._dealers: list[EntityData] = []
         self._victims: list[EntityData] = []
+        self._reload: dict[str, float] = {}             # uid → recharge de l'attaque
 
     def setup(self) -> None:
-        """S'abonne au chargement des scènes."""
+        """S'abonne au chargement des scènes et aux retraits d'entités."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("entity.removed", self._on_removed)
 
     def update(self, dt: float) -> None:
         """Fait passer les temps d'invulnérabilité et de recharge, fait
@@ -129,8 +163,13 @@ class HealthManager(Manager):
             self._cooldowns[pair] -= dt
             if self._cooldowns[pair] <= 0.0:
                 del self._cooldowns[pair]
+        for uid in list(self._reload):
+            self._reload[uid] -= dt
+            if self._reload[uid] <= 0.0:
+                del self._reload[uid]
         self._blink()
-        for dealer in self._dealers:
+        self._player_attack()
+        for dealer in list(self._dealers):
             self._contact(dealer)
 
     def shutdown(self) -> None:
@@ -183,7 +222,46 @@ class HealthManager(Manager):
         if current <= 0:
             log.info("%s est mort", entity.name)
             self.engine.events.emit("health.dead", entity, source)
+            self._die(entity)
         return True
+
+    def attack(self, entity: EntityData, facing: str | None = None) -> list[EntityData]:
+        """Fait attaquer ``entity`` (composant ``Attack``) devant elle, dans la
+        direction ``facing`` (par défaut, celle où elle regarde).
+
+        Returns:
+            Les entités touchées ; vide si elle n'a pas d'``Attack``, est
+            morte, ou recharge encore.
+        """
+        component = entity.get_component("Attack")
+        if component is None or self.is_dead(entity) or entity.uid in self._reload:
+            return []
+        props = component.props
+        self._reload[entity.uid] = float(props.get("cooldown", 0.4))
+        entities = getattr(self.engine, "entities", None)
+        actor = entities.find(entity.uid) if entities is not None else None
+        facing = facing or (actor.facing if actor is not None else "down")
+        if actor is not None:
+            actor.attacking = ATTACK_TIME
+        box = attack_box(entity, facing, float(props.get("range", 14.0)),
+                         float(props.get("width", 16.0)))
+        effect = str(props.get("effect") or "")
+        particles = getattr(self.engine, "particles", None)
+        if effect and particles is not None:
+            cx, cy = box.center
+            particles.burst(effect, cx, cy, ATTACK_PARTICLES,
+                            width=box.x1 - box.x0, height=box.y1 - box.y0)
+        target = str(props.get("target", "enemies"))
+        hit = []
+        for victim in list(self._victims):
+            if victim is entity or not hurts(target, victim) \
+                    or box.gap(collider_box(victim)) > 0.0:
+                continue
+            if self.hit(victim, int(props.get("amount", 1)), entity,
+                        float(props.get("knockback", 160.0))):
+                hit.append(victim)
+        self.engine.events.emit("health.attack", entity, hit)
+        return hit
 
     def heal(self, entity: EntityData, amount: int | None = None) -> int:
         """Rend ``amount`` points de vie à ``entity`` (``None`` : toute sa vie),
@@ -200,6 +278,49 @@ class HealthManager(Manager):
 
     # --- interne ----------------------------------------------------------
 
+    def _die(self, entity: EntityData) -> None:
+        props = entity.get_component("Health").props
+        effect = str(props.get("death_effect") or "")
+        particles = getattr(self.engine, "particles", None)
+        if effect and particles is not None:
+            x, y = collider_box(entity).center
+            particles.burst(effect, x, y)
+        actions = props.get("on_death")
+        runner = getattr(self.engine, "actions", None)
+        if actions and runner is not None:
+            runner.run(actions, entity=entity, source=f"mort de {entity.name}")
+        if roles.is_player(entity):
+            return                                      # l'écran de défaite s'en occupe
+        ai = getattr(self.engine, "ai", None)
+        brain = ai.brain(entity) if ai is not None else None
+        if brain is not None:
+            from orvyx.runtime import brain as brain_format
+            dead = next((n for n in brain_format.names(brain.settings)
+                         if n.strip().lower() in DEAD_STATES), None)
+            if dead is not None:
+                ai.set_state(entity, dead)
+                return
+        if props.get("remove", True):
+            self.engine.remove_entity(entity)
+
+    def _player_attack(self) -> None:
+        entities = getattr(self.engine, "entities", None)
+        player = entities.player if entities is not None else None
+        dialog = getattr(self.engine, "dialog", None)
+        if player is None or (dialog is not None and dialog.active):
+            return
+        if self.engine.input.pressed("attack"):
+            self.attack(player.entity)
+
+    def _on_removed(self, entity: EntityData) -> None:
+        self._dealers = [e for e in self._dealers if e is not entity]
+        self._victims = [e for e in self._victims if e is not entity]
+        self._blinking.discard(entity.uid)
+        self._invulnerable.pop(entity.uid, None)
+        self._reload.pop(entity.uid, None)
+        for pair in [p for p in self._cooldowns if entity.uid in p]:
+            del self._cooldowns[pair]
+
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self._reset()
         entities = scene.all_entities()
@@ -212,6 +333,7 @@ class HealthManager(Manager):
         self._blinking.clear()
         self._invulnerable.clear()
         self._cooldowns.clear()
+        self._reload.clear()
 
     def _contact(self, dealer: EntityData) -> None:
         props = dealer.get_component("Damage").props

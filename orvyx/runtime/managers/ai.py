@@ -159,6 +159,7 @@ class AIManager(Manager):
         """Écoute les scènes (après le WorldManager : les cartes sont chargées) ;
         ajoute les tests ``sees_player``, ``timer`` et ``event`` aux conditions."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("entity.removed", lambda e: self.brains.pop(e.uid, None))
         runner = getattr(self.engine, "actions", None)
         if runner is not None:
             for name in CHECKS:

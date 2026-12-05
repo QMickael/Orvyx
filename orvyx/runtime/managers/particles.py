@@ -67,6 +67,7 @@ class ParticleManager(Manager):
     def setup(self) -> None:
         """Écoute les scènes (après le WorldManager : les cartes sont chargées)."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+        self.engine.events.subscribe("entity.removed", self._on_removed)
 
     def update(self, dt: float) -> None:
         """Émet, fait vivre et dessine les particules."""
@@ -193,6 +194,11 @@ class ParticleManager(Manager):
         for layer, pool in self._pools.items():
             for dot in pool[used.get(layer, 0):]:
                 dot.hide()
+
+    def _on_removed(self, entity) -> None:
+        """Les émetteurs d'une entité qui quitte le jeu s'arrêtent."""
+        for emitter in [e for e in self.emitters if e.entity is entity]:
+            self.stop(emitter)
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.clear()
