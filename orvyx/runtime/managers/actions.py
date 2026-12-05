@@ -288,6 +288,22 @@ def _continue(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.screens.continue_game()
 
 
+def _give(runner: ActionRunner, a: dict, c: Context) -> bool:
+    inventory = runner.engine.inventory
+    if a["item"] not in inventory.items:
+        raise ValueError(f"objet inconnu : {a['item']}")
+    inventory.give(a["item"], int(a.get("count", 1)))
+    return True                       # déjà là (objet unique) : ce n'est pas une erreur
+
+
+def _take(runner: ActionRunner, a: dict, c: Context) -> bool:
+    return runner.engine.inventory.take(a["item"], int(a.get("count", 1)))
+
+
+def _use_item(runner: ActionRunner, a: dict, c: Context) -> bool:
+    return runner.engine.inventory.use(a["item"])
+
+
 def _load_game(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.screens.continue_game(a.get("slot"))
 
@@ -381,6 +397,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart,
+    "give": _give, "take": _take, "use_item": _use_item,
 }
 
 
@@ -448,4 +465,6 @@ _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "title_screen": _check_title_screen, "languages": _check_languages,
     "player_near": _check_player_near, "player_far": _check_player_far,
     "health_below": _check_health_below,
+    "has_item": lambda runner, cond, c: runner.engine.inventory.has(
+        cond["item"], int(cond.get("count", 1))),
 }

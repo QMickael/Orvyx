@@ -10,6 +10,7 @@ from orvyx.runtime.managers.dialog import DialogManager
 from orvyx.runtime.managers.entities import EntityManager
 from orvyx.runtime.managers.health import HealthManager
 from orvyx.runtime.managers.input import InputManager
+from orvyx.runtime.managers.inventory import InventoryManager
 from orvyx.runtime.managers.language import LanguageManager
 from orvyx.runtime.managers.level import LevelManager
 from orvyx.runtime.managers.objects import ObjectManager
@@ -58,6 +59,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     EntityManager,
     AIManager,
     HealthManager,
+    InventoryManager,
     ObjectManager,
     AnimationManager,
     ParticleManager,
@@ -70,7 +72,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
-    "DialogManager", "EntityManager", "HealthManager", "InputManager", "LanguageManager", "LevelManager",
+    "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager",
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",

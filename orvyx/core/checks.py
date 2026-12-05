@@ -15,6 +15,7 @@ parcourt tout le projet et rend la liste des problèmes :
 - langues : fichier illisible, dialogues invalides (``goto`` vers un dialogue
   inconnu, actions…), branches jamais atteintes, traductions manquantes ;
 - menus (``menus/*.json``) : format, images, actions, textes ;
+- objets (``items/*.json``) : format, icône, textes, actions ``use`` ;
 - scripts (``scripts/*.py``) : erreurs de syntaxe.
 
 Les actions et conditions (voir :mod:`orvyx.runtime.actions`) sont vérifiées
@@ -42,6 +43,7 @@ from orvyx.core.scene import SceneDocument
 from orvyx.core.tilemap import ObjectLayer, TilemapDocument, property_items
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import brain as brain_format
+from orvyx.runtime import items as items_format
 from orvyx.runtime import menus as menu_format
 from orvyx.runtime.texts import BUILTIN_TEXTS
 
@@ -162,6 +164,8 @@ class _Checker:
         self.languages: LanguageDocument | None = None
         self.dialogues: set[str] = set()
         self.texts: set[str] = set()
+        folder = root / items_format.FOLDER
+        self.items: set[str] = {p.stem for p in folder.glob("*.json")} if folder.is_dir() else set()
 
     # --- outils -------------------------------------------------------------------
 
@@ -249,6 +253,7 @@ class _Checker:
         for path, users in sorted(map_users.items()):
             self.check_map(path, users)
         self.check_languages()
+        self.check_items()
         self.check_menus()
         self.check_scripts()
         unique = list(dict.fromkeys(self.problems))
@@ -513,6 +518,30 @@ class _Checker:
                 if isinstance(text, str) and looks_like_key(text) and not self.known_text(text):
                     self.add(WARNING, path, where, f"texte inconnu « {text} » (affiché tel quel)", ref)
 
+    # --- objets -------------------------------------------------------------------
+
+    def check_items(self) -> None:
+        folder = self.root / items_format.FOLDER
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else ():
+            if not items_format.ID_PATTERN.match(path.stem):
+                self.add(WARNING, path, "", "nom de fichier à éviter (lettres, chiffres, _ et -)")
+            try:
+                data = items_format.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                self.add(ERROR, path, "", f"objet illisible : {e}")
+                continue
+            for message in items_format.validate(data):
+                self.add(ERROR, path, "", message)
+            icon = data.get("icon")
+            if icon and not self.exists(str(icon)):
+                self.add(ERROR, path, "icon", f"image absente : {icon}")
+            for key in ("name", "description"):
+                text = data.get(key)
+                if isinstance(text, str) and looks_like_key(text) and not self.known_text(text):
+                    self.add(WARNING, path, key, f"texte inconnu « {text} » (affiché tel quel)")
+            for message in self.action_refs(data.get("use"), _Context()):
+                self.add(ERROR, path, "use", message)
+
     # --- scripts ------------------------------------------------------------------
 
     def check_scripts(self) -> None:
@@ -561,6 +590,9 @@ class _Checker:
             problems.append(f"dialogue inconnu « {action['key']} »")
         elif name == "open_menu" and action.get("menu") and not self.known_menu(str(action["menu"])):
             problems.append(f"menu inconnu « {action['menu']} »")
+        elif name in ("give", "take", "use_item") and action.get("item") \
+                and str(action["item"]) not in self.items:
+            problems.append(f"objet inconnu « {action['item']} »")
         elif name == "weather" and action.get("effect"):
             effect = str(action["effect"])
             if effect.strip().lower() not in WEATHER_NONE \
@@ -592,6 +624,9 @@ class _Checker:
             scene = self.scene_name(condition["scene"])
             if not self.exists(scene):
                 problems.append(f"test scene : scène absente : {scene}")
+        elif check == "has_item" and condition.get("item") \
+                and str(condition["item"]) not in self.items:
+            problems.append(f"test has_item : objet inconnu « {condition['item']} »")
         elif check == "in_zone" and condition.get("zone") and context.objects is not None \
                 and str(condition["zone"]) not in context.objects:
             problems.append(f"test in_zone : zone introuvable « {condition['zone']} »")

@@ -67,13 +67,16 @@ ACTION_LABELS = {
     "new_game": QT_TRANSLATE_NOOP("LangEd", "Start a new game"),
     "continue": QT_TRANSLATE_NOOP("LangEd", "Resume the saved game"),
     "load_game": QT_TRANSLATE_NOOP("LangEd", "Load the save"),
+    "give": QT_TRANSLATE_NOOP("LangEd", "Give an item"),
+    "take": QT_TRANSLATE_NOOP("LangEd", "Take an item"),
+    "use_item": QT_TRANSLATE_NOOP("LangEd", "Use an item"),
     "restart": QT_TRANSLATE_NOOP("LangEd", "Restart the scene"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
 PARAM_KINDS = {"var": "variable", "entity": "entity", "scene": "scene", "spawn": "spawn",
                "path": "sound", "key": "dialogue", "menu": "menu", "to": "object",
-               "effect": "weather"}
+               "effect": "weather", "item": "item"}
 
 # Sortes de conditions proposées : (identifiant, libellé).
 CONDITION_KINDS = (
@@ -84,6 +87,7 @@ CONDITION_KINDS = (
     ("scene", QT_TRANSLATE_NOOP("LangEd", "Current scene is")),
     ("zone", QT_TRANSLATE_NOOP("LangEd", "Player is in zone")),
     ("saved", QT_TRANSLATE_NOOP("LangEd", "A save exists")),
+    ("item", QT_TRANSLATE_NOOP("LangEd", "Player has an item")),
     ("json", QT_TRANSLATE_NOOP("LangEd", "Other (JSON)")),
 )
 # Sortes de conditions de l'IA (transitions d'un Brain) : (identifiant, libellé).
@@ -146,6 +150,11 @@ def describe_condition(condition: Any) -> str:
         return translate("LangEd", "in zone {zone}").format(zone=fields["zone"])
     if kind == "saved":
         return translate("LangEd", "a save exists")
+    if kind == "item":
+        count = fields.get("value", 1)
+        item = fields.get("item", "")
+        return translate("LangEd", "has {item}").format(
+            item=f"{item} ×{count}" if isinstance(count, int) and count > 1 else item)
     if kind == "none":
         return translate("LangEd", "always")
     number = _value_text(fields.get("value", ""))
@@ -206,6 +215,9 @@ def parse_condition(condition: Any) -> tuple[str, dict]:
             return "zone", {"zone": str(condition["zone"])}
         if condition == {"check": "saved"}:
             return "saved", {}
+        if condition.get("check") == "has_item" and keys <= {"check", "item", "count"}:
+            return "item", {"item": str(condition.get("item", "")),
+                            "value": condition.get("count", 1)}
         for kind, (check, key) in _AI_NUMBER_CHECKS.items():
             if condition.get("check") == check and keys == {"check", key}:
                 return kind, {"value": condition[key]}
@@ -234,6 +246,12 @@ def build_condition(kind: str, fields: dict) -> Any:
         return {"check": "in_zone", "zone": fields.get("zone", "")}
     if kind == "saved":
         return {"check": "saved"}
+    if kind == "item":
+        count = fields.get("value")
+        out = {"check": "has_item", "item": str(fields.get("item", "")).strip()}
+        if isinstance(count, int) and not isinstance(count, bool) and count > 1:
+            out["count"] = count
+        return out
     if kind in _AI_NUMBER_CHECKS:
         check, key = _AI_NUMBER_CHECKS[kind]
         value = fields.get("value")
@@ -404,7 +422,8 @@ class ConditionEditor(QWidget):
         was_filling, self._filling = self._filling, True
         offer(self.var, self._catalog, "variable", extra=self._variables)
         kind = self.kind.currentData()
-        offer(self.place, self._catalog, "object" if kind == "zone" else "scene")
+        offer(self.place, self._catalog,
+              {"zone": "object", "item": "item"}.get(kind, "scene"))
         self._filling = was_filling
 
     def set_condition(self, condition: Any) -> None:
@@ -423,7 +442,7 @@ class ConditionEditor(QWidget):
         else:
             self.value.clear()
         self._json_value = condition if kind == "json" else None
-        self.place.setText(fields.get("scene") or fields.get("zone") or "")
+        self.place.setText(fields.get("scene") or fields.get("zone") or fields.get("item") or "")
         self.text.setText(fields.get("event") or (
             json.dumps(condition, ensure_ascii=False) if kind == "json" else ""))
         self._filling = False
@@ -435,6 +454,7 @@ class ConditionEditor(QWidget):
         fields = {"var": self.var.currentText(), "self": bool(self.owner.currentData()),
                   "op": self.op.currentData(), "value": _parse_value(self.value.text()),
                   "scene": self.place.text().strip(), "zone": self.place.text().strip(),
+                  "item": self.place.text().strip(),
                   "event": self.text.text().strip()}
         if kind == "json":
             text = self.text.text().strip()
@@ -450,10 +470,11 @@ class ConditionEditor(QWidget):
         self.var.setVisible(on_var)
         self.owner.setVisible(on_var)
         self.op.setVisible(kind == "compare")
-        self.value.setVisible(kind == "compare" or kind in _AI_NUMBER_CHECKS)
-        self.place.setVisible(kind in ("scene", "zone"))
+        self.value.setVisible(kind in ("compare", "item") or kind in _AI_NUMBER_CHECKS)
+        self.place.setVisible(kind in ("scene", "zone", "item"))
         self.place.setPlaceholderText({"scene": "scenes/maison.scene",
-                                       "zone": translate("LangEd", "zone")}.get(kind, ""))
+                                       "zone": translate("LangEd", "zone"),
+                                       "item": translate("LangEd", "item")}.get(kind, ""))
         self.text.setVisible(kind in ("json", "event"))
         self.text.setPlaceholderText({"event": "dialog.ended",
                                       "json": '{"any": ["a", "b"]}'}.get(kind, ""))

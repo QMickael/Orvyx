@@ -3,7 +3,7 @@
 ## La fenêtre
 
 - **Menu Jeu** : projets (lanceur, nouveau, importer, fermer), tout enregistrer,
-  lancer, vérifier, compiler et exporter le jeu, quitter.
+  lancer, vérifier, objets du jeu, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
   de CodEd, grille de TileMapEd, dossier des projets…
 - **Barre de gauche** : les six éditeurs ; dessous, **Tout enregistrer** et
@@ -40,6 +40,16 @@ pas signalé, et un texte de menu n'est signalé que s'il ressemble à une clé
 (`menu.credits`). Les listes sont relues quand un fichier du projet change ;
 LangEd et ScenEd y ajoutent ce qui n'est pas encore enregistré (dialogues,
 entités, cartes de la scène ouverte).
+
+### Objets du jeu
+
+**Jeu → Objets du jeu…** ouvre la liste des objets (`items/*.json`) : ＋ en
+crée un (son identifiant devient le nom du fichier), － le supprime. Pour
+l'objet choisi : nom et description (un texte, ou une clé des fichiers de
+langue, avec sa traduction en dessous), icône (une image du projet, avec son
+aperçu), s'empile, prix, disparaît quand on l'utilise, et les actions quand on
+l'utilise (le même éditeur que dans LangEd). Chaque changement est enregistré
+tout de suite. Voir [Inventaire](moteur.md#inventaire).
 
 ### Vérifier le projet
 
