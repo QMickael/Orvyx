@@ -1,15 +1,26 @@
 """``orvyx build`` : exécutable autonome du jeu (PyInstaller)."""
 
+import ast
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
+
+import orvyx
+
+from orvyx.core.project import GAME_DATA_FOLDERS
+
+
+#: Modules jamais utiles à un jeu (éditeur, Qt) : écartés même si un import les cite.
+EXCLUDED_MODULES = ("orvyx.editor", "orvyx.cli", "PySide6", "PyQt6", "PyQt5", "pyte")
 
 
 def build_cmd(project_path: str = ".") -> None:
     """Construit l'exécutable du projet dans ``dist/`` (et un ``.desktop`` sous Linux).
 
-    Les dossiers ``assets``, ``scenes``, ``scripts``, ``maps``, ``lang`` et le manifeste sont
-    embarqués. Sort avec le code 1 si ``main.py`` manque, si PyInstaller
+    Les dossiers de données du jeu (:data:`~orvyx.core.project.GAME_DATA_FOLDERS`)
+    et le manifeste sont embarqués. L'exécutable se vérifie sans fenêtre avec
+    la variable ``ORVYX_SELF_TEST=1`` (voir :data:`orvyx.runtime.engine.SELF_TEST_ENV`). Sort avec le code 1 si ``main.py`` manque, si PyInstaller
     n'est pas installé ou si la construction échoue.
 
     Args:
@@ -26,7 +37,6 @@ def build_cmd(project_path: str = ".") -> None:
         print(f"Erreur : {main_py} introuvable")
         sys.exit(1)                     # code d'erreur : l'éditeur affiche l'échec
 
-    import importlib.util
     if importlib.util.find_spec("PyInstaller") is None:
         print("Erreur : PyInstaller n'est pas installé. Installez-le avec : pip install orvyx[build]")
         sys.exit(1)
@@ -38,7 +48,11 @@ def build_cmd(project_path: str = ".") -> None:
         sys.executable, "-m", "PyInstaller",
         "--onefile",
         "--name", safe_name,
-        "--collect-all", "orvyx",
+        # orvyx installé en mode éditable (pip install -e) est invisible pour
+        # PyInstaller : on lui montre le dossier du paquet pour qu'il en suive les imports.
+        "--paths", str(Path(orvyx.__file__).resolve().parent.parent),
+        "--collect-submodules", "orvyx.runtime",
+        "--collect-submodules", "orvyx.core",
         "--collect-all", "pymunk",
         "--collect-all", "pyglet",
         "--distpath", str(root / "dist"),
@@ -46,7 +60,12 @@ def build_cmd(project_path: str = ".") -> None:
         "--specpath", str(root / "build"),
     ]
 
-    for folder in ("assets", "scenes", "scripts", "maps", "lang", "menus"):
+    for module in EXCLUDED_MODULES:
+        cmd += ["--exclude-module", module]
+    for module in script_imports(root):
+        cmd += ["--hidden-import", module]
+
+    for folder in GAME_DATA_FOLDERS:
         src = root / folder
         if src.exists():
             cmd += ["--add-data", f"{src}{sep}{folder}"]
@@ -66,6 +85,44 @@ def build_cmd(project_path: str = ".") -> None:
 
     if sys.platform.startswith("linux"):
         _write_desktop_file(root, safe_name, binary_path)
+
+
+def script_imports(root: Path) -> list[str]:
+    """Modules importés par les scripts du projet, à embarquer dans l'exécutable.
+
+    Les scripts sont chargés à l'exécution depuis les données du jeu : PyInstaller
+    ne les analyse pas. Les imports relatifs, ceux des scripts du projet entre eux
+    et les modules introuvables (signalés) sont écartés.
+    """
+    scripts = root / "scripts"
+    if not scripts.is_dir():
+        return []
+    local = {p.stem for p in scripts.rglob("*.py")} | {p.name for p in scripts.rglob("*") if p.is_dir()}
+    found: set[str] = set()
+    for path in sorted(scripts.rglob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue                        # `orvyx check` et la console le signalent déjà
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                found.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                found.add(node.module)
+    modules = []
+    for name in sorted(found):
+        top = name.split(".", 1)[0]
+        if top in local or top == "__future__" or top in EXCLUDED_MODULES:
+            continue
+        try:
+            known = importlib.util.find_spec(name) is not None
+        except (ImportError, ValueError):
+            known = False
+        if known:
+            modules.append(name)
+        else:
+            print(f"Attention : module « {name} » importé par un script, introuvable : non embarqué")
+    return modules
 
 
 def _write_desktop_file(root: Path, safe_name: str, binary_path: Path) -> None:

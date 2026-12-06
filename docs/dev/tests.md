@@ -21,6 +21,11 @@ réglages, session et couleurs favorites vers un dossier temporaire, simule le
 démarrage de pyright (un test à part lance le vrai serveur) et détruit les
 widgets après chaque test.
 
+Le test de bout en bout de `orvyx build` (`tests/test_export.py`, marqueur
+`build`) construit un vrai exécutable de la démo avec PyInstaller (environ
+30 secondes) ; il est ignoré si PyInstaller ou `~/Bureau/demo_rpg` manquent.
+Pour le sauter : `.venv/bin/python -m pytest -m "not build"`.
+
 Quelques tests veillent sur les règles du projet :
 
 | Test | Vérifie |

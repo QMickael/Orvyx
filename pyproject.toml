@@ -84,3 +84,6 @@ convention = "google"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "build: construit un vrai exécutable avec PyInstaller (lent, environ 30 secondes)",
+]

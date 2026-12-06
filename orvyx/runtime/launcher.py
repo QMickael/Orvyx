@@ -6,7 +6,7 @@ import pyglet
 
 from orvyx.runtime import console
 from orvyx.runtime.display import is_headless
-from orvyx.runtime.engine import Engine
+from orvyx.runtime.engine import Engine, self_test_requested
 from orvyx.runtime.project import Project
 from orvyx.runtime.window import GameWindow
 
@@ -23,7 +23,7 @@ def launch_project(path: str = ".", scene: str | None = None) -> None:
             pour une image, voir :mod:`orvyx.runtime.capture`).
     """
     console.install()                     # journal pour la console de l'éditeur, s'il nous lance
-    if is_headless():
+    if is_headless() and not self_test_requested():
         raise SystemExit("Erreur : aucun écran disponible pour ouvrir la fenêtre du jeu.")
     p = Path(path)
 

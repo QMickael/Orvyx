@@ -28,6 +28,10 @@ PROJECT_FOLDERS = (
     "scripts",
 )
 
+#: Dossiers de données du jeu : embarqués par ``orvyx build``, lus pour
+#: l'empreinte du projet (:func:`orvyx.core.catalog.fingerprint`).
+GAME_DATA_FOLDERS = ("assets", "scenes", "scripts", "maps", "lang", "menus", "items", "quests")
+
 MAIN_SCENE = "scenes/main.scene"
 
 _MAIN_PY_TEMPLATE = Path(__file__).resolve().parent.parent / "cli" / "templates" / "main.py.tpl"
