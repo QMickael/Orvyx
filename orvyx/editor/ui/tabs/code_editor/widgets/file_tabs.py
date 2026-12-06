@@ -60,11 +60,20 @@ class EditorTab:
         self.editor.setPlainText(content)
         self.editor.document().setModified(False)
 
+        self.set_path_language(path)
+
+    @classmethod
+    def language_of(cls, path: str) -> str:
+        """Langage d'un fichier d'après son extension (« Text » sinon)."""
         ext = ("." + path.rsplit(".", 1)[-1].lower()) if "." in path else ""
-        lang = self._LANG.get(ext, "Text")
+        return cls._LANG.get(ext, "Text")
+
+    def set_path_language(self, path: str) -> None:
+        """Langage affiché et réglage de l'éditeur (coloration, indentation)
+        d'après le fichier ``path``."""
+        lang = self.language_of(path)
         self.language: str = translate("CodEd", "Text") if lang == "Text" else lang
-        if self.language == "Python":
-            self.editor.enable_python_highlight()
+        self.editor.set_language(None if lang == "Text" else lang)
 
     @property
     def title(self) -> str:

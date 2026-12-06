@@ -92,7 +92,7 @@ def test_composants_communs(tab):
     from orvyx.editor.ui.common import OrvyxDockWidget, OrvyxStatusBar, OrvyxToolBar
     assert isinstance(tab._toolbar, OrvyxToolBar) and isinstance(tab.status_bar, OrvyxStatusBar)
     assert isinstance(tab._explorer, OrvyxDockWidget) and isinstance(tab.outline, OrvyxDockWidget)
-    assert tab.status_bar.field_ids() == ["cursor", "language", "lsp", "encoding", "tabs"]
+    assert tab.status_bar.field_ids() == ["cursor", "language", "lsp", "encoding", "problem", "tabs"]
     assert tab.status_bar.field("tabs").text() == "0 tab"
 
 

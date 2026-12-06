@@ -183,6 +183,20 @@ exporte en GIF ou en planche PNG. Voir le
 erreurs et définitions (pyright), formatage (ruff), recherche et remplacement.
 Voir le [tutoriel](../tutoriels/coder-avec-coded.md).
 
+Coloration et indentation selon le fichier :
+
+| Fichier | Coloration | Entrée |
+|---|---|---|
+| Python (`.py`) | mots-clés, chaînes, fonctions, classes, commentaires… | garde l'indentation, un cran de plus après `:` ou une parenthèse ouvrante |
+| JSON (`.json`) | clés, chaînes, nombres, `true` / `false` / `null` | un cran de plus après `{` ou `[` ; entre `{}`, l'accolade fermante passe sur sa ligne ; taper `}` ou `]` en début de ligne retire un cran |
+| YAML (`.yml`, `.yaml`) | clés, valeurs, listes, commentaires, ancres et étiquettes | un cran de plus après une clé sans valeur (`nav:`), `|` ou `>` |
+| Markdown (`.md`) | titres, gras, italique, code, liens, listes, citations | une liste continue (`- `, `1. ` → `2. `) ; Entrée sur un élément vide termine la liste |
+
+En JSON et en YAML, un cran vaut celui du fichier (2 espaces par défaut) ;
+ailleurs, celui du réglage **Taille des tabulations**. Un JSON qui ne se lit pas
+est souligné en rouge à l'endroit de l'erreur (une virgule oubliée : à la fin
+de l'élément qui la précède), avec le message dans la barre d'état.
+
 ## LangEd
 
 Les textes et les dialogues du jeu (`lang/*.json`), toutes les langues côte à

@@ -43,13 +43,13 @@
 <context>
     <name>CodEd</name>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="65"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="75"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="115"/>
-        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="72"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="117"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="81"/>
         <source>Untitled</source>
         <translation>Sans titre</translation>
     </message>
@@ -70,7 +70,7 @@
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="144"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="218"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="220"/>
         <source>Click on a file in the explorer to open it.</source>
         <translation>Cliquez sur un fichier dans l&apos;explorateur pour l&apos;ouvrir</translation>
     </message>
@@ -80,12 +80,12 @@
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="337"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="341"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="344"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="348"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
@@ -96,7 +96,7 @@
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/commands/actions.py" line="24"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="172"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="175"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
@@ -107,7 +107,7 @@
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/commands/actions.py" line="62"/>
-        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="110"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="119"/>
         <source>Close tab</source>
         <translation>Fermer l&apos;onglet</translation>
     </message>
@@ -122,42 +122,42 @@
         <translation>Rechercher / Remplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="74"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="84"/>
         <source>{n} tab</source>
         <translation>{n} onglet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="74"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="84"/>
         <source>{n} tabs</source>
         <translation>{n} onglets</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="169"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="172"/>
         <source>Unsaved modifications</source>
         <translation>Modifications non sauvegardées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="170"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="173"/>
         <source>« {name} » content unsaved modifications.</source>
         <translation>« {name} » contient des modifications non sauvegardées.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="173"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="176"/>
         <source>Discard</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="174"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="177"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="230"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="233"/>
         <source>Save as</source>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="251"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="254"/>
         <source>{name} is already open in another tab.</source>
         <translation>{name} est déjà ouvert dans un autre onglet.</translation>
     </message>
@@ -203,8 +203,8 @@
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="186"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="198"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="232"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="240"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="250"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="243"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="253"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -229,27 +229,37 @@
         <translation>Encodage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="61"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="33"/>
+        <source>Error in the file</source>
+        <translation>Erreur dans le fichier</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="65"/>
         <source>Ln {line}, Col {col}</source>
         <translation>Ln {line}, Col {col}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="81"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="74"/>
+        <source>Error {where}</source>
+        <translation>Erreur {where}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="91"/>
         <source>LSP: no folder</source>
         <translation>LSP : aucun dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="82"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="92"/>
         <source>LSP: starting…</source>
         <translation>LSP : démarrage…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="83"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="93"/>
         <source>LSP ✓ pyright</source>
         <translation>LSP ✓ pyright</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="84"/>
+        <location filename="../ui/tabs/code_editor/widgets/status_bar.py" line="94"/>
         <source>LSP ✗ {detail}</source>
         <translation>LSP ✗ {detail}</translation>
     </message>
@@ -288,7 +298,7 @@
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="241"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="244"/>
         <source>Could not save the file:
 {error}</source>
         <translation>Impossible d&apos;enregistrer le fichier :
@@ -2671,19 +2681,19 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="323"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="825"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="820"/>
         <source>Show / hide {name}</source>
         <translation>Afficher / masquer {name}</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="324"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="831"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="826"/>
         <source>Lock / unlock {name}</source>
         <translation>Verrouiller / déverrouiller {name}</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="352"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="819"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="814"/>
         <source>Rename entity</source>
         <translation>Renommer l&apos;entité</translation>
     </message>
@@ -2709,96 +2719,96 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="108"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="103"/>
         <source>Choose a color</source>
         <extracomment>Composants qui ont une fenêtre d&apos;aperçu (bouton « Aperçu… » de leur section). Largeur minimale d&apos;un champ : sans elle, Qt réserve la place du plus grand nombre de la plage (±1e9) et l&apos;inspecteur déborde.</extracomment>
         <translation>Choisir une couleur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="147"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="181"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="142"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="176"/>
         <source>Choose a file</source>
         <translation>Choisir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="182"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="177"/>
         <source>Assets ({patterns})</source>
         <translation>Ressources ({patterns})</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="441"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="436"/>
         <source>Remove component</source>
         <translation>Supprimer le composant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="443"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="438"/>
         <source>Preview…</source>
         <translation>Aperçu…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="444"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="439"/>
         <source>Animated preview with sliders</source>
         <translation>Aperçu animé avec des curseurs</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="522"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="517"/>
         <source>Inspector</source>
         <extracomment>Taille de la vue du jeu (pixels du monde) pour l&apos;aperçu « tout l&apos;écran ». Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).</extracomment>
         <translation>Inspecteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="792"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="787"/>
         <source>Add component {name}</source>
         <translation>Ajouter le composant {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="802"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="797"/>
         <source>Remove component {name}</source>
         <translation>Retirer le composant {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="841"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="836"/>
         <source>Change {field}</source>
         <translation>Modifier « {field} »</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="597"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="638"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="633"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="639"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="634"/>
         <source>Entity name</source>
         <translation>Nom de l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="640"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="635"/>
         <source>Visible</source>
         <translation>Visible</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="641"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="636"/>
         <source>Locked</source>
         <translation>Verrouillé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="642"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="637"/>
         <source>Cannot be selected in the view</source>
         <translation>Non sélectionnable dans la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="643"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="638"/>
         <source>Add component</source>
         <translation>Ajouter un composant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="651"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="646"/>
         <source>{count} entities selected</source>
         <translation>{count} entités sélectionnées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="654"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="649"/>
         <source>No entity selected
 Select an entity in the hierarchy or canvas</source>
         <translation>Aucune entité sélectionnée
@@ -2994,7 +3004,7 @@ Créez ou ouvrez un projet pour commencer</translation>
     <message>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="225"/>
         <source>Show the name of every entity (otherwise: hovered and selected only)</source>
-        <translation>Afficher le nom de chaque entité (sinon : seulement l'entité survolée et la sélection)</translation>
+        <translation>Afficher le nom de chaque entité (sinon : seulement l&apos;entité survolée et la sélection)</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="228"/>

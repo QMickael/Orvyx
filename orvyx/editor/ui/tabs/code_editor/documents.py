@@ -52,6 +52,7 @@ class OpenDocuments(QObject):
         cursor_moved(line, column)          — dans le fichier affiché (1-based)
         text_changed(EditorTab)
         saved(EditorTab)
+        problem_changed(EditorTab, str)     — erreur du fichier (JSON invalide…), "" : aucune
     """
 
     current_changed = Signal(object)
@@ -59,6 +60,7 @@ class OpenDocuments(QObject):
     cursor_moved    = Signal(int, int)
     text_changed    = Signal(object)
     saved           = Signal(object)
+    problem_changed = Signal(object, str)
 
     def __init__(self, app, owner: QWidget, tab_bar: TabBar, stack: QStackedWidget,
                  placeholder: QWidget, lsp: LspSession, open_paths: set[str],
@@ -121,6 +123,7 @@ class OpenDocuments(QObject):
         editor.document().modificationChanged.connect(lambda v, t=tab: self._on_modified(t, v))
         editor.cursor_moved.connect(lambda ln, col, t=tab: self._on_cursor(t, ln, col))
         editor.textChanged.connect(lambda t=tab: self.text_changed.emit(t))
+        editor.problem_changed.connect(lambda m, t=tab: self.problem_changed.emit(t, m))
         editor.textChanged.connect(lambda t=tab: self._lsp.document_changed(t.path, t.editor))
         editor.project_root = self._project_root()
         self._stack.addWidget(editor)
@@ -260,9 +263,8 @@ class OpenDocuments(QObject):
         self.path_to_tab[path] = tab
         self.open_paths.add(path)
         self._tab_bar.update_title(idx, tab.title)
+        tab.set_path_language(path)                       # coloration du nouveau type
         if path.endswith(".py"):
-            tab.editor.enable_python_highlight()
-            tab.language = "Python"
             self._lsp.document_opened(path, tab.editor)   # suivi sous son nouveau chemin
         self.current_changed.emit(tab)
         return True
