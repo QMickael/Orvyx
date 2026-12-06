@@ -390,6 +390,33 @@ class ThemeManager(QObject):
                 "hover": accent.lighter(115) if self.is_dark else accent.darker(110),
                 "mark": mark, "dim": self.get_color("text.dim")}
 
+    #: Couleurs ANSI (noms de pyte) → couleur de la palette du thème.
+    _ANSI = ("black", "red", "green", "brown", "blue", "magenta", "cyan", "white")
+
+    def terminal_colors(self) -> dict[str, QColor]:
+        """Couleurs du terminal de CodEd, tirées du thème : ``fg``, ``bg``,
+        ``cursor``, ``selection``, et les 16 couleurs ANSI aux noms de ``pyte``
+        (``"red"``, ``"brightred"``… ; ``"brown"`` est le jaune). Le noir et le
+        blanc suivent le thème (clair ou sombre) pour rester lisibles."""
+        p = self.palette
+        dark = p.is_dark
+        base = {
+            "black": p.surface1 if dark else p.subtext1,
+            "red": p.red, "green": p.green, "brown": p.yellow, "blue": p.blue,
+            "magenta": p.magenta, "cyan": p.cyan,
+            "white": p.subtext1 if dark else p.surface2,
+        }
+        colors: dict[str, QColor] = {}
+        for name in self._ANSI:
+            normal = QColor(base[name])
+            colors[name] = normal
+            colors["bright" + name] = normal.lighter(125) if dark else normal.darker(125)
+        colors["brightblack"] = QColor(p.overlay1)
+        colors["brightwhite"] = QColor(p.text)
+        colors.update(fg=self.get_color("text"), bg=self.get_color("window.bg"),
+                      cursor=self.get_color("accent"), selection=self.get_color("surface.selected"))
+        return colors
+
     def selection_palette(self, palette: QPalette) -> QPalette:
         """``palette`` avec une sélection lisible dans les listes.
 

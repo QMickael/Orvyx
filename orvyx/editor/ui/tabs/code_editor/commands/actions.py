@@ -36,6 +36,8 @@ def build_toolbar(tab) -> OrvyxToolBar:
     tb.add_stretch()
     tb.add_action("view.outline", QT_TRANSLATE_NOOP("CodEd", "File structure"), "view.outline",
                   tab._toggle_outline, shortcut="Ctrl+Shift+O", checkable=True, checked=True)
+    tb.add_action("view.terminal", QT_TRANSLATE_NOOP("CodEd", "Terminal"), "view.terminal",
+                  tab.toggle_terminal, shortcut="Ctrl+`", checkable=True, checked=False)
     # Raccourcis valables dans tout l'onglet, pas seulement dans la barre
     for action_id in tb.action_ids():
         tab.addAction(tb.action(action_id))
@@ -72,4 +74,5 @@ def build_menu(tab) -> None:
     vm = mb.addMenu(translate("CodEd", "View"))
     vm.addAction(tab._explorer.toggleViewAction())
     vm.addAction(tb.action("view.outline"))
+    vm.addAction(tb.action("view.terminal"))
     tab._refresh_actions()

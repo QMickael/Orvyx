@@ -221,6 +221,29 @@ ailleurs, celui du réglage **Taille des tabulations**. Un JSON qui ne se lit pa
 est souligné en rouge à l'endroit de l'erreur (une virgule oubliée : à la fin
 de l'élément qui la précède), avec le message dans la barre d'état.
 
+### Terminal
+
+**Vue › Terminal** (``Ctrl+` ``, ou le bouton à droite de la barre d'outils) ouvre
+en bas de CodEd un vrai terminal : votre shell, dans le dossier du projet,
+avec l'environnement virtuel du projet activé s'il en a un (`.venv`, `venv`
+ou `env`). Les programmes interactifs y marchent comme ailleurs : `python`,
+`git log` et son pager, `pytest` et ses couleurs, `vim`…
+
+- Le **+** de l'en-tête ouvre un autre terminal, dans un nouvel onglet ;
+  `exit` ou la croix de l'onglet le ferme.
+- **Ctrl+Maj+C** copie la sélection (faite à la souris ; double-clic : un
+  mot), **Ctrl+Maj+V** colle. Les autres touches vont au programme :
+  Ctrl+C l'interrompt, Ctrl+Z le suspend, Tab complète.
+- La molette, la barre de défilement et **Maj+Page préc. / suiv.**
+  remontent dans l'historique (5 000 lignes) ; taper ramène en bas.
+- Agrandir ou rétrécir le panneau change la taille du terminal : le
+  programme se redessine à la nouvelle largeur.
+
+La police est celle du code, les couleurs celles du thème. Le terminal a
+besoin du paquet `pyte` (installé avec Orvyx) et d'un système POSIX (Linux,
+macOS) ; sinon, le panneau dit ce qui manque. Les terminaux s'arrêtent avec
+l'éditeur.
+
 ## LangEd
 
 Les textes et les dialogues du jeu (`lang/*.json`), toutes les langues côte à
