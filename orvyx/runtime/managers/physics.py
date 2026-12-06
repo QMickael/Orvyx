@@ -298,6 +298,25 @@ class PhysicsManager(Manager):
         """Aucun mur entre ``start`` et ``end`` ?"""
         return self.obstacle(start, end, kinds=(KIND_WALL,)) is None
 
+    def wall_bounds(self) -> list[tuple[float, float, float, float]]:
+        """Rectangles englobants ``(gauche, haut, droite, bas)`` des murs."""
+        return [(info.left, info.bottom, info.right, info.top)
+                for shape, collidable in self._shapes.items()
+                if collidable.kind == KIND_WALL and not shape.sensor
+                for info in (shape.cache_bb(),)]
+
+    def wall_in_box(self, x: float, y: float, half_width: float, half_height: float) -> bool:
+        """Un mur touche-t-il le rectangle centré sur ``(x, y)``, de demi-côtés
+        ``half_width`` et ``half_height`` ?"""
+        body = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
+        body.position = (x, y)
+        box = pymunk.Poly.create_box(body, (2 * max(0.01, half_width), 2 * max(0.01, half_height)))
+        for info in self.space.shape_query(box):
+            collidable = self._shapes.get(info.shape)
+            if collidable is not None and collidable.kind == KIND_WALL and not info.shape.sensor:
+                return True
+        return False
+
     def collidables_at(self, x: float, y: float) -> list[Collidable]:
         """Ce qui se trouve au point ``(x, y)`` du monde."""
         found = []

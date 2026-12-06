@@ -23,11 +23,22 @@ l'entité quand elle n'a pas le joueur en vue. Elle marche à ``speed``, court
 à ``run_speed`` (poursuite, fuite). ``turn`` retourne son image quand elle
 va vers la gauche (image dessinée tournée vers la droite, sans animation).
 
-Les murs sont évités : avant chaque pas, l'entité sonde le chemin dans
-l'espace physique (:meth:`~.physics.PhysicsManager.obstacle`) et prend la
-direction libre la plus proche de celle qu'elle voulait ; bloquée, elle
-choisit un autre but. Avec un ``RigidBody`` dynamique, c'est sa vitesse
-qui est réglée (comme le joueur) ; sinon elle est déplacée directement.
+**Recherche de chemin** : quand un mur coupe la ligne droite vers son but
+(poursuite, retour au poste, ronde, errance), l'entité cherche un chemin avec
+l'algorithme A* (:mod:`orvyx.runtime.pathfinding`) sur une grille tirée des
+murs des cartes : cases de ``grid`` pixels (0 : jamais de recherche), une case
+étant bloquée quand le collider de l'entité, posé sur son centre, toucherait
+un mur. Les grilles sont construites au chargement de la scène, gardées en
+cache et refaites quand le monde change. En poursuite, le chemin est
+recalculé quand le joueur s'éloigne du but de plus de deux cases. Sans
+chemin, l'entité reprend l'évitement simple.
+
+**Évitement** : avant chaque pas, l'entité sonde le chemin dans l'espace
+physique (:meth:`~.physics.PhysicsManager.obstacle`) et prend la direction
+libre la plus proche de celle qu'elle voulait (c'est ainsi qu'elle contourne
+les autres entités) ; bloquée, elle choisit un autre but. Avec un
+``RigidBody`` dynamique, c'est sa vitesse qui est réglée (comme le joueur) ;
+sinon elle est déplacée directement.
 
 Pendant un dialogue avec elle, l'entité s'arrête. ``look`` : immobile, elle
 se tourne vers le joueur quand il est à portée de vue.
@@ -39,7 +50,8 @@ sont essayées à chaque image, avant de bouger.
 
 **Débogage** : avec l'option ``ai`` (:attr:`Engine.debug
 <orvyx.runtime.engine.Engine.debug>`), l'état de chaque entité (ou son mode,
-sans états) est écrit au-dessus d'elle.
+sans états) est écrit au-dessus d'elle, et le chemin qu'elle suit est tracé
+en points.
 
 Événements : publie ``"ai.mode"`` (entité, mode) quand une entité change de
 mode (``calm``, ``chase``, ``flee``, ``return``), ``"ai.state"`` (entité, nom)
@@ -59,8 +71,10 @@ from typing import Any
 
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import brain as fmt
+from orvyx.runtime import pathfinding
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.entities import facing
+from orvyx.runtime.managers.physics import KIND_WALL
 from orvyx.runtime.tree import translate
 
 #: Comportements, et ceux qu'on peut faire au calme.
@@ -77,6 +91,18 @@ CATCH = 14.0
 DETOURS = (0, 30, -30, 60, -60, 90, -90, 125, -125)
 #: Au-delà (secondes sans avancer), l'entité est bloquée : elle change de but.
 STUCK_AFTER = 0.8
+
+#: Taille par défaut d'une case de la grille de recherche de chemin (pixels).
+GRID_CELL = 8.0
+#: Délai minimal entre deux recherches de chemin d'une entité (secondes) ;
+#: après un échec, elle attend :data:`ROUTE_RETRY` avant de réessayer.
+ROUTE_INTERVAL = 0.3
+ROUTE_RETRY = 1.0
+#: Marge (pixels) ajoutée au demi-côté du collider pour se tenir loin des murs.
+CLEARANCE_MARGIN = 0.5
+#: Couleur et espacement (pixels) des points du chemin (option de débogage ``ai``).
+ROUTE_COLOR = (90, 220, 255, 220)
+ROUTE_DOTS = 6.0
 
 #: Intervalle d'écriture de l'état des IA pour l'éditeur (secondes), voir
 #: :data:`orvyx.runtime.engine.STATUS_ENV`.
@@ -100,6 +126,13 @@ class BrainState:
         target: point visé (``None`` : aucun).
         wait: secondes de pause restantes.
         path: points de la ronde (monde) ; ``step`` : le prochain.
+        radius: demi-côté le plus court de son collider (évitement) ;
+            ``clearance`` : demi-largeur et demi-hauteur de la boîte qui doit
+            tenir dans une case libre pour la recherche de chemin (celles du
+            collider, plus :data:`CLEARANCE_MARGIN`).
+        route: chemin trouvé par la recherche de chemin (points du monde, pour
+            le centre de l'entité), vide quand elle va tout droit ;
+            ``route_goal`` : le but pour lequel il a été calculé.
     """
 
     entity: EntityData
@@ -112,10 +145,14 @@ class BrainState:
     step: int = 0
     zone: Any = None
     radius: float = 4.0
+    clearance: tuple[float, float] = (5.0, 5.0)
     offset: tuple[float, float] = (0.0, 0.0)
     state: dict | None = None
     state_time: float = 0.0
     heard: set[str] = field(default_factory=set)
+    route: list[tuple[float, float]] = field(default_factory=list)
+    route_goal: tuple[float, float] | None = None
+    _route_clock: float = 0.0
     _stuck: float = 0.0
     _last: tuple[float, float] = (0.0, 0.0)
 
@@ -166,10 +203,14 @@ class AIManager(Manager):
         self.rng = random.Random()
         self._listening: set[str] = set()
         self._labels: dict[str, Any] = {}
+        self._grids: dict[tuple, pathfinding.Grid] = {}
+        self._routes_owner = object()
+        self._routes_drawn: tuple | None = None
 
     def setup(self) -> None:
         """Écoute les scènes (après le WorldManager : les cartes sont chargées) ;
         ajoute les tests ``sees_player``, ``timer`` et ``event`` aux conditions."""
+        self.engine.events.subscribe("world.loaded", lambda _bounds: self._grids.clear())
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", lambda e: self.brains.pop(e.uid, None))
         runner = getattr(self.engine, "actions", None)
@@ -180,6 +221,7 @@ class AIManager(Manager):
     def shutdown(self) -> None:
         """Oublie les entités."""
         self.brains.clear()
+        self._grids.clear()
         self._clear_labels()
 
     @property
@@ -196,6 +238,7 @@ class AIManager(Manager):
             self._think(brain, dt)
         if self.debug:
             self._draw_labels()
+            self._draw_routes()
         self._report(dt)
 
     # --- API --------------------------------------------------------------
@@ -250,6 +293,42 @@ class AIManager(Manager):
         self._enter(brain, state)
         return True
 
+    def grid(self, cell: float = GRID_CELL, clearance: tuple[float, float] = (0.5, 0.5)
+             ) -> pathfinding.Grid | None:
+        """Grille de recherche de chemin du monde : cases de ``cell`` pixels,
+        bloquées quand une boîte de demi-côtés ``clearance`` posée sur leur
+        centre touche un mur. Gardée en cache ; ``None`` sans physique ni carte."""
+        physics = getattr(self.engine, "physics", None)
+        world = getattr(self.engine, "world", None)
+        bounds = world.bounds if world is not None else None
+        if physics is None or bounds is None:
+            return None
+        hw, hh = (float(v) for v in clearance)
+        key = (round(float(cell), 2), round(hw, 1), round(hh, 1), tuple(bounds),
+               len(physics.map_collidables))
+        grid = self._grids.get(key)
+        if grid is None:
+            near = [(x0 - hw, y0 - hh, x1 + hw, y1 + hh) for x0, y0, x1, y1 in physics.wall_bounds()]
+
+            def blocked(x: float, y: float) -> bool:       # loin de tout mur : libre, sans requête
+                return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in near) \
+                    and physics.wall_in_box(x, y, hw, hh)
+
+            grid = self._grids[key] = pathfinding.Grid.build(bounds, cell, blocked)
+        return grid
+
+    def find_path(self, brain: BrainState, goal: tuple[float, float]
+                  ) -> list[tuple[float, float]] | None:
+        """Chemin (points du monde, pour l'entité) de ``brain`` jusqu'à ``goal``
+        en contournant les murs ; ``None`` sans chemin ou sans grille."""
+        cell = float(brain.get("grid", GRID_CELL))
+        grid = self.grid(cell, brain.clearance) if cell > 0 else None
+        if grid is None:
+            return None
+        ox, oy = brain.offset
+        points = pathfinding.find_path(grid, self._center(brain), (goal[0] + ox, goal[1] + oy))
+        return None if points is None else [(x - ox, y - oy) for x, y in points]
+
     def label(self, brain: BrainState) -> str:
         """Texte de débogage : l'état et, hors du calme, le mode ; sans états,
         ce que fait l'entité (``wander``, ``chase``…)."""
@@ -300,7 +379,7 @@ class AIManager(Manager):
             dx, dy = brain.entity.x - player.x, brain.entity.y - player.y
             length = math.hypot(dx, dy) or 1.0
             far = (brain.entity.x + dx / length * 64, brain.entity.y + dy / length * 64)
-            self._go(brain, far, float(brain.get("run_speed", 55.0)), dt, stop=0.0)
+            self._go(brain, far, float(brain.get("run_speed", 55.0)), dt, stop=0.0, route=False)
         else:
             self._calm(brain, brain.calm if behaviour in ("chase", "flee") else behaviour, dt)
 
@@ -329,6 +408,7 @@ class AIManager(Manager):
             brain.wait = pause * (self.rng.uniform(0.5, 1.5) if what == "wander" else 1.0)
             brain.target = None
             brain._stuck = 0.0
+            self._drop_route(brain)
             if what == "patrol" and brain.path:
                 brain.step = (brain.step + 1) % len(brain.path)
 
@@ -355,6 +435,7 @@ class AIManager(Manager):
         if brain.mode != mode:
             brain.mode = mode
             brain.target, brain.wait, brain._stuck = None, 0.0, 0.0
+            self._drop_route(brain)
             self.engine.events.emit("ai.mode", brain.entity, mode)
 
     # --- états ----------------------------------------------------------------
@@ -398,6 +479,7 @@ class AIManager(Manager):
         brain.heard.clear()
         self._set_mode(brain, "calm")
         brain.target, brain.wait, brain._stuck = None, 0.0, 0.0
+        self._drop_route(brain)
         self._resolve_places(brain)
         self.engine.events.emit("ai.state", brain.entity, brain.state_name)
         if runner is not None and state.get("enter"):
@@ -457,23 +539,56 @@ class AIManager(Manager):
             else:
                 widget.set(text=text, x=round(x), y=round(y))
 
+    def _draw_routes(self) -> None:
+        """Chemins suivis, en points (option de débogage ``ai``)."""
+        render = getattr(self.engine, "render", None)
+        if render is None:
+            return
+        routes = tuple((self._center(b), tuple((x + b.offset[0], y + b.offset[1])
+                                               for x, y in b.route))
+                       for b in self.brains.values() if b.route)
+        if routes == self._routes_drawn:
+            return
+        self._routes_drawn = routes
+        render.remove_owner(self._routes_owner)
+        for start, points in routes:
+            previous = start
+            for point in points:
+                length = math.hypot(point[0] - previous[0], point[1] - previous[1])
+                for i in range(1, max(1, int(length // ROUTE_DOTS))):
+                    t = i * ROUTE_DOTS / length
+                    render.add_dot(self._routes_owner, previous[0] + (point[0] - previous[0]) * t,
+                                   previous[1] + (point[1] - previous[1]) * t, 1.5, ROUTE_COLOR,
+                                   layer=5)
+                render.add_dot(self._routes_owner, point[0], point[1], 3.0, ROUTE_COLOR, layer=5)
+                previous = point
+
     def _clear_labels(self) -> None:
         render = getattr(self.engine, "render", None)
         if render is not None:
             render.remove_owner(self)
+            render.remove_owner(self._routes_owner)
         self._labels.clear()
+        self._routes_drawn = None
 
     # --- déplacement ----------------------------------------------------------
 
     def _go(self, brain: BrainState, goal: tuple[float, float], speed: float, dt: float, *,
-            stop: float = ARRIVE, ignore: tuple = ()) -> bool:
-        """Va vers ``goal`` ; ``True`` si on y est (à ``stop`` près)."""
+            stop: float = ARRIVE, ignore: tuple = (), route: bool = True) -> bool:
+        """Va vers ``goal`` ; ``True`` si on y est (à ``stop`` près). Avec
+        ``route``, contourne les murs par la recherche de chemin."""
         entity = brain.entity
-        dx, dy = goal[0] - entity.x, goal[1] - entity.y
-        distance = math.hypot(dx, dy)
+        distance = math.hypot(goal[0] - entity.x, goal[1] - entity.y)
         if distance <= max(stop, ARRIVE):
+            self._drop_route(brain)
             self._walk(brain, 0.0, 0.0, dt)
             return True
+        aim = self._waypoint(brain, goal, dt) if route else goal
+        dx, dy = aim[0] - entity.x, aim[1] - entity.y
+        distance = math.hypot(dx, dy)
+        if distance < 1e-6:
+            self._walk(brain, 0.0, 0.0, dt)
+            return False
         direction = self._steer(brain, dx / distance, dy / distance, speed, ignore)
         if direction is None:                                 # tout est bloqué
             brain._stuck += dt
@@ -482,6 +597,45 @@ class AIManager(Manager):
         step = min(speed, distance / dt) if dt > 0 else speed
         self._walk(brain, direction[0] * step, direction[1] * step, dt)
         return False
+
+    def _waypoint(self, brain: BrainState, goal: tuple[float, float],
+                  dt: float) -> tuple[float, float]:
+        """Point vers lequel marcher pour atteindre ``goal`` : ``goal`` lui-même
+        quand la voie est libre, sinon le prochain point du chemin."""
+        brain._route_clock -= dt
+        cell = float(brain.get("grid", GRID_CELL))
+        physics = getattr(self.engine, "physics", None)
+        if cell <= 0 or physics is None:
+            return goal
+        moved = brain.route_goal is None or math.hypot(
+            goal[0] - brain.route_goal[0], goal[1] - brain.route_goal[1]) > 2 * cell
+        if brain._stuck > STUCK_AFTER / 2 and brain.route:
+            moved = True                                      # coincé sur le chemin : on le refait
+        if brain._route_clock <= 0.0 and (moved or not brain.route):
+            brain._route_clock = ROUTE_INTERVAL
+            ox, oy = brain.offset
+            if physics.obstacle(self._center(brain), (goal[0] + ox, goal[1] + oy),
+                                brain.radius * 0.8, kinds=(KIND_WALL,)) is None:
+                brain.route, brain.route_goal = [], (goal[0], goal[1])   # tout droit
+            else:
+                found = self.find_path(brain, goal)
+                brain.route = found or []
+                brain.route_goal = (goal[0], goal[1])
+                if found is None:
+                    brain._route_clock = ROUTE_RETRY         # pas de chemin : l'évitement
+        x, y = brain.entity.x, brain.entity.y
+        reach = max(ARRIVE, cell * 0.5)
+        while brain.route and math.hypot(brain.route[0][0] - x, brain.route[0][1] - y) <= reach:
+            brain.route.pop(0)
+        if not brain.route:
+            return goal
+        if len(brain.route) == 1:
+            return goal                                        # le dernier point : le but
+        return brain.route[0]
+
+    @staticmethod
+    def _drop_route(brain: BrainState) -> None:
+        brain.route, brain.route_goal, brain._route_clock = [], None, 0.0
 
     def _steer(self, brain: BrainState, ux: float, uy: float, speed: float,
                ignore: tuple) -> tuple[float, float] | None:
@@ -603,14 +757,20 @@ class AIManager(Manager):
             if box is not None:
                 w, h = float(box.props.get("width", 16)), float(box.props.get("height", 16))
                 brain.radius = max(2.0, min(w, h) / 2)
+                brain.clearance = (w / 2 + CLEARANCE_MARGIN, h / 2 + CLEARANCE_MARGIN)
                 brain.offset = (float(box.props.get("offset_x", 0)),
                                 float(box.props.get("offset_y", 0)))
             elif circle is not None:
                 brain.radius = max(2.0, float(circle.props.get("radius", 8)))
+                brain.clearance = (brain.radius + CLEARANCE_MARGIN,) * 2
             self._resolve_places(brain)
             for name in fmt.events(component.props):
                 self._listen(name)
             self.brains[entity.uid] = brain
+        for brain in self.brains.values():                    # grilles prêtes avant de jouer
+            cell = float(brain.get("grid", GRID_CELL))
+            if cell > 0:
+                self.grid(cell, brain.clearance)
 
     def _resolve_places(self, brain: BrainState) -> None:
         """Zone d'errance et ronde (celles de l'état courant) ; la ronde reprend

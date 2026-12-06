@@ -929,91 +929,96 @@
     </message>
     <message>
         <location filename="../../core/scene.py" line="398"/>
+        <source>Pathfinding cell (px)</source>
+        <translation>Case de recherche de chemin (px)</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="400"/>
         <source>Mirror when walking left</source>
         <translation>Miroir vers la gauche</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="406"/>
+        <location filename="../../core/scene.py" line="408"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="407"/>
+        <location filename="../../core/scene.py" line="409"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="408"/>
+        <location filename="../../core/scene.py" line="410"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="409"/>
+        <location filename="../../core/scene.py" line="411"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="410"/>
+        <location filename="../../core/scene.py" line="412"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="411"/>
+        <location filename="../../core/scene.py" line="413"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="412"/>
+        <location filename="../../core/scene.py" line="414"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="413"/>
+        <location filename="../../core/scene.py" line="415"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="414"/>
+        <location filename="../../core/scene.py" line="416"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="415"/>
+        <location filename="../../core/scene.py" line="417"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="416"/>
+        <location filename="../../core/scene.py" line="418"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="417"/>
+        <location filename="../../core/scene.py" line="419"/>
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="418"/>
+        <location filename="../../core/scene.py" line="420"/>
         <source>Contact damage</source>
         <translation>Dégâts au contact</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="419"/>
+        <location filename="../../core/scene.py" line="421"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="420"/>
+        <location filename="../../core/scene.py" line="422"/>
         <source>Dialogue</source>
         <translation>Dialogue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="421"/>
+        <location filename="../../core/scene.py" line="423"/>
         <source>Particle Emitter</source>
         <translation>Particules</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="422"/>
+        <location filename="../../core/scene.py" line="424"/>
         <source>Brain</source>
         <translation>Cerveau</translation>
     </message>
@@ -1407,7 +1412,7 @@
     <message>
         <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="77"/>
         <source>Next quest step</source>
-        <translation>Étape suivante d'une quête</translation>
+        <translation>Étape suivante d&apos;une quête</translation>
     </message>
     <message>
         <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="78"/>
@@ -2236,7 +2241,7 @@
     <message>
         <location filename="../ui/dialogs/quests_dialog.py" line="338"/>
         <source>Remove the step</source>
-        <translation>Retirer l'étape</translation>
+        <translation>Retirer l&apos;étape</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/quests_dialog.py" line="339"/>

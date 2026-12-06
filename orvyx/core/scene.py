@@ -395,6 +395,8 @@ ComponentData.register_builtin("Brain", [
      "default": "", "source": "object"},
     {"key": "path", "label": QT_TRANSLATE_NOOP("Components", "Patrol path"), "type": "str",
      "default": "", "source": "path"},
+    {"key": "grid", "label": QT_TRANSLATE_NOOP("Components", "Pathfinding cell (px)"),
+     "type": "float", "default": 8.0, "min": 0.0, "step": 4.0},
     {"key": "turn", "label": QT_TRANSLATE_NOOP("Components", "Mirror when walking left"),
      "type": "bool", "default": False},
 ])

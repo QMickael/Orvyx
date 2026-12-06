@@ -41,10 +41,28 @@ Elle marche à **Vitesse** et court à **Vitesse de course** (pixels par seconde
 **Miroir vers la gauche** retourne son image quand elle va vers la gauche
 (image dessinée tournée vers la droite).
 
-Les murs sont évités : l'entité regarde devant elle et prend le chemin libre
-le plus proche de celui qu'elle voulait. Avec un « Corps rigide » et un
-collider, la physique l'arrête aussi contre les murs, comme le joueur.
-Pendant un dialogue avec elle, elle s'arrête.
+Les murs sont contournés de deux façons :
+
+- **Recherche de chemin** : quand un mur coupe la ligne droite vers son but
+  (le joueur qu'elle poursuit, son poste, le prochain point de sa ronde ou
+  de son errance), l'entité calcule un chemin qui en fait le tour (un A\*
+  sur une grille tirée des murs des cartes). **Case de recherche de chemin**
+  règle la taille des cases (8 pixels par défaut) : plus petite, l'entité
+  passe dans des couloirs plus étroits, mais le calcul est plus long ; 0 la
+  désactive. Une case n'est libre que si le collider de l'entité y tient sans
+  toucher de mur. Le chemin est recalculé quand le joueur s'éloigne de plus
+  de deux cases du but.
+- **Évitement** : à chaque pas, l'entité regarde devant elle et prend la
+  direction libre la plus proche de celle qu'elle voulait. C'est ainsi
+  qu'elle passe à côté des autres entités, et ce qu'elle fait quand aucun
+  chemin n'existe (le joueur est enfermé, par exemple).
+
+Avec un « Corps rigide » et un collider, la physique l'arrête aussi contre les
+murs, comme le joueur. Pendant un dialogue avec elle, elle s'arrête.
+
+Pour voir ce que pense chaque IA, lancer le jeu avec la variable
+d'environnement `ORVYX_DEBUG=ai` : son état est écrit au-dessus d'elle et le
+chemin qu'elle suit est tracé en points bleus.
 
 Dans la démo, le loup de la forêt (« Tanière du loup ») erre, poursuit le
 héros qui approche, et abandonne quand il s'éloigne.
