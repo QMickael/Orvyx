@@ -105,7 +105,15 @@ Compose les scènes du jeu.
   dupliquer, supprimer.
 - **Vue** : la scène et ses entités (cartes, sprites, colliders, caméras). Outils
   Sélection, Déplacement, Défilement, Zoom ; grille, aimant, affichage des
-  colliders et des caméras.
+  colliders, des caméras et des noms. Une entité sans image (musique, météo,
+  particules, groupe…) est un **badge** rond avec l'icône de son type ; des
+  badges posés au même endroit se rangent côte à côte. Une caméra montre le
+  cadre de sa vue, avec son badge dans le coin : elle ne cache plus le joueur
+  qu'elle suit, et se choisit par son badge. Chaque nom est posé là où il ne
+  chevauche ni un autre nom ni un badge ; **Vue → Afficher tous les noms**,
+  décoché, ne montre que celui de l'entité survolée et de la sélection.
+
+    ![La scène du village de la démo dans ScenEd](images/scened-village.png)
 - **Inspecteur** : les composants de l'entité sélectionnée — Transform, Sprite,
   Corps rigide, Collider boîte ou cercle, Caméra, Script, Source audio,
   Rendu de tilemap, Particules (bouton **Aperçu…** : l'effet animé, réglé

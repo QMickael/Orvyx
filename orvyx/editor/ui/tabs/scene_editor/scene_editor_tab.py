@@ -57,6 +57,7 @@ VIEW_OPTIONS = {
     "view.snap":      ("set_snap",           False),
     "view.colliders": ("set_show_colliders", True),
     "view.cameras":   ("set_show_cameras",   True),
+    "view.labels":    ("set_show_all_labels", True),
 }
 
 
@@ -219,6 +220,10 @@ class SceneEditorTab(BaseEditorTab):
                       checkable=True)
         tb.add_action("view.cameras", QT_TRANSLATE_NOOP("SceneEd", "Show cameras"), "view.camera",
                       lambda on: self._set_view_option("view.cameras", on), checkable=True)
+        tb.add_action("view.labels", QT_TRANSLATE_NOOP("SceneEd", "Show all names"), "view.labels",
+                      lambda on: self._set_view_option("view.labels", on), checkable=True,
+                      tooltip=QT_TRANSLATE_NOOP(
+                          "SceneEd", "Show the name of every entity (otherwise: hovered and selected only)"))
         tb.add_separator()
         tb.add_action("zoom.actual", QT_TRANSLATE_NOOP("SceneEd", "Actual size"), "zoom.actual",
                       lambda: self._canvas.zoom_reset(), shortcut="Ctrl+1")

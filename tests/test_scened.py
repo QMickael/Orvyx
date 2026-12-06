@@ -142,7 +142,8 @@ def test_choisir_un_outil_atteint_le_canevas(tab):
 def test_options_d_affichage(tab):
     tb, c = tab._toolbar, tab._canvas
     assert tab.view_options() == {"view.grid": True, "view.snap": False,
-                                  "view.colliders": True, "view.cameras": True}
+                                  "view.colliders": True, "view.cameras": True,
+                                  "view.labels": True}
     tb.action("view.snap").trigger()
     tb.action("view.grid").trigger()
     assert c._snap_to_grid and not c._show_grid
@@ -338,8 +339,8 @@ def test_toutes_les_entites_selectionnees_sont_en_surbrillance(app):
     img = c.grab().toImage()
     sel = c._sel_color
     for e in (a, b):
-        p = c.world_to_screen(e.x + 9, e.y)                  # bord du disque de l'entité
-        coul = img.pixelColor(round(p.x()) - 1, round(p.y()))
+        badge = c._badges[e.uid]                              # bord du badge de l'entité (10.14)
+        coul = img.pixelColor(round(badge.right()) - 1, round(badge.center().y()))
         assert abs(coul.hue() - sel.hue()) < 20, e.name
 
 
