@@ -1059,6 +1059,18 @@ class SceneCanvasWidget(QWidget):
         painter.setBrush(QBrush(fill))
         painter.drawRect(rect)
 
+        # Zone morte (le joueur y bouge sans que la vue le suive), en pointillés
+        props = zoom_comp.props if zoom_comp else {}
+        try:
+            dw = float(props.get("dead_zone_width", 0) or 0) * self._zoom
+            dh = float(props.get("dead_zone_height", 0) or 0) * self._zoom
+        except (TypeError, ValueError):
+            dw = dh = 0.0
+        if dw > 0 or dh > 0:
+            painter.setPen(QPen(color, 1, Qt.PenStyle.DotLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(QRectF(sx - dw / 2, sy - dh / 2, dw, dh))
+
         # Corps caméra (petit rectangle)
         bw = min(20 * self._zoom, fw * 0.3)
         bh = min(14 * self._zoom, fh * 0.3)

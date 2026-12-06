@@ -115,7 +115,7 @@ def test_pas_de_saut_de_camera(tmp_path):
     visibles = [cam for p, a, s, cam in images if s == "maison" and a < 1.0]
     assert visibles and all(cam == pytest.approx(visibles[-1]) for cam in visibles)
     heros = _heros_de(engine)
-    assert engine.camera.position == pytest.approx((heros.x, heros.y))
+    assert engine.camera.position == pytest.approx(engine.camera._clamped((heros.x, heros.y)))
 
 
 def test_le_voile_couvre_l_ecran(tmp_path):

@@ -193,6 +193,15 @@ ComponentData.register_builtin("Camera", [
      "min": 0.1, "max": 10.0, "step": 0.1},
     {"key": "is_main",   "label": QT_TRANSLATE_NOOP("Components", "Main camera"),   "type": "bool",  "default": False},
     {"key": "bg_color",  "label": QT_TRANSLATE_NOOP("Components", "Background color"),  "type": "color", "default": "#1a1a2e"},
+    # Suivi en jeu (CameraManager) : amorti, zone morte, secousse quand le joueur est touché.
+    {"key": "smoothing", "label": QT_TRANSLATE_NOOP("Components", "Follow smoothing (s)"),
+     "type": "float", "default": 0.15, "min": 0.0, "max": 5.0, "step": 0.05},
+    {"key": "dead_zone_width", "label": QT_TRANSLATE_NOOP("Components", "Dead zone width"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 8.0},
+    {"key": "dead_zone_height", "label": QT_TRANSLATE_NOOP("Components", "Dead zone height"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 8.0},
+    {"key": "hit_shake", "label": QT_TRANSLATE_NOOP("Components", "Shake when the player is hit (px)"),
+     "type": "float", "default": 3.0, "min": 0.0, "step": 1.0},
 ])
 
 ComponentData.register_builtin("Script", [

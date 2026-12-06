@@ -29,6 +29,7 @@ from orvyx.core.scene import EntityData
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.camera import DEFAULT_SHAKE
 from orvyx.runtime.managers.transition import fade_spec
 from orvyx.runtime.managers.physics import map_properties
 from orvyx.runtime.tree import translate
@@ -258,6 +259,12 @@ def _toggle(runner: ActionRunner, a: dict, c: Context) -> None:
     runner.set(a["var"], not runner.get(a["var"], a.get("entity"), c), a.get("entity"), c)
 
 
+def _camera_shake(runner: ActionRunner, a: dict, c: Context) -> None:
+    intensity, duration = DEFAULT_SHAKE
+    runner.engine.camera.shake(float(a.get("intensity", intensity)),
+                               float(a.get("duration", duration)))
+
+
 def _goto(runner: ActionRunner, a: dict, c: Context) -> None:
     runner.engine.level.goto(a["scene"], a.get("spawn", ""),
                              fade=fade_spec(a.get("fade"), a.get("fade_color")))
@@ -432,7 +439,7 @@ def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
 
 
 _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
-    "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "sound": _sound,
+    "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "camera_shake": _camera_shake, "sound": _sound,
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,

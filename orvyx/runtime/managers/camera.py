@@ -3,20 +3,42 @@
 Logique pure : le RenderManager applique :attr:`CameraManager.view_position`
 et :attr:`CameraManager.zoom` à la caméra pyglet au moment de dessiner.
 Coordonnées du monde, comme dans l'éditeur : y vers le bas.
+
+**Suivi** : la vue rejoint sa cible avec un amorti (``smoothing`` du
+composant ``Camera`` : en secondes, le temps pour faire environ 63 % du
+chemin ; 0 : tout de suite). Dans la **zone morte** (``dead_zone_width`` ×
+``dead_zone_height`` pixels du monde, au centre de la vue), la cible bouge
+sans que la vue la suive. Le but est gardé dans les limites de la carte
+avant l'amorti : la vue ne traîne pas au bord. Au chargement d'une scène,
+à l'arrivée par une porte et à la reprise d'une partie, la vue se place
+d'un coup sur la cible (pendant le fondu, voir :mod:`.transition`).
+
+**Secousses** : :meth:`CameraManager.shake`, l'action ``camera_shake``
+(``intensity`` en pixels, ``duration`` en secondes), et une secousse de
+``hit_shake`` pixels quand le joueur est touché (0 : aucune). Les limites
+de la carte sont respectées, sauf sur un axe où la carte est plus petite
+que la vue.
 """
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Callable
 
-from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.core.scene import ComponentData, EntityData, SceneDocument
+from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
 
 Point = tuple[float, float]
 Rect = tuple[float, float, float, float]
 
 DEFAULT_BACKGROUND = "#000000"
+
+#: Durée d'une secousse quand le joueur est touché (secondes).
+HIT_SHAKE_TIME = 0.25
+#: Secousse de l'action ``camera_shake`` sans réglages.
+DEFAULT_SHAKE = (4.0, 0.3)
 
 
 def parse_color(value: str, default: str = DEFAULT_BACKGROUND) -> tuple[int, int, int]:
@@ -48,6 +70,9 @@ class CameraManager(Manager):
         background: couleur de fond ``(r, g, b)``.
         bounds: ``(x, y, largeur, hauteur)`` hors desquels la vue ne va pas,
             ou ``None``.
+        smoothing: amorti du suivi, en secondes (0 : la vue colle à la cible).
+        dead_zone: ``(largeur, hauteur)`` de la zone morte, en pixels du monde.
+        hit_shake: secousse (pixels) quand le joueur est touché, 0 : aucune.
     """
 
     name = "camera"
@@ -67,6 +92,9 @@ class CameraManager(Manager):
         self._shake_left = 0.0
         self._shake_offset: Point = (0.0, 0.0)
         self.random = random.Random()
+        self.smoothing = 0.0
+        self.dead_zone: Point = (0.0, 0.0)
+        self.hit_shake = 0.0
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -75,11 +103,20 @@ class CameraManager(Manager):
         self.position = (self.engine.project.width / 2, self.engine.project.height / 2)
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("world.loaded", self._on_world_loaded)
+        self.engine.events.subscribe("level.changed", lambda *_: self.snap())
+        self.engine.events.subscribe("game.loaded", lambda *_: self.snap())
+        self.engine.events.subscribe("health.hit", self._on_hit)
 
     def update(self, dt: float) -> None:
-        """Suit la cible et fait décroître le tremblement."""
+        """Suit la cible (zone morte, limites, amorti) et fait décroître le tremblement."""
         if self._target is not None:
-            self.position = tuple(map(float, self._target()))
+            goal = self._goal()
+            if self.smoothing <= 0 or dt <= 0:
+                self.position = goal
+            else:
+                k = 1.0 - math.exp(-dt / self.smoothing)
+                x, y = self.position
+                self.position = (x + (goal[0] - x) * k, y + (goal[1] - y) * k)
         if self._shake_left > 0.0:
             self._shake_left = max(0.0, self._shake_left - dt)
             amplitude = self._shake_intensity * self._shake_left / self._shake_duration
@@ -102,6 +139,12 @@ class CameraManager(Manager):
     def follow(self, target: Callable[[], Point] | None) -> None:
         """Centre la vue sur ``target()`` à chaque image (``None`` : arrête)."""
         self._target = target
+
+    def snap(self) -> None:
+        """Place la vue sur sa cible tout de suite, sans amorti."""
+        if self._target is not None:
+            target = tuple(map(float, self._target()))
+            self.position = self._clamped(target)
 
     def shake(self, intensity: float, duration: float) -> None:
         """Fait trembler la vue.
@@ -131,12 +174,12 @@ class CameraManager(Manager):
         :attr:`bounds` (centrée si la carte est plus petite que la vue),
         plus le tremblement."""
         x, y = self.position
-        if self.bounds is not None:
-            vw, vh = self.view_size()
-            bx, by, bw, bh = self.bounds
-            x = _clamp_axis(x, bx, bw, vw)
-            y = _clamp_axis(y, by, bh, vh)
-        return x + self._shake_offset[0], y + self._shake_offset[1]
+        sx, sy = self._shake_offset
+        if self.bounds is None:
+            return x + sx, y + sy
+        vw, vh = self.view_size()
+        bx, by, bw, bh = self.bounds
+        return _clamp_axis(x, bx, bw, vw, sx), _clamp_axis(y, by, bh, vh, sy)
 
     def screen_to_world(self, sx: float, sy: float) -> Point:
         """Point de la fenêtre (origine en bas à gauche, comme pyglet) vers le monde."""
@@ -151,12 +194,36 @@ class CameraManager(Manager):
         cx, cy = self.view_position
         return width / 2 + (x - cx) * self._zoom, height / 2 + (y - cy) * self._zoom
 
+    # --- suivi ------------------------------------------------------------
+
+    def _clamped(self, point: Point) -> Point:
+        """``point`` gardé dans les limites de la carte (centre de la vue)."""
+        if self.bounds is None:
+            return point
+        vw, vh = self.view_size()
+        bx, by, bw, bh = self.bounds
+        return _clamp_axis(point[0], bx, bw, vw), _clamp_axis(point[1], by, bh, vh)
+
+    def _goal(self) -> Point:
+        """Où la vue doit aller : la cible, moins la zone morte, dans les limites."""
+        tx, ty = map(float, self._target())
+        x, y = self._clamped(self.position)
+        half_w, half_h = self.dead_zone[0] / 2, self.dead_zone[1] / 2
+        gx = tx - half_w if tx > x + half_w else tx + half_w if tx < x - half_w else x
+        gy = ty - half_h if ty > y + half_h else ty + half_h if ty < y - half_h else y
+        return self._clamped((gx, gy))
+
     # --- événements -------------------------------------------------------
+
+    def _on_hit(self, entity, _amount=None, _source=None) -> None:
+        if self.hit_shake > 0 and isinstance(entity, EntityData) and roles.is_player(entity):
+            self.shake(self.hit_shake, HIT_SHAKE_TIME)
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         # Pas de remise à zéro de bounds : le WorldManager, abonné avant,
         # a peut-être déjà publié celles de la nouvelle scène.
         self.follow(None)
+        self._shake_left, self._shake_offset = 0.0, (0.0, 0.0)
         cameras = [e for e in scene.all_entities() if e.has_component("Camera")]
         main = next((e for e in cameras if _camera_props(e).get("is_main")), None)
         main = main or (cameras[0] if cameras else None)
@@ -164,8 +231,13 @@ class CameraManager(Manager):
             self.position = (scene.width / 2, scene.height / 2)
             self.zoom = 1.0
             self.background = parse_color(scene.bg_color)
+            self.smoothing, self.dead_zone, self.hit_shake = 0.0, (0.0, 0.0), 0.0
             return
         props = _camera_props(main)
+        self.smoothing = max(0.0, _number(props, "smoothing"))
+        self.dead_zone = (max(0.0, _number(props, "dead_zone_width")),
+                          max(0.0, _number(props, "dead_zone_height")))
+        self.hit_shake = max(0.0, _number(props, "hit_shake"))
         self.position = (main.x, main.y)
         # La caméra suit son entité : sous-entité du joueur, elle le suit.
         self.follow(lambda: (main.x, main.y))
@@ -181,8 +253,20 @@ def _camera_props(entity: EntityData) -> dict:
     return component.props if component else {}
 
 
-def _clamp_axis(center: float, start: float, length: float, view: float) -> float:
-    """Garde une vue de largeur ``view`` dans ``[start, start + length]``."""
+def _number(props: dict, key: str) -> float:
+    """Réglage numérique du composant ``Camera`` (sa valeur par défaut s'il
+    est absent ou invalide : les anciennes scènes ne l'ont pas)."""
+    try:
+        return float(props.get(key, ComponentData.make("Camera").props[key]))
+    except (TypeError, ValueError):
+        return float(ComponentData.make("Camera").props[key])
+
+
+def _clamp_axis(center: float, start: float, length: float, view: float,
+                offset: float = 0.0) -> float:
+    """Garde une vue de largeur ``view`` dans ``[start, start + length]``,
+    décalée de ``offset`` (secousse) : sur un axe où la carte est plus petite
+    que la vue, la vue est centrée et la secousse reste visible."""
     if view >= length:
-        return start + length / 2
-    return max(start + view / 2, min(start + length - view / 2, center))
+        return start + length / 2 + offset
+    return max(start + view / 2, min(start + length - view / 2, center + offset))
