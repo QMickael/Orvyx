@@ -51,6 +51,10 @@ class Metrics:
     # Largeurs
     SLIDER_SM = 56      # petit curseur dans une ligne (opacité d'un calque)
 
+    # Vignettes
+    THUMB_MD   = 48     # image d'une animation (SpritEd)
+    PREVIEW_MD = 128    # aperçu animé (panneau d'animations de SpritEd)
+
     # Traits
     BORDER = 1
     RADIUS = 4

@@ -201,6 +201,31 @@ animé. Importe une planche PNG (découpée en images de l'animation) ;
 exporte en GIF ou en planche PNG. Voir le
 [tutoriel](../tutoriels/sprite-dans-une-scene.md).
 
+### Animations
+
+Le panneau **Animations** (onglet à côté de « Images ») fait les animations
+d'une planche et les enregistre dans un fichier `.oanim`, que le composant
+**Animation** d'une entité lit (champ « Planche »).
+
+- **Planche** : l'image PNG, découpée en cases ; réglez la taille d'une
+  **case**, la **marge** autour de la grille et l'**espacement** entre les
+  cases. La grille se dessine sur la planche.
+- **Animations** : `+` ajoute `idle`, puis `walk`, puis `attack` (les noms que
+  le jeu joue : immobile, en marche, en attaque) ; renommez-les, cochez
+  **En boucle** ou non (une attaque se joue une fois).
+- **Directions** : choisissez **Bas**, **Gauche**, **Droite** ou **Haut**, puis
+  cliquez les cases de la planche dans l'ordre : chacune devient une image de
+  l'animation pour cette direction. Les images de **Toutes** servent aux
+  directions qui n'ont pas les leurs. Les directions en gras ont leurs images.
+- **Images** : chacune a sa **durée** (en millisecondes) ; **Pour toutes les
+  images** donne la même durée à toute l'animation. Les flèches changent
+  l'ordre, `−` retire l'image choisie.
+- **Aperçu** : l'animation choisie joue dans la direction choisie.
+
+Annuler / refaire (Ctrl+Z, Ctrl+Y) s'applique au panneau quand il a le focus.
+Les boutons du titre créent, ouvrent et enregistrent le `.oanim` ; la planche
+y est notée relativement au fichier : gardez-les ensemble.
+
 ## CodEd
 
 Éditeur de code avec explorateur du projet, structure du fichier, complétion,

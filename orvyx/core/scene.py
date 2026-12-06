@@ -257,7 +257,7 @@ ComponentData.register_builtin("TilemapRenderer", [
 # Les clips (« idle », « walk »…) listent les colonnes à enchaîner.
 ComponentData.register_builtin("Animation", [
     {"key": "sheet",      "label": QT_TRANSLATE_NOOP("Components", "Sprite sheet"), "type": "asset", "default": "",
-     "accept": "*.png *.osprite"},
+     "accept": "*.oanim *.png *.osprite"},
     {"key": "columns",    "label": QT_TRANSLATE_NOOP("Components", "Columns"),    "type": "int",   "default": 3,
      "min": 1},
     {"key": "rows",       "label": QT_TRANSLATE_NOOP("Components", "Rows"),       "type": "int",   "default": 4,
