@@ -367,10 +367,28 @@ class ThemeManager(QObject):
         self._name = normalize_theme_name(theme_name)
         app = QApplication.instance()
         if app is not None:
-            qt_themes.set_theme(self._name)
+            from orvyx.editor.ui.common.check_box import OrvyxStyle
+            if not isinstance(app.style(), OrvyxStyle):     # une fois : Fusion + cases à cocher
+                app.setStyle(OrvyxStyle())
+            qt_themes.set_theme(self._name, style=None)
             app.setPalette(self.selection_palette(app.palette()))
         self.theme_changed.emit(self._name)
         return self._name
+
+    def check_box_colors(self) -> dict[str, QColor]:
+        """Couleurs des cases à cocher : ``box`` (fond), ``edge`` (bord d'une
+        case vide, assez contrasté sur le fond : 3:1 au moins), ``accent``
+        (case cochée), ``hover`` (cochée et survolée), ``mark`` (coche, la plus
+        lisible sur l'accent), ``dim`` (désactivée)."""
+        bg = self.get_color("window.bg")
+        accent = self.get_color("accent")
+        edge = next((self.get_color(r) for r in ("border", "text.dim", "text.secondary")
+                     if contrast(self.get_color(r), bg) >= 3.0), self.get_color("text.secondary"))
+        mark = max((bg, self.get_color("text"), QColor("#ffffff"), QColor("#000000")),
+                   key=lambda c: contrast(c, accent))
+        return {"box": self.get_color("surface"), "edge": edge, "accent": accent,
+                "hover": accent.lighter(115) if self.is_dark else accent.darker(110),
+                "mark": mark, "dim": self.get_color("text.dim")}
 
     def selection_palette(self, palette: QPalette) -> QPalette:
         """``palette`` avec une sélection lisible dans les listes.

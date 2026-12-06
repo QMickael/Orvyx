@@ -73,11 +73,6 @@ def _input_css(t: ThemeManager) -> str:
         QSpinBox::up-button, QSpinBox::down-button {{ width: 0; border: none; }}
         QDoubleSpinBox:disabled, QSpinBox:disabled, QLineEdit:disabled {{ color: {t.get_css("text.dim")}; }}
         QCheckBox {{ color: {t.get_css("text")}; }}
-        QCheckBox::indicator {{
-            width: 14px; height: 14px; border-radius: 2px;
-            border: {Metrics.BORDER}px solid {t.get_css("accent")}; background: {t.get_css("surface")};
-        }}
-        QCheckBox::indicator:checked {{ background: {t.get_css("accent")}; }}
         QCheckBox:disabled {{ color: {t.get_css("text.dim")}; }}
         QLabel {{ background: transparent; }}
     """

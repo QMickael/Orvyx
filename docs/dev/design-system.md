@@ -32,6 +32,9 @@ thème : `t.is_dark` dit si le fond est sombre.
 | `ChoiceBox` | champ texte avec liste de choix (noms du projet, voir `orvyx.core.catalog`) ; une valeur inconnue s'écrit en rouge (`offer(box, catalog, "scene")`) |
 | `Metrics`, `Spacing` | tailles et espacements communs : icônes (`ICON_*`), boutons (`BUTTON_XS/SM/MD`), cases de couleur (`SWATCH`), lignes (`ROW_HEIGHT`)… ; aucune taille en dur dans les éditeurs (`tests/test_coherence.py`) |
 | `icons.ICONS` | noms d'icônes sémantiques (`"tool.pencil"`, `"file.folder"`…) |
+| `OrvyxStyle` | style de l'application (Fusion) qui dessine toutes les cases à cocher, celles des listes comprises : case arrondie, vraie coche, trait si « partielle », bord d'accent au survol et au focus, couleurs éteintes si désactivée ; couleurs tirées du thème (`ThemeManager.check_box_colors`). Aucune feuille de style ne doit toucher `QCheckBox::indicator` (`tests/test_cases_a_cocher.py`) |
+
+![Cases à cocher (cochée, vide, partielle, désactivée) dans un thème sombre et un thème clair](images/cases-a-cocher.png)
 
 Les textes passés à ces composants sont des **textes sources** (anglais) écrits
 `QT_TRANSLATE_NOOP("Contexte", "Texte")` : le composant les traduit et les
