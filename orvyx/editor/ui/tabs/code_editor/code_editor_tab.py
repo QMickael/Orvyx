@@ -38,6 +38,7 @@ from orvyx.editor.ui.tabs.code_editor.commands.format import RuffFormatter
 from orvyx.editor.ui.tabs.code_editor.documents import OpenDocuments
 from orvyx.editor.ui.tabs.code_editor.lsp.session import LspSession
 from orvyx.editor.ui.tabs.code_editor.outline_panel import OutlinePanel
+from orvyx.editor.ui.tabs.code_editor.widgets.terminal_panel import TerminalPanel
 from orvyx.editor.ui.tabs.code_editor.widgets.code_editor import CodeEditor
 from orvyx.editor.ui.tabs.code_editor.widgets.explorer import ExplorerPanel
 from orvyx.editor.ui.tabs.code_editor.widgets.file_tabs import EditorTab, TabBar
@@ -111,6 +112,14 @@ class CodeEditorTab(BaseEditorTab):
         self._window.resizeDocks([self._explorer, self.outline], [240, 200], Qt.Orientation.Horizontal)
         self.outline.visibilityChanged.connect(
             lambda _v: self._toolbar.action("view.outline").setChecked(not self.outline.isHidden()))
+
+        # ── Terminal (en bas, masqué jusqu'à ce qu'on l'ouvre) ─────────
+        self.terminal = TerminalPanel(lambda: self.project_root, self._window)
+        self._window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.terminal)
+        self._window.resizeDocks([self.terminal], [260], Qt.Orientation.Vertical)
+        self.terminal.hide()
+        self.terminal.visibilityChanged.connect(
+            lambda _v: self._toolbar.action("view.terminal").setChecked(not self.terminal.isHidden()))
 
         self._outline_timer = QTimer(self)
         self._outline_timer.setSingleShot(True)
@@ -226,9 +235,10 @@ class CodeEditorTab(BaseEditorTab):
         return all(self.docs.confirm_unsaved(i) for i in range(len(self.docs.tabs)))
 
     def shutdown(self):
-        """Arrête le formatage en cours et le serveur pyright."""
+        """Arrête le formatage en cours, le serveur pyright et les terminaux."""
         self._formatter.stop()
         self.lsp.stop()
+        self.terminal.shutdown()
 
     def format_file_with_ruff(self) -> None:
         """Formate le fichier affiché (ruff), puis le recharge."""
@@ -318,6 +328,17 @@ class CodeEditorTab(BaseEditorTab):
     def _on_count_changed(self, n: int) -> None:
         self.status_bar.update_tab_count(n)
         self.tree.viewport().update()               # surlignage des fichiers ouverts
+
+    def toggle_terminal(self, checked: bool | None = None) -> None:
+        """Affiche ou masque le terminal (le premier s'ouvre à l'affichage)."""
+        show = self.terminal.isHidden() if checked is None else bool(checked)
+        self.terminal.setVisible(show)
+        self._toolbar.action("view.terminal").setChecked(show)
+        view = self.terminal.current()
+        if show and view is not None:
+            view.setFocus()
+        elif not show and self._current_editor() is not None:
+            self._current_editor().setFocus()
 
     def _toggle_outline(self, checked: bool | None = None) -> None:
         """Affiche ou masque le panneau « Structure du fichier »."""
@@ -430,6 +451,7 @@ class CodeEditorTab(BaseEditorTab):
         if not docks.isEmpty():
             self._window.restoreState(docks)
             self._toolbar.action("view.outline").setChecked(not self.outline.isHidden())
+            self.terminal.hide()                     # un terminal ne survit pas à l'éditeur
         root = state.get("root")
         if isinstance(root, str) and root and Path(root).is_dir():
             self.set_root(root)

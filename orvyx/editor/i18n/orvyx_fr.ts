@@ -69,28 +69,28 @@
         <translation>Formater le fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="144"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="220"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="153"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="229"/>
         <source>Click on a file in the explorer to open it.</source>
         <translation>Cliquez sur un fichier dans l&apos;explorateur pour l&apos;ouvrir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="50"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="52"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="341"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="362"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="348"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="369"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="58"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="60"/>
         <source>Close folder</source>
         <translation>Fermer le dossier</translation>
     </message>
@@ -101,18 +101,24 @@
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="53"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="39"/>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="46"/>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="55"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="62"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="64"/>
         <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="119"/>
         <source>Close tab</source>
         <translation>Fermer l&apos;onglet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="65"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="67"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
@@ -274,7 +280,7 @@
         <translation>Aucun projet ni dossier ouvert.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="56"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="58"/>
         <location filename="../ui/tabs/code_editor/widgets/explorer.py" line="186"/>
         <source>Open folder…</source>
         <translation>Ouvrir un dossier…</translation>
@@ -285,7 +291,7 @@
         <translation>Ouvrir un fichier…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="72"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="74"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
@@ -417,6 +423,29 @@
         <location filename="../ui/tabs/code_editor/lsp/client.py" line="332"/>
         <source>the server stopped unexpectedly ({error})</source>
         <translation>le serveur s&apos;est arrêté brutalement ({error})</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="26"/>
+        <source>The terminal needs the “pyte” package, which is missing.
+Install it in Orvyx&apos;s environment:  pip install pyte</source>
+        <extracomment>Messages quand le terminal n&apos;est pas disponible (voir :func:`missing_reason`).</extracomment>
+        <translation>Il manque au terminal le paquet « pyte ».
+Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="29"/>
+        <source>The terminal is not available on this system yet (it needs a POSIX pseudo-terminal: Linux or macOS).</source>
+        <translation>Le terminal n&apos;est pas encore disponible sur ce système (il lui faut un pseudo-terminal POSIX : Linux ou macOS).</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="48"/>
+        <source>New terminal</source>
+        <translation>Nouveau terminal</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="119"/>
+        <source>Close the terminal</source>
+        <translation>Fermer le terminal</translation>
     </message>
 </context>
 <context>
@@ -2901,25 +2930,25 @@ Créez ou ouvrez un projet pour commencer</translation>
         <translation>Nouvelle scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="737"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="742"/>
         <source>Open scene</source>
         <translation>Ouvrir une scène</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="197"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="758"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="763"/>
         <source>Save scene</source>
         <translation>Sauvegarder la scène</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="213"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="787"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="792"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="215"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="789"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="794"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
@@ -2939,54 +2968,54 @@ Créez ou ouvrez un projet pour commencer</translation>
         <translation>Ajuster la scène à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="769"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="774"/>
         <source>Undone: {action}</source>
         <translation>Annulé : {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="778"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="783"/>
         <source>Redone: {action}</source>
         <translation>Rétabli : {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="792"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="797"/>
         <source>{command}: {action}</source>
         <translation>{command} : {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="842"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="852"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="847"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="857"/>
         <source>Delete {name}</source>
         <translation>Supprimer {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="853"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="858"/>
         <source>Delete {count} entities</source>
         <translation>Supprimer {count} entités</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="864"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="888"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="869"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="893"/>
         <source>Duplicate {name}</source>
         <translation>Dupliquer {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="872"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="877"/>
         <source>Add {name}</source>
         <translation>Ajouter {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="889"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="894"/>
         <source>Duplicate {count} entities</source>
         <translation>Dupliquer {count} entités</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="991"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="996"/>
         <source>No scene loaded</source>
         <translation>Aucune scène chargée</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="688"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="693"/>
         <source>Load error</source>
         <translation>Erreur de chargement</translation>
     </message>
@@ -3095,52 +3124,52 @@ Créez ou ouvrez un projet pour commencer</translation>
         <translation>Afficher l&apos;état des IA en jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="455"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="461"/>
         <source>Move {name} in the hierarchy</source>
         <translation>Déplacer {name} dans la hiérarchie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="543"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="549"/>
         <source>Save scene as</source>
         <translation>Enregistrer la scène sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="689"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="694"/>
         <source>Could not load scene:</source>
         <translation>Impossible de charger la scène :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="709"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="714"/>
         <source>Save error</source>
         <translation>Erreur de sauvegarde</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="710"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="715"/>
         <source>Could not save scene:</source>
         <translation>Impossible de sauvegarder la scène :</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/project_panel.py" line="152"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="724"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="729"/>
         <source>No project open</source>
         <translation>Aucun projet ouvert</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="725"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="730"/>
         <source>Open or create a game project before creating a scene.</source>
         <translation>Ouvrez ou créez un projet de jeu avant de créer une scène.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="544"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="738"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="759"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="550"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="743"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="764"/>
         <source>Scenes (*.scene *.json)</source>
         <translation>Scènes (*.scene *.json)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="803"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="814"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="828"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="808"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="819"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="833"/>
         <source>Entity</source>
         <translation>Entité</translation>
     </message>

@@ -51,6 +51,7 @@ ICONS: dict[str, str] = {
     "edit.find":      "fa5s.search",
     "edit.format":    "fa5s.broom",
     "view.outline":   "fa5s.stream",
+    "view.terminal":  "fa5s.terminal",
     "game.play":      "fa5s.play",
     "game.stop":      "fa5s.stop",
     "game.build":     "fa5s.hammer",
