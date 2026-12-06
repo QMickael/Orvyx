@@ -24,7 +24,7 @@ from PIL import Image as PilImage
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import (
-    QColorDialog, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QMainWindow,
+    QApplication, QColorDialog, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QMainWindow,
     QMenuBar, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
@@ -34,6 +34,7 @@ from orvyx.editor.ui.common.metrics import Metrics, Spacing
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
+from orvyx.editor.ui.tabs.sprite_editor.animations_panel import AnimationsPanel
 from orvyx.editor.ui.tabs.sprite_editor.canvas_widget import CanvasWidget
 from orvyx.editor.ui.tabs.sprite_editor.layers_widget import LayersPanel
 from orvyx.editor.ui.tabs.sprite_editor.import_sheet_dialog import ImportSheetDialog
@@ -198,6 +199,15 @@ class SpriteEditorTab(BaseEditorTab):
         self._timeline.frame_moved.connect(self._move_frame)
         self._timeline.fps_changed.connect(self._on_fps_changed)
         self._window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._timeline)
+
+        self.animations = AnimationsPanel(
+            self._window,
+            open_file=lambda title, filt: self.app.file_manager.open_file(self, title, filt, kind="sprite"),
+            save_file=lambda title, filt, name: self.app.file_manager.save_file(
+                self, title, filt, kind="sprite", name=name))
+        self.animations.changed.connect(self._update_undo_btns)
+        self._window.tabifyDockWidget(self._timeline, self.animations)
+        self._timeline.raise_()
         self._window.resizeDocks([self._layers], [220], Qt.Orientation.Horizontal)
         self._window.resizeDocks([self._layers, self.palette], [400, 110], Qt.Orientation.Vertical)
 
@@ -332,7 +342,7 @@ class SpriteEditorTab(BaseEditorTab):
         for action_id in ("view.tile_grid", "view.onion", "view.preview"):
             vm.addAction(tb.action(action_id))
         vm.addSeparator()
-        for dock in (self._layers, self.palette, self._timeline):
+        for dock in (self._layers, self.palette, self._timeline, self.animations):
             vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
 
     # ── Document sync ─────────────────────────────────────────────────────────
@@ -510,19 +520,41 @@ class SpriteEditorTab(BaseEditorTab):
 
     # ── Undo / redo ───────────────────────────────────────────────────────────
 
+    def _animations_focused(self) -> bool:
+        """Le focus est-il dans le panneau d'animations ? (Annuler s'y applique.)"""
+        widget = QApplication.focusWidget()
+        while widget is not None:
+            if widget is self.animations:
+                return True
+            widget = widget.parentWidget()
+        return False
+
     def _undo(self):
+        if self._animations_focused():
+            self.animations.undo()
+            self._update_undo_btns()
+            return
         if self._doc and self._doc.undo():
             self._layers.refresh()
             self._canvas.repaint_canvas()
         self._update_undo_btns()
 
     def _redo(self):
+        if self._animations_focused():
+            self.animations.redo()
+            self._update_undo_btns()
+            return
         if self._doc and self._doc.redo():
             self._layers.refresh()
             self._canvas.repaint_canvas()
         self._update_undo_btns()
 
     def _update_undo_btns(self):
+        anims = getattr(self, "animations", None)
+        if anims is not None and self._animations_focused():
+            self._toolbar.action("edit.undo").setEnabled(anims.can_undo)
+            self._toolbar.action("edit.redo").setEnabled(anims.can_redo)
+            return
         self._toolbar.action("edit.undo").setEnabled(bool(self._doc and self._doc.can_undo))
         self._toolbar.action("edit.redo").setEnabled(bool(self._doc and self._doc.can_redo))
 
@@ -674,15 +706,16 @@ class SpriteEditorTab(BaseEditorTab):
         return True
 
     def can_close(self) -> bool:
-        """Voir :meth:`maybe_save`."""
-        return self.maybe_save()
+        """Voir :meth:`maybe_save` ; les animations modifiées aussi."""
+        return self.maybe_save() and self.animations.maybe_save(self.ask_save_changes)
 
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_state(self) -> dict:
         """Image ouverte et disposition des panneaux."""
         state = {**super().session_state(), "image": self._current_path or "",
-                 "docks": encode_bytes(self._window.saveState())}
+                 "docks": encode_bytes(self._window.saveState()),
+                 "animations": str(self.animations.path or "")}
         if self._doc.sheet_columns is not None:          # planche : la redécouper pareil
             state["frame"] = [self._doc.width, self._doc.height]
         return state
@@ -693,6 +726,9 @@ class SpriteEditorTab(BaseEditorTab):
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():
             self._window.restoreState(docks)
+        anims = state.get("animations")
+        if isinstance(anims, str) and anims and Path(anims).is_file():
+            self.animations.open(anims)
         path = state.get("image")
         if isinstance(path, str) and path and Path(path).is_file():
             frame = state.get("frame")

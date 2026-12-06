@@ -1,9 +1,16 @@
 """AnimationManager : anime les entités qui ont un composant ``Animation``.
 
-La planche est découpée en ``columns`` × ``rows`` images de même taille :
-une ligne par direction (``directions``, dans l'ordre des lignes), une
-colonne par image. Un clip (``idle``, ``walk``) est la liste des colonnes à
-enchaîner, à ``fps`` images par seconde.
+Deux façons de décrire les animations dans le composant :
+
+* ``sheet`` est un fichier ``.oanim`` (fait dans le panneau d'animations de
+  SpritEd, voir :mod:`orvyx.core.animation_set`) : découpe de la planche,
+  animations nommées, images et durée de chacune par direction, boucle ;
+* ``sheet`` est une image découpée en ``columns`` × ``rows`` images de même
+  taille : une ligne par direction (``directions``), une colonne par image ;
+  un clip (``idle``, ``walk``, ``attack``) est la liste des colonnes à
+  enchaîner, à ``fps`` images par seconde.
+
+Les deux deviennent un :class:`~orvyx.core.animation_set.AnimationSet`.
 
 Les autres managers attachent leurs entités (:meth:`attach`), choisissent le
 clip et la direction (:meth:`play`) et les détachent quand ils les retirent
@@ -16,6 +23,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from orvyx.core.animation_set import EXTENSION, Animation, AnimationSet
 from orvyx.core.scene import EntityData
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
@@ -45,42 +53,37 @@ class AnimationState:
         entity: l'entité animée.
         drawable: son image.
         sheet: fichier de la planche.
-        frame_size: taille d'une image de la planche, en pixels.
-        directions: nom de la direction de chaque ligne.
-        clips: colonnes de chaque clip.
-        fps: images par seconde.
-        clip: clip en cours.
+        animations: découpe et animations de la planche.
+        clip: animation en cours (``idle``, ``walk``…).
         direction: direction en cours.
-        time: temps écoulé dans le clip, en secondes.
+        time: temps écoulé dans l'animation, en secondes.
     """
 
     entity: EntityData
     drawable: Drawable
     sheet: Path
-    frame_size: tuple[int, int]
-    directions: list[str]
-    clips: dict[str, list[int]]
-    fps: float
+    animations: AnimationSet
     clip: str = "idle"
     direction: str = ""
     time: float = 0.0
 
     @property
-    def column(self) -> int:
-        """Colonne de l'image courante."""
-        frames = self.clips.get(self.clip) or self.clips.get("idle") or [0]
-        return frames[int(self.time * self.fps) % len(frames)]
+    def frame_size(self) -> tuple[int, int]:
+        """Taille d'une image de la planche, en pixels."""
+        return self.animations.cell
 
     @property
-    def row(self) -> int:
-        """Ligne de la direction courante (0 si elle n'existe pas)."""
-        return self.directions.index(self.direction) if self.direction in self.directions else 0
+    def animation(self) -> Animation | None:
+        """L'animation en cours (sinon ``idle``, sinon la première)."""
+        anims = self.animations
+        return anims.get(self.clip) or anims.get("idle") or (anims.animations[0] if anims.animations else None)
 
     @property
     def region(self) -> tuple[int, int, int, int]:
         """Rectangle de l'image courante dans la planche."""
-        w, h = self.frame_size
-        return self.column * w, self.row * h, w, h
+        animation = self.animation
+        frame = animation.frame_at(self.time, self.direction) if animation else None
+        return self.animations.cell_rect(*(frame.cell if frame else (0, 0)))
 
 
 class AnimationManager(Manager):
@@ -127,21 +130,13 @@ class AnimationManager(Manager):
             sheet_asset = str(sprite.props.get("asset", "") or "") if sprite else ""
         if not sheet_asset:
             return drawable
-        resources = self.engine.resources
-        sheet = resources.resolve(sheet_asset)
-        image = resources.image(sheet)
-        if image is None:
+        loaded = self._animations(sheet_asset, props)
+        if loaded is None:
             return drawable
-        columns = max(1, int(props.get("columns", 1)))
-        rows = max(1, int(props.get("rows", 1)))
-        frame_size = (image.width // columns, image.height // rows)
-        directions = [d.strip().lower() for d in str(props.get("directions", "")).split(",") if d.strip()]
-        state = AnimationState(
-            entity=entity, drawable=drawable, sheet=sheet, frame_size=frame_size,
-            directions=directions or list(DEFAULT_DIRECTIONS),
-            clips={name: parse_frames(props.get(name, "")) for name in CLIP_NAMES},
-            fps=max(0.1, float(props.get("fps", 8.0))))
-        state.direction = state.directions[0]
+        sheet, animations, first_direction = loaded
+        frame_size = animations.cell
+        state = AnimationState(entity=entity, drawable=drawable, sheet=sheet, animations=animations)
+        state.direction = first_direction
         t = entity.get_component("Transform")
         sx = float(t.props.get("scale_x", 1.0)) if t else 1.0
         sy = float(t.props.get("scale_y", 1.0)) if t else 1.0
@@ -157,6 +152,40 @@ class AnimationManager(Manager):
             drawable.set_image(sheet, state.region, size)
         self._states[entity.uid] = state
         return drawable
+
+    def _animations(self, asset: str, props: dict) -> tuple[Path, AnimationSet, str] | None:
+        """``(planche, animations, première direction)`` du composant, ``None``
+        si la planche (ou le ``.oanim``) est illisible."""
+        resources = self.engine.resources
+        path = resources.resolve(asset)
+        if path.suffix.lower() == EXTENSION:
+            try:
+                animations = AnimationSet.load(path)
+            except (OSError, ValueError) as e:
+                log.warning("Animations illisibles (%s) : %s", asset, e)
+                return None
+            sheet = animations.resolve_sheet(path.parent).resolve()
+            if resources.image(sheet) is None:
+                log.warning("Planche introuvable pour %s : %s", asset, animations.sheet)
+                return None
+            first = next((d for a in animations.animations for d in a.directions if d), DEFAULT_DIRECTIONS[0])
+            return sheet, animations, first
+        image = resources.image(path)
+        if image is None:
+            return None
+        directions = [d.strip().lower() for d in str(props.get("directions", "")).split(",") if d.strip()]
+        directions = directions or list(DEFAULT_DIRECTIONS)
+        try:
+            columns, rows = int(props.get("columns", 1)), int(props.get("rows", 1))
+            fps = float(props.get("fps", 8.0))
+        except (TypeError, ValueError):
+            columns, rows, fps = 1, 1, 8.0
+        clips = {name: parse_frames(props.get(name, "")) for name in CLIP_NAMES}
+        if not any(clips.values()):
+            clips["idle"] = [0]
+        animations = AnimationSet.from_grid(asset, (image.width, image.height), columns, rows,
+                                            directions, clips, fps)
+        return path, animations, directions[0]
 
     def detach(self, entity: EntityData | str) -> None:
         """Arrête d'animer ``entity`` (appelé par le manager propriétaire de l'image)."""

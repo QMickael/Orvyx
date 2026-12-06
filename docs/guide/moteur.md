@@ -18,8 +18,21 @@ et où le régler.
 | Objet | entité avec un Sprite, sans rôle ci-dessus (coffre, décor) |
 
 Le joueur se déplace avec les flèches, ZQSD, WASD ou une manette, à la vitesse
-de son « Contrôle du joueur ». Une « Animation » (planche : une ligne par
-direction) l'anime ; une « Caméra » principale le suit.
+de son « Contrôle du joueur ». Une « Animation » l'anime ; une « Caméra »
+principale le suit.
+
+## Animations
+
+Le composant **Animation** choisit l'image affichée d'une entité selon ce
+qu'elle fait (`idle` immobile, `walk` en marche, `attack` en attaque) et la
+direction où elle regarde (`down`, `left`, `right`, `up`). Le joueur et les
+entités pilotées par l'IA le font d'eux-mêmes. Sa **planche** est :
+
+- un fichier `.oanim`, fait dans le panneau **Animations** de SpritEd :
+  découpe libre, images et durée de chacune par direction, boucle ou non ;
+- ou une image découpée en **colonnes** × **lignes** (une ligne par
+  direction), avec la liste des colonnes de chaque animation et une cadence en
+  images par seconde.
 
 ## Caméra
 
