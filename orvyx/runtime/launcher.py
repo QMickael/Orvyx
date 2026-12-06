@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pyglet
 
+from orvyx.runtime import console
 from orvyx.runtime.display import is_headless
 from orvyx.runtime.engine import Engine
 from orvyx.runtime.project import Project
@@ -21,6 +22,7 @@ def launch_project(path: str = ".", scene: str | None = None) -> None:
         SystemExit: pas d'écran (le jeu tournerait sans que personne le voie ;
             pour une image, voir :mod:`orvyx.runtime.capture`).
     """
+    console.install()                     # journal pour la console de l'éditeur, s'il nous lance
     if is_headless():
         raise SystemExit("Erreur : aucun écran disponible pour ouvrir la fenêtre du jeu.")
     p = Path(path)

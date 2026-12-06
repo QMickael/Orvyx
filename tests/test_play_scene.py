@@ -121,7 +121,7 @@ class FauxProcessus:
 def lances(monkeypatch):
     processus = []
     monkeypatch.setattr(subprocess, "Popen",
-                        lambda cmd, cwd, env: processus.append(FauxProcessus(cmd, cwd, env))
+                        lambda cmd, cwd, env, **_: processus.append(FauxProcessus(cmd, cwd, env))
                         or processus[-1])
     return processus
 
