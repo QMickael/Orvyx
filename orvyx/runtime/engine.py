@@ -35,6 +35,19 @@ DEBUG_ENV = "ORVYX_DEBUG"
 #: état (scène, états des IA), relu par l'éditeur ; ignorée par un jeu exporté.
 STATUS_ENV = "ORVYX_STATUS_FILE"
 
+#: Variable d'environnement : test de démarrage (``1``) ; le jeu tourne sans
+#: fenêtre visible, fait une image puis quitte (test d'un exécutable construit
+#: par ``orvyx build``). Seule variable lue aussi par un jeu exporté.
+SELF_TEST_ENV = "ORVYX_SELF_TEST"
+
+#: Ligne écrite sur la sortie standard quand le test de démarrage réussit.
+SELF_TEST_OK = "[Orvyx] Test de démarrage réussi"
+
+
+def self_test_requested() -> bool:
+    """Le test de démarrage est-il demandé (voir :data:`SELF_TEST_ENV`) ?"""
+    return os.environ.get(SELF_TEST_ENV, "").strip() not in ("", "0")
+
 
 class Engine:
     """Cœur du moteur : projet, scène, bus d'événements et managers.
@@ -89,6 +102,8 @@ class Engine:
             self.debug = {o.strip() for o in os.environ.get(DEBUG_ENV, "").split(",") if o.strip()}
             status = os.environ.get(STATUS_ENV, "").strip()
             self.status_file = Path(status) if status else None
+        #: Test de démarrage (voir :data:`SELF_TEST_ENV`) : quitter après la première image.
+        self.self_test = self_test_requested()
         self.events = EventBus()
         self.scene: SceneDocument | None = None
         #: Fichier de la scène courante.
@@ -237,6 +252,9 @@ class Engine:
             self._updating = False
         if self._removals:
             self._flush_removals()
+        if self.self_test and not self._quit_requested:
+            print(SELF_TEST_OK, flush=True)
+            self._quit_requested = True
         if self._quit_requested:
             self.quit()
 

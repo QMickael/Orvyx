@@ -23,6 +23,8 @@ class GameWindow(pyglet.window.Window):
     def __init__(self, engine: Engine, *, visible: bool = True,
                  fullscreen: bool | None = None) -> None:
         project = engine.project
+        if getattr(engine, "self_test", False):         # test de démarrage : rien à l'écran
+            visible, fullscreen = False, False
         if fullscreen is None:
             preferences = getattr(engine, "preferences", None)
             chosen = preferences.fullscreen if preferences is not None else None

@@ -27,7 +27,7 @@ from typing import Any
 from orvyx.core import dialogue as dialogue_format
 from orvyx.core import particles
 from orvyx.core.language import LanguageDocument
-from orvyx.core.project import find_project_file
+from orvyx.core.project import GAME_DATA_FOLDERS, find_project_file
 from orvyx.core.scene import SceneDocument
 from orvyx.core.tilemap import ObjectLayer, TilemapDocument, property_items
 from orvyx.runtime import actions as fmt
@@ -52,7 +52,7 @@ WEATHERS = (*particles.WEATHER_EFFECTS, "none")
 SOUND_EXTENSIONS = (".wav", ".ogg", ".mp3", ".flac")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")
 #: Dossiers lus pour l'empreinte du projet (voir :func:`fingerprint`).
-FOLDERS = ("scenes", "maps", "lang", "menus", "scripts", "assets", "items", "quests")
+FOLDERS = GAME_DATA_FOLDERS
 
 # Variables écrites ou lues par un script : self.game["x"] = …, self.state.get("x")…
 _SCRIPT_WRITE = re.compile(

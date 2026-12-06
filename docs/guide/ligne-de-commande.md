@@ -14,11 +14,19 @@ La commande `orvyx` est installée avec le paquet.
 | `orvyx version` | affiche la version |
 | `orvyx export PROJET` | pas encore disponible (utiliser `build`) |
 
-`orvyx build` embarque `assets/`, `scenes/`, `scripts/` et le manifeste ; sous
-Linux, il écrit aussi un fichier `.desktop`. Il sort avec le code 1 en cas
+`orvyx build` embarque le manifeste et les dossiers `assets/`, `scenes/`,
+`scripts/`, `maps/`, `lang/`, `menus/`, `items/` et `quests/`, ainsi que les
+modules importés par les scripts du projet ; l'éditeur et Qt n'y sont jamais.
+Sous Linux, il écrit aussi un fichier `.desktop`. Il sort avec le code 1 en cas
 d'erreur (`main.py` absent, PyInstaller manquant, construction échouée). Dans
 l'éditeur, **Jeu → Compiler le jeu** enregistre tout puis lance la même
 construction en arrière-plan, avec sa sortie en direct.
+
+Pour vérifier un exécutable sans ouvrir de fenêtre, le lancer avec la
+variable `ORVYX_SELF_TEST=1` : le jeu fait une image, écrit
+`[Orvyx] Test de démarrage réussi` et quitte avec le code 0 (code non nul en
+cas d'erreur). L'export pour le navigateur n'existe pas encore : voir
+[l'étude](../dev/export-web.md).
 
 `orvyx check` fait la même vérification que **Jeu → Vérifier le projet**
 dans l'éditeur. Chaque ligne donne le fichier, l'endroit et le problème :

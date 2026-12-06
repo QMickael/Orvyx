@@ -88,6 +88,7 @@ nav:
       - Commandes: dev/commandes.md
       - Traductions: dev/traductions.md
       - Tests et contributions: dev/tests.md
+      - "Étude : export web": dev/export-web.md
   - API:
       - api/index.md
       - Modèle partagé (core): api/core.md
