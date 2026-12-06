@@ -215,6 +215,41 @@ ouvre la boutique (`"end": true` termine le dialogue en même temps). Un
 `menus/shop.json` du projet remplace la mise en page (éléments `title`,
 `money`, `items`, `description`, `message` et `mode`).
 
+## Journal de quêtes
+
+Les quêtes sont décrites dans `quests/*.json` (voir [le format du
+projet](format-projet.md#les-quetes-questsjson)) : un titre, une description et
+des étapes, des textes ou des clés des fichiers de langue (traduits).
+**Jeu → Quêtes du jeu…** les édite dans l'éditeur.
+
+On les fait avancer sans script, depuis un dialogue, une zone, un menu ou un
+état de l'IA :
+
+| Action ou test | Effet |
+|---|---|
+| `{"action": "quest_start", "quest": "pont"}` | commence la quête (rien si elle est déjà commencée ou finie) |
+| `{"action": "quest_step", "quest": "pont"}` | passe à l'étape suivante (`step` : à cette étape, à partir de 0) ; commence la quête si besoin |
+| `{"action": "quest_done", "quest": "pont"}` | termine la quête, même si elle n'avait pas commencé |
+| `{"check": "quest_active", "quest": "pont"}` | la quête est en cours |
+| `{"check": "quest_done", "quest": "pont"}` | la quête est terminée |
+
+Une quête terminée le reste : elle ne recommence pas. Une quête qui commence
+ou se termine est annoncée en haut de l'écran (« Nouvelle quête : … »,
+« Quête terminée : … ») pendant trois secondes de jeu ; un script en affiche
+d'autres avec `self.engine.ui.notify("…")`.
+
+Le journal est rangé dans la mémoire de la partie (`self.game["quetes"]`) : il
+est sauvegardé avec elle et vidé par une nouvelle partie. Un script s'en sert
+aussi : `self.engine.quests.start("pont")`, `.step(…)`, `.done(…)`,
+`.is_active(…)`, `.is_done(…)`, `.active()`, `.finished()` ; les événements
+`quest.started`, `quest.step` et `quest.done` sont publiés sur le bus.
+
+**Page Quêtes** : touche **L** (bouton **Back** de la manette), ou « Quêtes »
+dans la pause. Elle montre les quêtes en cours (titre et étape en cours), puis
+les quêtes terminées. La même touche la referme. Un `menus/quests.json` du
+projet la remplace : l'élément d'`id` `active` y devient les quêtes en cours,
+`finished` les quêtes terminées (sous `finished_title`).
+
 ## Murs, zones et portes (TileMapEd)
 
 Ils se dessinent avec les outils d'objets de TileMapEd (voir le
@@ -544,6 +579,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `load_game` | `slot` | reprend la sauvegarde (menu de défaite) |
 | `give`, `take`, `use_item` | `item`, `count` | objets du joueur (voir [Inventaire](#inventaire)) |
 | `buy`, `sell`, `shop` | `item`, `price`, `count` ; `items`, `sell`, `title` | achat, vente, boutique (voir [Monnaie et boutique](#monnaie-et-boutique)) |
+| `quest_start`, `quest_step`, `quest_done` | `quest`, `step` | quêtes du joueur (voir [Journal de quêtes](#journal-de-quetes)) |
 | `restart` | | recommence la scène, le joueur soigné |
 | `continue` | | reprend la sauvegarde |
 
@@ -567,6 +603,7 @@ pour l'inverse), une comparaison `{"if": "pieces", "ge": 10}` (`eq`, `ne`,
 ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
 `{"check": "in_zone", "zone": "Pré"}`, `{"check": "saved"}`,
 `{"check": "has_item", "item": "cle"}`,
+`{"check": "quest_active", "quest": "pont"}` (`quest_done` : terminée),
 `{"check": "player_near", "distance": 40}` (le joueur est à moins de 40 pixels
 de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`.
 Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
