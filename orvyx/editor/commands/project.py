@@ -102,6 +102,20 @@ def reveal_problem(window, problem) -> bool:
     return True
 
 
+def reveal_location(window, path: Path, line: int) -> bool:
+    """Ouvre ``path`` à la ligne ``line`` : un script dans CodEd ; un autre
+    fichier dans son éditeur s'il sait aller à une ligne, sinon dans CodEd."""
+    tab = editor_for(window, path)
+    if tab is None:
+        return False
+    if tab is not window.code_editor_tab and not tab.reveal(path, ("line", line)):
+        tab = window.code_editor_tab
+    if tab is window.code_editor_tab:
+        tab.reveal(path, ("line", line))
+    window.tab_bar.setCurrentIndex(window.stack.indexOf(tab))
+    return True
+
+
 def editor_for(window, path: Path):
     """Éditeur qui ouvre ``path`` : scène, carte, langue, menu ; sinon CodEd
     (``None`` : le fichier n'existe pas)."""

@@ -160,6 +160,30 @@ dans la scène affichée, sans menu titre : pratique pour essayer une pièce san
 traverser tout le jeu. La scène est d'abord enregistrée si elle a été
 modifiée. ++f5++ lance toujours le jeu depuis son début.
 
+### Console
+
+Le panneau **Console**, en onglet à côté des états de l'IA, montre ce que
+dit le jeu lancé avec ▶ : ses `print`, ses erreurs et son journal (niveau,
+module, message). Les erreurs sont en rouge, les avertissements en orange ;
+leur nombre s'affiche sur l'onglet (« Console (2) »). Le journal reste
+lisible une fois le jeu fermé.
+
+- La liste en haut à gauche choisit les niveaux montrés (tous, avertissements
+  et erreurs, erreurs seulement) ; le champ à côté cherche dans les messages.
+- **Effacer au lancement** (cochée par défaut) vide la console à chaque
+  lancement ; décochée, les parties s'ajoutent. Le balai de l'en-tête la
+  vide tout de suite.
+- **Double-clic** sur un message qui cite un fichier : une erreur de script
+  (sa trace Python), `scripts/coffre.py:12`… Le fichier s'ouvre à la bonne
+  ligne : un script dans CodEd, une carte dans TileMapEd. Dans une trace, c'est
+  la ligne du projet qui compte (le script fautif), pas celle du moteur.
+- On y lit aussi les erreurs d'un script modifié pendant que le jeu tourne
+  (l'ancienne version continue), et les avertissements des actions avec ce
+  qui les a déclenchées : « Action (zone Puits) : action inconnue… »,
+  « Changement de scène impossible (porte Sortie)… ».
+
+La console ne fait que lire : elle n'envoie rien au jeu.
+
 ## TileMapEd
 
 Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**

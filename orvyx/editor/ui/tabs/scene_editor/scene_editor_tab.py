@@ -36,6 +36,7 @@ from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.scene_editor.brain_panel import BrainPanel
+from orvyx.editor.ui.tabs.scene_editor.console_panel import ConsolePanel
 from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import HierarchyPanel
 from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
 from orvyx.editor.ui.tabs.scene_editor.project_panel import ProjectPanel
@@ -168,6 +169,11 @@ class SceneEditorTab(BaseEditorTab):
         self._window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self._brain)
         self._window.resizeDocks([self._brain], [280], Qt.Orientation.Vertical)
 
+        self.console = ConsolePanel(self._window)  # journal du jeu, en onglet avec les états
+        self.console.open_location.connect(self._open_location)
+        self._window.tabifyDockWidget(self._brain, self.console)
+        self._brain.raise_()
+
         self._status = SceneStatusBar()
         self._window.setStatusBar(self._status)
         self._canvas.zoom_changed.connect(self._on_zoom_changed)
@@ -270,7 +276,7 @@ class SceneEditorTab(BaseEditorTab):
         for action_id in VIEW_OPTIONS:
             vm.addAction(tb.action(action_id))
         vm.addSeparator()
-        for dock in (self._hierarchy, self._project, self._inspector, self._brain):
+        for dock in (self._hierarchy, self._project, self._inspector, self._brain, self.console):
             vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
         vm.addSeparator()
         self._act_debug_ai = self.add_menu_action(
@@ -404,6 +410,20 @@ class SceneEditorTab(BaseEditorTab):
             return
         self._following = controller
         controller.status_changed.connect(self.on_game_status)
+        self.console.set_controller(controller)
+
+    def _tabify_console(self) -> None:
+        """Remet la console en onglet avec les états de l'IA (une disposition
+        enregistrée avant qu'elle existe la laisse à côté)."""
+        self._window.tabifyDockWidget(self._brain, self.console)
+        self._brain.raise_()
+
+    def _open_location(self, path, line: int) -> None:
+        """Double-clic dans la console : le fichier cité, à la bonne ligne."""
+        from orvyx.editor.commands.project import reveal_location
+        window = self.window()
+        if hasattr(window, "code_editor_tab"):
+            reveal_location(window, Path(path), int(line))
 
     def on_game_status(self, status: dict) -> None:
         """État du jeu lancé (voir :class:`~orvyx.editor.backend.play_controller.PlayController`) :
@@ -505,6 +525,7 @@ class SceneEditorTab(BaseEditorTab):
         self._canvas.set_asset_root(root)
         self._inspector.set_asset_root(str(root) if root else None)
         self._project.set_root(root)
+        self.console.root = Path(root) if root else None
 
 
     # ── Commandes standard (BaseEditorTab ; voir orvyx.editor.commands) ──
@@ -618,6 +639,8 @@ class SceneEditorTab(BaseEditorTab):
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():
             self._window.restoreState(docks)
+            if self.console.objectName().encode() not in bytes(docks):
+                QTimer.singleShot(0, self, self._tabify_console)   # disposition d'avant la console
         view = state.get("view")
         if isinstance(view, dict):
             for action_id, on in view.items():

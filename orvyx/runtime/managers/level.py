@@ -65,6 +65,8 @@ class LevelManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self.pending: tuple[int | str, str, bool, dict] | None = None
+        #: Ce qui a demandé le changement en attente (« porte Sortie »), cité par les messages.
+        self.pending_source = ""
         self._grace = 0.0
 
     def setup(self) -> None:
@@ -78,11 +80,11 @@ class LevelManager(Manager):
             self._grace = max(0.0, self._grace - dt)
         if self.pending is not None:
             target, spawn, carry, fade = self.pending
-            self.pending = None
+            source, self.pending, self.pending_source = self.pending_source, None, ""
             if transition is None or transition.covered:
-                self.change(target, spawn, carry=carry)
+                self.change(target, spawn, carry=carry, source=source)
             else:
-                transition.fade(lambda: self.change(target, spawn, carry=carry),
+                transition.fade(lambda: self.change(target, spawn, carry=carry, source=source),
                                 duration=fade.get("duration"), color=fade.get("color"))
 
     # --- API --------------------------------------------------------------
@@ -104,9 +106,14 @@ class LevelManager(Manager):
         """
         self.pending = (target, spawn, carry, dict(fade or {}))
 
-    def change(self, target: int | str, spawn: str = "", *, carry: bool = True) -> bool:
+    def change(self, target: int | str, spawn: str = "", *, carry: bool = True,
+               source: str = "") -> bool:
         """Change de scène tout de suite (à éviter pendant un pas de physique :
         préférer :meth:`goto`).
+
+        Args:
+            source: ce qui demande le changement (« porte Sortie »), cité par
+                les messages d'erreur.
 
         Returns:
             ``False`` si la scène est introuvable ou illisible (on reste où l'on est).
@@ -115,7 +122,7 @@ class LevelManager(Manager):
         try:
             scene = self.engine.load_scene(target)
         except Exception as e:  # noqa: BLE001 — une porte cassée ne doit pas arrêter le jeu
-            log.warning("Changement de scène impossible (%s) : %s", target, e)
+            log.warning("Changement de scène impossible%s (%s) : %s", _where(source), target, e)
             return False
         player = self._player()
         if player is not None:
@@ -126,7 +133,7 @@ class LevelManager(Manager):
                 else:
                     existing.props.update(component.props)
         if spawn and not self.place_player(spawn):
-            log.warning("Point d'arrivée introuvable : %s", spawn)
+            log.warning("Point d'arrivée introuvable%s : %s", _where(source), spawn)
         self._grace = ARRIVAL_GRACE
         self.engine.events.emit("level.changed", scene, spawn)
         return True
@@ -175,3 +182,9 @@ class LevelManager(Manager):
             fade = fade_spec(next((props[k] for k in FADE_KEYS if props.get(k) not in (None, "")),
                                   None), _first(props, FADE_COLOR_KEYS))
             self.goto(target, _first(props, SPAWN_KEYS), fade=fade)
+            self.pending_source = f"porte {zone.name}" if zone.name else "porte"
+
+
+def _where(source: str) -> str:
+    """`` (porte Sortie)`` : ce qui a demandé le changement, pour un message."""
+    return f" ({source})" if source else ""
