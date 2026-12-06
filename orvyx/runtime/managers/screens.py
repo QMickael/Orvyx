@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from orvyx.core import controls as controls_format
 from orvyx.runtime import actions as actions_format
 from orvyx.runtime import menus, roles
 from orvyx.runtime.managers.base import Manager
@@ -49,6 +50,8 @@ INVENTORY_MENU = "inventory"
 SHOP_MENU = "shop"
 #: Journal de quêtes (touche ``quests``, ou depuis la pause).
 QUESTS_MENU = "quests"
+#: Touches du joueur (depuis les options).
+CONTROLS_MENU = "controls"
 
 log = logging.getLogger(__name__)
 
@@ -605,6 +608,115 @@ class QuestsScreen(MenuScreen):
         super().update(dt)
 
 
+class ControlsScreen(MenuScreen):
+    """Commandes (menu ``controls``) : le joueur change ses touches.
+
+    L'élément d'``id`` ``actions`` devient une ligne par action (« Attaque :
+    J, C ») ; valider une ligne attend la nouvelle touche (Échap, ou le bouton
+    « cancel » de la manette, annule). Une touche déjà prise par une autre
+    action du jeu est refusée, avec un message (élément ``message``) ; le
+    bouton ``reset`` rend les commandes du jeu. Les choix sont gardés dans les
+    préférences du joueur (InputManager, PreferencesManager).
+
+    Attributes:
+        waiting: action qui attend sa touche (``None`` : aucune).
+        message: dernier message affiché.
+    """
+
+    def __init__(self, manager: ScreenManager) -> None:
+        self.waiting: str | None = None
+        self.message = ""
+        super().__init__(manager, CONTROLS_MENU)
+
+    def action_label(self, action: str) -> str:
+        """Nom de ``action`` pour le joueur (son ``label``, sa clé ``input.<action>``,
+        sinon son nom)."""
+        control = self.engine.input.controls.get(action)
+        key = (control.label if control is not None else "") or controls_format.label_key(action)
+        text = self.text(key)
+        if text == key and key == controls_format.label_key(action):
+            return action.replace("_", " ").capitalize()
+        return text
+
+    def key_text(self, name: str) -> str:
+        """Nom d'une touche pour le joueur, dans la langue du jeu (texte ``key.<NOM>``)."""
+        text = self.text(f"key.{name}")
+        return controls_format.key_label(name) if text == f"key.{name}" else text
+
+    @property
+    def elements(self) -> list[dict]:
+        """Les éléments du menu, avec une ligne par action."""
+        inp = self.engine.input
+        elements: list[dict] = []
+        for element in super().elements:
+            kind = element.get("id")
+            if kind == "actions":
+                rest = {k: v for k, v in element.items() if k not in ("type", "id", "text")}
+                for action in inp.actions():
+                    keys = self.text("controls.press_key") if action == self.waiting \
+                        else ", ".join(map(self.key_text, inp.key_names(action))) or "—"
+                    elements.append({**rest, "type": "button", "id": f"action:{action}",
+                                     "text": f"{self.action_label(action)}  :  {keys}"})
+            elif kind == "message":
+                elements.append({**element, "text": self.message})
+            else:
+                elements.append(element)
+        return elements
+
+    def press(self, index: int) -> bool:
+        """Une action : attend sa touche ; ``reset`` : commandes du jeu."""
+        element = self.elements[index]
+        element_id = str(element.get("id") or "")
+        inp = self.engine.input
+        if element_id.startswith("action:"):
+            self.waiting = element_id[7:]
+            self.message = ""
+            inp.capture(self.key_chosen)
+            self.refresh()
+            return True
+        if element_id == "reset":
+            inp.reset_controls()
+            self.message = self.text("controls.reset_done")
+            self.refresh()
+            return True
+        return super().press(index)
+
+    def key_chosen(self, name: str | None) -> bool:
+        """La touche ``name`` a été appuyée pour l'action attendue.
+
+        Returns:
+            ``True`` si elle lui est maintenant liée.
+        """
+        action, self.waiting = self.waiting, None
+        inp = self.engine.input
+        ok = False
+        if action is None or name == "ESCAPE":
+            self.message = ""
+        elif name is None:
+            self.message = self.text("controls.unknown_key")
+        else:
+            users = inp.users_of(name, besides=action)
+            if users:
+                self.message = self.text("controls.in_use", input=self.key_text(name),
+                                         action=", ".join(self.action_label(a) for a in users))
+            else:
+                ok = inp.set_keys(action, [name])
+                self.message = ""
+        self.refresh()
+        return ok
+
+    def update(self, dt: float) -> None:
+        """Pendant l'attente d'une touche, seul « cancel » (manette) compte."""
+        if self.waiting is not None:
+            inp = self.engine.input
+            if not inp.capturing or inp.pressed("cancel"):
+                inp.cancel_capture()
+                self.waiting = None
+                self.refresh()
+            return
+        super().update(dt)
+
+
 class OptionsScreen(MenuScreen):
     """Options (menu ``options``) : plein écran, langue, volumes."""
 
@@ -616,6 +728,7 @@ class OptionsScreen(MenuScreen):
 SCREEN_CLASSES: dict[str, type[MenuScreen]] = {
     "title": TitleScreen, "pause": PauseScreen, "options": OptionsScreen,
     "inventory": InventoryScreen, "shop": ShopScreen, "quests": QuestsScreen,
+    "controls": ControlsScreen,
 }
 
 

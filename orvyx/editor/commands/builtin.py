@@ -259,9 +259,18 @@ class ExportCommand(_ComingSoon):
     id, text = "game.export", QT_TRANSLATE_NOOP("MainWindow", "Export Game")
 
 
-class GameSettingsCommand(_ComingSoon):
-    """Paramètres du jeu : pas encore disponible."""
+class GameSettingsCommand(Command):
+    """Ouvre les paramètres du jeu (commandes du manifeste)."""
     id, text = "project.settings", QT_TRANSLATE_NOOP("MainWindow", "Game Settings")
+    icon = "project.settings"
+
+    def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible avec un projet ouvert."""
+        return ctx.window is not None and ctx.app.project_manager.is_open
+
+    def run(self, ctx: CommandContext) -> None:
+        """Montre les paramètres du projet ouvert."""
+        project.game_settings_dialog(ctx.window).open()
 
 
 class DocumentationCommand(_ComingSoon):

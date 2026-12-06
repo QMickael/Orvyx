@@ -51,6 +51,28 @@ aperçu), s'empile, prix, disparaît quand on l'utilise, et les actions quand on
 l'utilise (le même éditeur que dans LangEd). Chaque changement est enregistré
 tout de suite. Voir [Inventaire](moteur.md#inventaire).
 
+### Paramètres du jeu
+
+**Jeu → Paramètres du jeu** ouvre les réglages du manifeste. L'onglet
+**Commandes** montre une ligne par action : celles du moteur (`move_up`,
+`attack`, `pause`…), puis celles du projet, avec leurs touches et leur
+manette. ＋ ajoute une action du projet (`dash`, `interact`…), － la retire ;
+**Liaisons par défaut** rend à une action du moteur ses touches d'origine.
+Pour l'action choisie :
+
+- **Nom montré au joueur** : celui de la page « Commandes » des options (un
+  texte, ou une clé des fichiers de langue) ;
+- **Touches** : **Ajouter une touche…** attend qu'on appuie sur la touche
+  voulue (Échap annule) ; **Retirer la touche** enlève celle choisie ;
+- **Manette** : les boutons et les axes (directions des sticks et de la
+  croix, gâchettes) à cocher.
+
+Une touche ou un bouton lié à plusieurs actions du jeu est écrit en rouge,
+avec la liste des conflits sous le tableau. « Annuler » (`cancel`) ne sert
+que dans les menus : il peut partager une touche avec une action du jeu.
+Chaque changement est enregistré tout de suite dans le manifeste (section
+`input`).
+
 ### Quêtes du jeu
 
 **Jeu → Quêtes du jeu…** ouvre la liste des quêtes (`quests/*.json`) : ＋ en

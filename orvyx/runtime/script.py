@@ -165,6 +165,15 @@ class Behaviour:
         return self.engine.dialog.start(key, self.entity.name if speaker is None else speaker,
                                         self.entity)
 
+    def pressed(self, action: str) -> bool:
+        """L'action d'entrée ``action`` (``"dash"``, ``"attack"``…, voir la section
+        ``input`` du manifeste) vient-elle d'être déclenchée (une seule image) ?"""
+        return self.engine.input.pressed(action)
+
+    def held(self, action: str) -> bool:
+        """L'action d'entrée ``action`` est-elle tenue pendant cette image ?"""
+        return self.engine.input.is_down(action)
+
     def play_sound(self, path: str, volume: float = 1.0) -> None:
         """Joue un bruitage (chemin relatif au projet)."""
         self.engine.sound.play(path, volume)

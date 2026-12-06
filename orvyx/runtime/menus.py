@@ -1,8 +1,8 @@
 """Menus déclaratifs : le format des écrans de ``menus/*.json`` (pur Python).
 
 Un menu décrit un écran : son fond, et des **éléments** placés par ancrage.
-Le moteur a trois menus par défaut (:data:`DEFAULT_MENUS` : ``title``,
-``pause``, ``options``) ; un fichier ``menus/<nom>.json`` du projet en
+Le moteur a ses menus par défaut (:data:`DEFAULT_MENUS` : ``title``,
+``pause``, ``options``, ``controls``…) ; un fichier ``menus/<nom>.json`` du projet en
 ajoute un, ou remplace celui qui a le même nom.
 
 .. code-block:: json
@@ -135,6 +135,23 @@ DEFAULT_MENUS: dict[str, dict] = {
             {"type": "slider", "id": "music", "text": "options.music", "value": "music_volume"},
             {"type": "slider", "id": "sounds", "text": "options.sounds",
              "value": "sound_volume"},
+            {"type": "button", "id": "controls", "text": "menu.controls",
+             "action": {"action": "open_menu", "menu": "controls"}},
+            {"type": "button", "id": "back", "text": "menu.back",
+             "action": {"action": "close_menu"}},
+        ],
+    },
+    # Touches du joueur (ControlsScreen) : « actions » devient une ligne par action
+    # (valider une ligne attend la nouvelle touche), « message » dit ce qui s'est
+    # passé, « reset » rend les commandes du jeu.
+    "controls": {
+        "opaque": None,
+        "flow": {"y": "10%", "spacing": 30},
+        "elements": [
+            {"type": "text", "text": "menu.controls", "size": 32, "margin": 16},
+            {"type": "text", "id": "actions", "text": "", "size": 18},
+            {"type": "text", "id": "message", "text": "", "size": 16, "color": "#ffd966"},
+            {"type": "button", "id": "reset", "text": "controls.reset"},
             {"type": "button", "id": "back", "text": "menu.back",
              "action": {"action": "close_menu"}},
         ],

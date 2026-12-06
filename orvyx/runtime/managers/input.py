@@ -1,7 +1,11 @@
 """InputManager : clavier et manettes, ramenés à des actions nommées.
 
 Le jeu ne lit pas les touches mais des actions (``move_left``, ``confirm``…),
-chacune liée à des touches et des boutons de manette. Par défaut :
+chacune liée à des touches, des boutons et des axes de manette. Les liaisons
+viennent de :mod:`orvyx.core.controls` : celles du moteur, la section
+``input`` du manifeste (qui en change ou en ajoute, comme ``dash``), puis les
+choix du joueur (page « Commandes » des options), gardés dans ses
+préférences. Par défaut :
 
 =============  ===============================  ==================
 Action         Clavier                          Manette
@@ -19,8 +23,8 @@ pause          P, Échap                         Start
 =============  ===============================  ==================
 
 Échap ouvre donc la pause au lieu de fermer la fenêtre (comportement par
-défaut de pyglet) ; on quitte par le menu. Le stick et la croix déclenchent
-aussi les actions ``move_*`` (pour parcourir les menus), sans fausser
+défaut de pyglet) ; on quitte par le menu. Les axes (stick, croix) déclenchent
+les actions ``move_*`` (pour parcourir les menus), sans fausser
 :meth:`InputManager.axis`, qui garde l'inclinaison analogique.
 """
 
@@ -31,37 +35,40 @@ import math
 
 from pyglet.window import key
 
+from orvyx.core import controls as controls_format
 from orvyx.runtime.managers.base import Manager
 
 log = logging.getLogger(__name__)
 
-DEFAULT_KEYS: dict[str, tuple[int, ...]] = {
-    "move_up": (key.UP, key.W, key.Z),
-    "move_down": (key.DOWN, key.S),
-    "move_left": (key.LEFT, key.A, key.Q),
-    "move_right": (key.RIGHT, key.D),
-    "confirm": (key.ENTER, key.RETURN, key.SPACE),
-    "cancel": (key.BACKSPACE, key.X),
-    "attack": (key.J, key.C),
-    "inventory": (key.I, key.TAB),
-    "quests": (key.L,),
-    "pause": (key.P, key.ESCAPE),
-}
+#: Nom de chaque touche connue → code pyglet.
+KEY_CODES: dict[str, int] = {name: getattr(key, name) for name in controls_format.KEYS
+                             if hasattr(key, name)}
+_KEY_NAMES: dict[int, str] = {code: name for name, code in reversed(KEY_CODES.items())}
 
+
+def _codes(names) -> tuple[int, ...]:
+    return tuple(KEY_CODES[n] for n in names if n in KEY_CODES)
+
+
+#: Touches par défaut des actions du moteur (codes pyglet).
+DEFAULT_KEYS: dict[str, tuple[int, ...]] = {
+    name: _codes(spec["keys"]) for name, spec in controls_format.DEFAULT_CONTROLS.items()}
+
+#: Boutons de manette par défaut des actions du moteur.
 DEFAULT_BUTTONS: dict[str, tuple[str, ...]] = {
-    "confirm": ("a",),
-    "cancel": ("b",),
-    "attack": ("x",),
-    "inventory": ("y",),
-    "quests": ("back",),
-    "pause": ("start",),
-}
+    name: tuple(spec["buttons"]) for name, spec in controls_format.DEFAULT_CONTROLS.items()
+    if spec["buttons"]}
 
 #: En dessous, l'inclinaison du stick est ignorée.
 DEADZONE = 0.3
 
-#: Au-delà, le stick déclenche l'action ``move_*`` de sa direction.
+#: Au-delà, un axe (stick, croix, gâchette) déclenche son action.
 STICK_ACTION = 0.5
+
+
+def key_name(symbol: int) -> str | None:
+    """Nom d'une touche pyglet dans le format des commandes (``None`` : non gérée)."""
+    return _KEY_NAMES.get(symbol)
 
 
 class InputManager(Manager):
@@ -76,9 +83,15 @@ class InputManager(Manager):
 
     def __init__(self, engine) -> None:
         super().__init__(engine)
-        self.keys: dict[str, set[int]] = {a: set(k) for a, k in DEFAULT_KEYS.items()}
-        self.buttons: dict[str, set[str]] = {a: set(b) for a, b in DEFAULT_BUTTONS.items()}
+        #: Liaisons en vigueur (moteur, manifeste, choix du joueur).
+        self.controls: dict[str, controls_format.Control] = {}
+        #: Choix du joueur (format des préférences : ``{action: {"keys": [...]}}``).
+        self.player_controls: dict[str, dict[str, list[str]]] = {}
+        self.keys: dict[str, set[int]] = {}
+        self.buttons: dict[str, set[str]] = {}
+        self.axes: dict[str, set[str]] = {}
         self.controllers: list = []
+        self._capture = None                   # fonction qui reçoit la prochaine touche
         self._held: set[int] = set()
         self._incoming: set[int] = set()
         self._down: set[str] = set()
@@ -96,11 +109,16 @@ class InputManager(Manager):
         self._mouse_in: tuple[float, float] | None = None
         self._moved_in = False
         self._clicked_in = False
+        self.load_controls()
 
     # --- cycle de vie -----------------------------------------------------
 
     def setup(self) -> None:
-        """Écoute le clavier de la fenêtre et ouvre les manettes branchées."""
+        """Applique les choix du joueur, écoute le clavier de la fenêtre et
+        ouvre les manettes branchées."""
+        preferences = getattr(self.engine, "preferences", None)
+        if preferences is not None:
+            self.load_controls(preferences.controls)
         window = self.engine.window
         if window is None:
             return
@@ -127,14 +145,10 @@ class InputManager(Manager):
         held = self._held | self._incoming
         self._incoming.clear()
         down = {action for action, keys in self.keys.items() if keys & held}
-        buttons, stick = self._read_controllers()
+        buttons, axes, stick = self._read_controllers()
         down |= {action for action, names in self.buttons.items() if names & buttons}
         self._keys_down = set(down)
-        sx, sy = stick
-        for action, active in (("move_left", sx < -STICK_ACTION), ("move_right", sx > STICK_ACTION),
-                               ("move_up", sy < -STICK_ACTION), ("move_down", sy > STICK_ACTION)):
-            if active:
-                down.add(action)
+        down |= {action for action, names in self.axes.items() if names & axes}
         transition = getattr(self.engine, "transition", None)
         blocked = transition is not None and transition.active   # pendant un fondu : rien
         if blocked:
@@ -164,6 +178,10 @@ class InputManager(Manager):
         Returns:
             ``True`` (événement traité) pour Échap : la fenêtre ne se ferme pas.
         """
+        if self._capture is not None:
+            capture, self._capture = self._capture, None
+            capture(symbol)                    # la touche choisie ne déclenche rien
+            return True
         self._held.add(symbol)
         # Une touche enfoncée puis relâchée entre deux images compte quand même.
         self._incoming.add(symbol)
@@ -208,10 +226,88 @@ class InputManager(Manager):
         self._held.clear()
         self._incoming.clear()
 
+    # --- liaisons ---------------------------------------------------------
+
+    def load_controls(self, player=None) -> None:
+        """Relit les liaisons : moteur, section ``input`` du manifeste, puis
+        ``player`` (choix du joueur ; ``None`` : ceux déjà connus)."""
+        if player is not None:
+            self.player_controls = controls_format.player_overrides(player) or {}
+        section = self.engine.project.data.get(controls_format.SECTION)
+        self.controls = controls_format.resolve(section, self.player_controls)
+        self._rebuild()
+
+    def _rebuild(self) -> None:
+        self.keys = {n: set(_codes(c.keys)) for n, c in self.controls.items()}
+        self.buttons = {n: set(c.buttons) for n, c in self.controls.items() if c.buttons}
+        self.axes = {n: set(c.axes) for n, c in self.controls.items() if c.axes}
+
+    def actions(self) -> list[str]:
+        """Les actions du jeu, dans l'ordre (celles du moteur d'abord)."""
+        return list(self.controls)
+
+    def key_names(self, action: str) -> list[str]:
+        """Touches de ``action`` (noms du format des commandes)."""
+        control = self.controls.get(action)
+        return list(control.keys) if control is not None else []
+
+    def describe(self, action: str) -> str:
+        """Touches de ``action`` pour le joueur (``"J, C"``)."""
+        return ", ".join(controls_format.key_label(n) for n in self.key_names(action))
+
+    def users_of(self, name: str, *, besides: str | None = None) -> list[str]:
+        """Actions du jeu liées à la touche ``name`` (sauf ``besides``) ; une action
+        des menus ne gêne pas une action du jeu (voir :data:`~orvyx.core.controls.MENU_ACTIONS`)."""
+        menu = besides in controls_format.MENU_ACTIONS
+        return [a for a, c in self.controls.items() if a != besides and name in c.keys
+                and (a in controls_format.MENU_ACTIONS) == menu]
+
+    def set_keys(self, action: str, names: list[str]) -> bool:
+        """Choix du joueur : ``action`` se déclenche avec les touches ``names``.
+
+        Gardé dans ses préférences (événement ``"input.controls_changed"``,
+        avec tous ses choix).
+
+        Returns:
+            ``False`` : action inconnue, ou aucune touche valide.
+        """
+        valid = [n for n in (controls_format.key_name(x) for x in names) if n]
+        if action not in self.controls or not valid:
+            return False
+        self.player_controls.setdefault(action, {})["keys"] = list(dict.fromkeys(valid))
+        self._changed()
+        return True
+
+    def reset_controls(self) -> None:
+        """Oublie les choix du joueur : retour aux commandes du jeu."""
+        self.player_controls = {}
+        self._changed()
+
+    def _changed(self) -> None:
+        self.load_controls()
+        self.release_all()
+        self.engine.events.emit("input.controls_changed", dict(self.player_controls))
+
+    def capture(self, callback) -> None:
+        """La prochaine touche enfoncée est donnée à ``callback(nom)`` (page
+        « Commandes ») au lieu de déclencher une action ; ``nom`` vaut ``None``
+        pour une touche que le format ne connaît pas."""
+        self._capture = lambda symbol: callback(key_name(symbol))
+
+    def cancel_capture(self) -> None:
+        """Abandonne :meth:`capture`."""
+        self._capture = None
+
+    @property
+    def capturing(self) -> bool:
+        """Une touche est-elle attendue (:meth:`capture`) ?"""
+        return self._capture is not None
+
     # --- API --------------------------------------------------------------
 
     def bind(self, action: str, *keys: int) -> None:
-        """Ajoute des touches à ``action`` (crée l'action si besoin)."""
+        """Ajoute des touches (codes pyglet) à ``action`` pour cette partie
+        (crée l'action si besoin ; non gardé)."""
         self.keys.setdefault(action, set()).update(keys)
 
     def is_down(self, action: str) -> bool:
@@ -240,18 +336,30 @@ class InputManager(Manager):
 
     # --- manettes ---------------------------------------------------------
 
-    def _read_controllers(self) -> tuple[set[str], tuple[float, float]]:
+    def _read_controllers(self) -> tuple[set[str], set[str], tuple[float, float]]:
+        """Boutons enfoncés, axes actifs et direction analogique (stick gauche + croix)."""
         buttons: set[str] = set()
+        axes: set[str] = set()
         sx = sy = 0.0
         for controller in self.controllers:
-            for name in ("a", "b", "x", "y", "start", "back"):
-                if getattr(controller, name, False):
+            for name in controls_format.BUTTONS:
+                if getattr(controller, name, False) is True:
                     buttons.add(name)
-            stick = getattr(controller, "leftstick", None)
-            dpad = getattr(controller, "dpad", None)
-            for vec in (stick, dpad):
+            for name in ("lefttrigger", "righttrigger"):
+                value = getattr(controller, name, 0.0)
+                if isinstance(value, (int, float)) and value > STICK_ACTION:
+                    axes.add(name)
+            for stick in ("leftstick", "rightstick", "dpad"):
+                vec = getattr(controller, stick, None)
                 if vec is None or math.hypot(vec[0], vec[1]) < DEADZONE:
                     continue
-                sx += vec[0]
-                sy -= vec[1]          # pyglet : y vers le haut
-        return buttons, (sx, sy)
+                for side, active in (("left", vec[0] < -STICK_ACTION),
+                                     ("right", vec[0] > STICK_ACTION),
+                                     ("up", vec[1] > STICK_ACTION),       # pyglet : y vers le haut
+                                     ("down", vec[1] < -STICK_ACTION)):
+                    if active:
+                        axes.add(f"{stick}_{side}")
+                if stick != "rightstick":
+                    sx += vec[0]
+                    sy -= vec[1]
+        return buttons, axes, (sx, sy)

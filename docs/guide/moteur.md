@@ -380,12 +380,61 @@ découvrir. **Jeu → Vérifier le projet** signale une durée ou une couleur ma
 l'action au noir ; les événements `transition.covered` et `transition.done`
 sont publiés sur le bus.
 
+## Commandes
+
+Le jeu ne lit pas les touches mais des **actions**. Par défaut :
+
+| Action | Clavier | Manette |
+|---|---|---|
+| `move_up`, `move_down`, `move_left`, `move_right` | flèches, ZQSD et WASD | stick gauche, croix |
+| `confirm` | Entrée, Espace | A |
+| `cancel` | Retour arrière, X | B |
+| `attack` | J, C | X |
+| `inventory` | I, Tab | Y |
+| `quests` | L | Back |
+| `pause` | P, Échap | Start |
+
+La section `input` du manifeste (ou **Jeu → Paramètres du jeu**, voir
+[l'éditeur](editeur.md#parametres-du-jeu)) change ces touches ou ajoute des
+actions au jeu :
+
+```json
+"input": {
+  "dash": {"keys": ["LSHIFT"], "buttons": ["b"], "label": "Foncer"}
+}
+```
+
+- `keys` : noms des touches de pyglet (`A`…`Z`, `_0`…`_9`, `F1`…`F12`,
+  `UP`, `SPACE`, `ENTER`, `LSHIFT`, `LCTRL`, `NUM_0`…) ;
+- `buttons` : `a`, `b`, `x`, `y`, `start`, `back`, `guide`, `leftshoulder`,
+  `rightshoulder`, `leftthumb`, `rightthumb` ;
+- `axes` : `leftstick_up` (et `_down`, `_left`, `_right`), de même pour
+  `rightstick` et `dpad`, ainsi que `lefttrigger` et `righttrigger` ;
+- `label` : nom montré au joueur. Sans `label`, c'est le texte
+  `input.<action>` des fichiers de langue, sinon le nom de l'action.
+
+Une liste donnée remplace celle par défaut ; les autres restent. Un script lit
+une action avec `self.pressed("dash")` (vient d'être appuyée) ou
+`self.held("dash")` (tenue).
+
+**Le joueur change ses touches** dans **Options → Commandes** : valider une
+ligne, puis appuyer sur la nouvelle touche (Échap annule). Une touche déjà
+prise par une autre action est refusée, avec un message.
+**Commandes par défaut** rend celles du jeu. Ses choix sont gardés dans ses
+réglages (voir plus bas), avec la langue et les volumes.
+
+La [vérification du projet](editeur.md#verifier-le-projet) signale une
+touche, un bouton ou un axe inconnu (erreur), une touche liée à plusieurs
+actions du jeu, et un script qui lit une action que le jeu ne définit pas
+(avertissements).
+
 ## Menus
 
 Échap ou P ouvre la pause (Reprendre, Sauvegarder, Options, Menu principal,
 Quitter le jeu).
 `"title_screen": true` dans la section `engine` du manifeste ouvre le jeu sur
-un menu titre. Options règle le plein écran, la langue et les volumes.
+un menu titre. Options règle le plein écran, la langue, les volumes et les
+[commandes](#commandes).
 
 **Défaite** : quand le joueur tombe à 0, le menu « Vous êtes tombé » s'ouvre
 une seconde plus tard (le temps de le voir tomber ; il ne bouge plus), et le
@@ -771,7 +820,7 @@ class Coffre(Behaviour):
 Raccourcis : `self.say(...)`, `self.talk(clé)`, `self.burst(effet)`,
 `self.emit(effet)`, `self.weather(météo)`, `self.play_sound(fichier)`, `self.move_to(x, y)`,
 `self.find(nom)`, `self.player`, `self.text(clé)`, `self.run(actions)`,
-`self.check(condition)`. `self.state` est la mémoire
+`self.check(condition)`, `self.pressed(action)`, `self.held(action)`. `self.state` est la mémoire
 de l'entité, `self.game` celle de la partie (quêtes) ; « Nouvelle partie » les
 vide. La sauvegarde les garde, à condition d'y ranger des valeurs simples :
 nombres, textes, `True`/`False`, `None`, listes et dictionnaires. Le reste

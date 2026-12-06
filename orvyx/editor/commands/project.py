@@ -88,6 +88,15 @@ def quests_dialog(window):
     return dialog
 
 
+def game_settings_dialog(window):
+    """Fenêtre « Paramètres du jeu » de ``window`` (créée à la première demande)."""
+    dialog = getattr(window, "game_settings_dialog", None)
+    if dialog is None:
+        from orvyx.editor.ui.dialogs.game_settings_dialog import GameSettingsDialog
+        dialog = window.game_settings_dialog = GameSettingsDialog(window.app, window)
+    return dialog
+
+
 def reveal_problem(window, problem) -> bool:
     """Ouvre le fichier d'un problème de la vérification du projet dans son
     éditeur, au bon endroit (voir :class:`orvyx.core.checks.Problem`)."""
