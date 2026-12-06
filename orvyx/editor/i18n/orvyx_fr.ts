@@ -2014,17 +2014,17 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="293"/>
+        <location filename="../commands/builtin.py" line="302"/>
         <source>Project Launcher…</source>
         <translation>Lanceur de projets…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="299"/>
+        <location filename="../commands/builtin.py" line="308"/>
         <source>New Game</source>
         <translation>Nouveau jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="305"/>
+        <location filename="../commands/builtin.py" line="314"/>
         <source>Import Game</source>
         <translation>Importer un jeu</translation>
     </message>
@@ -2134,32 +2134,32 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <translation>Paramètres du jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="311"/>
+        <location filename="../commands/builtin.py" line="320"/>
         <source>Close Game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="343"/>
+        <location filename="../commands/builtin.py" line="352"/>
         <source>Quit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="331"/>
+        <location filename="../commands/builtin.py" line="340"/>
         <source>Preferences</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="337"/>
+        <location filename="../commands/builtin.py" line="346"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="269"/>
+        <location filename="../commands/builtin.py" line="278"/>
         <source>Documentation</source>
         <translation>Documentation</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="274"/>
+        <location filename="../commands/builtin.py" line="283"/>
         <source>Tutorials</source>
         <translation>Tutoriels</translation>
     </message>
@@ -2245,10 +2245,21 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <translation>Endroit</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/game_settings_dialog.py" line="61"/>
         <location filename="../ui/dialogs/items_dialog.py" line="275"/>
         <location filename="../ui/dialogs/quests_dialog.py" line="310"/>
         <source>Saved: {file}</source>
         <translation>Enregistré : {file}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/game_settings_dialog.py" line="65"/>
+        <source>Game settings</source>
+        <translation>Paramètres du jeu</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/game_settings_dialog.py" line="66"/>
+        <source>Controls</source>
+        <translation>Commandes</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/items_dialog.py" line="280"/>
@@ -2374,6 +2385,99 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <location filename="../ui/dialogs/quests_dialog.py" line="341"/>
         <source>Steps</source>
         <translation>Étapes</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="84"/>
+        <source>Press a key… (Esc: cancel)</source>
+        <translation>Appuyez sur une touche… (Échap : annuler)</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="120"/>
+        <source>Add a key…</source>
+        <translation>Ajouter une touche…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="356"/>
+        <source>Also used by another action</source>
+        <translation>Aussi utilisée par une autre action</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="363"/>
+        <source>“{input}” is bound to several actions: {actions}</source>
+        <translation>« {input} » est liée à plusieurs actions : {actions}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="409"/>
+        <source>New action</source>
+        <translation>Nouvelle action</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="410"/>
+        <source>Action name (letters, digits and _):</source>
+        <translation>Nom de l&apos;action (lettres, chiffres et _) :</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="413"/>
+        <source>This name is not valid or already used.</source>
+        <translation>Ce nom n&apos;est pas valide ou déjà pris.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="420"/>
+        <location filename="../ui/dialogs/controls_editor.py" line="437"/>
+        <source>Remove the action</source>
+        <translation>Retirer l&apos;action</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="421"/>
+        <source>Remove the action “{action}”?</source>
+        <translation>Retirer l&apos;action « {action} » ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="434"/>
+        <source>Action</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="434"/>
+        <source>Name shown</source>
+        <translation>Nom affiché</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="435"/>
+        <location filename="../ui/dialogs/controls_editor.py" line="441"/>
+        <source>Keys</source>
+        <translation>Touches</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="435"/>
+        <location filename="../ui/dialogs/controls_editor.py" line="442"/>
+        <source>Gamepad</source>
+        <translation>Manette</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="436"/>
+        <source>Add an action</source>
+        <translation>Ajouter une action</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="438"/>
+        <source>Default bindings</source>
+        <translation>Liaisons par défaut</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="439"/>
+        <source>Remove the key</source>
+        <translation>Retirer la touche</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="440"/>
+        <source>Name shown to the player</source>
+        <translation>Nom montré au joueur</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/controls_editor.py" line="445"/>
+        <source>A text or a key of the language files; empty: the engine&apos;s name</source>
+        <translation>Un texte ou une clé des fichiers de langue ; vide : le nom du moteur</translation>
     </message>
 </context>
 <context>
@@ -5043,9 +5147,9 @@ Fichier → Nouvelle carte</translation>
         <translation>Tampon</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="63"/>
         <location filename="../ui/tabs/tilemap_editor/terrains_panel.py" line="61"/>
         <location filename="../ui/tabs/tilemap_editor/terrains_panel.py" line="160"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="63"/>
         <source>Terrain</source>
         <translation>Terrain</translation>
     </message>

@@ -17,7 +17,10 @@ parcourt tout le projet et rend la liste des problèmes :
 - menus (``menus/*.json``) : format, images, actions, textes ;
 - objets (``items/*.json``) : format, icône, textes, actions ``use`` ;
 - quêtes (``quests/*.json``) : format, textes ;
-- scripts (``scripts/*.py``) : erreurs de syntaxe.
+- commandes (section ``input`` du manifeste) : touche, bouton ou axe inconnus,
+  touche liée à plusieurs actions du jeu ;
+- scripts (``scripts/*.py``) : erreurs de syntaxe, action d'entrée inconnue
+  (``self.pressed("dash")`` sans action ``dash``).
 
 Les actions et conditions (voir :mod:`orvyx.runtime.actions`) sont vérifiées
 deux fois : leur format, puis ce qu'elles nomment (scène, son, dialogue,
@@ -36,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from orvyx.core import controls as controls_format
 from orvyx.core import dialogue as dialogue_format
 from orvyx.core import particles
 from orvyx.core.catalog import looks_like_key
@@ -72,6 +76,9 @@ SPECIAL_ENTITIES = ("", "self", "player", "joueur")
 
 MENU_FOLDER = "menus"
 SCRIPT_FOLDER = "scripts"
+
+# Action d'entrée lue par un script : self.pressed("dash"), input.is_down("dash")…
+_INPUT_CALL = re.compile(r"\b(?:pressed|held|is_down)\(\s*[\"']([A-Za-z][A-Za-z0-9_]*)[\"']\s*\)")
 
 
 
@@ -316,6 +323,22 @@ class _Checker:
                 self.add(ERROR, name, f"engine, {key}", f"fichier absent : {engine[key]}")
         if data.get("icon") and not self.exists(str(data["icon"])):
             self.add(ERROR, name, "icon", f"fichier absent : {data['icon']}")
+        self.check_controls()
+
+    def check_controls(self) -> None:
+        """Section ``input`` : noms inconnus (erreurs), touches en double (avertissements)."""
+        section = self.data.get(controls_format.SECTION)
+        for action, message in controls_format.validate(section):
+            where = f"input, {action}" if action else "input"
+            self.add(ERROR, self.manifest, where, message)
+        if section is None or isinstance(section, dict):
+            controls = controls_format.resolve(section)
+            for (kind, input_name), actions in sorted(controls_format.conflicts(controls).items()):
+                what, bound = {"keys": ("touche", "liée"), "buttons": ("bouton", "lié"),
+                               "axes": ("axe", "lié")}[kind]
+                self.add(WARNING, self.manifest, "input",
+                         f"{what} « {controls_format.input_label(kind, input_name)} » {bound} à "
+                         f"plusieurs actions : {', '.join(actions)}")
 
     # --- langues ------------------------------------------------------------------
 
@@ -600,8 +623,22 @@ class _Checker:
             except SyntaxError as e:
                 self.add(ERROR, path, f"ligne {e.lineno}", f"erreur de syntaxe : {e.msg}",
                          ("line", e.lineno or 1))
+                continue
             except (OSError, ValueError) as e:
                 self.add(ERROR, path, "", f"script illisible : {e}")
+                continue
+            self.check_script_inputs(path, source)
+
+    def check_script_inputs(self, path: Path, source: str) -> None:
+        """Actions d'entrée lues par un script et que le jeu ne définit pas."""
+        section = self.data.get(controls_format.SECTION)
+        known = controls_format.resolve(section if isinstance(section, dict) else None)
+        for number, line in enumerate(source.splitlines(), 1):
+            for match in _INPUT_CALL.finditer(line):
+                if match.group(1) not in known:
+                    self.add(WARNING, path, f"ligne {number}",
+                             f"action d'entrée inconnue « {match.group(1)} » (section « input » "
+                             "du manifeste)", ("line", number))
 
     # --- références des actions et conditions -------------------------------------
 

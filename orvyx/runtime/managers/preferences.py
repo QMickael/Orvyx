@@ -1,6 +1,7 @@
 """PreferencesManager : les Options du joueur, gardées d'un lancement à l'autre.
 
-Langue, volumes et plein écran choisis dans le menu Options sont écrits dans
+Langue, volumes, plein écran et touches (page « Commandes ») choisis dans
+le menu Options sont écrits dans
 ``settings.json``, dans le dossier du joueur (:attr:`Project.user_dir
 <orvyx.runtime.project.Project.user_dir>`), jamais dans le projet : un jeu
 exporté n'a pas le droit d'écrire à côté de lui, et chaque joueur a ses
@@ -15,7 +16,8 @@ Exemple de fichier :
 
 .. code-block:: json
 
-    {"version": 1, "language": "en", "music_volume": 0.5, "fullscreen": true}
+    {"version": 1, "language": "en", "music_volume": 0.5, "fullscreen": true,
+     "controls": {"attack": {"keys": ["K"]}}}
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ import logging
 import os
 from pathlib import Path
 
+from orvyx.core import controls as controls_format
 from orvyx.runtime.managers.base import Manager
 
 log = logging.getLogger(__name__)
@@ -34,7 +37,7 @@ SETTINGS_FILE = "settings.json"
 #: Version du format du fichier.
 VERSION = 1
 #: Réglages gardés.
-KEYS = ("language", "music_volume", "sound_volume", "fullscreen")
+KEYS = ("language", "music_volume", "sound_volume", "fullscreen", "controls")
 
 
 def _volume(value) -> float | None:
@@ -46,8 +49,8 @@ def _volume(value) -> float | None:
 class PreferencesManager(Manager):
     """Relit les Options du joueur au démarrage et les écrit quand elles changent.
 
-    Écoute ``"language.changed"``, ``"sound.volume_changed"`` et
-    ``"window.fullscreen_changed"``.
+    Écoute ``"language.changed"``, ``"sound.volume_changed"``,
+    ``"window.fullscreen_changed"`` et ``"input.controls_changed"``.
 
     Le fichier est lu dès la création du moteur : la fenêtre, créée avant
     :meth:`Engine.start <orvyx.runtime.engine.Engine.start>`, s'ouvre en plein
@@ -80,6 +83,13 @@ class PreferencesManager(Manager):
         """Plein écran choisi par le joueur (``None`` : celui du manifeste)."""
         self._ensure_loaded()
         return self.values.get("fullscreen")
+
+    @property
+    def controls(self) -> dict:
+        """Touches choisies par le joueur (format de :mod:`orvyx.core.controls`), lues
+        par l'InputManager à son démarrage."""
+        self._ensure_loaded()
+        return dict(self.values.get("controls") or {})
 
     def load(self) -> dict:
         """(Re)lit le fichier ; garde seulement les réglages valides.
@@ -136,7 +146,10 @@ class PreferencesManager(Manager):
         value = self._valid(key, value)
         if value is None or self.values.get(key) == value:
             return
-        self.values[key] = value
+        if key == "controls" and not value:
+            self.values.pop(key, None)            # retour aux commandes du jeu
+        else:
+            self.values[key] = value
         self.save()
 
     def reset(self) -> None:
@@ -163,6 +176,8 @@ class PreferencesManager(Manager):
         events.subscribe("sound.volume_changed", self._on_volume)
         events.subscribe("window.fullscreen_changed",
                          lambda on: self._changed("fullscreen", on))
+        events.subscribe("input.controls_changed",
+                         lambda controls: self._changed("controls", controls))
 
     # --- interne ----------------------------------------------------------
 
@@ -203,4 +218,6 @@ class PreferencesManager(Manager):
             return _volume(value)
         if key == "fullscreen":
             return value if isinstance(value, bool) else None
+        if key == "controls":
+            return controls_format.player_overrides(value)
         return None

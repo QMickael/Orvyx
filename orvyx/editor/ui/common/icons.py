@@ -57,6 +57,7 @@ ICONS: dict[str, str] = {
     "game.build":     "fa5s.hammer",
     "game.check":     "fa5s.clipboard-check",
     "game.items":     "fa5s.box-open",
+    "project.settings": "fa5s.sliders-h",
     "game.quests":    "fa5s.scroll",
     "check.error":    "fa5s.times-circle",
     "check.warning":  "fa5s.exclamation-triangle",

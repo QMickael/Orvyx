@@ -159,12 +159,12 @@ def test_menus_traduits_et_langue_dans_les_options(tmp_path):
     _tape(engine, key.DOWN)
     _tape(engine, key.RETURN)                                             # Options
     assert engine.ui.menu_lines == ["Fullscreen: off", "Language: English", "Music: 100%",
-                                    "Sounds: 100%", "Back"]
+                                    "Sounds: 100%", "Controls", "Back"]
     _tape(engine, key.DOWN)
     _tape(engine, key.RIGHT)                                              # Langue → français
     assert engine.language.current == "fr"
     assert engine.ui.menu_lines == ["Plein écran : non", "Langue : Français", "Musique : 100 %",
-                                    "Sons : 100 %", "Retour"]
+                                    "Sons : 100 %", "Commandes", "Retour"]
     _tape(engine, key.RETURN)                                             # valider : langue suivante
     assert engine.language.current == "en"
 

@@ -7,6 +7,7 @@
 ::: orvyx.core.language
 ::: orvyx.core.dialogue
 ::: orvyx.core.particles
+::: orvyx.core.controls
 ::: orvyx.core.checks
 ::: orvyx.core.catalog
 ::: orvyx.core.undo

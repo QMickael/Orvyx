@@ -31,6 +31,16 @@ La première scène de `scenes` est celle que charge le jeu. `transition` règle
 le fondu des changements de scène (voir [Transitions de
 scène](moteur.md#transitions-de-scene)) ; absent, c'est 0,3 s au noir.
 
+La section facultative `input` règle les [commandes](moteur.md#commandes) :
+elle change les touches des actions du moteur ou en ajoute.
+
+```json
+"input": {
+  "dash": {"keys": ["LSHIFT"], "buttons": ["b"], "label": "Foncer"},
+  "attack": {"keys": ["K"]}
+}
+```
+
 ## Les scènes `.scene`
 
 JSON : nom, taille, couleur de fond et arbre des entités. Chaque entité a un

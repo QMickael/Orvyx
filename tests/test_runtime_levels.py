@@ -234,7 +234,7 @@ def test_menus_options_retour_et_menu_principal(tmp_path):
     _tape(engine, key.RETURN)                                     # Options
     assert engine.screens.names == ["game", "pause", "options"]
     assert engine.ui.menu_lines == ["Plein écran : non", "Musique : 100 %", "Sons : 100 %",
-                                    "Retour"]
+                                    "Commandes", "Retour"]
     _tape(engine, key.RETURN)                                     # sans fenêtre : rien
     _tape(engine, key.BACKSPACE)                                  # retour
     assert engine.screens.names == ["game", "pause"]
