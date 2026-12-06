@@ -13,6 +13,7 @@ from pathlib import Path
 from orvyx.core.scene import SceneDocument
 from orvyx.runtime.events import EventBus
 from orvyx.runtime.managers import DEFAULT_MANAGERS, Manager
+from orvyx.runtime.managers.scripts import REMOVED
 from orvyx.runtime.paths import is_frozen
 from orvyx.runtime.project import Project
 
@@ -50,6 +51,9 @@ class Engine:
       (:attr:`scene_path` donne son fichier) ;
     - ``"entity.removed"`` (entity) : une entité quitte le jeu
       (:meth:`remove_entity`) ; chaque manager l'oublie ;
+    - ``"entity.gone"`` (entity) : elle en est retirée pour de bon (la
+      mémoire des scripts le note : elle ne revient ni quand on repasse dans
+      la scène, ni à la reprise d'une sauvegarde) ;
     - ``"engine.stopping"`` () : juste avant l'arrêt des managers.
 
     Args:
@@ -162,37 +166,56 @@ class Engine:
             raise FileNotFoundError(f"Scène introuvable : {path}")
         self.scene = SceneDocument.load(path)
         self.scene_path = path
+        self._drop_gone(self.scene)
         self.events.emit("scene.loaded", self.scene)
         return self.scene
 
-    def remove_entity(self, entity) -> bool:
+    def _drop_gone(self, scene: SceneDocument) -> None:
+        """Retire de ``scene`` les entités retirées pour de bon pendant la
+        partie (ennemis vaincus, objets ramassés)."""
+        scripts = getattr(self, "scripts", None)
+        if scripts is None:
+            return
+        for entity in list(scene.all_entities()):
+            state = scripts.existing_state(entity)
+            if state and state.get(REMOVED) and scene.find_entity(entity.uid) is not None:
+                scene.remove_entity(entity.uid, undo=False)
+
+    def remove_entity(self, entity, *, forever: bool = True) -> bool:
         """Retire ``entity`` et ses sous-entités du jeu (un ennemi vaincu…).
 
         Pendant une image, le retrait attend la fin de l'image (aucun manager
         ne voit sa liste changer en la parcourant). Chaque entité retirée est
         publiée (``"entity.removed"``), les sous-entités d'abord. La scène en
-        mémoire est modifiée, pas son fichier : revenir dans la scène la
-        recharge telle qu'elle est enregistrée.
+        mémoire est modifiée, pas son fichier.
+
+        Args:
+            forever: retirée pour de bon (``"entity.gone"``) : elle ne revient
+                ni quand on repasse dans la scène, ni à la reprise d'une
+                sauvegarde (jusqu'à une nouvelle partie). ``False`` : elle
+                revient avec la scène.
 
         Returns:
             ``False`` si l'entité n'est pas dans la scène courante.
         """
         if self.scene is None or self.scene.find_entity(entity.uid) is None:
             return False
-        if all(e is not entity for e in self._removals):
-            self._removals.append(entity)
+        if all(e is not entity for e, _f in self._removals):
+            self._removals.append((entity, forever))
         if not self._updating:
             self._flush_removals()
         return True
 
     def _flush_removals(self) -> None:
         removals, self._removals = self._removals, []
-        for entity in removals:
+        for entity, forever in removals:
             if self.scene is None or self.scene.find_entity(entity.uid) is None:
                 continue                        # scène changée entre-temps
             for gone in reversed(entity.all_entities()):
                 self.events.emit("entity.removed", gone)
             self.scene.remove_entity(entity.uid, undo=False)
+            if forever:
+                self.events.emit("entity.gone", entity)
 
     def _scene_file(self, target: int | str | Path) -> Path:
         """Fichier d'une scène : rang dans le manifeste, ou chemin (relatif au projet)."""

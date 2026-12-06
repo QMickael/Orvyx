@@ -81,12 +81,12 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     _parler(engine, "Ancien")
     _parler(engine, "Garde du pont")
     assert (garde.x, garde.y) != garde_avant                       # il s'est écarté
-    garde_ecarte = (garde.x, garde.y)
     _parler(engine, "Coffre")
     assert engine.inventory.has("epee_bois")
     _aller(engine, 520, 120)
     heros_sauve = (_heros(engine).x, _heros(engine).y)
     _pause_sauvegarder(engine)
+    garde_sauve = (garde.x, garde.y)                                # jeu en pause : il ne bouge plus
     assert not list(demo.rglob("partie.json"))                     # rien dans le projet
     engine.stop()
 
@@ -94,12 +94,15 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     engine = _engine(demo)
     _tick(engine)
     assert engine.ui.menu_lines[:2] == ["Continuer", "Nouvelle partie"]
+    reprise = []
+    engine.events.subscribe("game.loaded", lambda _d: reprise.append(
+        next((g.x, g.y) for g in engine.scene.all_entities() if g.name == "Garde du pont")))
     _tape(engine, key.RETURN)
     _fin_du_fondu(engine)
     assert engine.screens.names == ["game"]
     assert (_heros(engine).x, _heros(engine).y) == pytest.approx(heros_sauve, abs=0.5)
-    garde = _entite(engine, "Garde du pont")
-    assert (garde.x, garde.y) == pytest.approx(garde_ecarte)       # resté écarté
+    assert garde_sauve != pytest.approx(garde_avant)
+    assert reprise == [pytest.approx(garde_sauve)]                  # là où il était (10.13)
     assert engine.inventory.contents == {"epee_bois": 1, "potion": 1}
     _parler(engine, "Coffre")                                       # vide : rien de plus
     assert engine.inventory.contents == {"epee_bois": 1, "potion": 1}

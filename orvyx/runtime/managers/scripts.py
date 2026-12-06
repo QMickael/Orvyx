@@ -40,6 +40,10 @@ log = logging.getLogger(__name__)
 #: Intervalle de surveillance des fichiers de scripts (secondes).
 WATCH_INTERVAL = 0.5
 
+#: Mémoire d'entité qui note son retrait pour de bon (voir
+#: :meth:`Engine.remove_entity <orvyx.runtime.engine.Engine.remove_entity>`).
+REMOVED = "_removed"
+
 
 class ScriptManager(Manager):
     """Comportements de la scène.
@@ -85,6 +89,7 @@ class ScriptManager(Manager):
         events.subscribe("dialog.ended", self._on_dialog_ended)
         events.subscribe("game.new", self.reset_memory)
         events.subscribe("entity.removed", self._on_removed)
+        events.subscribe("entity.gone", lambda e: self.state_of(e).__setitem__(REMOVED, True))
 
     def update(self, dt: float) -> None:
         """Recharge les scripts modifiés, démarre les nouveaux comportements,

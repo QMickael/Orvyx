@@ -386,6 +386,13 @@ alors en tête du menu titre et la reprend. Une sauvegarde contient :
 
 - la scène où se trouve le joueur ;
 - sa position et sa santé ;
+- dans cette scène, les PNJ et les ennemis : leur position, leur vie, l'état
+  de leur Cerveau et le temps passé dedans (un garde en « Halte » reprend en
+  « Halte », sans refaire ses actions d'entrée) ;
+- l'inventaire, l'argent et le journal de quêtes ;
+- les entités retirées pour de bon : un ennemi vaincu, un objet ramassé ne
+  reviennent ni quand on repasse dans la scène, ni à la reprise (seulement
+  avec une « Nouvelle partie ») ;
 - la mémoire des scripts (`self.state` et `self.game`) de toutes les scènes
   visitées : un coffre ouvert reste vide, un garde écarté reste écarté.
 
@@ -395,10 +402,16 @@ toujours revenir à « Continuer ». Si le fichier est abîmé, ou si sa scène 
 disparu du projet, « Continuer » ne fait rien, le signale dans la console, et
 la ligne disparaît du menu.
 
-Ce que la sauvegarde ne garde pas : la position des entités déplacées sans
-mémoire (un script qui déplace un PNJ doit noter dans `self.state` qu'il l'a
-fait ; l'action `move` avec `"keep": true` le fait d'elle-même, comme pour le
-garde de la démo), les dialogues en cours et les particules.
+Pour ramasser un objet, l'action `{"action": "remove"}` (ou `"entity":
+"Gemme"`) le retire pour de bon. Un script peut appeler
+`self.engine.remove_entity(entite)` ; avec `forever=False`, l'entité revient
+quand on repasse dans la scène.
+
+Ce que la sauvegarde ne garde pas : la position des entités des autres scènes
+(elles reprennent leur place de départ, sauf celles déplacées par l'action
+`move` avec `"keep": true`, comme le garde de la démo), les dialogues en cours,
+les projectiles et les particules. Une sauvegarde d'une version précédente
+d'Orvyx se relit : les entités de la scène y reprennent leur place de départ.
 
 ### Menus à soi
 
@@ -635,6 +648,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `goto` | `scene`, `spawn`, `fade`, `fade_color` | va dans une scène, à l'objet de carte `spawn`, avec un fondu (voir [Transitions de scène](#transitions-de-scene)) |
 | `sound` | `path`, `volume` | joue un son du projet |
 | `camera_shake` | `intensity`, `duration` | fait trembler la vue (voir [Caméra](#camera)) |
+| `remove` | `entity` (celle de l'action par défaut) | la retire du jeu pour de bon : un objet ramassé (voir [Sauvegarde](#sauvegarde)) |
 | `dialog` | `key`, `entity`, `speaker` | ouvre un dialogue du fichier de langue |
 | `open_menu` | `menu` (`title`, `pause`, `options`, ou un menu du projet) | ouvre un [menu](#menus-a-soi) |
 | `close_menu` | `all` | ferme le menu du dessus (`all` : tous) |

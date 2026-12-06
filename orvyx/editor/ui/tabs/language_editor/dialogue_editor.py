@@ -74,6 +74,7 @@ ACTION_LABELS = {
     "sell": QT_TRANSLATE_NOOP("LangEd", "Sell an item"),
     "shop": QT_TRANSLATE_NOOP("LangEd", "Open the shop"),
     "camera_shake": QT_TRANSLATE_NOOP("LangEd", "Shake the camera"),
+    "remove": QT_TRANSLATE_NOOP("LangEd", "Remove an entity for good"),
     "quest_start": QT_TRANSLATE_NOOP("LangEd", "Start a quest"),
     "quest_step": QT_TRANSLATE_NOOP("LangEd", "Next quest step"),
     "quest_done": QT_TRANSLATE_NOOP("LangEd", "Complete a quest"),

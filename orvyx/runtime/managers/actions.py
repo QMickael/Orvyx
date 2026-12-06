@@ -259,6 +259,13 @@ def _toggle(runner: ActionRunner, a: dict, c: Context) -> None:
     runner.set(a["var"], not runner.get(a["var"], a.get("entity"), c), a.get("entity"), c)
 
 
+def _remove(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a.get("entity"), c)
+    if roles.is_player(entity):
+        raise ValueError("le joueur ne peut pas être retiré")
+    return runner.engine.remove_entity(entity)
+
+
 def _camera_shake(runner: ActionRunner, a: dict, c: Context) -> None:
     intensity, duration = DEFAULT_SHAKE
     runner.engine.camera.shake(float(a.get("intensity", intensity)),
@@ -439,7 +446,7 @@ def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
 
 
 _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
-    "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "camera_shake": _camera_shake, "sound": _sound,
+    "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "camera_shake": _camera_shake, "remove": _remove, "sound": _sound,
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,

@@ -329,6 +329,46 @@ class AIManager(Manager):
         points = pathfinding.find_path(grid, self._center(brain), (goal[0] + ox, goal[1] + oy))
         return None if points is None else [(x - ox, y - oy) for x, y in points]
 
+    def export_brain(self, entity: EntityData) -> dict | None:
+        """Ce que pense ``entity``, à sauvegarder : état, temps passé dedans,
+        prochain point de ronde (``None`` : pas de ``Brain``)."""
+        brain = self.brain(entity)
+        if brain is None:
+            return None
+        return {"state": brain.state_name, "time": round(brain.state_time, 3),
+                "step": brain.step}
+
+    def import_brain(self, entity: EntityData, data: dict) -> bool:
+        """Remet ``entity`` dans l'état d'une sauvegarde (voir :meth:`export_brain`),
+        sans faire les actions d'entrée : la partie reprend là où elle était.
+
+        Returns:
+            ``False`` si l'entité n'a pas de ``Brain`` ou plus cet état.
+        """
+        brain = self.brain(entity)
+        if brain is None or not isinstance(data, dict):
+            return False
+        name = data.get("state")
+        if name is not None:
+            state = fmt.find(brain.settings, str(name))
+            if state is None:
+                return False
+            brain.state = state
+            brain.heard.clear()
+            self._set_mode(brain, "calm")
+            brain.target, brain.wait, brain._stuck = None, 0.0, 0.0
+            self._resolve_places(brain)
+            self.engine.events.emit("ai.state", brain.entity, brain.state_name)
+        try:
+            brain.state_time = max(0.0, float(data.get("time", 0.0)))
+        except (TypeError, ValueError):
+            brain.state_time = 0.0
+        step = data.get("step")
+        if isinstance(step, int) and brain.path:
+            brain.step = step % len(brain.path)
+        brain._last = (entity.x, entity.y)
+        return True
+
     def label(self, brain: BrainState) -> str:
         """Texte de débogage : l'état et, hors du calme, le mode ; sans états,
         ce que fait l'entité (``wander``, ``chase``…)."""

@@ -78,6 +78,8 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("goto", ("scene",), ("spawn", "fade", "fade_color"),
                "Go to a scene, at a map object named spawn (fade: seconds, 0 for none)"),
     ActionSpec("sound", ("path",), ("volume",), "Play a sound of the project"),
+    ActionSpec("remove", (), ("entity",),
+               "Remove an entity from the game for good (a picked-up item)"),
     ActionSpec("camera_shake", (), ("intensity", "duration"),
                "Shake the camera (intensity in pixels, duration in seconds)"),
     ActionSpec("dialog", ("key",), ("entity", "speaker"),
