@@ -5,6 +5,8 @@ import json
 import pytest
 from pyglet.window import key
 
+from test_degats_contact import _fin_du_fondu
+
 from orvyx.core import project as core_project
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject
@@ -242,7 +244,7 @@ def test_menus_options_retour_et_menu_principal(tmp_path):
     _tape(engine, key.BACKSPACE)                                  # pas de retour au titre
     assert engine.screens.names == ["game", "title"]
     _tape(engine, key.RETURN)                                     # Nouvelle partie : on repart
-    _tick(engine)
+    _fin_du_fondu(engine)
     assert engine.screens.names == ["game"]
     assert (_heros_de(engine).x, _heros_de(engine).y) == (50, 100)
 
@@ -267,7 +269,7 @@ def test_une_porte_mene_a_une_autre_carte(tmp_path):
         if changements:
             break
     engine.input.on_key_release(key.UP, 0)                        # …lâchée à l'arrivée
-    _tick(engine)
+    _fin_du_fondu(engine)
     assert changements == [("maison", "Entrée")]
     heros = _heros_de(engine)
     assert engine.scene.name == "maison"
@@ -276,6 +278,7 @@ def test_une_porte_mene_a_une_autre_carte(tmp_path):
     assert heros.get_component("Health").props["current"] == 7       # la santé suit
 
     _marche(engine, key.DOWN, 1.0)                                # sortie (propriétés Tiled en liste)
+    _fin_du_fondu(engine)
     assert changements[-1] == ("village", "Devant la porte")
     heros = _heros_de(engine)
     assert engine.scene.name == "village"
@@ -297,6 +300,7 @@ def test_une_porte_cassee_ne_fait_rien(tmp_path, caplog):
     heros = _heros_de(engine)
     heros.x, heros.y = 210, 92                                    # dans « Porte cassée »
     _tick(engine, 4)
+    _fin_du_fondu(engine)
     assert engine.scene.name == "village"
     assert "nulle_part" in caplog.text
     assert not engine.level.place_player("Inconnu")
@@ -307,10 +311,12 @@ def test_nouvelle_partie_apres_une_partie_repart_du_debut(tmp_path):
     engine = _engine(_projet(tmp_path, titre=True))
     _tape(engine, key.RETURN)
     _marche(engine, key.UP, 0.6)
+    _fin_du_fondu(engine)
     assert engine.scene.name == "maison"
     engine.screens.show_title()
     _tick(engine)
     _tape(engine, key.RETURN)
+    _fin_du_fondu(engine)
     assert engine.scene.name == "village"
 
 

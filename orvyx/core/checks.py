@@ -30,6 +30,7 @@ fichier au bon endroit, ``orvyx check`` l'écrit dans le terminal.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,6 +57,10 @@ ERROR, WARNING = "error", "warning"
 # Propriétés des objets de carte lues par le moteur (voir les managers).
 TARGET_KEYS = ("cible", "target", "scene")
 SPAWN_KEYS = ("arrivee", "arrivée", "spawn")
+#: Fondu d'une porte (voir orvyx.runtime.managers.level).
+FADE_KEYS = ("transition",)
+FADE_COLOR_KEYS = ("couleur_transition", "transition_color")
+_COLOR = re.compile(r"^#?[0-9A-Fa-f]{6}$")
 DIALOGUE_KEYS = ("dialogue",)
 PARTICLE_KEYS = ("particules", "particles")
 WEATHER_KEYS = ("meteo", "météo", "weather")
@@ -138,6 +143,20 @@ def has_path(objects: set[str], name: str) -> bool:
     if name in objects:
         return True
     return any(o.startswith(name) and o[len(name):].strip().isdigit() for o in objects)
+
+
+def fade_problems(duration: Any, color: Any) -> list[str]:
+    """Problèmes des réglages d'un fondu (durée en secondes, couleur ``#rrggbb``)."""
+    problems = []
+    if duration not in (None, ""):
+        try:
+            if float(str(duration).replace(",", ".")) < 0:
+                problems.append(f"durée de fondu négative : {duration}")
+        except ValueError:
+            problems.append(f"durée de fondu invalide « {duration} » (des secondes)")
+    if color not in (None, "") and not (isinstance(color, str) and _COLOR.match(color.strip())):
+        problems.append(f"couleur de fondu invalide « {color} » (#rrggbb)")
+    return problems
 
 
 def _first(props: dict, keys: tuple[str, ...]) -> Any:
@@ -466,6 +485,8 @@ class _Checker:
                 objects = self.scene_objects(scene)
                 if spawn is not None and objects is not None and str(spawn) not in objects:
                     error(f"point d'arrivée « {spawn} » introuvable dans {scene}")
+            for message in fade_problems(_first(props, FADE_KEYS), _first(props, FADE_COLOR_KEYS)):
+                error(message)
         key = _first(props, DIALOGUE_KEYS)
         if key is not None and str(key) not in self.dialogues:
             error(f"dialogue inconnu « {key} »")
@@ -610,6 +631,7 @@ class _Checker:
                 objects = self.scene_objects(scene)
                 if objects is not None and str(action["spawn"]) not in objects:
                     problems.append(f"point d'arrivée « {action['spawn']} » introuvable dans {scene}")
+            problems += fade_problems(action.get("fade"), action.get("fade_color"))
         elif name == "sound" and action.get("path") and not self.exists(str(action["path"])):
             problems.append(f"son absent : {action['path']}")
         elif name == "dialog" and action.get("key") and str(action["key"]) not in self.dialogues:

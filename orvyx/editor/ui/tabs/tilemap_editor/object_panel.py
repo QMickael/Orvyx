@@ -4,8 +4,8 @@ object_panel.py
 Panneau « Objet » de TileMapEd : nom, position, taille, rotation et
 propriétés de l'objet sélectionné (outil « Sélection d'objets »).
 
-Les propriétés sont celles que lit le moteur : ``cible`` et ``arrivee``
-(porte), ``dialogue`` (panneau), ``particules`` et ``debit`` (cheminée…),
+Les propriétés sont celles que lit le moteur : ``cible``, ``arrivee``,
+``transition`` et ``couleur_transition`` (porte), ``dialogue`` (panneau), ``particules`` et ``debit`` (cheminée…),
 ou toute autre propriété libre, lue par les scripts. Chaque changement est une
 modification annulable de la carte.
 
@@ -40,6 +40,9 @@ KNOWN_PROPERTIES: dict[str, str] = {
         "TileMapEd", "Door: scene the player goes to (e.g. scenes/house.scene)"),
     "arrivee": QT_TRANSLATE_NOOP(
         "TileMapEd", "Door: name of the map object where the player appears"),
+    "transition": QT_TRANSLATE_NOOP(
+        "TileMapEd", "Door: fade duration in seconds (0: no fade)"),
+    "couleur_transition": QT_TRANSLATE_NOOP("TileMapEd", "Door: fade color, e.g. #000000"),
     "dialogue": QT_TRANSLATE_NOOP(
         "TileMapEd", "Dialogue key read with the Action key (language file)"),
     "particules": QT_TRANSLATE_NOOP(

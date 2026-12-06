@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from pyglet.window import key
+from test_degats_contact import _fin_du_fondu
 from test_runtime_dialog import _engine, _projet, _tape, _tick
 
 from orvyx.runtime.managers.saves import VERSION
@@ -94,7 +95,7 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     _tick(engine)
     assert engine.ui.menu_lines[:2] == ["Continuer", "Nouvelle partie"]
     _tape(engine, key.RETURN)
-    _tick(engine, 3)
+    _fin_du_fondu(engine)
     assert engine.screens.names == ["game"]
     assert (_heros(engine).x, _heros(engine).y) == pytest.approx(heros_sauve, abs=0.5)
     garde = _entite(engine, "Garde du pont")
@@ -111,7 +112,7 @@ def test_demo_continuer_puis_nouvelle_partie(demo):
     _tape(engine, key.RETURN)
     _tape(engine, key.DOWN)                                         # Continuer → Nouvelle partie
     _tape(engine, key.RETURN)
-    _tick(engine, 3)
+    _fin_du_fondu(engine)
     assert engine.scripts.game == {}
     garde = _entite(engine, "Garde du pont")
     assert (garde.x, garde.y) == pytest.approx(garde_avant)
@@ -136,7 +137,7 @@ def test_scene_et_sante_sauvegardees(demo):
     engine = _engine(demo)
     _tick(engine)
     _tape(engine, key.RETURN)                                       # Continuer
-    _tick(engine)
+    _fin_du_fondu(engine)
     assert engine.scene_path == demo / "scenes" / "maison.scene"
     assert _heros(engine).get_component("Health").props["current"] == 2
 

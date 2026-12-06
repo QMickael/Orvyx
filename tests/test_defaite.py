@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 from pyglet.window import key
-from test_degats_contact import _aller, _bete, _ecoute, _engine, _entite, _heros, _projet, _tick, _vie
+from test_degats_contact import (
+    _aller, _bete, _ecoute, _engine, _entite, _fin_du_fondu, _heros, _projet, _tick, _vie,
+)
 
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import menus
@@ -41,6 +43,7 @@ def _tomber(engine):
     heros = _entite(engine, "Héros")
     engine.health.hit(heros, 99)
     _tick(engine, DEFEAT_DELAY + 0.1)
+    _fin_du_fondu(engine)                                          # le menu s'ouvre au noir
     return heros
 
 
@@ -94,7 +97,7 @@ def test_reprendre_la_sauvegarde(tmp_path):
     _tomber(engine)
     assert "Reprendre la sauvegarde" in engine.ui.menu_lines
     _choisir(engine, "Reprendre la sauvegarde")
-    _tick(engine, 0.1)
+    _fin_du_fondu(engine)
     heros = _entite(engine, "Héros")
     assert engine.screens.names == ["game"] and not engine.paused
     assert _vie(heros) == 6 and (round(heros.x), round(heros.y)) == (100, 100)
@@ -110,7 +113,7 @@ def test_recommencer_la_scene(tmp_path):
     engine.scripts.game["etape"] = 2
     _tomber(engine)
     _choisir(engine, "Recommencer")
-    _tick(engine, 0.1)
+    _fin_du_fondu(engine)
     heros = _entite(engine, "Héros")
     assert engine.screens.names == ["game"]
     assert _vie(heros) == 6 and (round(heros.x), round(heros.y)) == (100, 100)
@@ -165,7 +168,7 @@ def test_le_menu_du_projet_remplace_celui_du_moteur(tmp_path):
     _tomber(engine)
     assert engine.ui.menu_lines == ["Encore !"] and _textes(engine)[0] == "Le loup a gagné"
     _tape(engine, key.RETURN)
-    _tick(engine, 0.1)
+    _fin_du_fondu(engine)
     assert engine.screens.names == ["game"] and _vie(_entite(engine, "Héros")) == 6
 
 
@@ -199,10 +202,11 @@ def test_demo_battu_par_le_loup_puis_reprendre(tmp_path):
             break
         _tick(engine, 1.0)
         _aller(engine, heros, loup.x - 16, loup.y)                 # il reste à sa portée
+    _fin_du_fondu(engine)
     assert _vie(heros) == 0
     assert engine.screens.names == ["game", "defeat"]
     _choisir(engine, "Reprendre la sauvegarde")
-    _tick(engine, 0.2)
+    _fin_du_fondu(engine)
     heros = _entite(engine, "Héros")
     assert engine.screens.names == ["game"]
     assert _vie(heros) == 6 and (round(heros.x), round(heros.y)) == depart

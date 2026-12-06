@@ -110,6 +110,7 @@ def create_project(name: str, location: str | Path, *,
             "fullscreen":  fullscreen,
             "render_mode": render_mode,
             "gravity":     gravity,
+            "transition":  {"duration": 0.3, "color": "#000000"},
         },
         "i18n": {
             "default":   default_lang,

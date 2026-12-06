@@ -75,7 +75,11 @@ class SaveManager(Manager):
         self.pending: dict | None = None
 
     def update(self, dt: float) -> None:
-        """Fait la reprise demandée, au début de l'image."""
+        """Fait la reprise demandée, au début de l'image (pendant un fondu :
+        une fois l'écran couvert)."""
+        transition = getattr(self.engine, "transition", None)
+        if transition is not None and transition.active and not transition.covered:
+            return
         if self.pending is not None:
             data, self.pending = self.pending, None
             self._restore(data)

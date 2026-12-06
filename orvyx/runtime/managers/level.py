@@ -8,8 +8,11 @@ ou le centre d'une zone) ; sans elle, il garde la place qu'il a dans la
 nouvelle scène.
 
 Le changement a lieu au début de l'image suivante, jamais pendant le pas de
-physique ou la publication d'un événement. La santé (composant ``Health``)
-du joueur le suit d'une scène à l'autre.
+physique ou la publication d'un événement, au noir d'un fondu (voir
+:mod:`.transition`) : celui du projet, ou celui de la porte (propriétés
+``transition`` : durée en secondes, 0 pour aucun, et
+``couleur_transition`` : ``#rrggbb``). La santé (composant ``Health``) du joueur le suit d'une scène
+à l'autre.
 """
 
 from __future__ import annotations
@@ -19,18 +22,22 @@ import logging
 from orvyx.core.scene import ComponentData, EntityData
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.transition import fade_spec
 from orvyx.runtime.tree import translate
 
 log = logging.getLogger(__name__)
 
 TARGET_KEYS = ("cible", "target", "scene")
 SPAWN_KEYS = ("arrivee", "arrivée", "spawn")
+#: Propriétés d'une porte qui règlent son fondu (« fondu » est celui de la météo).
+FADE_KEYS = ("transition",)
+FADE_COLOR_KEYS = ("couleur_transition", "transition_color")
 
 #: Composants du joueur gardés d'une scène à l'autre.
 CARRIED_COMPONENTS = ("Health",)
 
-#: Après une arrivée, les zones sont ignorées ce temps-là (secondes) :
-#: arriver sur une porte ne renvoie pas aussitôt en arrière.
+#: Après une arrivée, les zones sont ignorées pendant le fondu puis ce
+#: temps-là (secondes) : arriver sur une porte ne renvoie pas aussitôt en arrière.
 ARRIVAL_GRACE = 0.3
 
 
@@ -49,14 +56,15 @@ class LevelManager(Manager):
     ``"level.changed"`` (scene, spawn) après un changement réussi.
 
     Attributes:
-        pending: changement demandé, ``(cible, arrivée)``, fait à la prochaine image.
+        pending: changement demandé, ``(cible, arrivée, garder la santé,
+            fondu)``, fait à la prochaine image.
     """
 
     name = "level"
 
     def __init__(self, engine) -> None:
         super().__init__(engine)
-        self.pending: tuple[int | str, str, bool] | None = None
+        self.pending: tuple[int | str, str, bool, dict] | None = None
         self._grace = 0.0
 
     def setup(self) -> None:
@@ -64,27 +72,37 @@ class LevelManager(Manager):
         self.engine.events.subscribe("trigger.enter", self._on_trigger)
 
     def update(self, dt: float) -> None:
-        """Fait le changement demandé."""
-        self._grace = max(0.0, self._grace - dt)
+        """Fait le changement demandé, au noir du fondu."""
+        transition = getattr(self.engine, "transition", None)
+        if transition is None or not transition.active:     # le délai court après le fondu
+            self._grace = max(0.0, self._grace - dt)
         if self.pending is not None:
-            target, spawn, carry = self.pending
+            target, spawn, carry, fade = self.pending
             self.pending = None
-            self.change(target, spawn, carry=carry)
+            if transition is None or transition.covered:
+                self.change(target, spawn, carry=carry)
+            else:
+                transition.fade(lambda: self.change(target, spawn, carry=carry),
+                                duration=fade.get("duration"), color=fade.get("color"))
 
     # --- API --------------------------------------------------------------
 
     @property
     def arriving(self) -> bool:
         """Le joueur vient-il d'arriver (les zones sont encore ignorées) ?"""
-        return self._grace > 0
+        transition = getattr(self.engine, "transition", None)
+        return self._grace > 0 or (transition is not None and transition.active)
 
-    def goto(self, target: int | str, spawn: str = "", *, carry: bool = True) -> None:
+    def goto(self, target: int | str, spawn: str = "", *, carry: bool = True,
+             fade: dict | None = None) -> None:
         """Demande d'aller à la scène ``target`` (rang ou fichier), au point ``spawn``.
 
         Args:
             carry: le joueur garde sa santé (``False`` : nouvelle partie).
+            fade: fondu (``{"duration": s, "color": "#rrggbb"}``, voir
+                :func:`~.transition.fade_spec`) ; ``None`` : celui du projet.
         """
-        self.pending = (target, spawn, carry)
+        self.pending = (target, spawn, carry, dict(fade or {}))
 
     def change(self, target: int | str, spawn: str = "", *, carry: bool = True) -> bool:
         """Change de scène tout de suite (à éviter pendant un pas de physique :
@@ -149,8 +167,11 @@ class LevelManager(Manager):
                 if c.type_id in CARRIED_COMPONENTS]
 
     def _on_trigger(self, zone, other) -> None:
-        if self._grace > 0 or other.entity is None or not roles.is_player(other.entity):
+        if self.arriving or other.entity is None or not roles.is_player(other.entity):
             return
         target = _first(zone.properties, TARGET_KEYS)
         if target:
-            self.goto(target, _first(zone.properties, SPAWN_KEYS))
+            props = zone.properties
+            fade = fade_spec(next((props[k] for k in FADE_KEYS if props.get(k) not in (None, "")),
+                                  None), _first(props, FADE_COLOR_KEYS))
+            self.goto(target, _first(props, SPAWN_KEYS), fade=fade)

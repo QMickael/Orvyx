@@ -85,6 +85,15 @@ def _tick(engine, secondes):
         engine.update(1 / 60)
 
 
+def _fin_du_fondu(engine, secondes=3.0):
+    """Avance jusqu'à la fin du fondu en cours (Sprint 10, ticket 10.11)."""
+    for _ in range(round(secondes * 60)):
+        if not engine.transition.active:
+            return
+        engine.update(1 / 60)
+    raise AssertionError("le fondu ne finit pas")
+
+
 def _entite(engine, nom):
     return next(e for e in engine.scene.all_entities() if e.name == nom)
 
