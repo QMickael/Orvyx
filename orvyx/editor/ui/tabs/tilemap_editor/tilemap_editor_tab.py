@@ -44,9 +44,10 @@ from orvyx.editor.ui.tabs.tilemap_editor.object_tools import (
     TOOL_OBJECT_SELECT,
 )
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
-    TOOL_EYEDROP, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_SELECT, TOOL_STAMP,
+    TOOL_EYEDROP, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_SELECT, TOOL_STAMP, TOOL_TERRAIN,
     TilemapCanvas,
 )
+from orvyx.editor.ui.tabs.tilemap_editor.terrains_panel import TerrainsPanel
 from orvyx.editor.ui.tabs.tilemap_editor.tileset_panel import TilesetPanel
 
 log = logging.getLogger(__name__)
@@ -59,6 +60,7 @@ TOOLS = {
     TOOL_SELECT:  (QT_TRANSLATE_NOOP("TileMapEd", "Select"),     "tool.rect",   "S"),
     TOOL_EYEDROP: (QT_TRANSLATE_NOOP("TileMapEd", "Eyedropper"), "tool.picker", "I"),
     TOOL_STAMP:   (QT_TRANSLATE_NOOP("TileMapEd", "Stamp"),      "tool.stamp",  "T"),
+    TOOL_TERRAIN: (QT_TRANSLATE_NOOP("TileMapEd", "Terrain"),    "tool.terrain", "A"),
 }
 
 #: Outils d'objets (calques d'objets) : même forme que TOOLS.
@@ -311,6 +313,14 @@ class TilemapEditorTab(BaseEditorTab):
         self._window.splitDockWidget(self._tileset_panel, self._object_panel,
                                      Qt.Orientation.Vertical)
 
+        self._terrains = TerrainsPanel(
+            self._tileset_panel, self._window,
+            image_base=lambda: self._doc.path.parent if self._doc and self._doc.path else None)
+        self._terrains.terrain_chosen.connect(self._on_terrain_chosen)
+        self._terrains.edited.connect(self._refresh_undo_redo)
+        self._window.tabifyDockWidget(self._object_panel, self._terrains)
+        self._object_panel.raise_()
+
         self._status = TilemapStatusBar()
         self._window.setStatusBar(self._status)
         self._canvas.zoom_changed.connect(self._status.update_zoom)
@@ -371,7 +381,7 @@ class TilemapEditorTab(BaseEditorTab):
         vm.addAction(tb.action("view.grid"))
         vm.addAction(tb.action("view.snap"))
         vm.addSeparator()
-        for dock in (self._layers_panel, self._tileset_panel, self._object_panel):
+        for dock in (self._layers_panel, self._tileset_panel, self._object_panel, self._terrains):
             vm.addAction(dock.toggleViewAction())   # rouvrir un panneau fermé ou détaché
 
     def _build_toolbar(self) -> OrvyxToolBar:
@@ -586,6 +596,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._layers_panel.set_document(doc)
         self._tileset_panel.set_document(doc)
         self._object_panel.set_document(doc)
+        self._terrains.set_document(doc)
         self._refresh_undo_redo()
         self._status.update_size(
             doc.width, doc.height, doc.tile_width, doc.tile_height
@@ -666,6 +677,12 @@ class TilemapEditorTab(BaseEditorTab):
         if self._current_tool == TOOL_EYEDROP:
             self._select_tool(TOOL_PENCIL)
 
+    def _on_terrain_chosen(self, tileset, wangset, color: int) -> None:
+        """Un terrain du panneau Terrains devient le pinceau (outil Terrain)."""
+        self._canvas.set_terrain(tileset, wangset, color)
+        if wangset is not None and color and self._current_tool != TOOL_TERRAIN:
+            self._select_tool(TOOL_TERRAIN)
+
     def _on_stamp_selected(self, stamp: list) -> None:
         self._canvas.set_stamp(stamp)
         self._select_tool(TOOL_STAMP)
@@ -681,12 +698,14 @@ class TilemapEditorTab(BaseEditorTab):
         if self._doc:
             self._doc.undo()
             self._canvas.refresh_objects()
+            self._terrains.refresh()
             self._refresh_undo_redo()
 
     def _on_redo(self) -> None:
         if self._doc:
             self._doc.redo()
             self._canvas.refresh_objects()
+            self._terrains.refresh()
             self._refresh_undo_redo()
 
     def _refresh_undo_redo(self) -> None:

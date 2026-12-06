@@ -44,6 +44,7 @@ TOOL_FILL      = "fill"
 TOOL_SELECT    = "select"
 TOOL_EYEDROP   = "eyedrop"
 TOOL_STAMP     = "stamp"
+TOOL_TERRAIN   = "terrain"
 
 ZOOM_MIN = 0.10
 ZOOM_MAX = 16.0
@@ -136,6 +137,7 @@ class TilemapCanvas(QWidget):
         self._current_gid: int   = 1       # GID à peindre
         self._tool:        str   = TOOL_PENCIL
         self._stamp:       list[list[int]] = [[1]]  # grille stamp
+        self._terrain = None       # (jeu de tuiles, ensemble, terrain) du pinceau de terrain
 
         # Vue
         self._view_size = None       # dernière taille connue (voir resizeEvent)
@@ -211,6 +213,15 @@ class TilemapCanvas(QWidget):
         if self._tool == TOOL_STAMP:
             self._stamp = [[gid]]
         self.update()
+
+    def set_terrain(self, tileset, wangset, color: int) -> None:
+        """Terrain peint par l'outil Terrain (``wangset`` ``None`` : aucun)."""
+        self._terrain = (tileset, wangset, color) if wangset is not None else None
+
+    @property
+    def terrain(self):
+        """``(jeu de tuiles, ensemble, terrain)`` du pinceau, ou ``None``."""
+        return self._terrain
 
     def set_stamp(self, stamp: list[list[int]]) -> None:
         """Motif (tableau de GID) posé par le tampon."""
@@ -781,6 +792,14 @@ class TilemapCanvas(QWidget):
 
         elif self._tool == TOOL_EYEDROP:
             self._eyedrop(tx, ty)
+
+        elif self._tool == TOOL_TERRAIN:
+            if (tx, ty) not in self._painted_cells and self._terrain is not None:
+                self._painted_cells.add((tx, ty))
+                tileset, wangset, color = self._terrain
+                if self._doc.paint_terrain(self._layer_idx, [(tx, ty)], tileset, wangset, color):
+                    self.undo_redo_changed.emit()
+                    self.update()
 
         elif self._tool == TOOL_STAMP:
             if (tx, ty) not in self._painted_cells:

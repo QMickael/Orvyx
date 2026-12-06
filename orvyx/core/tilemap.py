@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from orvyx.core.autotile import WangSet, terrain_changes
 from orvyx.core.fileio import atomic_write_json
 from orvyx.core.undo import UndoCommand, UndoStack  # noqa: F401  (réexportés)
 
@@ -552,6 +553,11 @@ AnyLayer = TileLayer | ObjectLayer | ImageLayer
 #  TILESET
 # ══════════════════════════════════════════════════════════════════════════════
 
+#: Clés d'un jeu de tuiles lues par :class:`TilesetRef` (les autres vont dans ``extra``).
+_TILESET_KEYS = {"firstgid", "name", "image", "tilewidth", "tileheight", "spacing", "margin",
+                 "imagewidth", "imageheight", "tilecount", "columns", "properties", "wangsets"}
+
+
 @dataclass
 class TilesetRef:
     """Référence à un tileset (embedded ou externe)."""
@@ -565,6 +571,11 @@ class TilesetRef:
     image_width:  int = 0
     image_height: int = 0
     properties:   dict = field(default_factory=dict)
+    #: Ensembles de terrains (tuiles automatiques), format de Tiled.
+    wangsets:     list[WangSet] = field(default_factory=list)
+    #: Clés de Tiled que l'éditeur ne lit pas (``tiles``, ``transformations``…) :
+    #: réécrites telles quelles, pour ne rien perdre à l'aller-retour.
+    extra:        dict = field(default_factory=dict)
 
     @property
     def columns(self) -> int:
@@ -601,7 +612,8 @@ class TilesetRef:
 
     def to_tiled(self) -> dict:
         """Jeu de tuiles au format JSON de Tiled."""
-        return {
+        data = {
+            **self.extra,
             "firstgid":    self.first_gid,
             "name":        self.name,
             "image":       self.image,
@@ -615,6 +627,9 @@ class TilesetRef:
             "columns":     self.columns,
             "properties":  self.properties,
         }
+        if self.wangsets:
+            data["wangsets"] = [w.to_tiled() for w in self.wangsets]
+        return data
 
     def to_orvyx(self) -> dict:
         """Format natif — identique à Tiled pour les tilesets."""
@@ -634,6 +649,9 @@ class TilesetRef:
             image_width  = d.get("imagewidth", 0),
             image_height = d.get("imageheight", 0),
             properties   = d.get("properties", {}),
+            wangsets     = [WangSet.from_tiled(w) for w in d.get("wangsets") or []
+                            if isinstance(w, dict)],
+            extra        = {k: v for k, v in d.items() if k not in _TILESET_KEYS},
         )
 
     @staticmethod
@@ -901,6 +919,92 @@ class TilemapDocument:
 
         _redo()
         self._undo.push(UndoCommand("Stamp", _undo, _redo))
+
+    def paint_terrain(self, layer_idx: int, cells, tileset: TilesetRef, wangset: WangSet,
+                      color: int) -> dict[tuple[int, int], int]:
+        """Peint le terrain ``color`` de ``wangset`` sur ``cells`` : chaque case
+        et ses voisines prennent la tuile qui va (une seule annulation).
+
+        Returns:
+            Les GID posés, par case (vide : rien n'a changé).
+        """
+        layer = self.layer_at(layer_idx)
+        if not isinstance(layer, TileLayer):
+            return {}
+
+        def get_local(x: int, y: int) -> int | None:
+            gid = layer.get(x, y) & GID_MASK
+            if gid == 0 or self.tileset_for_gid(gid) is not tileset:
+                return None
+            return gid - tileset.first_gid
+        changes = terrain_changes(get_local, layer.width, layer.height, wangset, cells, color)
+        new = {cell: tileset.first_gid + local for cell, local in changes.items()}
+        new = {cell: gid for cell, gid in new.items() if layer.get(*cell) != gid}
+        if not new:
+            return {}
+        old = {cell: layer.get(*cell) for cell in new}
+
+        def _undo():
+            for (cx, cy), gid in old.items():
+                layer.set(cx, cy, gid)
+            self._mark_modified()
+
+        def _redo():
+            for (cx, cy), gid in new.items():
+                layer.set(cx, cy, gid)
+            self._mark_modified()
+
+        _redo()
+        self._undo.push(UndoCommand(f"Terrain {wangset.name}", _undo, _redo))
+        return new
+
+    def add_wangset(self, tileset: TilesetRef, wangset: WangSet) -> None:
+        """Ajoute un ensemble de terrains au jeu de tuiles (annulable)."""
+        def _undo():
+            tileset.wangsets.remove(wangset)
+            self._mark_modified()
+
+        def _redo():
+            tileset.wangsets.append(wangset)
+            self._mark_modified()
+
+        _redo()
+        self._undo.push(UndoCommand(f"Add terrain set {wangset.name}", _undo, _redo))
+
+    def set_wangtile(self, wangset: WangSet, local: int, wangid: tuple[int, ...] | None) -> None:
+        """Donne l'identifiant ``wangid`` à la tuile ``local`` de l'ensemble
+        (``None`` : la retire de l'ensemble) ; annulable."""
+        old = wangset.tiles.get(local)
+        new = tuple(wangid) if wangid is not None else None
+        if old == new:
+            return
+
+        def put(value):
+            if value is None:
+                wangset.tiles.pop(local, None)
+            else:
+                wangset.tiles[local] = value
+            self._mark_modified()
+
+        put(new)
+        self._undo.push(UndoCommand(f"Terrain tile {local}", lambda: put(old), lambda: put(new)))
+
+    def remove_wangset(self, tileset: TilesetRef, wangset: WangSet) -> None:
+        """Retire un ensemble de terrains du jeu de tuiles (annulable)."""
+        if wangset not in tileset.wangsets:
+            return
+        index = tileset.wangsets.index(wangset)
+
+        def _undo():
+            tileset.wangsets.insert(index, wangset)
+            self._mark_modified()
+
+        def _redo():
+            tileset.wangsets.remove(wangset)
+            self._mark_modified()
+
+        _redo()
+        self._undo.push(UndoCommand(f"Remove terrain set {wangset.name}", _undo, _redo))
 
     def erase_tile(self, layer_idx: int, x: int, y: int) -> None:
         """Efface la tuile (x, y) (GID 0, annulable)."""

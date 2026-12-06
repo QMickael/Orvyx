@@ -67,6 +67,9 @@ class TilesetView(QWidget):
         self._pixmap = QPixmap(img_path)
         if self._pixmap.isNull():
             self._pixmap = None
+        elif (ts.image_width, ts.image_height) != (self._pixmap.width(), self._pixmap.height()):
+            # Image agrandie (tuiles ajoutées) : le nombre de tuiles suit l'image.
+            ts.image_width, ts.image_height = self._pixmap.width(), self._pixmap.height()
         self._sel_start = None
         self._sel_end   = None
         self._update_size()
@@ -247,9 +250,12 @@ class TilesetPanel(OrvyxDockWidget):
 
     tile_selected  = Signal(int)
     stamp_selected = Signal(list)
+    #: Le jeu de tuiles affiché a changé (onglet, document).
+    current_changed = Signal()
 
     def __init__(self, app, parent=None):
         self.app  = app
+        self.selected_gid = 0               # dernière tuile choisie (0 : aucune)
         self._doc: "TilemapDocument | None" = None
         self._views: list[TilesetView] = []
         self._content: QWidget | None = None
@@ -334,12 +340,13 @@ class TilesetPanel(OrvyxDockWidget):
 
         self._tabs.blockSignals(False)
         self._update_actions()
+        self.current_changed.emit()
 
     def _add_tab_for_tileset(self, ts: "TilesetRef",
                               base: Path | None = None) -> TilesetView:
         view = TilesetView()
         view.set_tileset(ts, base)
-        view.tile_selected.connect(self.tile_selected.emit)
+        view.tile_selected.connect(self._on_tile_selected)
         view.stamp_selected.connect(self.stamp_selected.emit)
 
         scroll = QScrollArea()
@@ -354,7 +361,25 @@ class TilesetPanel(OrvyxDockWidget):
     # ── slots ─────────────────────────────────────────────────────────────
 
     def _on_tab_changed(self, idx: int) -> None:
-        pass  # rien de spécial, on pourrait filtrer les tuiles visibles
+        self.current_changed.emit()
+
+    def _on_tile_selected(self, gid: int) -> None:
+        self.selected_gid = gid
+        self.tile_selected.emit(gid)
+
+    def current_tileset(self):
+        """Le jeu de tuiles affiché (``None`` : aucun)."""
+        idx = self._tabs.currentIndex()
+        if self._doc is None or not 0 <= idx < len(self._doc.tilesets):
+            return None
+        return self._doc.tilesets[idx]
+
+    def selected_local(self) -> int | None:
+        """Numéro, dans le jeu affiché, de la tuile choisie (``None`` : aucune)."""
+        ts = self.current_tileset()
+        if ts is None or not self.selected_gid or self._doc.tileset_for_gid(self.selected_gid) is not ts:
+            return None
+        return ts.gid_to_local(self.selected_gid)
 
     def _on_add_tileset(self) -> None:
         if self._doc is None:
@@ -427,6 +452,7 @@ class TilesetPanel(OrvyxDockWidget):
         self._tabs.removeTab(idx)
         self._doc._mark_modified()
         self._update_actions()
+        self.current_changed.emit()
 
     # ── API publique ──────────────────────────────────────────────────────
 
@@ -442,5 +468,6 @@ class TilesetPanel(OrvyxDockWidget):
         except ValueError:
             return
         if 0 <= idx < len(self._views):
+            self.selected_gid = gid
             self._tabs.setCurrentIndex(idx)
             self._views[idx].select_gid(gid)
