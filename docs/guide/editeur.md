@@ -192,6 +192,34 @@ outils crayon, gomme, remplissage, sélection, pipette, tampon ; outils
 d'objets (murs, portes, zones, points) et panneau **Objet** pour leurs
 propriétés. Voir le [tutoriel](../tutoriels/carte-de-tuiles.md).
 
+### Tuiles automatiques
+
+Le panneau **Terrains** (onglet à côté de « Objet ») fait poser seules les
+tuiles de bord et de coin : on peint un chemin, une rivière, et les
+transitions avec l'herbe suivent.
+
+1. Dessinez dans le jeu de tuiles un bloc de 4 × 4 tuiles du **modèle 16
+   tuiles** : la tuile de la ligne *r*, colonne *c* du bloc a le terrain aux
+   coins du masque 4*r* + *c* (1 haut gauche, 2 haut droit, 4 bas droit,
+   8 bas gauche). La première tuile est tout fond, la dernière tout terrain.
+   Si vous agrandissez l'image du jeu de tuiles, TileMapEd voit les nouvelles
+   tuiles à sa réouverture.
+2. Choisissez la première tuile du bloc dans **Tilesets**, puis `+` dans
+   **Terrains** : nommez l'ensemble (« Chemin »), le fond (« Herbe ») et le
+   terrain (« Terre »).
+3. Pour que le pinceau reconnaisse les tuiles déjà posées, choisissez un
+   terrain, puis une tuile du jeu (l'herbe de la carte), et **Tuile choisie :
+   tuile pleine de ce terrain**.
+4. Cliquez sur un terrain : l'outil **Terrain** (`A`) le peint. Chaque case
+   peinte et ses voisines prennent la tuile qui va ; les tuiles hors de
+   l'ensemble (un pont, une autre tuile) ne sont pas touchées. Peindre le fond
+   efface.
+
+Les ensembles sont enregistrés dans la carte au format de Tiled (*wang
+sets*) : ceux faits dans Tiled (coins, bords, bords et coins) se peignent
+aussi dans Orvyx, et la carte rouverte dans Tiled garde ses tuiles et ses
+terrains.
+
 ## SpritEd
 
 Dessine en pixel art : **Calques** (visibilité, opacité, ordre), **Images** de
