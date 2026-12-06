@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QWidget, QSizePolicy
 from PySide6.QtGui import (
-    QPainter, QPen, QBrush, QColor, QFont, QImage,
+    QPainter, QPen, QBrush, QColor, QFont, QFontMetricsF, QImage,
     QTransform,
 )
 from PySide6.QtCore import (
@@ -40,6 +40,9 @@ from orvyx.core.scene import (
 )
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.scene_editor.ai_overlay import AIOverlay
+from orvyx.editor.ui.tabs.scene_editor.entity_labels import (
+    BADGE_R, badge_icon, place_labels, spread_badges,
+)
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import SpriteImageCache
 from orvyx.editor.ui.tabs.scene_editor.tilemap_images import TilemapImageCache
 
@@ -55,6 +58,9 @@ ENTITY_RADIUS  = 10          # rayon placeholder entité sans sprite
 CAMERA_W       = 80          # largeur placeholder caméra
 CAMERA_H       = 56
 SELECT_ALPHA   = 40          # alpha du rectangle de sélection
+LABEL_PX       = 11          # taille du texte des étiquettes
+LABEL_PAD      = 2           # marge autour du texte d'une étiquette
+BADGE_ICON_PX  = 13          # taille de l'icône d'un badge
 
 TOOL_SELECT = "select"
 TOOL_MOVE   = "move"
@@ -108,6 +114,11 @@ class SceneCanvasWidget(QWidget):
         self._grid_size      = GRID_BASE
         self._show_colliders = True
         self._show_cameras   = True
+        self._show_all_labels = True     # sinon : survol et sélection seulement
+        self._hover_uid: str | None = None
+
+        # ── Badges des entités sans image (uid → rectangle de la vue) ────────
+        self._badges: dict[str, QRectF] = {}
 
         # ── Vue : recadrage automatique tant que l'utilisateur ne zoome pas ──
         self._auto_fit  = True
@@ -217,6 +228,12 @@ class SceneCanvasWidget(QWidget):
     def set_show_cameras(self, enabled: bool) -> None:
         """Affiche ou masque les caméras (cadre de leur champ)."""
         self._show_cameras = enabled
+        self.update()
+
+    def set_show_all_labels(self, enabled: bool) -> None:
+        """Nom de toutes les entités, ou seulement de l'entité survolée et de
+        la sélection."""
+        self._show_all_labels = enabled
         self.update()
 
     def zoom_fit(self) -> None:
@@ -401,7 +418,48 @@ class SceneCanvasWidget(QWidget):
 
         return QRectF(entity.x - w / 2, entity.y - h / 2, w, h)
 
+    # ── Badges (entités sans image) ───────────────────────────────────────────
+
+    def _has_badge(self, entity: EntityData) -> bool:
+        """L'entité est-elle montrée par un badge ? (Pas d'image ni de carte ;
+        une caméra a son badge dans le coin de son cadre, si les caméras se voient.)"""
+        if entity.has_component("Camera"):
+            return self._show_cameras
+        if entity.has_component("Sprite") or self._tilemap_image(entity) is not None:
+            return False
+        return True
+
+    def _camera_frame(self, entity: EntityData) -> QRectF:
+        """Cadre de la vue d'une caméra, dans la vue de ScenEd."""
+        comp = entity.get_component("Camera")
+        z = float(comp.props.get("zoom", 1.0) or 1.0) if comp else 1.0
+        if self._doc:
+            fw, fh = self._doc.width * self._zoom / z, self._doc.height * self._zoom / z
+        else:
+            fw, fh = CAMERA_W * self._zoom, CAMERA_H * self._zoom
+        center = self.world_to_screen(entity.x, entity.y)
+        return QRectF(center.x() - fw / 2, center.y() - fh / 2, fw, fh)
+
+    def _update_badges(self) -> dict[str, QRectF]:
+        """Recalcule la place des badges (vue courante) : ceux d'un même point
+        se rangent côte à côte."""
+        anchors = []
+        if self._doc is not None:
+            for entity in self._doc.all_entities():
+                if not entity.visible or not self._has_badge(entity):
+                    continue
+                if entity.has_component("Camera"):       # coin du cadre : le joueur reste visible
+                    frame = self._camera_frame(entity)
+                    point = frame.topLeft() + QPointF(BADGE_R + 4, BADGE_R + 4)
+                else:
+                    point = self.world_to_screen(entity.x, entity.y)
+                anchors.append((entity.uid, point))
+        self._badges = spread_badges(anchors)
+        return self._badges
+
     def _entity_screen_rect(self, entity: EntityData) -> QRectF:
+        if entity.uid in self._badges and self._has_badge(entity):
+            return QRectF(self._badges[entity.uid])
         r = self._entity_world_rect(entity)
         tl = self.world_to_screen(r.left(),  r.top())
         br = self.world_to_screen(r.right(), r.bottom())
@@ -411,15 +469,22 @@ class SceneCanvasWidget(QWidget):
         """Retourne l'entité la plus proche du point écran (top-level en dernier = prioritaire)."""
         if self._doc is None:
             return None
+        badges = self._update_badges()
+        entities = [e for e in self._doc.all_entities() if not e.locked and e.visible]
+        for entity in reversed(entities):                    # badges d'abord (petits, au-dessus)
+            if entity.uid in badges and badges[entity.uid].contains(pos):
+                return entity
         hit = None
-        for entity in self._doc.all_entities():
-            if entity.locked:
-                continue
+        for entity in entities:
+            if entity.uid in badges or entity.has_component("Camera"):
+                continue                                     # caméra : par son badge seulement
             if self._entity_screen_rect(entity).contains(pos):
                 hit = entity
         return hit
 
     def _entity_resizable(self, entity: EntityData) -> bool:
+        if self._has_badge(entity):
+            return False
         return entity.has_component("BoxCollider") or entity.has_component("CircleCollider")
 
     def _to_entity_local(self, entity: EntityData, pos: QPointF) -> QPointF:
@@ -617,6 +682,12 @@ class SceneCanvasWidget(QWidget):
         pos = QPointF(event.position())
         world = self.screen_to_world(pos.x(), pos.y())
         self.coords_changed.emit(world.x(), world.y())
+        if event.buttons() == Qt.MouseButton.NoButton:   # survol : son nom s'affiche
+            hovered = self._entity_at_screen(pos)
+            uid = hovered.uid if hovered is not None else None
+            if uid != self._hover_uid:
+                self._hover_uid = uid
+                self.update()
 
         if self._is_panning:
             delta = pos - self._drag_start_screen
@@ -751,6 +822,9 @@ class SceneCanvasWidget(QWidget):
     def leaveEvent(self, event) -> None:
         """Qt : le curseur quitte la vue (coordonnées effacées)."""
         self.coords_changed.emit(-1.0, -1.0)
+        if self._hover_uid is not None:
+            self._hover_uid = None
+            self.update()
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Resize
@@ -802,8 +876,11 @@ class SceneCanvasWidget(QWidget):
         if self._show_grid:
             self._draw_grid(painter, scene_rect)
 
-        # Entités
+        # Entités, badges des entités sans image, puis noms
+        self._update_badges()
         self._draw_entities(painter)
+        self._draw_badges(painter)
+        self._draw_labels(painter)
 
         # IA de l'entité sélectionnée : portées, zone, ronde, distances
         if len(self._selected_uids) == 1:
@@ -897,7 +974,6 @@ class SceneCanvasWidget(QWidget):
         has_sprite = entity.has_component("Sprite")
         has_bc     = entity.has_component("BoxCollider")
         has_cc     = entity.has_component("CircleCollider")
-        has_map    = self._tilemap_image(entity) is not None   # déjà dessinée
 
         t = entity.get_component("Transform")
         rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
@@ -921,9 +997,6 @@ class SceneCanvasWidget(QWidget):
         elif has_sprite and img is None:
             self._draw_sprite_placeholder(painter, entity, sx, sy, is_selected, alpha)
 
-        # ── Entité générique ──────────────────────────────────────────────────
-        elif not has_sprite and not has_map:
-            self._draw_generic_entity(painter, sx, sy, is_selected, alpha)
 
         # ── Colliders ─────────────────────────────────────────────────────────
         if self._show_colliders:
@@ -934,28 +1007,79 @@ class SceneCanvasWidget(QWidget):
 
         painter.restore()
 
-        # ── Label ─────────────────────────────────────────────────────────────
-        self._draw_entity_label(painter, entity, sx, sy)
+    def _draw_badges(self, painter: QPainter) -> None:
+        """Un rond avec l'icône du type de chaque entité sans image."""
+        theme = ThemeManager.instance()
+        fill = QColor(self._scene_bg())
+        fill.setAlpha(230)
+        for uid, rect in self._badges.items():
+            entity = self._doc.find_entity(uid)
+            if entity is None:
+                continue
+            selected = uid in self._selected_uids
+            color = QColor(self._sel_color if selected else self._entity_color)
+            if entity.locked:
+                color.setAlpha(150)
+            painter.setPen(QPen(color, 2.0 if selected else 1.5))
+            painter.setBrush(QBrush(fill))
+            painter.drawEllipse(rect)
+            icon = theme.get_icon(badge_icon(entity), "accent" if selected else "text")
+            px = BADGE_ICON_PX
+            pixmap = icon.pixmap(px, px)
+            painter.drawPixmap(QPointF(rect.center().x() - px / 2, rect.center().y() - px / 2), pixmap)
 
-    def _draw_generic_entity(self, painter: QPainter,
-                              sx: float, sy: float,
-                              selected: bool, alpha: int) -> None:
-        r = ENTITY_RADIUS * self._zoom
-        color = QColor(self._entity_color)
-        color.setAlpha(alpha)
-        if selected:
-            color = QColor(self._sel_color)
-            color.setAlpha(alpha)
+    def _label_font(self) -> QFont:
+        font = QFont()
+        font.setPixelSize(LABEL_PX)
+        return font
 
-        painter.setPen(QPen(color, 1.5))
-        painter.setBrush(QBrush(color.lighter(60)))
-        painter.drawEllipse(QPointF(sx, sy), r, r)
+    def _label_anchor(self, entity: EntityData, text_h: float) -> QRectF:
+        """Rectangle à côté duquel se pose l'étiquette : badge, image, ou coin
+        haut-gauche d'une carte (l'étiquette va dedans)."""
+        if entity.uid in self._badges:
+            return QRectF(self._badges[entity.uid])
+        if self._tilemap_image(entity) is not None:
+            corner = self.world_to_screen(entity.x, entity.y)
+            return QRectF(corner.x(), corner.y() + LABEL_PAD, 0, text_h)
+        return self._entity_screen_rect(entity)
 
-        # Croix centrale
-        cs = r * 0.5
-        painter.setPen(QPen(color, 1))
-        painter.drawLine(QPointF(sx - cs, sy), QPointF(sx + cs, sy))
-        painter.drawLine(QPointF(sx, sy - cs), QPointF(sx, sy + cs))
+    def label_rects(self) -> dict[str, QRectF]:
+        """Rectangle de l'étiquette de chaque entité montrée (pixels de la vue) :
+        aucune n'en chevauche une autre ni un badge."""
+        if self._doc is None:
+            return {}
+        self._update_badges()
+        metrics = QFontMetricsF(self._label_font())
+        shown = [e for e in self._doc.all_entities() if e.visible]
+        focus = {*self._selected_uids, self._hover_uid}
+        if not self._show_all_labels or self._zoom < 0.3:
+            shown = [e for e in shown if e.uid in focus]
+        shown.sort(key=lambda e: e.uid not in focus)             # sélection et survol d'abord
+        items = []
+        for entity in shown:
+            size = QSizeF(metrics.horizontalAdvance(entity.name) + 2 * LABEL_PAD,
+                          metrics.height() + LABEL_PAD)
+            items.append((entity.uid, self._label_anchor(entity, size.height()), size))
+        walls = list(self._badges.values())
+        walls += [self._entity_screen_rect(e) for e in self._doc.all_entities()
+                  if e.visible and e.uid not in self._badges and e.has_component("Sprite")]
+        return place_labels(items, walls)
+
+    def _draw_labels(self, painter: QPainter) -> None:
+        """Le nom des entités, chacun sur un fond, sans chevauchement."""
+        painter.setFont(self._label_font())
+        back = QColor(self._scene_bg())
+        back.setAlpha(170)
+        for uid, rect in self.label_rects().items():
+            entity = self._doc.find_entity(uid)
+            color = QColor(self._label_color)
+            if uid in self._selected_uids:
+                color = QColor(self._sel_color).lighter(130)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(back))
+            painter.drawRoundedRect(rect, 3, 3)
+            painter.setPen(QPen(color))
+            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, entity.name)
 
     # ── Images des cartes ─────────────────────────────────────────────────────
 
@@ -1077,13 +1201,8 @@ class SceneCanvasWidget(QWidget):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(QRectF(sx - dw / 2, sy - dh / 2, dw, dh))
 
-        # Corps caméra (petit rectangle)
-        bw = min(20 * self._zoom, fw * 0.3)
-        bh = min(14 * self._zoom, fh * 0.3)
-        body = QRectF(sx - bw / 2, sy - bh / 2, bw, bh)
-        painter.setPen(QPen(color, 1.5, Qt.PenStyle.SolidLine))
-        painter.setBrush(QBrush(color.lighter(60)))
-        painter.drawRect(body)
+        # Pas de boîtier au centre (il cachait le joueur) : la caméra a un
+        # badge dans le coin de son cadre (voir _update_badges)
 
     def _draw_box_collider(self, painter: QPainter,
                             entity: EntityData,
@@ -1127,27 +1246,6 @@ class SceneCanvasWidget(QWidget):
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawEllipse(center, radius, radius)
-
-    def _draw_entity_label(self, painter: QPainter,
-                            entity: EntityData,
-                            sx: float, sy: float) -> None:
-        if self._zoom < 0.3:
-            return
-        font = QFont()
-        font.setPixelSize(max(9, int(11 * min(self._zoom, 1.5))))
-        painter.setFont(font)
-
-        color = QColor(self._label_color)
-        if entity.uid in self._selected_uids:
-            color = QColor(self._sel_color).lighter(130)
-        if not entity.visible:
-            color.setAlpha(100)
-
-        painter.setPen(QPen(color))
-        painter.drawText(
-            QPointF(sx + ENTITY_RADIUS * self._zoom + 3, sy - 3),
-            entity.name
-        )
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Gizmo
