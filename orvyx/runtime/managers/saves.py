@@ -6,7 +6,12 @@ Une sauvegarde garde :
 - la position du joueur et ses composants gardés d'une scène à l'autre
   (``Health`` : voir :data:`~orvyx.runtime.managers.level.CARRIED_COMPONENTS`) ;
 - la mémoire des scripts : ``self.game`` et ``self.state`` de chaque entité,
-  dans toutes les scènes visitées (un coffre ouvert reste ouvert).
+  dans toutes les scènes visitées (un coffre ouvert reste ouvert) ; elle
+  contient aussi l'inventaire, l'argent et le journal de quêtes, et note les
+  entités retirées pour de bon (ennemis vaincus, objets ramassés), qui ne
+  reviennent pas ;
+- les entités de la scène courante (version 2) : position des PNJ et des
+  ennemis, leur vie, l'état de leur ``Brain`` et le temps passé dedans.
 
 « Sauvegarder » (menu pause) écrit ``saves/partie.json`` dans le dossier du
 joueur (:attr:`Project.user_dir <orvyx.runtime.project.Project.user_dir>`),
@@ -16,15 +21,21 @@ relit. Format JSON versionné :
 .. code-block:: json
 
     {
-      "version": 1,
+      "version": 2,
       "saved_at": "2026-12-03T10:15:00",
       "scene": "scenes/village.scene",
       "player": {"x": 120.0, "y": 96.0,
                  "components": {"Health": {"current": 4, "maximum": 6}}},
-      "scripts": {"game": {"vu_ancien": true},
+      "entities": [{"uid": "…", "x": 300.0, "y": 140.0,
+                    "health": {"current": 2, "maximum": 3},
+                    "brain": {"state": "Halte", "time": 1.5, "step": 2}}],
+      "scripts": {"game": {"vu_ancien": true, "inventaire": {"potion": 1}},
                   "entities": [{"scene": "scenes/village.scene", "uid": "…",
                                 "state": {"ouvert": true}}]}
     }
+
+Une sauvegarde de la version 1 (sans ``entities``) se relit : les entités de
+la scène y reprennent leur place de départ.
 
 Seules les valeurs JSON (nombres, textes, listes, dictionnaires, ``True``,
 ``None``) de la mémoire des scripts sont sauvegardées ; un tuple revient en
@@ -39,14 +50,15 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.level import CARRIED_COMPONENTS
 from orvyx.runtime.tree import translate
 
 log = logging.getLogger(__name__)
 
-#: Version du format des sauvegardes.
-VERSION = 1
+#: Version du format des sauvegardes (1 : sans les entités de la scène).
+VERSION = 2
 #: Dossier des sauvegardes, dans le dossier du joueur.
 SAVES_FOLDER = "saves"
 #: Emplacement par défaut.
@@ -107,6 +119,7 @@ class SaveManager(Manager):
                 "components": {c.type_id: dict(c.props) for c in player.components
                                if c.type_id in CARRIED_COMPONENTS},
             }
+        data["entities"] = self._export_entities()
         scripts = getattr(engine, "scripts", None)
         if scripts is not None:
             data["scripts"] = scripts.export_memory()
@@ -193,7 +206,58 @@ class SaveManager(Manager):
         else:
             engine.load_scene(data["scene"])
         self._restore_player(data.get("player"))
+        self._restore_entities(data.get("entities"))
         engine.events.emit("game.loaded", data)
+
+    def _export_entities(self) -> list[dict]:
+        """PNJ, ennemis et entités qui ont une vie ou un ``Brain`` (hors joueur et
+        ses sous-entités) : position, vie, état de l'IA."""
+        scene = self.engine.scene
+        if scene is None:
+            return []
+        player = self._player()
+        skip = {e.uid for e in player.all_entities()} if player is not None else set()
+        ai = getattr(self.engine, "ai", None)
+        found = []
+        for entity in scene.all_entities():
+            health = entity.get_component("Health")
+            if entity.uid in skip or not (roles.is_actor(entity) or health is not None):
+                continue
+            item: dict = {"uid": entity.uid, "x": entity.x, "y": entity.y}
+            if health is not None:
+                item["health"] = {k: health.props[k] for k in ("current", "maximum")
+                                  if k in health.props}
+            brain = ai.export_brain(entity) if ai is not None else None
+            if brain is not None:
+                item["brain"] = brain
+            found.append(item)
+        return found
+
+    def _restore_entities(self, saved) -> None:
+        """Remet les entités de la scène comme elles étaient (voir
+        :meth:`_export_entities`) ; une entité absente de la scène est ignorée."""
+        scene = self.engine.scene
+        if scene is None or not isinstance(saved, list):
+            return
+        ai = getattr(self.engine, "ai", None)
+        for item in saved:
+            if not isinstance(item, dict):
+                continue
+            entity = scene.find_entity(str(item.get("uid", "")))
+            if entity is None:
+                continue
+            try:
+                x, y = float(item["x"]), float(item["y"])
+            except (KeyError, TypeError, ValueError):
+                pass
+            else:
+                translate(entity, x - entity.x, y - entity.y)
+            health = entity.get_component("Health")
+            if health is not None and isinstance(item.get("health"), dict):
+                health.props.update({k: v for k, v in item["health"].items()
+                                     if k in ("current", "maximum") and isinstance(v, int)})
+            if ai is not None and isinstance(item.get("brain"), dict):
+                ai.import_brain(entity, item["brain"])
 
     def _restore_player(self, saved) -> None:
         player = self._player()
