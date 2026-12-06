@@ -646,6 +646,7 @@ class SceneDocument:
 
     _history: SnapshotUndo = field(init=False, repr=False, compare=False)
     _saved: dict = field(init=False, repr=False, compare=False)   # état du dernier enregistrement
+    _undo_group: Any = field(init=False, repr=False, compare=False, default=None)
 
     MAX_UNDO = 64
 
@@ -750,12 +751,13 @@ class SceneDocument:
         return result
 
     def add_entity(self, entity: EntityData,
-                   parent_uid: str | None = None) -> None:
-        """Ajoute ``entity`` à la racine ou sous ``parent_uid`` (point d'annulation).
+                   parent_uid: str | None = None, *, label: str = "Add entity") -> None:
+        """Ajoute ``entity`` à la racine ou sous ``parent_uid`` (point d'annulation
+        ``label``).
 
         Un parent introuvable place l'entité à la racine.
         """
-        self.push_undo()
+        self.push_undo(label)
         if parent_uid:
             parent = self.find_entity(parent_uid)
             if parent:
@@ -763,7 +765,8 @@ class SceneDocument:
                 return
         self.entities.append(entity)
 
-    def remove_entity(self, uid: str, *, undo: bool = True) -> bool:
+    def remove_entity(self, uid: str, *, undo: bool = True, label: str = "Delete entity",
+                      group: Any = None) -> bool:
         """Supprime l'entité ``uid`` et ses enfants (point d'annulation, sauf
         avec ``undo=False`` : le moteur, en jeu).
 
@@ -771,7 +774,7 @@ class SceneDocument:
             ``False`` si l'entité n'existe pas.
         """
         if undo:
-            self.push_undo()
+            self.push_undo(label, group)
         # Racines
         for i, e in enumerate(self.entities):
             if e.uid == uid:
@@ -793,7 +796,8 @@ class SceneDocument:
                 return True
         return False
 
-    def duplicate_entity(self, uid: str) -> EntityData | None:
+    def duplicate_entity(self, uid: str, *, label: str = "Duplicate entity",
+                         group: Any = None) -> EntityData | None:
         """Duplique l'entité ``uid`` (enfants compris), juste après elle sous le même parent.
 
         Returns:
@@ -802,7 +806,7 @@ class SceneDocument:
         original = self.find_entity(uid)
         if not original:
             return None
-        self.push_undo()
+        self.push_undo(label, group)
         clone = original.clone()
         # Juste après l'original, sous le même parent
         siblings = self.siblings_of(uid)
@@ -824,7 +828,7 @@ class SceneDocument:
         return found if found is not None else []
 
     def reparent_entity(self, uid: str, parent_uid: str | None,
-                        index: int | None = None) -> bool:
+                        index: int | None = None, *, label: str = "Move in the hierarchy") -> bool:
         """Déplace l'entité sous ``parent_uid`` (``None`` : à la racine), à la
         position ``index`` parmi ses nouveaux frères (``None`` : en dernier).
 
@@ -848,7 +852,7 @@ class SceneDocument:
         new_index = size if index is None else max(0, min(index, size))
         if source is target and new_index == old_index:
             return False
-        self.push_undo()
+        self.push_undo(label)
         source.pop(old_index)
         target.insert(new_index, entity)
         return True
@@ -857,17 +861,47 @@ class SceneDocument:
     # Undo / Redo
     # ------------------------------------------------------------------
 
-    def push_undo(self) -> None:
-        """Appeler AVANT toute modification des entités."""
-        self._history.checkpoint()
+    def push_undo(self, label: str = "", group: Any = None) -> None:
+        """Point d'annulation, à poser AVANT toute modification des entités.
+
+        Args:
+            label: ce que fait la modification (« Déplacer l'état Ronde ») :
+                voir :attr:`undo_text`.
+            group: clé d'une modification continue (un glisser, une frappe
+                dans un champ) : tant que les points demandés portent la même
+                clé, sans autre point entre eux, ils n'en font qu'un. Un point
+                sans clé (ou d'une autre clé) ferme le groupe en cours.
+        """
+        if group is not None and group == self._undo_group:
+            return
+        self._history.checkpoint(label)
+        self._undo_group = group
+
+    def end_undo_group(self) -> None:
+        """La prochaine modification aura son propre point d'annulation, même
+        si elle porte la même clé que la précédente (fin d'un glisser…)."""
+        self._undo_group = None
 
     def undo(self) -> bool:
         """Annule la dernière modification ; ``False`` s'il n'y en a pas."""
+        self._undo_group = None
         return self._history.undo()
 
     def redo(self) -> bool:
         """Rétablit la dernière modification annulée ; ``False`` s'il n'y en a pas."""
+        self._undo_group = None
         return self._history.redo()
+
+    @property
+    def undo_text(self) -> str:
+        """Libellé de la modification qu'annulerait :meth:`undo` (vide : aucune
+        ou sans libellé)."""
+        return self._history.undo_text
+
+    @property
+    def redo_text(self) -> str:
+        """Libellé de la modification que rétablirait :meth:`redo`."""
+        return self._history.redo_text
 
     @property
     def can_undo(self) -> bool:

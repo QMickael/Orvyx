@@ -405,7 +405,6 @@ class BrainPanel(OrvyxDockWidget):
         self._content: QWidget | None = None
         self._doc: SceneDocument | None = None
         self._entity: EntityData | None = None
-        self._last_edit: Any = None
         self._filling = False
         #: État de chaque IA dans le jeu lancé : uid → nom de l'état.
         self.live_states: dict[str, str] = {}
@@ -628,7 +627,6 @@ class BrainPanel(OrvyxDockWidget):
     def set_entity(self, entity: EntityData | None) -> None:
         """Affiche les états de ``entity`` (rien sans composant ``Brain``)."""
         if entity is not self._entity:
-            self._last_edit = None
             self.graph.current = ""
         self._entity = entity
         self._refresh()
@@ -655,7 +653,8 @@ class BrainPanel(OrvyxDockWidget):
         base = name or translate("SceneEd", "State")
         x, y = 16 + (count % 3) * (NODE_W + 120), 24 + (count // 3) * (NODE_H + 72)
         created: dict = {}
-        self._change(None, lambda p: created.update(fmt.add_state(p, base, behaviour, x, y)))
+        self._change(translate("SceneEd", "Add state"), None,
+                     lambda p: created.update(fmt.add_state(p, base, behaviour, x, y)))
         self.graph.select(created["name"])
         return created["name"]
 
@@ -663,21 +662,24 @@ class BrainPanel(OrvyxDockWidget):
         """Retire l'état choisi (et les transitions qui y mènent)."""
         name = self.graph.current
         if self.current_state is not None:
-            self._change(None, lambda p: fmt.remove_state(p, name))
+            self._change(translate("SceneEd", "Remove state {name}").format(name=name), None,
+                         lambda p: fmt.remove_state(p, name))
             self.graph.select("")
 
     def make_start(self) -> None:
         """L'état choisi devient l'état de départ."""
         name = self.graph.current
         if self.current_state is not None:
-            self._change(None, lambda p: p.__setitem__("start", name))
+            self._change(translate("SceneEd", "Make {name} the start state").format(name=name), None,
+                         lambda p: p.__setitem__("start", name))
 
     def rename_state(self, new: str) -> str:
         """Renomme l'état choisi ; rend le nom gardé."""
         old = self.graph.current
         result = [old]
         if self.current_state is not None and new.strip() and new.strip() != old:
-            self._change(None, lambda p: result.__setitem__(0, fmt.rename_state(p, old, new)))
+            self._change(translate("SceneEd", "Rename state {name}").format(name=old), None,
+                         lambda p: result.__setitem__(0, fmt.rename_state(p, old, new)))
             self.graph.current = result[0]
             self._show_state()
         return result[0]
@@ -686,7 +688,9 @@ class BrainPanel(OrvyxDockWidget):
         """Transition de ``source`` vers ``target`` (le joueur proche, par défaut)."""
         when = {"check": "player_near", "distance": 40}
         done: list = []
-        self._change(None, lambda p: done.append(fmt.add_transition(p, source, target, when)))
+        self._change(translate("SceneEd", "Add transition {source} → {target}").format(
+                     source=source, target=target), None,
+                     lambda p: done.append(fmt.add_transition(p, source, target, when)))
         if done and done[0] is not None:
             index = len(fmt.transitions(fmt.find(self.props, source))) - 1
             self.graph.select_transition(source, index)
@@ -695,7 +699,8 @@ class BrainPanel(OrvyxDockWidget):
         """Retire la transition choisie."""
         row, name = self.transitions.currentRow(), self.graph.current
         if self.current_state is not None and row >= 0:
-            self._change(None, lambda p: fmt.remove_transition(p, name, row))
+            self._change(translate("SceneEd", "Remove transition of {name}").format(name=name), None,
+                         lambda p: fmt.remove_transition(p, name, row))
             self._show_state()
 
     def move_transition(self, delta: int) -> None:
@@ -708,26 +713,29 @@ class BrainPanel(OrvyxDockWidget):
         def swap(_p: dict) -> None:
             items[row], items[row + delta] = items[row + delta], items[row]
             state["transitions"] = items
-        self._change(None, swap)
+        self._change(translate("SceneEd", "Reorder transitions of {name}").format(
+            name=self.graph.current), None, swap)
         self.graph.select_transition(self.graph.current, row + delta)
 
     # --- modifications ------------------------------------------------------
 
-    def _change(self, edit: Any, apply: Callable[[dict], Any]) -> None:
-        """Point d'annulation (un seul pour une suite de modifications du même
-        champ ``edit``), modification, puis rafraîchissement."""
+    def _change(self, label: str, edit: Any, apply: Callable[[dict], Any]) -> None:
+        """Point d'annulation ``label`` (un seul pour une suite de modifications
+        du même champ ``edit``, voir :meth:`SceneDocument.push_undo`),
+        modification, puis rafraîchissement."""
         props = self.props
         if props is None:
             return
-        if self._doc is not None and (edit is None or edit != self._last_edit):
-            self._doc.push_undo()
-        self._last_edit = edit
+        if self._doc is not None:
+            group = None if edit is None else ("brain", self._entity.uid, *edit)
+            self._doc.push_undo(label, group)
         apply(props)
         self._refresh(keep_form=edit is not None)
         self.changed.emit(self._entity.uid)
 
     def _end_group(self) -> None:
-        self._last_edit = None
+        if self._doc is not None:
+            self._doc.end_undo_group()
 
     def _set_setting(self, key: str, value: Any) -> None:
         state = self.current_state
@@ -741,7 +749,11 @@ class BrainPanel(OrvyxDockWidget):
                 target.pop(key, None)
             else:
                 target[key] = value
-        self._change((name, key), apply)
+        source = {**TEXT_SETTINGS, **NUMBER_SETTINGS}.get(key)
+        label = (translate("SceneEd", "Change {setting} of {name}").format(
+                     setting=translate("Components", source), name=name) if source
+                 else translate("SceneEd", "Change state {name}").format(name=name))
+        self._change(label, (name, key), apply)
 
     def _on_name(self) -> None:
         if not self._filling:
@@ -762,7 +774,8 @@ class BrainPanel(OrvyxDockWidget):
         def apply(p: dict) -> None:
             state = fmt.find(p, name)
             state["x"], state["y"] = x, y
-        self._change((name, "position"), apply)
+        self._change(translate("SceneEd", "Move state {name}").format(name=name),
+                     (name, "position"), apply)
 
     def _on_transition_clicked(self, source: str, index: int) -> None:
         self._show_state()
@@ -794,7 +807,8 @@ class BrainPanel(OrvyxDockWidget):
                 transition.pop(key, None)
             else:
                 transition[key] = value
-        self._change((name, "transition", row, key), apply)
+        self._change(translate("SceneEd", "Change transition of {name}").format(name=name),
+                     (name, "transition", row, key), apply)
         self.transitions.setCurrentRow(row)
 
     # --- affichage ----------------------------------------------------------

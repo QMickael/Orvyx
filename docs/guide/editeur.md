@@ -116,7 +116,14 @@ Compose les scènes du jeu.
   l'entité sélectionnée, en boîtes et en flèches (voir
   [États et transitions](moteur.md#etats-et-transitions)).
 
-Toutes les modifications s'annulent (++ctrl+z++).
+Toutes les modifications s'annulent (++ctrl+z++) et se rétablissent
+(++ctrl+y++ ou ++ctrl+shift+z++), dans une seule liste pour toute la scène :
+vue, hiérarchie, inspecteur et États de l'IA. Trois modifications faites dans
+trois panneaux se défont dans l'ordre inverse, quel que soit le panneau où se
+trouve le curseur, même dans un champ de saisie. Une modification continue
+(glisser une entité ou un état, taper une valeur, régler un curseur) se défait
+d'un coup. Le menu **Édition** et l'infobulle disent ce qui sera annulé
+(« Annuler : Déplacer l'état Ronde ») ; la barre d'état confirme ce qui l'a été.
 
 ### Voir l'IA
 

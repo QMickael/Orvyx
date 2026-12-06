@@ -513,7 +513,6 @@ class InspectorPanel(OrvyxDockWidget):
         self._entity: EntityData | None = None
         self._sections: list[_ComponentSection] = []
         self._multi_count = 0
-        self._last_edit: tuple | None = None    # champ de la dernière modification
         self._asset_root: str | None = None     # racine du projet (chemins des assets)
         self._preview: ParticlePreviewDialog | None = None
         #: Taille de la vue du jeu (pixels du monde) pour l'aperçu « tout l'écran ».
@@ -673,7 +672,6 @@ class InspectorPanel(OrvyxDockWidget):
         """
         self._entity = entity
         self._multi_count = 0
-        self._last_edit = None
         self._clear_sections()
         self._follow_preview(entity)
         has = entity is not None
@@ -705,7 +703,6 @@ class InspectorPanel(OrvyxDockWidget):
         if entity is not None:
             self._entity = entity
             self._follow_preview(entity)
-        self._last_edit = None
         if self._entity is None:
             return
         for section in self._sections:
@@ -738,18 +735,28 @@ class InspectorPanel(OrvyxDockWidget):
     #  Annulation
     # ──────────────────────────────────────────────────────────────────────────
 
-    def _checkpoint(self, edit: tuple | None = None) -> None:
-        """Point d'annulation avant une modification. ``edit`` identifie le
-        champ : plusieurs modifications de suite du même champ n'en font qu'un."""
-        if self._doc is None or (edit is not None and edit == self._last_edit):
-            return
-        self._doc.push_undo()
-        self._last_edit = edit
+    def _checkpoint(self, label: str, edit: tuple | None = None) -> None:
+        """Point d'annulation ``label`` avant une modification. ``edit``
+        identifie le champ : plusieurs modifications de suite du même champ
+        n'en font qu'un (voir :meth:`SceneDocument.push_undo`)."""
+        if self._doc is not None:
+            self._doc.push_undo(label, None if edit is None else ("inspector", *edit))
 
     def end_edit_group(self) -> None:
         """La prochaine modification aura son propre point d'annulation (même
         si elle touche le même champ que la précédente)."""
-        self._last_edit = None
+        if self._doc is not None:
+            self._doc.end_undo_group()
+
+    def _field_label(self, type_id: str, key: str) -> str:
+        """Nom affiché du champ ``key`` du composant ``type_id``."""
+        comp = self._entity.get_component(type_id) if self._entity else None
+        field_ = next((f for f in comp.editor_fields if f["key"] == key), None) if comp else None
+        return translate("Components", field_["label"]) if field_ else key
+
+    @staticmethod
+    def _component_name(type_id: str) -> str:
+        return translate("Components", COMPONENT_DISPLAY_NAMES.get(type_id, type_id))
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Ajouter un composant
@@ -782,18 +789,18 @@ class InspectorPanel(OrvyxDockWidget):
     def _on_add_comp(self, type_id: str) -> None:
         if self._entity is None or self._entity.has_component(type_id):
             return
-        self._checkpoint()
+        self._checkpoint(translate("SceneEd", "Add component {name}").format(
+            name=self._component_name(type_id)))
         comp = self._entity.add_component(type_id)
         if comp:
-            self._last_edit = None
             self._add_section(comp)
             self.component_added.emit(self._entity.uid, type_id)
 
     def _on_remove_comp(self, type_id: str) -> None:
         if self._entity is None or not self._entity.has_component(type_id) or type_id == "Transform":
             return
-        self._checkpoint()
-        self._last_edit = None
+        self._checkpoint(translate("SceneEd", "Remove component {name}").format(
+            name=self._component_name(type_id)))
         if self._entity.remove_component(type_id):
             for section in list(self._sections):
                 if section.type_id == type_id:
@@ -809,21 +816,19 @@ class InspectorPanel(OrvyxDockWidget):
 
     def _on_name_changed(self, text: str) -> None:
         if self._entity and text.strip() and text.strip() != self._entity.name:
-            self._checkpoint((self._entity.uid, "name"))
+            self._checkpoint(translate("SceneEd", "Rename entity"), (self._entity.uid, "name"))
             self._entity.name = text.strip()
             self.entity_name_changed.emit(self._entity.uid, text.strip())
 
     def _on_visible_changed(self, checked: bool) -> None:
         if self._entity:
-            self._checkpoint()
-            self._last_edit = None
+            self._checkpoint(translate("SceneEd", "Show / hide {name}").format(name=self._entity.name))
             self._entity.visible = checked
             self.entity_visible_changed.emit(self._entity.uid, checked)
 
     def _on_locked_changed(self, checked: bool) -> None:
         if self._entity:
-            self._checkpoint()
-            self._last_edit = None
+            self._checkpoint(translate("SceneEd", "Lock / unlock {name}").format(name=self._entity.name))
             self._entity.locked = checked
             self.entity_locked_changed.emit(self._entity.uid, checked)
 
@@ -833,7 +838,8 @@ class InspectorPanel(OrvyxDockWidget):
         comp = self._entity.get_component(type_id)
         if comp is None:
             return
-        self._checkpoint((self._entity.uid, type_id, key))
+        self._checkpoint(translate("SceneEd", "Change {field}").format(
+            field=self._field_label(type_id, key)), (self._entity.uid, type_id, key))
         comp.props[key] = value
         linked = comp.reset_linked(key)        # l'effet choisi donne ses réglages
         if linked or from_preview:

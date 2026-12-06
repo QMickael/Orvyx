@@ -153,6 +153,16 @@ class SnapshotUndo(Generic[T]):
         """Y a-t-il un état à rétablir ?"""
         return self._stack.can_redo
 
+    @property
+    def undo_text(self) -> str:
+        """Libellé de ce qu'annulerait :meth:`undo` (vide : aucun)."""
+        return self._stack.undo_text
+
+    @property
+    def redo_text(self) -> str:
+        """Libellé de ce que rétablirait :meth:`redo` (vide : aucun)."""
+        return self._stack.redo_text
+
     def clear(self) -> None:
         """Oublie tous les points d'annulation."""
         self._stack.clear()

@@ -320,7 +320,9 @@ class HierarchyPanel(OrvyxDockWidget):
         entity = self._doc.find_entity(uid)
         if entity is None:
             return
-        self._doc.push_undo()
+        text = (QT_TRANSLATE_NOOP("SceneEd", "Show / hide {name}") if column == COL_VIS
+                else QT_TRANSLATE_NOOP("SceneEd", "Lock / unlock {name}"))
+        self._doc.push_undo(translate("SceneEd", text).format(name=entity.name))
         if column == COL_VIS:
             entity.visible = not entity.visible
             self._style_item(item, entity)
@@ -347,7 +349,7 @@ class HierarchyPanel(OrvyxDockWidget):
             item.setText(COL_NAME, entity.name)
             self._block_signals = False
         elif new_name != entity.name:
-            self._doc.push_undo()
+            self._doc.push_undo(translate("SceneEd", "Rename entity"))
             entity.name = new_name
             self.entity_renamed.emit(uid, new_name)
 
