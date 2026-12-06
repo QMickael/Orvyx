@@ -21,6 +21,29 @@ Le joueur se déplace avec les flèches, ZQSD, WASD ou une manette, à la vitess
 de son « Contrôle du joueur ». Une « Animation » (planche : une ligne par
 direction) l'anime ; une « Caméra » principale le suit.
 
+## Caméra
+
+La caméra principale (composant **Caméra** coché « Caméra principale »,
+souvent placée sous le joueur) donne la vue du jeu : son zoom, sa couleur de
+fond, et la façon dont elle suit le joueur :
+
+| Réglage | Effet |
+|---|---|
+| Amorti du suivi (s) | la vue rejoint le joueur en douceur : en ce temps-là, elle fait environ les deux tiers du chemin (0,15 s par défaut ; 0 : elle colle au joueur) |
+| Largeur et hauteur de la zone morte | rectangle au centre de la vue, en pixels du monde, où le joueur bouge sans que la vue le suive (0 : aucune) ; ScenEd le dessine en pointillés dans le cadre de la caméra |
+| Secousse quand le joueur est touché (px) | la vue tremble un quart de seconde à chaque coup reçu (3 par défaut ; 0 : jamais) |
+
+La vue ne sort jamais de la carte : au bord, elle s'arrête, et repart dès que
+le joueur revient vers le centre. Une carte plus petite que la vue est
+centrée. À l'arrivée par une porte et à la reprise d'une partie, la vue se
+place d'un coup sur le joueur, pendant que l'écran est noir (voir
+[Transitions de scène](#transitions-de-scene)).
+
+L'action `{"action": "camera_shake", "intensity": 6, "duration": 0.4}` fait
+trembler la vue (`intensity` en pixels, 4 par défaut ; `duration` en
+secondes, 0,3 par défaut) : une explosion, un éboulement… Un script peut
+aussi appeler `self.engine.camera.shake(6, 0.4)`.
+
 ## Comportements des PNJ et des ennemis
 
 Le composant **Cerveau** (*Brain*) fait agir une entité sans script. On choisit
@@ -611,6 +634,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `toggle` | `var`, `entity` | passe une variable de vrai à faux, ou l'inverse |
 | `goto` | `scene`, `spawn`, `fade`, `fade_color` | va dans une scène, à l'objet de carte `spawn`, avec un fondu (voir [Transitions de scène](#transitions-de-scene)) |
 | `sound` | `path`, `volume` | joue un son du projet |
+| `camera_shake` | `intensity`, `duration` | fait trembler la vue (voir [Caméra](#camera)) |
 | `dialog` | `key`, `entity`, `speaker` | ouvre un dialogue du fichier de langue |
 | `open_menu` | `menu` (`title`, `pause`, `options`, ou un menu du projet) | ouvre un [menu](#menus-a-soi) |
 | `close_menu` | `all` | ferme le menu du dessus (`all` : tous) |

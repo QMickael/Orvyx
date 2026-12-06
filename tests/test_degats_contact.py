@@ -86,9 +86,11 @@ def _tick(engine, secondes):
 
 
 def _fin_du_fondu(engine, secondes=3.0):
-    """Avance jusqu'à la fin du fondu en cours (Sprint 10, ticket 10.11)."""
+    """Avance jusqu'à la fin du fondu en cours, ou de celui qu'un changement
+    de scène ou une reprise encore en attente va lancer (Sprint 10, ticket 10.11)."""
     for _ in range(round(secondes * 60)):
-        if not engine.transition.active:
+        waiting = engine.level.pending is not None or engine.saves.pending is not None
+        if not engine.transition.active and not waiting:
             return
         engine.update(1 / 60)
     raise AssertionError("le fondu ne finit pas")

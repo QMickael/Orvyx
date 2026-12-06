@@ -777,3 +777,20 @@ def test_champ_a_choix_des_particules(tab):
     assert _entite(tab, "Player").get_component("ParticleEmitter").props["effect"] == "snow"
     section.sync_from_entity(_entite(tab, "Player"))
     assert combo.currentData() == "snow"
+
+
+def test_la_zone_morte_de_la_camera_est_dessinee(tab):
+    """Sprint 10, ticket 10.12 : la zone morte, en pointillés dans le cadre de la caméra."""
+    tab.show()
+    QApplication.processEvents()
+    c = tab._canvas
+    camera = _entite(tab, "Camera")
+    sans = c.grab().toImage()
+    camera.get_component("Camera").props.update(dead_zone_width=120, dead_zone_height=80)
+    c.update()
+    avec = c.grab().toImage()
+    centre = c.world_to_screen(camera.x, camera.y)
+    gauche = round(centre.x() - 60 * c._zoom)                    # bord gauche de la zone
+    differences = sum(sans.pixel(gauche, y) != avec.pixel(gauche, y)
+                      for y in range(round(centre.y() - 30 * c._zoom), round(centre.y() + 30 * c._zoom)))
+    assert differences > 5

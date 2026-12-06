@@ -259,6 +259,7 @@ def test_camera_suit_une_cible(root):
     _scene(root)
     engine = _engine(root)
     camera = engine.camera
+    camera.bounds = None                                  # la carte (64 × 48) bornerait la vue
     cible = [50.0, 60.0]
     camera.follow(lambda: cible)
     engine.update(0.01)

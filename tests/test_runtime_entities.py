@@ -200,7 +200,8 @@ def test_le_joueur_se_deplace_avec_ses_enfants(root):
     assert (heros.entity.x, heros.entity.y) == (125, 100)          # 50 px/s × 0,5 s
     assert (camera.x, camera.y) == (125, 100)
     assert heros.drawable.x == 125
-    assert engine.camera.position == (125, 100)                    # la caméra suit
+    assert 110 < engine.camera.position[0] < 125                   # la caméra suit, amortie
+    assert engine.camera.position[1] == pytest.approx(100)
     assert heros.facing == "right" and heros.moving
     _relache(engine, key.RIGHT)
     _appui(engine, key.UP)
