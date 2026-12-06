@@ -27,9 +27,21 @@ from orvyx.editor.ui.common.metrics import Metrics, Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.code_editor.lsp.client import LspClient
 
+from orvyx.editor.ui.tabs.code_editor import editing
+from orvyx.editor.ui.tabs.code_editor.syntax.formats import (
+    JsonHighlighter, MarkdownHighlighter, YamlHighlighter,
+)
 from orvyx.editor.ui.tabs.code_editor.syntax.python_highlighter import PythonHighlighter
 
 log = logging.getLogger(__name__)
+
+#: Langage (``EditorTab.language``) → coloration.
+HIGHLIGHTERS = {
+    "Python": PythonHighlighter, "JSON": JsonHighlighter,
+    "YAML": YamlHighlighter, "Markdown": MarkdownHighlighter,
+}
+#: Délai avant de vérifier un JSON modifié (ms).
+LINT_DELAY_MS = 400
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -63,6 +75,8 @@ class CodeEditor(QPlainTextEdit):
     """QPlainTextEdit + gutter + ligne courante + Tab→4 espaces + LSP."""
 
     cursor_moved = Signal(int, int)   # (ligne 1-based, col 1-based)
+    #: Erreur du fichier (JSON invalide…) : message, ou ``""`` quand il n'y en a plus.
+    problem_changed = Signal(str)
     _OPEN_PAIRS  : dict[str, str] = {
         "(": ")", "[": "]", "{": "}",
         '"': '"', "'": "'", "`": "`",
@@ -83,7 +97,15 @@ class CodeEditor(QPlainTextEdit):
         self._tab_size        = app.settings.get("coded.tab_size")
         self._show_numbers    = app.settings.get("coded.line_numbers")
         self._syntax_enabled  = app.settings.get("coded.syntax_highlight")
-        self._wants_python    = False      # fichier Python : coloration si réglage actif
+        self._language: str | None = None  # langage du fichier (coloration, indentation)
+        self._data_indent     = ""         # cran d'un JSON / YAML (celui du fichier)
+        self._lint_selections: list = []   # erreur d'un JSON, soulignée
+        self.problem = ""
+        self._lint_timer = QTimer(self)
+        self._lint_timer.setSingleShot(True)
+        self._lint_timer.setInterval(LINT_DELAY_MS)
+        self._lint_timer.timeout.connect(self.check_problems)
+        self.textChanged.connect(self._on_text_changed)
         app.settings.changed.connect(self._on_setting_changed)
 
         self._load_colors()
@@ -318,7 +340,10 @@ class CodeEditor(QPlainTextEdit):
 
     @property
     def indent_unit(self) -> str:
-        """Texte inséré par Tab (espaces, selon le réglage « Tab Size »)."""
+        """Texte inséré par Tab : le cran du fichier en JSON et YAML (2 espaces
+        par défaut), sinon des espaces selon le réglage « Tab Size »."""
+        if self._language in editing.DATA_LANGUAGES and self._data_indent:
+            return self._data_indent
         return " " * self._tab_size
 
     def _apply_tab_stop(self) -> None:
@@ -403,7 +428,7 @@ class CodeEditor(QPlainTextEdit):
 
     def _merge_extra_selections(self):
         """Fusionne le highlight de ligne courante et les diagnostics LSP."""
-        sels: list[QTextEdit.ExtraSelection] = list(self._diag_selections)
+        sels: list[QTextEdit.ExtraSelection] = [*self._diag_selections, *self._lint_selections]
         if not self.isReadOnly():
             sel = QTextEdit.ExtraSelection()
             sel.format.setBackground(self._LINE_HL)
@@ -455,6 +480,23 @@ class CodeEditor(QPlainTextEdit):
                 event.modifiers() == Qt.KeyboardModifier.ControlModifier):
             self._toggle_comment()
             return
+
+        # Entrée → nouvelle ligne indentée selon le langage
+        if (event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier):
+            self._smart_newline()
+            return
+
+        # } ou ] au début d'une ligne : un cran de moins
+        cursor = self.textCursor()
+        if not cursor.hasSelection():
+            before = cursor.block().text()[:cursor.positionInBlock()]
+            remove = editing.closer_dedent(self._language, before, event.text(), self.indent_unit)
+            if remove and cursor.document().characterAt(cursor.position()) != event.text():
+                cursor.movePosition(QTextCursor.MoveOperation.Left,
+                                    QTextCursor.MoveMode.KeepAnchor, remove)
+                cursor.removeSelectedText()
+                self.setTextCursor(cursor)
 
         # Tab / Shift-Tab → indentation
         if event.key() == Qt.Key.Key_Tab:
@@ -578,25 +620,95 @@ class CodeEditor(QPlainTextEdit):
                 break
         cursor.endEditBlock()
 
-    # ── Highlighting ──────────────────────────────────────────────────────
+    # ── Langage : coloration, indentation, erreurs ────────────────────────
+
+    @property
+    def language(self) -> str | None:
+        """Langage du fichier (``"Python"``, ``"JSON"``, ``"YAML"``, ``"Markdown"``…)."""
+        return self._language
+
+    def set_language(self, language: str | None) -> None:
+        """Le fichier est en ``language`` : sa coloration (si le réglage
+        « coloration » est actif), son cran d'indentation, sa vérification."""
+        self._language = language
+        self._data_indent = editing.detect_indent(self.toPlainText(), language, self._tab_size)
+        self._apply_highlight()
+        self.check_problems()
 
     def enable_python_highlight(self):
-        """Le fichier est du Python : coloré si le réglage « coloration » est actif."""
-        self._wants_python = True
-        self._apply_highlight()
+        """Le fichier est du Python (voir :meth:`set_language`)."""
+        self.set_language("Python")
 
     def disable_highlight(self):
-        """Retire la coloration syntaxique."""
-        self._wants_python = False
-        self._apply_highlight()
+        """Retire la coloration syntaxique (fichier sans langage reconnu)."""
+        self.set_language(None)
 
     def _apply_highlight(self) -> None:
-        active = self._wants_python and self._syntax_enabled
-        if active and self._highlighter is None:
-            self._highlighter = PythonHighlighter(self.document(), self.app)
-        elif not active and self._highlighter is not None:
+        cls = HIGHLIGHTERS.get(self._language or "") if self._syntax_enabled else None
+        if self._highlighter is not None and type(self._highlighter) is not cls:
             self._highlighter.setDocument(None)
             self._highlighter = None
+        if cls is not None and self._highlighter is None:
+            self._highlighter = cls(self.document(), self.app)
+
+    def _on_text_changed(self) -> None:
+        if self._language == "JSON" or self._lint_selections:
+            self._lint_timer.start()
+
+    def check_problems(self) -> None:
+        """Vérifie le fichier (un JSON doit se lire) : l'erreur est soulignée,
+        et annoncée par :attr:`problem_changed`."""
+        self._lint_timer.stop()
+        found = editing.json_problem(self.toPlainText()) if self._language == "JSON" else None
+        self._lint_selections = []
+        message = ""
+        if found is not None:
+            line, column, length, text = found
+            message = f"{line + 1}:{column + 1} {text}"
+            self._lint_selections = self._underline(line, column, length, text)
+        self._merge_extra_selections()
+        if message != self.problem:
+            self.problem = message
+            self.problem_changed.emit(message)
+
+    def _underline(self, line: int, column: int, length: int, message: str) -> list:
+        block = self.document().findBlockByNumber(line)
+        if not block.isValid():
+            return []
+        cursor = QTextCursor(block)
+        cursor.movePosition(QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.MoveAnchor, column)
+        cursor.movePosition(QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.KeepAnchor,
+                            max(1, length))
+        fmt = QTextCharFormat()
+        fmt.setUnderlineColor(ThemeManager.instance().get_color("danger"))
+        fmt.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
+        fmt.setToolTip(message)
+        selection = QTextEdit.ExtraSelection()
+        selection.format = fmt
+        selection.cursor = cursor
+        return [selection]
+
+    def _smart_newline(self) -> None:
+        """Entrée : indentation selon le langage (voir :func:`editing.smart_newline`)."""
+        cursor = self.textCursor()
+        cursor.beginEditBlock()
+        cursor.removeSelectedText()
+        block_text = cursor.block().text()
+        column = cursor.positionInBlock()
+        plan = editing.smart_newline(self._language, block_text[:column], block_text[column:],
+                                     self.indent_unit)
+        if plan.clear_line:
+            cursor.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+            cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
+            cursor.removeSelectedText()
+        else:
+            cursor.insertText(plan.text)
+            if plan.back:
+                cursor.movePosition(QTextCursor.MoveOperation.Left,
+                                    QTextCursor.MoveMode.MoveAnchor, plan.back)
+        cursor.endEditBlock()
+        self.setTextCursor(cursor)
+        self.ensureCursorVisible()
 
     # ── Autocomplétion LSP ────────────────────────────────────────────────
 

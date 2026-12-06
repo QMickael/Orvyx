@@ -152,6 +152,8 @@ class CodeEditorTab(BaseEditorTab):
         self.docs.current_changed.connect(self._on_current_changed)
         self.docs.count_changed.connect(self._on_count_changed)
         self.docs.cursor_moved.connect(self.status_bar.update_cursor)
+        self.docs.problem_changed.connect(
+            lambda t, m: self.status_bar.update_problem(m) if t is self.docs.current() else None)
         self.docs.text_changed.connect(lambda t: self._schedule_outline_update(t.editor))
         self.docs.saved.connect(self._formatter.format)
 
@@ -299,12 +301,14 @@ class CodeEditorTab(BaseEditorTab):
         if tab is None:
             self.status_bar.update_cursor(1, 1)
             self.status_bar.update_language("—")
+            self.status_bar.update_problem("")
             self._pending_editor = None
             self.outline.clear_outline()
         else:
             c = tab.editor.textCursor()
             self.status_bar.update_cursor(c.blockNumber() + 1, c.columnNumber() + 1)
             self.status_bar.update_language(tab.language)
+            self.status_bar.update_problem(tab.editor.problem)
             self.status_bar.update_encoding(tab.encoding)
             self.outline.update_outline(tab.editor.toPlainText())
             self._wire_undo_redo(tab.editor)
