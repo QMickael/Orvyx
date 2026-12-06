@@ -29,6 +29,7 @@ from orvyx.core.scene import EntityData
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.transition import fade_spec
 from orvyx.runtime.managers.physics import map_properties
 from orvyx.runtime.tree import translate
 
@@ -258,7 +259,8 @@ def _toggle(runner: ActionRunner, a: dict, c: Context) -> None:
 
 
 def _goto(runner: ActionRunner, a: dict, c: Context) -> None:
-    runner.engine.level.goto(a["scene"], a.get("spawn", ""))
+    runner.engine.level.goto(a["scene"], a.get("spawn", ""),
+                             fade=fade_spec(a.get("fade"), a.get("fade_color")))
 
 
 def _sound(runner: ActionRunner, a: dict, c: Context) -> None:

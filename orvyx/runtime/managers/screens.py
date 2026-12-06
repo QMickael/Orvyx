@@ -753,14 +753,21 @@ class ScreenManager(Manager):
         return screen
 
     def new_game(self) -> None:
-        """Lance le jeu ; après une partie, repart de la première scène."""
-        if self.played:
+        """Lance le jeu ; après une partie, repart de la première scène (au
+        noir d'un fondu)."""
+        if not self.played:
+            self.played = True
+            self.reset()
+            return
+
+        def start() -> None:
             level = getattr(self.engine, "level", None)
             if level is not None:
                 level.goto(0, carry=False)
             self.engine.events.emit("game.new")
-        self.played = True
-        self.reset()
+            self.reset()
+
+        self._fade(start)
 
     def continue_game(self, slot: str | None = None) -> bool:
         """Reprend la sauvegarde (``slot`` : celle-là, sinon la partie).
@@ -773,7 +780,7 @@ class ScreenManager(Manager):
             return False
         self._defeat = None
         self.played = True
-        self.reset()
+        self._fade(self.reset)            # la reprise se fait une fois l'écran couvert
         return True
 
     def restart(self) -> bool:
@@ -787,11 +794,15 @@ class ScreenManager(Manager):
         level = getattr(self.engine, "level", None)
         if path is None or level is None:
             return False
-        level.goto(str(path), carry=False)
         self._defeat = None
         self.played = True
-        self.reset()
-        self.engine.events.emit("game.restart")
+
+        def again() -> None:
+            level.goto(str(path), carry=False)
+            self.reset()
+            self.engine.events.emit("game.restart")
+
+        self._fade(again)
         return True
 
     def load_menus(self) -> dict[str, dict]:
@@ -830,10 +841,24 @@ class ScreenManager(Manager):
                 or self.names != ["game"]:
             return
         try:
-            self.open_menu(DEFEAT_MENU)
+            self.menu(DEFEAT_MENU)
         except KeyError:
             return
-        self.engine.events.emit("game.defeat")
+
+        def show() -> None:
+            if self.names == ["game"]:
+                self.open_menu(DEFEAT_MENU)
+                self.engine.events.emit("game.defeat")
+
+        self._fade(show)
+
+    def _fade(self, then) -> None:
+        """Fait ``then`` au noir d'un fondu (tout de suite sans TransitionManager)."""
+        transition = getattr(self.engine, "transition", None)
+        if transition is None:
+            then()
+        else:
+            transition.fade(then)
 
     def _apply_pause(self) -> None:
         top = self.top

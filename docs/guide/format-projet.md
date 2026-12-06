@@ -17,7 +17,8 @@ Fichier JSON à la racine, nommé d'après le projet :
   "icon": "",
   "engine": {
     "width": 1280, "height": 720, "fps": 60,
-    "fullscreen": false, "render_mode": "linear", "gravity": true
+    "fullscreen": false, "render_mode": "linear", "gravity": true,
+    "transition": {"duration": 0.3, "color": "#000000"}
   },
   "i18n": {"default": "en", "languages": ["en"]},
   "scenes": ["scenes/main.scene"],
@@ -26,7 +27,9 @@ Fichier JSON à la racine, nommé d'après le projet :
 ```
 
 `render_mode` vaut `linear` (mise à l'échelle lisse) ou `nearest` (pixel art).
-La première scène de `scenes` est celle que charge le jeu.
+La première scène de `scenes` est celle que charge le jeu. `transition` règle
+le fondu des changements de scène (voir [Transitions de
+scène](moteur.md#transitions-de-scene)) ; absent, c'est 0,3 s au noir.
 
 ## Les scènes `.scene`
 

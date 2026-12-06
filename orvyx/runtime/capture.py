@@ -104,6 +104,18 @@ def _draw_offscreen(window):
         framebuffer.attach_texture(texture)
         with framebuffer:
             window.on_draw()
-        return texture.get_image_data()
+        return _opaque(texture.get_image_data())
     finally:
         framebuffer.delete()
+
+
+def _opaque(image):
+    """Copie de ``image`` sans transparence : le mélange des éléments
+    translucides (fondu, menus) laisse un alpha incomplet dans le tampon, que
+    l'écran ignore mais qu'un PNG garderait."""
+    from pyglet.image import ImageData
+
+    pitch = image.width * 4
+    data = bytearray(image.get_bytes("RGBA", pitch))
+    data[3::4] = b"\xff" * (len(data) // 4)
+    return ImageData(image.width, image.height, "RGBA", bytes(data), pitch)

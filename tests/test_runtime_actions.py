@@ -8,6 +8,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
+from test_degats_contact import _fin_du_fondu
 from test_runtime_scripts import _engine, _objet, _projet, _tick
 
 from orvyx.core.tilemap import TilemapDocument, TilemapObject
@@ -273,6 +274,7 @@ def test_porte_sans_script(tmp_path):
     action = json.dumps({"action": "goto", "scene": "scenes/maison.scene", "spawn": "Arrivée"})
     _, engine = _jeu(tmp_path, zones=[("Porte", 100, 20, {"action": action})])
     _aller(engine, 115, 35)
+    _fin_du_fondu(engine)
     assert engine.scene_path.name == "maison.scene"
     heros = engine.entities.player.entity
     assert (heros.x, heros.y) == (260, 60)
@@ -298,6 +300,7 @@ def test_porte_de_la_demo_sans_script(tmp_path):
     _tick(engine, 2)
     assert engine.scene_path.name == "village.scene"
     _aller(engine, porte["x"] + porte["width"] / 2, porte["y"] + porte["height"] / 2)
+    _fin_du_fondu(engine)
     assert engine.scene_path.name == "maison.scene"
     entree = engine.level.spawn_point("Entrée")
     heros = engine.entities.player.entity

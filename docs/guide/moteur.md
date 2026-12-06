@@ -277,7 +277,9 @@ Ils se dessinent avec les outils d'objets de TileMapEd (voir le
   donne les murs. Le bord de la carte est un mur.
 - Les autres calques d'objets donnent des **zones** : on y entre sans être arrêté.
 - Une zone avec la propriété `cible` (fichier d'une scène) est une **porte** ;
-  `arrivee` nomme l'objet de la carte d'arrivée où le joueur apparaît.
+  `arrivee` nomme l'objet de la carte d'arrivée où le joueur apparaît ;
+  `transition` et `couleur_transition` remplacent le fondu du projet pour
+  cette porte (voir [Transitions de scène](#transitions-de-scene)).
 - Une zone avec la propriété `dialogue` se lit avec la touche Action (un panneau).
 - Un objet avec la propriété `particules` émet un effet (une cheminée : `fumée`).
 - Une zone avec la propriété `meteo` change la météo (voir [Météo](#meteo)).
@@ -288,6 +290,33 @@ Une carte tournée dans ScenEd (rotation du Transform) l'est aussi dans le jeu,
 avec ses murs et ses zones : elle tourne autour de son coin haut-gauche. Les
 tuiles retournées ou tournées dans Tiled, et les objets tournés, sont lus
 comme dans Tiled.
+
+### Transitions de scène
+
+Chaque changement de scène se fait au noir : l'écran se couvre en 0,3 s, la
+nouvelle scène est chargée et la caméra rejoint le joueur, puis l'écran se
+découvre en 0,3 s. Il en va de même pour une porte, l'action `goto`, « Nouvelle
+partie » (après une première partie), « Continuer », « Reprendre la
+sauvegarde », « Recommencer » et l'ouverture du menu de défaite. Pendant le
+fondu, les touches et la manette sont ignorées : le joueur ne bouge pas, un
+menu ne reçoit pas deux fois la même touche. Une fois l'écran découvert, les
+zones restent ignorées un court instant : arriver sur une porte ne renvoie
+pas aussitôt en arrière.
+
+Le fondu se règle à trois endroits, du plus général au plus précis :
+
+| Où | Réglages |
+|---|---|
+| Manifeste du projet | `"transition": {"duration": 0.3, "color": "#000000"}` dans `engine` ; `"transition": false` : jamais de fondu |
+| Porte (TileMapEd) | propriétés `transition` (secondes, 0 : aucun fondu) et `couleur_transition` (`#rrggbb`) |
+| Action `goto` | réglages `fade` (secondes) et `fade_color` |
+
+La durée est celle de chaque moitié : 0,3 s pour se couvrir, autant pour se
+découvrir. **Jeu → Vérifier le projet** signale une durée ou une couleur mal
+écrite. Un script peut faire son propre fondu :
+`self.engine.transition.fade(lambda: …, duration=0.5, color="#ffffff")` fait
+l'action au noir ; les événements `transition.covered` et `transition.done`
+sont publiés sur le bus.
 
 ## Menus
 
@@ -580,7 +609,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `set` | `var`, `value` (vrai par défaut), `entity` | change une variable |
 | `add` | `var`, `value` (1 par défaut), `entity` | ajoute un nombre à une variable |
 | `toggle` | `var`, `entity` | passe une variable de vrai à faux, ou l'inverse |
-| `goto` | `scene`, `spawn` | va dans une scène, à l'objet de carte `spawn` |
+| `goto` | `scene`, `spawn`, `fade`, `fade_color` | va dans une scène, à l'objet de carte `spawn`, avec un fondu (voir [Transitions de scène](#transitions-de-scene)) |
 | `sound` | `path`, `volume` | joue un son du projet |
 | `dialog` | `key`, `entity`, `speaker` | ouvre un dialogue du fichier de langue |
 | `open_menu` | `menu` (`title`, `pause`, `options`, ou un menu du projet) | ouvre un [menu](#menus-a-soi) |

@@ -7,6 +7,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
+from test_degats_contact import _fin_du_fondu
 from test_runtime_scripts import _engine, _objet, _projet, _tick
 
 from orvyx.core.scene import EntityData, SceneDocument
@@ -214,6 +215,7 @@ def _passer_la_porte(engine, scene_cible):
             break
         _tick(engine)
     assert engine.scene_path.name == Path(scene_cible).name
+    _fin_du_fondu(engine)
     _tick(engine, 30)                                          # délai d'arrivée
 
 

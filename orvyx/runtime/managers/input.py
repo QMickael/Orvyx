@@ -135,10 +135,15 @@ class InputManager(Manager):
                                ("move_up", sy < -STICK_ACTION), ("move_down", sy > STICK_ACTION)):
             if active:
                 down.add(action)
+        transition = getattr(self.engine, "transition", None)
+        blocked = transition is not None and transition.active   # pendant un fondu : rien
+        if blocked:
+            down, stick = set(), (0.0, 0.0)
+            self._keys_down = set()
         self._down = down
         self._stick = stick
         self.mouse_moved, self._moved_in = self._moved_in, False
-        self.clicked, self._clicked_in = self._clicked_in, False
+        self.clicked, self._clicked_in = self._clicked_in and not blocked, False
         self.mouse = self._mouse_in
 
     def shutdown(self) -> None:

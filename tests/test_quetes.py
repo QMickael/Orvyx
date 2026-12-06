@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 from pyglet.window import key
-from test_degats_contact import _aller, _ecoute, _engine, _entite, _heros, _projet, _tick
+from test_degats_contact import (
+    _aller, _ecoute, _engine, _entite, _fin_du_fondu, _heros, _projet, _tick,
+)
 from test_inventaire import _tape, _textes
 
 from orvyx.runtime import actions as fmt
@@ -147,7 +149,7 @@ def test_le_journal_est_dans_la_memoire_de_la_partie(tmp_path):
     assert engine.scripts.game[MEMORY_KEY] == {"pont": {"step": 0, "done": False},
                                                "pain": {"step": 0, "done": True}}
     engine.screens.new_game()                                       # une nouvelle partie le vide
-    _tick(engine, 0.05)
+    _fin_du_fondu(engine)
     assert engine.quests.journal == {}
 
 
@@ -163,7 +165,7 @@ def test_sauvegarde(tmp_path):
     engine = _engine(root)
     _tick(engine, 0.05)
     assert engine.screens.continue_game()
-    _tick(engine, 0.05)
+    _fin_du_fondu(engine)
     assert engine.quests.is_active("pont") and engine.quests.step_of("pont") == 1
     assert engine.quests.is_done("pain")
 

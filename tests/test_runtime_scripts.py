@@ -8,6 +8,8 @@ import textwrap
 import pytest
 from pyglet.window import key
 
+from test_degats_contact import _fin_du_fondu
+
 from orvyx.core import project as core_project
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject
@@ -296,7 +298,7 @@ def test_nouvelle_partie_oublie_la_memoire_et_la_sante(tmp_path):
     engine.screens.show_title()
     _tick(engine)
     _tape(engine, key.RETURN)                                             # Nouvelle partie
-    _tick(engine)
+    _fin_du_fondu(engine)
     assert engine.scripts.game == {"demarrages": 1}
     assert engine.scripts.state_of(engine.scripts.behaviours[0].entity) == {}
     assert engine.entities.player.entity.get_component("Health").props["current"] == 10

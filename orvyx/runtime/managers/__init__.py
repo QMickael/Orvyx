@@ -24,6 +24,7 @@ from orvyx.runtime.managers.saves import SaveManager
 from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
+from orvyx.runtime.managers.transition import TransitionManager
 from orvyx.runtime.managers.ui import UIManager
 from orvyx.runtime.managers.weather import WeatherManager
 from orvyx.runtime.managers.world import WorldManager
@@ -34,7 +35,8 @@ from orvyx.runtime.managers.world import WorldManager
 #: juste après les entrées (un menu ouvert met le monde en pause pour cette
 #: image même), puis les sauvegardes (« Continuer » reprend dans cette
 #: image), les niveaux avant la physique (une nouvelle scène est prête avant
-#: le pas), les actions sans script juste après (elles passent par les
+#: le pas), le fondu juste après (au noir, il fait les changements demandés,
+#: que les niveaux finissent à l'image suivante), les actions sans script juste après (elles passent par les
 #: niveaux, les dialogues, les écrans…), les dialogues avant les entités (le joueur
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
@@ -51,6 +53,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     ScreenManager,
     SaveManager,
     LevelManager,
+    TransitionManager,
     ActionRunner,
     DialogManager,
     ScriptManager,
@@ -74,7 +77,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
-    "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager",
+    "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "TransitionManager",
     "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",

@@ -14,7 +14,7 @@ from orvyx.runtime.managers import (
     AIManager, ActionRunner, CollisionManager, AnimationManager, CameraManager, EntityManager, HealthManager, InputManager, InventoryManager, ObjectManager, QuestManager,
     LevelManager, PhysicsManager, RenderManager, ResourceManager, ScreenManager, UIManager,
     WorldManager, DialogManager, LanguageManager, PreferencesManager, SaveManager, SoundManager,
-    ParticleManager, ScriptManager, WeatherManager,
+    ParticleManager, ScriptManager, TransitionManager, WeatherManager,
 )
 from orvyx.runtime.managers.camera import parse_color
 from orvyx.runtime.project import Project
@@ -99,7 +99,7 @@ def test_engine_managers_par_defaut_dans_l_ordre(root):
     engine = Engine(Project.load(str(root)))
     assert [type(m) for m in engine.managers] == [
         ResourceManager, LanguageManager, PreferencesManager, InputManager, ScreenManager,
-        SaveManager, LevelManager, ActionRunner, DialogManager, ScriptManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
+        SaveManager, LevelManager, TransitionManager, ActionRunner, DialogManager, ScriptManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
         AIManager, HealthManager, InventoryManager, QuestManager, ObjectManager, AnimationManager, ParticleManager, WeatherManager, CameraManager,
         SoundManager, UIManager,
         RenderManager]
