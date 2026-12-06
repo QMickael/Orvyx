@@ -31,6 +31,7 @@ BADGE_ICONS: tuple[tuple[str, str], ...] = (
     ("AudioSource", "entity.audio"),
     ("ParticleEmitter", "particles"),
     ("TilemapRenderer", "file.map"),
+    ("Parallax", "layer.image"),
     ("Brain", "entity.brain"),
     ("Script", "file.code"),
     ("BoxCollider", "view.collider"),

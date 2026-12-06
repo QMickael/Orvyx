@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
+from orvyx.core import parallax as _parallax
 from orvyx.core import particles as _particles
 from orvyx.core.fileio import atomic_write_json
 from orvyx.core.undo import SnapshotUndo
@@ -202,6 +203,33 @@ ComponentData.register_builtin("Camera", [
      "type": "float", "default": 0.0, "min": 0.0, "step": 8.0},
     {"key": "hit_shake", "label": QT_TRANSLATE_NOOP("Components", "Shake when the player is hit (px)"),
      "type": "float", "default": 3.0, "min": 0.0, "step": 1.0},
+])
+
+ComponentData.register_builtin("Parallax", [
+    {"key": "asset", "label": QT_TRANSLATE_NOOP("Components", "Image"), "type": "asset",
+     "default": "", "accept": "*.png *.jpg *.jpeg"},
+    {"key": "factor_x", "label": QT_TRANSLATE_NOOP("Components", "Horizontal scrolling"),
+     "type": "float", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.05},
+    {"key": "factor_y", "label": QT_TRANSLATE_NOOP("Components", "Vertical scrolling"),
+     "type": "float", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.05},
+    {"key": "repeat_x", "label": QT_TRANSLATE_NOOP("Components", "Repeat horizontally"),
+     "type": "bool", "default": True},
+    {"key": "repeat_y", "label": QT_TRANSLATE_NOOP("Components", "Repeat vertically"),
+     "type": "bool", "default": False},
+    {"key": "offset_x", "label": QT_TRANSLATE_NOOP("Components", "Offset X"),
+     "type": "float", "default": 0.0, "step": 8.0},
+    {"key": "offset_y", "label": QT_TRANSLATE_NOOP("Components", "Offset Y"),
+     "type": "float", "default": 0.0, "step": 8.0},
+    {"key": "speed_x", "label": QT_TRANSLATE_NOOP("Components", "Drift (px/s, horizontal)"),
+     "type": "float", "default": 0.0, "step": 5.0},
+    {"key": "speed_y", "label": QT_TRANSLATE_NOOP("Components", "Drift (px/s, vertical)"),
+     "type": "float", "default": 0.0, "step": 5.0},
+    {"key": "depth", "label": QT_TRANSLATE_NOOP("Components", "Depth (larger: further back)"),
+     "type": "int", "default": 0, "min": 0, "max": 99},
+    {"key": "front", "label": QT_TRANSLATE_NOOP("Components", "In front of the scene"),
+     "type": "bool", "default": False},
+    {"key": "opacity", "label": QT_TRANSLATE_NOOP("Components", "Opacity"), "type": "float",
+     "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.1},
 ])
 
 ComponentData.register_builtin("Script", [
@@ -431,6 +459,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
+    "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -451,6 +480,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Dialogue",
     "ParticleEmitter",
     "Brain",
+    "Parallax",
 ]
 
 
@@ -694,6 +724,15 @@ class SceneDocument:
         cx, cy = width / 2, height / 2
 
         if template == "Platformer":
+            for name, asset, props, scale in _parallax.TEMPLATE_LAYERS:
+                layer = EntityData.create(name, 0, 0)
+                layer.add_component("Parallax")
+                layer.get_component("Parallax").props.update(asset=asset, **props)
+                layer.get_component("Transform").props.update(scale_x=scale, scale_y=scale)
+                if name == "Hills":                    # posées en bas de la scène
+                    layer.get_component("Transform").props["y"] = height - 90 * scale
+                doc.entities.append(layer)
+
             player = EntityData.create("Player", cx, cy)
             player.add_component("Sprite")
             player.add_component("RigidBody")

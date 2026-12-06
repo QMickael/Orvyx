@@ -230,25 +230,25 @@ def test_glisser_deposer_modifie_la_scene(tab):
     tree.takeTopLevelItem(tree.indexOfTopLevelItem(item))    # ce que fait le dépôt de Qt
     tab._hierarchy.item_for(joueur.uid).addChild(item)
     tree.entity_dropped.emit(camera.uid)
-    assert [e.name for e in tab._doc.entities] == ["Player"]
+    assert [e.name for e in tab._doc.entities] == ["Sky", "Hills", "Player"]
     assert _entite(tab, "Player").children[0].name == "Camera"
     tab._on_undo()
-    assert [e.name for e in tab._doc.entities] == ["Player", "Camera"]
-    assert tab._hierarchy._tree.topLevelItemCount() == 2
+    assert [e.name for e in tab._doc.entities] == ["Sky", "Hills", "Player", "Camera"]
+    assert tab._hierarchy._tree.topLevelItemCount() == 4
 
 
 def test_selection_multiple_dans_la_hierarchie(tab):
     uids = [e.uid for e in tab._doc.entities]
     tab.on_selection_changed(uids)
-    assert len(tab._hierarchy._tree.selectedItems()) == 2
-    assert tab._inspector._empty_lbl.text() == "2 entities selected"
+    assert len(tab._hierarchy._tree.selectedItems()) == 4
+    assert tab._inspector._empty_lbl.text() == "4 entities selected"
 
 
 def test_supprimer_la_selection(tab):
     joueur = _entite(tab, "Player")
     tab.on_entity_selected(joueur.uid)
     tab._toolbar.action("entity.delete").trigger()
-    assert [e.name for e in tab._doc.entities] == ["Camera"]
+    assert [e.name for e in tab._doc.entities] == ["Sky", "Hills", "Camera"]
     assert tab._selected_uids == [] and tab._inspector._entity is None
 
 
