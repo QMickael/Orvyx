@@ -14,6 +14,7 @@ confirm        Entrée, Espace                   A
 cancel         Retour arrière, X                B
 attack         J, C                             X
 inventory      I, Tab                           Y
+quests         L                                Back
 pause          P, Échap                         Start
 =============  ===============================  ==================
 
@@ -43,6 +44,7 @@ DEFAULT_KEYS: dict[str, tuple[int, ...]] = {
     "cancel": (key.BACKSPACE, key.X),
     "attack": (key.J, key.C),
     "inventory": (key.I, key.TAB),
+    "quests": (key.L,),
     "pause": (key.P, key.ESCAPE),
 }
 
@@ -51,6 +53,7 @@ DEFAULT_BUTTONS: dict[str, tuple[str, ...]] = {
     "cancel": ("b",),
     "attack": ("x",),
     "inventory": ("y",),
+    "quests": ("back",),
     "pause": ("start",),
 }
 

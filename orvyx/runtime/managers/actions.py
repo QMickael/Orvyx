@@ -320,6 +320,28 @@ def _shop(runner: ActionRunner, a: dict, c: Context) -> bool:
     return True
 
 
+def _quest(runner: ActionRunner, a: dict):
+    quests = runner.engine.quests
+    if a["quest"] not in quests.quests:
+        raise ValueError(f"quête inconnue : {a['quest']}")
+    return quests
+
+
+def _quest_start(runner: ActionRunner, a: dict, c: Context) -> bool:
+    _quest(runner, a).start(a["quest"])
+    return True                       # déjà commencée : ce n'est pas une erreur
+
+
+def _quest_step(runner: ActionRunner, a: dict, c: Context) -> bool:
+    _quest(runner, a).step(a["quest"], None if a.get("step") is None else int(a["step"]))
+    return True
+
+
+def _quest_done(runner: ActionRunner, a: dict, c: Context) -> bool:
+    _quest(runner, a).done(a["quest"])
+    return True
+
+
 def _load_game(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.screens.continue_game(a.get("slot"))
 
@@ -415,6 +437,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "load_game": _load_game, "restart": _restart,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
+    "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,
 }
 
 
@@ -484,4 +507,6 @@ _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "health_below": _check_health_below,
     "has_item": lambda runner, cond, c: runner.engine.inventory.has(
         cond["item"], int(cond.get("count", 1))),
+    "quest_active": lambda runner, cond, c: runner.engine.quests.is_active(cond["quest"]),
+    "quest_done": lambda runner, cond, c: runner.engine.quests.is_done(cond["quest"]),
 }

@@ -7,7 +7,7 @@ Commandes d'éditeur (agissent sur l'onglet visé, via ``BaseEditorTab``) :
     file.open, file.save, file.save_as, edit.undo, edit.redo
 
 Commandes de fenêtre (menu principal, barre latérale, raccourcis globaux) :
-    app.save_all, game.play, game.play_scene, game.check, game.items, game.build, game.export,
+    app.save_all, game.play, game.play_scene, game.check, game.items, game.quests, game.build, game.export,
     project.launcher, project.new, project.open, project.close, project.settings,
     app.preferences, app.quit, help.about, help.doc, help.tuto
 """
@@ -213,6 +213,20 @@ class ItemsCommand(Command):
         project.items_dialog(ctx.window).open(ctx.app.project_manager.root)
 
 
+class QuestsCommand(Command):
+    """Ouvre la fenêtre des quêtes du jeu (``quests/*.json``)."""
+    id, text = "game.quests", QT_TRANSLATE_NOOP("MainWindow", "Game Quests…")
+    icon = "game.quests"
+
+    def is_enabled(self, ctx: CommandContext) -> bool:
+        """Disponible avec un projet ouvert."""
+        return ctx.window is not None and ctx.app.project_manager.is_open
+
+    def run(self, ctx: CommandContext) -> None:
+        """Montre les quêtes du projet ouvert."""
+        project.quests_dialog(ctx.window).open(ctx.app.project_manager.root)
+
+
 class BuildCommand(Command):
     """Enregistre tout, puis construit un exécutable (``orvyx build``, PyInstaller)."""
     id, text = "game.build", QT_TRANSLATE_NOOP("MainWindow", "Build Game")
@@ -337,7 +351,8 @@ class QuitCommand(_WindowCommand):
 
 BUILTIN_COMMANDS: tuple[type[Command], ...] = (
     OpenCommand, SaveCommand, SaveAsCommand, UndoCommand, RedoCommand,
-    SaveAllCommand, PlayCommand, PlaySceneCommand, CheckProjectCommand, ItemsCommand, BuildCommand, ExportCommand,
+    SaveAllCommand, PlayCommand, PlaySceneCommand, CheckProjectCommand, ItemsCommand, QuestsCommand,
+    BuildCommand, ExportCommand,
     LauncherCommand, NewProjectCommand, OpenProjectCommand, CloseProjectCommand,
     GameSettingsCommand, PreferencesCommand, AboutCommand, DocumentationCommand,
     TutorialsCommand, QuitCommand,

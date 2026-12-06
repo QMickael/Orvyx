@@ -78,6 +78,20 @@ l'identifiant de l'objet (`items/potion.json` → `potion`) :
 l'utilise ; `consume` : l'utiliser le retire. **Jeu → Objets du jeu…** les
 édite sans ouvrir de JSON (voir [Inventaire](moteur.md#inventaire)).
 
+## Les quêtes `quests/*.json`
+
+Facultatives. Un fichier par quête, son nom de fichier est l'identifiant de la
+quête (`quests/pont.json` → `pont`) :
+
+```json
+{"title": "quest.pont", "description": "quest.pont.desc",
+ "steps": ["quest.pont.1", "quest.pont.2"]}
+```
+
+`title` (obligatoire), `description` et chaque étape de `steps` sont des
+textes ou des clés des fichiers de langue. **Jeu → Quêtes du jeu…** les édite
+sans ouvrir de JSON (voir [Journal de quêtes](moteur.md#journal-de-quetes)).
+
 ## `main.py`
 
 Point d'entrée du jeu, créé avec le projet : il charge le projet et ouvre la

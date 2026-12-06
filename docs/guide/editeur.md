@@ -3,7 +3,7 @@
 ## La fenêtre
 
 - **Menu Jeu** : projets (lanceur, nouveau, importer, fermer), tout enregistrer,
-  lancer, vérifier, objets du jeu, compiler et exporter le jeu, quitter.
+  lancer, vérifier, objets du jeu, quêtes du jeu, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
   de CodEd, grille de TileMapEd, dossier des projets…
 - **Barre de gauche** : les six éditeurs ; dessous, **Tout enregistrer** et
@@ -27,8 +27,8 @@ la liste se filtre au fur et à mesure.
 |---|---|
 | Inspecteur de ScenEd | Brain : zone d'errance, chemin de ronde ; Dialogue : clé |
 | États de l'IA | zone, ronde, actions d'entrée et de sortie, conditions des transitions |
-| Actions (partout) | `var`, `entity`, `scene`, `spawn` (objets de la scène choisie), `path` (sons), `key` (dialogues), `menu`, `to`, `effect` |
-| Conditions (partout) | variable, scène, zone |
+| Actions (partout) | `var`, `entity`, `scene`, `spawn` (objets de la scène choisie), `path` (sons), `key` (dialogues), `menu`, `to`, `effect`, `item`, `quest` |
+| Conditions (partout) | variable, scène, zone, objet, quête |
 | TileMapEd, propriétés | `cible`, `arrivee` (objets de la scène visée), `dialogue`, `particules`, `meteo` |
 | ScreenEd | texte d'un élément (clés de texte), actions, condition « Affiché si » |
 
@@ -51,6 +51,19 @@ aperçu), s'empile, prix, disparaît quand on l'utilise, et les actions quand on
 l'utilise (le même éditeur que dans LangEd). Chaque changement est enregistré
 tout de suite. Voir [Inventaire](moteur.md#inventaire).
 
+### Quêtes du jeu
+
+**Jeu → Quêtes du jeu…** ouvre la liste des quêtes (`quests/*.json`) : ＋ en
+crée une (son identifiant devient le nom du fichier), － la supprime. Pour la
+quête choisie : titre et description (un texte, ou une clé des fichiers de
+langue, avec sa traduction en dessous), puis la liste des étapes : ＋ ajoute
+une étape après celle choisie, － la retire, ↑ et ↓ la déplacent ; un
+double-clic modifie son texte. Chaque changement est enregistré tout de suite.
+Les actions `quest_start`, `quest_step`, `quest_done` et les conditions
+`quest_active`, `quest_done` se choisissent dans l'éditeur d'actions (LangEd,
+ScreenEd, états de l'IA), avec la liste des quêtes du projet. Voir
+[Journal de quêtes](moteur.md#journal-de-quetes).
+
 ### Vérifier le projet
 
 **Jeu → Vérifier le projet** enregistre tout, puis cherche les références
@@ -66,7 +79,10 @@ cassées, qui sinon ne se verraient qu'en jeu :
 - une zone d'errance ou un chemin de ronde de l'IA introuvables dans les cartes
   de la scène, un état d'IA invalide ;
 - une action ou une condition mal écrite (JSON invalide, réglage manquant), une
-  entité ou un objet de carte qu'elle nomme et qui n'existe pas ;
+  entité, un objet de carte, un objet du jeu ou une quête qu'elle nomme et qui
+  n'existe pas ;
+- un objet du jeu ou une quête illisible ou mal formé (une quête sans titre,
+  des étapes qui ne sont pas des textes) ;
 - une erreur de syntaxe dans un script.
 
 Ce sont des **erreurs**. Les **avertissements** signalent plutôt un oubli :

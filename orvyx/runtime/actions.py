@@ -105,6 +105,10 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("take", ("item",), ("count",),
                "Take items from the player (fails if there are not enough)"),
     ActionSpec("use_item", ("item",), (), "The player uses an item (its use actions)"),
+    ActionSpec("quest_start", ("quest",), (), "Start a quest (announced on screen)"),
+    ActionSpec("quest_step", ("quest",), ("step",),
+               "Move a quest to its next step (or to step, from 0)"),
+    ActionSpec("quest_done", ("quest",), (), "Complete a quest (announced on screen)"),
     ActionSpec("buy", ("item",), ("price", "count"),
                "Buy an item (its price by default); fails without enough money"),
     ActionSpec("sell", ("item",), ("price",), "Sell an item (half its price by default)"),
@@ -122,6 +126,8 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "in_zone": ("zone",),         # l'entité (``entity``, par défaut le joueur) est dans la zone
     "saved": (),                  # une sauvegarde existe
     "has_item": ("item",),        # le joueur a l'objet (``count`` : au moins tant)
+    "quest_active": ("quest",),   # la quête est en cours
+    "quest_done": ("quest",),     # la quête est terminée
     "title_screen": (),           # le jeu a un menu titre
     "languages": (),              # le jeu propose plusieurs langues
     "player_near": ("distance",), # le joueur est à moins de ``distance`` pixels de l'entité

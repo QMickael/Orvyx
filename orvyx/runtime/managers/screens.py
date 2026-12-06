@@ -47,6 +47,8 @@ DEFEAT_MENU = "defeat"
 INVENTORY_MENU = "inventory"
 #: Menu de la boutique (action ``shop``).
 SHOP_MENU = "shop"
+#: Journal de quêtes (touche ``quests``, ou depuis la pause).
+QUESTS_MENU = "quests"
 
 log = logging.getLogger(__name__)
 
@@ -146,10 +148,10 @@ class GameScreen(Screen):
         inp = self.engine.input
         if inp.pressed("pause"):
             self.manager.push(PauseScreen(self.manager))
-        elif inp.pressed("inventory"):
+        elif inp.pressed("inventory") or inp.pressed("quests"):
             dialog = getattr(self.engine, "dialog", None)
             if dialog is None or not dialog.active:
-                self.manager.open_menu(INVENTORY_MENU)
+                self.manager.open_menu(INVENTORY_MENU if inp.pressed("inventory") else QUESTS_MENU)
 
 
 class MenuScreen(Screen):
@@ -557,6 +559,52 @@ class ShopScreen(InventoryScreen):
         MenuScreen.update(self, dt)
 
 
+class QuestsScreen(MenuScreen):
+    """Journal de quêtes (menu ``quests``).
+
+    L'élément d'``id`` ``active`` devient, pour chaque quête en cours, son titre
+    et son étape (le texte de ``active`` reste quand il n'y en a pas) ;
+    ``finished`` devient une ligne par quête terminée, sous ``finished_title``
+    (tous deux cachés s'il n'y en a pas).
+    """
+
+    def __init__(self, manager: ScreenManager) -> None:
+        super().__init__(manager, QUESTS_MENU)
+
+    @property
+    def elements(self) -> list[dict]:
+        """Les éléments du menu, avec les quêtes du journal."""
+        quests = getattr(self.engine, "quests", None)
+        active = quests.active() if quests is not None else []
+        finished = quests.finished() if quests is not None else []
+        elements: list[dict] = []
+        for element in super().elements:
+            kind = element.get("id")
+            rest = {k: v for k, v in element.items() if k not in ("id", "text")}
+            if kind == "active" and active:
+                for quest in active:
+                    elements.append({**rest, "id": f"quest:{quest}", "text": quests.title(quest)})
+                    step = quests.step_text(quest)
+                    if step:
+                        elements.append({**rest, "id": f"step:{quest}", "text": f"→ {step}",
+                                         "size": 16, "margin": 8})
+            elif kind in ("finished_title", "finished") and not finished:
+                continue
+            elif kind == "finished":
+                elements.extend({**rest, "id": f"done:{quest}", "text": f"✓ {quests.title(quest)}"}
+                                for quest in finished)
+            else:
+                elements.append(element)
+        return elements
+
+    def update(self, dt: float) -> None:
+        """La touche du journal le referme."""
+        if self.engine.input.pressed("quests"):
+            self.manager.pop()
+            return
+        super().update(dt)
+
+
 class OptionsScreen(MenuScreen):
     """Options (menu ``options``) : plein écran, langue, volumes."""
 
@@ -567,7 +615,7 @@ class OptionsScreen(MenuScreen):
 #: Écrans des menus du moteur (les autres menus sont des :class:`MenuScreen`).
 SCREEN_CLASSES: dict[str, type[MenuScreen]] = {
     "title": TitleScreen, "pause": PauseScreen, "options": OptionsScreen,
-    "inventory": InventoryScreen, "shop": ShopScreen,
+    "inventory": InventoryScreen, "shop": ShopScreen, "quests": QuestsScreen,
 }
 
 
