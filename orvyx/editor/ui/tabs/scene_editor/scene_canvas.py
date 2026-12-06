@@ -19,7 +19,7 @@ la scène, qui ne suit pas le thème de l'éditeur.
 """
 
 from __future__ import annotations
-from orvyx.editor.i18n import translate
+from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 
 import math
 from pathlib import Path
@@ -476,7 +476,9 @@ class SceneCanvasWidget(QWidget):
             return
 
         if not self._transform_undo_pushed:
-            self._doc.push_undo()
+            text = (QT_TRANSLATE_NOOP("SceneEd", "Rotate {name}") if self._active_handle == "rotate"
+                    else QT_TRANSLATE_NOOP("SceneEd", "Resize {name}"))
+            self._doc.push_undo(translate("SceneEd", text).format(name=entity.name))
             self._transform_undo_pushed = True
 
         if self._active_handle == "rotate":
@@ -629,7 +631,11 @@ class SceneCanvasWidget(QWidget):
 
         if self._is_dragging_entity and self._drag_origin_by_uid and self._doc:
             if not self._drag_undo_pushed:
-                self._doc.push_undo()
+                moved = [self._doc.find_entity(u) for u in self._drag_origin_by_uid]
+                names = [e.name for e in moved if e is not None]
+                label = (translate("SceneEd", "Move {name}").format(name=names[0]) if len(names) == 1
+                         else translate("SceneEd", "Move {count} entities").format(count=len(names)))
+                self._doc.push_undo(label)
                 self._drag_undo_pushed = True
             delta_screen = pos - self._drag_start_screen
             dx = delta_screen.x() / self._zoom

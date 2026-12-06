@@ -25,11 +25,12 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QMainWindow, QMenuBar, QMessageBox, QVBoxLayout
 
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.ui.common.undo_keys import UndoKeys
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
@@ -57,6 +58,10 @@ VIEW_OPTIONS = {
     "view.colliders": ("set_show_colliders", True),
     "view.cameras":   ("set_show_cameras",   True),
 }
+
+
+#: Durée du message « Annulé : … » dans la barre d'état (ms).
+UNDO_MESSAGE_MS = 3000
 
 
 class SceneStatusBar(OrvyxStatusBar):
@@ -104,6 +109,8 @@ class SceneEditorTab(BaseEditorTab):
         app.project_manager.project_closed.connect(self._on_project_closed)
 
         self._setup_ui()
+        # Ctrl+Z / Ctrl+Y défont la scène, même depuis un champ de l'inspecteur
+        self._undo_keys = UndoKeys(self, self._on_undo, self._on_redo)
         self._set_tool("select")
         for action_id, (_setter, default) in VIEW_OPTIONS.items():
             self._set_view_option(action_id, default)
@@ -329,6 +336,8 @@ class SceneEditorTab(BaseEditorTab):
         self._build_menu()
         self._update_scene_label()
         self._status.set_field("tool", translate("SceneEd", TOOLS[self._current_tool][0]))
+        # « Annuler : … », une fois la barre d'outils retraduite
+        QTimer.singleShot(0, self, self._refresh_toolbar_state)     # annulé si l'onglet disparaît
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Outils et affichage
@@ -375,7 +384,6 @@ class SceneEditorTab(BaseEditorTab):
         self._refresh_toolbar_state()
 
     def _on_brain_changed(self, _uid: str) -> None:
-        self._inspector.end_edit_group()               # chaque panneau son point d'annulation
         self._canvas.update()
         self._refresh_toolbar_state()
 
@@ -424,7 +432,10 @@ class SceneEditorTab(BaseEditorTab):
             controller.set_debug("ai", self._debug_ai)
 
     def _on_reparent_requested(self, uid: str, parent_uid, index: int) -> None:
-        if self._doc is not None and self._doc.reparent_entity(uid, parent_uid, index):
+        entity = self._doc.find_entity(uid) if self._doc is not None else None
+        label = translate("SceneEd", "Move {name} in the hierarchy").format(
+            name=entity.name if entity else "")
+        if self._doc is not None and self._doc.reparent_entity(uid, parent_uid, index, label=label):
             self._refresh_panels()
         else:
             self._hierarchy.refresh()           # déplacement refusé : l'arbre revient
@@ -728,14 +739,39 @@ class SceneEditorTab(BaseEditorTab):
                 self._save_scene(path)
 
     def _on_undo(self) -> None:
+        label = self._doc.undo_text if self._doc else ""
         if self._doc and self._doc.undo():
             self._refresh_panels()
+            if label:
+                self._status.show_message(QT_TRANSLATE_NOOP("SceneEd", "Undone: {action}"),
+                                          UNDO_MESSAGE_MS, action=label)
         self._refresh_toolbar_state()
 
     def _on_redo(self) -> None:
+        label = self._doc.redo_text if self._doc else ""
         if self._doc and self._doc.redo():
             self._refresh_panels()
+            if label:
+                self._status.show_message(QT_TRANSLATE_NOOP("SceneEd", "Redone: {action}"),
+                                          UNDO_MESSAGE_MS, action=label)
         self._refresh_toolbar_state()
+
+    def _show_undo_texts(self) -> None:
+        """« Annuler : Déplacer l'état Ronde » dans le menu et l'infobulle."""
+        tb = self._toolbar
+        has_doc = self._doc is not None
+        for action_id, base, done in (
+                ("edit.undo", QT_TRANSLATE_NOOP("SceneEd", "Undo"),
+                 self._doc.undo_text if has_doc else ""),
+                ("edit.redo", QT_TRANSLATE_NOOP("SceneEd", "Redo"),
+                 self._doc.redo_text if has_doc else "")):
+            action = tb.action(action_id)
+            text = (translate("SceneEd", "{command}: {action}").format(
+                        command=translate("SceneEd", base), action=done) if done
+                    else translate("SceneEd", base))
+            action.setText(text)
+            shortcut = action.shortcut().toString()
+            action.setToolTip(f"{text} ({shortcut})" if shortcut else text)
 
     def _on_add_entity(self) -> None:
         """Nouvelle entité racine, au centre de la scène."""
@@ -743,7 +779,7 @@ class SceneEditorTab(BaseEditorTab):
             return
         entity = EntityData.create(translate("SceneEd", "Entity"),
                                    x=self._doc.width / 2, y=self._doc.height / 2)
-        self._doc.add_entity(entity, parent_uid=None)
+        self._doc.add_entity(entity, parent_uid=None, label=self._add_label(entity))
         self._refresh_panels()
         self.on_entity_selected(entity.uid)
 
@@ -756,7 +792,7 @@ class SceneEditorTab(BaseEditorTab):
         sprite = entity.add_component("Sprite")
         pm = self.app.project_manager
         sprite.props["asset"] = relative_asset(path, pm.root if pm.is_open else None)
-        self._doc.add_entity(entity, parent_uid=None)
+        self._doc.add_entity(entity, parent_uid=None, label=self._add_label(entity))
         self._refresh_panels()
         self.on_entity_selected(entity.uid)
         self._canvas.setFocus()
@@ -767,7 +803,7 @@ class SceneEditorTab(BaseEditorTab):
         if parent is None:
             return
         entity = EntityData.create(translate("SceneEd", "Entity"), x=parent.x, y=parent.y)
-        self._doc.add_entity(entity, parent_uid=parent_uid)
+        self._doc.add_entity(entity, parent_uid=parent_uid, label=self._add_label(entity))
         self._refresh_panels()
         self.on_entity_selected(entity.uid)
 
@@ -779,7 +815,9 @@ class SceneEditorTab(BaseEditorTab):
         """Suppression ciblée (menu contextuel de la hiérarchie)."""
         if self._doc is None:
             return
-        self._doc.remove_entity(uid)
+        entity = self._doc.find_entity(uid)
+        self._doc.remove_entity(uid, label=translate("SceneEd", "Delete {name}").format(
+            name=entity.name if entity else ""))
         remaining = [u for u in self._selected_uids if u != uid]
         self._refresh_panels()
         self.on_selection_changed(remaining)
@@ -788,27 +826,49 @@ class SceneEditorTab(BaseEditorTab):
         """Suppression de toute la sélection courante (barre d'outils / Suppr)."""
         if self._doc is None or not self._selected_uids:
             return
+        label, group = self._many_label(QT_TRANSLATE_NOOP("SceneEd", "Delete {name}"),
+                                       QT_TRANSLATE_NOOP("SceneEd", "Delete {count} entities"))
         for uid in list(self._selected_uids):
-            self._doc.remove_entity(uid)
+            self._doc.remove_entity(uid, label=label, group=group)     # une seule étape
+        self._doc.end_undo_group()
         self._refresh_panels()
         self.on_selection_changed([])
 
     def _on_duplicate_entity_uid(self, uid: str) -> None:
         if self._doc is None:
             return
-        clone = self._doc.duplicate_entity(uid)
+        entity = self._doc.find_entity(uid)
+        clone = self._doc.duplicate_entity(uid, label=translate("SceneEd", "Duplicate {name}").format(
+            name=entity.name if entity else ""))
         if clone:
             self._refresh_panels()
             self.on_entity_selected(clone.uid)
+
+    @staticmethod
+    def _add_label(entity: EntityData) -> str:
+        return translate("SceneEd", "Add {name}").format(name=entity.name)
+
+    def _many_label(self, one: str, many: str) -> tuple[str, object]:
+        """Libellé d'une opération sur la sélection (``one`` : une entité,
+        ``many`` : plusieurs) et clé qui en fait une seule étape d'annulation."""
+        entities = [e for e in (self._doc.find_entity(u) for u in self._selected_uids) if e]
+        if len(entities) == 1:
+            label = translate("SceneEd", one).format(name=entities[0].name)
+        else:
+            label = translate("SceneEd", many).format(count=len(entities))
+        return label, object()
 
     def _on_duplicate_entity(self) -> None:
         if self._doc is None or not self._selected_uids:
             return
         clones = []
+        label, group = self._many_label(QT_TRANSLATE_NOOP("SceneEd", "Duplicate {name}"),
+                                       QT_TRANSLATE_NOOP("SceneEd", "Duplicate {count} entities"))
         for uid in list(self._selected_uids):
-            clone = self._doc.duplicate_entity(uid)
+            clone = self._doc.duplicate_entity(uid, label=label, group=group)   # une seule étape
             if clone:
                 clones.append(clone.uid)
+        self._doc.end_undo_group()
         self._refresh_panels()
         self.on_selection_changed(clones)
 
@@ -893,6 +953,7 @@ class SceneEditorTab(BaseEditorTab):
         tb.action("file.save").setEnabled(has_doc)
         tb.action("edit.undo").setEnabled(has_doc and self._doc.can_undo)
         tb.action("edit.redo").setEnabled(has_doc and self._doc.can_redo)
+        self._show_undo_texts()
         tb.action("entity.add").setEnabled(has_doc)
         tb.action("entity.delete").setEnabled(has_sel)
         tb.action("entity.duplicate").setEnabled(has_sel)
