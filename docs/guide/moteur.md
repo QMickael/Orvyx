@@ -44,6 +44,32 @@ trembler la vue (`intensity` en pixels, 4 par défaut ; `duration` en
 secondes, 0,3 par défaut) : une explosion, un éboulement… Un script peut
 aussi appeler `self.engine.camera.shake(6, 0.4)`.
 
+### Fond en parallaxe
+
+Une entité avec un composant **Parallaxe** est un calque d'image qui défile
+moins vite que le monde quand la caméra bouge : un ciel fixe, des montagnes
+lentes, des collines un peu plus rapides. Le modèle de projet **Platformer**
+en a deux : un ciel avec des nuages, et des collines.
+
+| Réglage | Effet |
+|---|---|
+| Image | l'image du calque (PNG, JPEG) ; sa taille est multipliée par l'échelle du Transform |
+| Défilement horizontal / vertical | part du déplacement de la caméra que le calque suit : 0, il reste fixe à l'écran (un ciel) ; 0,5, il va deux fois moins vite que le monde ; 1, comme le monde ; plus de 1, plus vite (un premier plan) |
+| Répéter horizontalement / verticalement | l'image se répète pour couvrir toute la vue, sans fente entre deux copies |
+| Décalage X / Y | décale le calque par rapport à la position de l'entité |
+| Dérive (px/s) | défilement continu, même quand la caméra ne bouge pas : des nuages qui passent (la dérive s'arrête quand le jeu est en pause) |
+| Profondeur | ordre des calques : plus grande, plus loin derrière |
+| Devant la scène | le calque passe devant les personnages (du feuillage au premier plan) ; sinon, il est derrière la carte |
+| Opacité | de 0 à 1 |
+
+**Placement** : quand la vue montre le coin haut-gauche du niveau, le calque
+est là où l'entité est posée dans ScenEd (le coin haut-gauche de l'image à la
+position de l'entité) ; ensuite, il glisse avec la caméra selon son facteur.
+ScenEd montre les calques dans la scène, comme au départ du jeu quand la vue
+est centrée sur la scène ; déplacer la vue les fait glisser comme en jeu.
+
+![Le ciel et les collines du modèle Platformer dans ScenEd](images/parallaxe-scened.png)
+
 ## Comportements des PNJ et des ennemis
 
 Le composant **Cerveau** (*Brain*) fait agir une entité sans script. On choisit

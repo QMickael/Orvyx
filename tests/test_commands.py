@@ -206,10 +206,11 @@ def test_les_editeurs_passent_par_les_commandes(window, onglet, monkeypatch):
 
 def test_annuler_dans_l_editeur_affiche(window, projet):
     scened = window.scene_editor_tab
+    avant = len(scened._doc.entities)
     scened._toolbar.action("entity.add").trigger()
-    assert len(scened._doc.entities) == 3
+    assert len(scened._doc.entities) == avant + 1
     scened._toolbar.action("edit.undo").trigger()
-    assert len(scened._doc.entities) == 2
+    assert len(scened._doc.entities) == avant
 
 
 # ── Raccourcis ────────────────────────────────────────────────────────────────

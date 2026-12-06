@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from orvyx.core.fileio import atomic_write_json
+from orvyx.core.parallax import write_template_images
 from orvyx.core.scene import SceneDocument
 
 PROJECT_EXTENSION = ".orvyx"
@@ -93,6 +94,8 @@ def create_project(name: str, location: str | Path, *,
 
     SceneDocument.from_template(template, name="main", width=width, height=height) \
         .save(root / MAIN_SCENE)
+    if template == "Platformer":
+        write_template_images(root)                  # ciel et collines en parallaxe
 
     (root / "main.py").write_text(_MAIN_PY_TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
 

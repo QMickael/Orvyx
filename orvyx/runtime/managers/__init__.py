@@ -14,6 +14,7 @@ from orvyx.runtime.managers.inventory import InventoryManager
 from orvyx.runtime.managers.language import LanguageManager
 from orvyx.runtime.managers.level import LevelManager
 from orvyx.runtime.managers.objects import ObjectManager
+from orvyx.runtime.managers.parallax import ParallaxManager
 from orvyx.runtime.managers.particles import ParticleManager
 from orvyx.runtime.managers.physics import PhysicsManager
 from orvyx.runtime.managers.preferences import PreferencesManager
@@ -70,6 +71,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     ParticleManager,
     WeatherManager,
     CameraManager,
+    ParallaxManager,
     SoundManager,
     UIManager,
     RenderManager,
@@ -78,7 +80,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "TransitionManager",
-    "Manager", "ObjectManager", "ParticleManager", "PhysicsManager", "PreferencesManager", "QuestManager",
+    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PreferencesManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
     "WeatherManager", "WorldManager",

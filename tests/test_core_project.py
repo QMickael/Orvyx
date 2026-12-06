@@ -63,8 +63,8 @@ def test_runtime_charge_un_projet_cree(tmp_path):
 
     scene = SceneDocument.load(projet.scene_path())
     assert scene.name == "main"
-    assert [e.name for e in scene.entities] == ["Player", "Camera"]
-    assert scene.entities[0].has_component("RigidBody")
+    assert [e.name for e in scene.entities] == ["Sky", "Hills", "Player", "Camera"]
+    assert scene.entities[2].has_component("RigidBody")
 
 
 def test_runtime_projet_introuvable(tmp_path):

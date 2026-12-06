@@ -43,6 +43,7 @@ from orvyx.editor.ui.tabs.scene_editor.ai_overlay import AIOverlay
 from orvyx.editor.ui.tabs.scene_editor.entity_labels import (
     BADGE_R, badge_icon, place_labels, spread_badges,
 )
+from orvyx.core import parallax as calc_parallax
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import SpriteImageCache
 from orvyx.editor.ui.tabs.scene_editor.tilemap_images import TilemapImageCache
 
@@ -954,13 +955,59 @@ class SceneCanvasWidget(QWidget):
         if self._doc is None:
             return
         entities = [e for e in self._doc.all_entities() if e.visible]
-        # Les cartes d'abord : elles servent de fond aux autres entités
+        # Les fonds en parallaxe d'abord, puis les cartes : le fond des autres entités
+        layers = [(calc_parallax.layer_props(e.get_component("Parallax").props), e)
+                  for e in entities if e.has_component("Parallax")]
+        layers.sort(key=lambda pe: -pe[0]["depth"])                   # du plus loin au plus près
+        fronts = [e for p, e in layers if p["front"]]
+        for props, entity in layers:
+            if not props["front"]:
+                self._draw_parallax(painter, entity)
         for entity in entities:
             img = self._tilemap_image(entity)
             if img is not None:
                 self._draw_tilemap_image(painter, entity, img)
         for entity in entities:
             self._draw_entity(painter, entity)
+        for entity in fronts:
+            self._draw_parallax(painter, entity)
+
+    def parallax_tiles(self, entity: EntityData) -> list[QRectF]:
+        """Copies de l'image d'un calque en parallaxe dans la scène, en
+        coordonnées du monde : comme en jeu quand la vue est centrée sur la
+        scène, puis le calque glisse quand on déplace la vue."""
+        comp = entity.get_component("Parallax")
+        props = calc_parallax.layer_props(comp.props) if comp else None
+        img = self._sprite_images.image(props["asset"], self._asset_root) if props else None
+        if img is None or self._doc is None:
+            return []
+        w, h = self._sprite_size(entity, img)
+        w, h = abs(w), abs(h)
+        center = self.screen_to_world(self.width() / 2, self.height() / 2)
+        size = (float(self._doc.width), float(self._doc.height))
+        origin = calc_parallax.layer_origin(
+            (entity.x + props["offset_x"], entity.y + props["offset_y"]),
+            (props["factor_x"], props["factor_y"]), (center.x(), center.y()), size)
+        rects = calc_parallax.tiles(origin, (w, h), (0.0, 0.0, *size),
+                                    (props["repeat_x"], props["repeat_y"]), self._zoom)
+        return [QRectF(*r) for r in rects]
+
+    def _draw_parallax(self, painter: QPainter, entity: EntityData) -> None:
+        rects = self.parallax_tiles(entity)
+        if not rects:
+            return
+        props = calc_parallax.layer_props(entity.get_component("Parallax").props)
+        img = self._sprite_images.image(props["asset"], self._asset_root)
+        painter.save()
+        top_left = self.world_to_screen(0, 0)
+        painter.setClipRect(QRectF(top_left.x(), top_left.y(),
+                                   self._doc.width * self._zoom, self._doc.height * self._zoom))
+        painter.setOpacity(props["opacity"] * (180 if entity.locked else 255) / 255)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)   # pixel art net
+        for r in rects:
+            p = self.world_to_screen(r.x(), r.y())
+            painter.drawImage(QRectF(p.x(), p.y(), r.width() * self._zoom, r.height() * self._zoom), img)
+        painter.restore()
 
     def _draw_entity(self, painter: QPainter, entity: EntityData) -> None:
         sx, sy = self.world_to_screen(entity.x, entity.y).x(), \
