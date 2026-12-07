@@ -6,7 +6,7 @@
   lancer, vérifier, objets du jeu, quêtes du jeu, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
   de CodEd, grille de TileMapEd, dossier des projets…
-- **Barre de gauche** : les six éditeurs ; dessous, **Tout enregistrer** et
+- **Barre de gauche** : les sept éditeurs ; dessous, **Tout enregistrer** et
   **Lancer le jeu** / **Arrêter le jeu**.
 
 Chaque éditeur a ses propres menus, sa barre d'outils et sa barre d'état. Ses
@@ -105,16 +105,18 @@ cassées, qui sinon ne se verraient qu'en jeu :
   n'existe pas ;
 - un objet du jeu ou une quête illisible ou mal formé (une quête sans titre,
   des étapes qui ne sont pas des textes) ;
+- un graphe de nœuds illisible, un nœud invalide, un lien impossible, une
+  boucle, ou un graphe lancé (action `graph`) absent ou sans l'événement voulu ;
 - une erreur de syntaxe dans un script.
 
 Ce sont des **erreurs**. Les **avertissements** signalent plutôt un oubli :
 traduction manquante, état d'IA jamais atteint, branche de dialogue
-impossible, texte de menu qui ressemble à une clé inconnue.
+impossible, nœud qu'aucun événement n'exécute, texte de menu qui ressemble à une clé inconnue.
 
 Un double-clic sur un problème ouvre son fichier au bon endroit : l'entité
 dans ScenEd (et l'état fautif dans le panneau des états de l'IA), l'objet
 dans TileMapEd, le dialogue ou le texte dans LangEd, l'élément dans ScreenEd,
-la ligne dans CodEd. **Vérifier de nouveau** relance la vérification après
+le nœud dans LogicEd, la ligne dans CodEd. **Vérifier de nouveau** relance la vérification après
 correction. La même vérification existe en ligne de commande : `orvyx check`.
 
 ## ScenEd
@@ -407,6 +409,46 @@ construits à la souris.
 Toutes les modifications s'annulent (++ctrl+z++). **Aperçu dans le jeu**
 (▶, ou ++shift+f5++ quand ScreenEd est affiché) enregistre le menu et lance le
 jeu directement sur lui.
+
+## LogicEd
+
+La logique du jeu **en nœuds**, sans script : des graphes `logic/*.graph`,
+construits à la souris. Un graphe se traduit en [actions](moteur.md#actions-sans-script) :
+il fait exactement ce que ferait la même liste écrite à la main, et les deux
+peuvent servir côte à côte. L'action `graph` lance un graphe depuis une zone,
+un menu, un dialogue ou un script (voir [Graphes de nœuds](moteur.md#graphes-de-nuds)).
+
+- **Graphes** (à gauche) : ceux du projet ; double-clic pour en ouvrir un.
+  **Nouveau graphe** (++ctrl+n++) en crée un, avec un événement `start`.
+- **Nœuds** : la palette, par catégorie (événements, déroulement, actions,
+  conditions), avec une **recherche** (++ctrl+f++) ; ++enter++ ajoute le
+  premier nœud trouvé, un double-clic celui choisi. Si un seul nœud est
+  choisi, le nouveau se place à sa droite et se relie à sa première sortie
+  libre : on enchaîne une suite d'actions au clavier. Un clic droit sur le
+  fond ajoute un nœud à cet endroit.
+- **Le graphe** : glisser un nœud le déplace ; tirer d'un port à un autre
+  crée un lien. Les ports **triangles** sont l'ordre d'exécution (une sortie
+  mène à un seul nœud), les **ronds** des conditions (vrai ou faux) qu'on
+  relie au « si » d'un nœud Condition. Un lien entre deux sortes de ports
+  différentes est refusé. Rectangle sur le fond ou ++ctrl++ + clic : sélection
+  multiple ; molette : zoom ; bouton du milieu, ou ++space++ + glisser :
+  déplacer la vue ; ++ctrl+0++ montre tout le graphe.
+- **Cadres de commentaire** (++c++) : autour des nœuds choisis ; déplacer un
+  cadre emmène les nœuds qu'il contient, son coin le redimensionne.
+- **Inspecteur** (à droite) : les réglages du nœud choisi (nom de
+  l'événement ; action et réglages, avec les listes du projet comme dans
+  LangEd ; condition ; durée ; nombre de sorties). Sans nœud choisi : les
+  **problèmes** du graphe (double-clic : aller au nœud) et sa **traduction**
+  en actions, événement par événement.
+- Un nœud **invalide** (action inconnue, réglage manquant, boucle…) a un bord
+  rouge et un ⚠ ; son infobulle dit pourquoi. Un nœud que rien n'exécute a un
+  bord jaune. La [vérification du projet](#verifier-le-projet) lit aussi les
+  graphes et ouvre le bon nœud.
+
+++ctrl+c++, ++ctrl+x++, ++ctrl+v++ (au centre de la vue), ++ctrl+d++
+(dupliquer), ++delete++ ; toutes les modifications s'annulent (++ctrl+z++).
+Le presse-papiers contient du JSON : on peut coller des nœuds d'un graphe à
+l'autre.
 
 ## Thèmes et langue
 

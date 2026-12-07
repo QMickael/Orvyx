@@ -3,7 +3,7 @@ main_window.py — Fenêtre principale de l'éditeur Orvyx.
 
 Elle se limite à l'assemblage : actions et menus (des commandes, voir
 ``orvyx.editor.commands``), barre latérale (onglets des éditeurs, boutons),
-les six éditeurs, et les connexions entre eux. Le travail est ailleurs :
+les sept éditeurs, et les connexions entre eux. Le travail est ailleurs :
 
 * commandes : ``orvyx/editor/commands`` (projet : ``commands/project.py``) ;
 * lancement du jeu : ``backend/play_controller.py`` ;
@@ -24,6 +24,7 @@ from orvyx.editor.ui.sidebar import EditorSidebar, HorizontalTabBar  # noqa: F40
 from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
 from orvyx.editor.ui.tabs.language_editor.language_editor_tab import LanguageEditorTab
+from orvyx.editor.ui.tabs.logic_editor.logic_editor_tab import LogicEditorTab
 from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
 from orvyx.editor.ui.tabs.screen_editor.screen_editor_tab import ScreenEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
@@ -38,15 +39,12 @@ TAB_TITLES = (
     QT_TRANSLATE_NOOP("MainWindow", "CodEd"),
     QT_TRANSLATE_NOOP("MainWindow", "LangEd"),
     QT_TRANSLATE_NOOP("MainWindow", "ScreenEd"),
+    QT_TRANSLATE_NOOP("MainWindow", "LogicEd"),
 )
 
 
 class MainWindow(QMainWindow):
-    """Fenêtre principale : menus, barre latérale et les cinq éditeurs.
-
-    Args:
-        app (OrvyxApp): l'application.
-    """
+    """Fenêtre principale : menus, barre latérale et les éditeurs (``app`` : OrvyxApp)."""
 
     #: Menus : (titre source, identifiants de commandes ; None = séparateur)
     MENUS = (
@@ -103,8 +101,10 @@ class MainWindow(QMainWindow):
         self.tilemap_editor_tab = TilemapEditorTab(self.app)
         self.language_editor_tab = LanguageEditorTab(self.app)
         self.screen_editor_tab = ScreenEditorTab(self.app)
+        self.logic_editor_tab = LogicEditorTab(self.app)
         tabs = (self.scene_editor_tab, self.tilemap_editor_tab, self.sprite_editor_tab,
-                self.code_editor_tab, self.language_editor_tab, self.screen_editor_tab)
+                self.code_editor_tab, self.language_editor_tab, self.screen_editor_tab,
+                self.logic_editor_tab)
         for widget, text in zip(tabs, TAB_TITLES, strict=True):
             self.tab_bar.addTab(translate("MainWindow", text))
             self.stack.addWidget(widget)
@@ -165,7 +165,7 @@ class MainWindow(QMainWindow):
 
     @property
     def editor_tabs(self) -> list[BaseEditorTab]:
-        """Les 5 sous-éditeurs, dans l'ordre des onglets."""
+        """Les éditeurs, dans l'ordre des onglets."""
         return [self.stack.widget(i) for i in range(self.stack.count())]
 
     def current_editor(self) -> BaseEditorTab | None:
@@ -181,7 +181,6 @@ class MainWindow(QMainWindow):
     # ── Fermeture et session ──────────────────────────────────────────────
 
     def closeEvent(self, event) -> None:  # noqa: N802 (API Qt)
-        # Chaque éditeur peut annuler la fermeture (fichier non enregistré…)
         """Qt : chaque éditeur peut annuler ; sinon, session enregistrée et éditeurs arrêtés."""
         if not all(tab.can_close() for tab in self.editor_tabs):
             event.ignore()

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 RACINE = Path(__file__).resolve().parent.parent
 UI = RACINE / "orvyx" / "editor" / "ui"
 EDITEURS = ("code_editor", "scene_editor", "sprite_editor", "tilemap_editor", "language_editor",
-            "screen_editor")
+            "screen_editor", "logic_editor")
 
 
 def _sources(dossier: Path) -> dict[str, str]:
@@ -92,13 +92,15 @@ def app(tmp_path, monkeypatch):
 def _onglet(app, editeur):
     from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
     from orvyx.editor.ui.tabs.language_editor.language_editor_tab import LanguageEditorTab
+    from orvyx.editor.ui.tabs.logic_editor.logic_editor_tab import LogicEditorTab
     from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
     from orvyx.editor.ui.tabs.screen_editor.screen_editor_tab import ScreenEditorTab
     from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
     from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
     classe = {"code_editor": CodeEditorTab, "scene_editor": SceneEditorTab,
               "sprite_editor": SpriteEditorTab, "tilemap_editor": TilemapEditorTab,
-              "language_editor": LanguageEditorTab, "screen_editor": ScreenEditorTab}[editeur]
+              "language_editor": LanguageEditorTab, "screen_editor": ScreenEditorTab,
+              "logic_editor": LogicEditorTab}[editeur]
     return classe(app)
 
 

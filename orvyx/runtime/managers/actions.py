@@ -18,6 +18,7 @@ ou l'entité d'où elle vient) ; les suivantes s'exécutent quand même.
 
 from __future__ import annotations
 
+import copy
 import logging
 import math
 from collections.abc import Callable
@@ -25,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from orvyx.core import graph as graph_format
 from orvyx.core.scene import EntityData
 from orvyx.runtime import actions as fmt
 from orvyx.runtime import roles
@@ -60,6 +62,24 @@ class Context:
     source: str = ""
 
 
+#: Profondeur maximale d'actions imbriquées (branches, graphes appelés).
+MAX_DEPTH = 64
+
+
+class _Waiting:
+    """Actions mises de côté par ``wait`` : la pile à reprendre et son contexte."""
+
+    def __init__(self, seconds: float, frames: list[list], context: Context) -> None:
+        self.remaining = seconds
+        self.frames = frames
+        self.context = context
+
+    def tick(self, dt: float) -> bool:
+        """Avance de ``dt`` ; vrai si l'attente est finie."""
+        self.remaining -= dt
+        return self.remaining <= 0
+
+
 #: Mémoire d'entité où ``move`` (avec ``keep``) garde la position.
 KEPT_POSITION = "_position"
 
@@ -78,6 +98,8 @@ class ActionRunner(Manager):
         super().__init__(engine)
         self._actions: dict[str, ActionHandler] = dict(_BUILTIN_ACTIONS)
         self._checks: dict[str, CheckHandler] = dict(_BUILTIN_CHECKS)
+        self._waiting: list[_Waiting] = []
+        self._graphs: dict[Path, tuple[int, dict[str, list]]] = {}
 
     def setup(self) -> None:
         """Écoute les zones et les scènes."""
@@ -129,10 +151,7 @@ class ActionRunner(Manager):
         except ValueError as e:
             self._warn(context, str(e))
             return False
-        ok = True
-        for action in fmt.as_list(actions):
-            ok = self._run_one(action, context) and ok
-        return ok
+        return self._execute([list(fmt.as_list(actions))], context)
 
     def test(self, condition: Any, *, entity: EntityData | None = None, source: str = "") -> bool:
         """Évalue une condition (voir :mod:`orvyx.runtime.actions`) ; une condition
@@ -160,34 +179,107 @@ class ActionRunner(Manager):
 
     # --- exécution --------------------------------------------------------
 
-    def _run_one(self, action: Any, context: Context) -> bool:
-        if not isinstance(action, dict):
-            self._warn(context, f"action invalide : {action!r}")
-            return False
-        if "if" in action and not self.test(action["if"], entity=context.entity,
-                                            source=context.source):
-            return self._run_list(action.get("else"), context)
-        name = action.get("action")
-        if name is None:
-            if "if" not in action:
-                self._warn(context, f"clé « action » manquante : {action!r}")
-                return False
-            return self._run_list(action.get("then"), context)
-        handler = self._actions.get(name)
-        if handler is None:
-            self._warn(context, f"action inconnue « {name} »")
-            return False
-        try:
-            return handler(self, action, context) is not False
-        except Exception as e:  # noqa: BLE001 — une action cassée ne doit pas arrêter le jeu
-            self._warn(context, f"action « {name} » : {type(e).__name__}: {e}")
-            return False
+    def _execute(self, frames: list[list], context: Context) -> bool:
+        """Exécute une pile de listes d'actions (la dernière d'abord).
 
-    def _run_list(self, actions: Any, context: Context) -> bool:
+        Un embranchement empile sa branche ; ``graph`` empile les actions du
+        graphe ; ``wait`` met la pile de côté et rend la main : :meth:`update`
+        la reprend une fois le temps écoulé.
+        """
         ok = True
-        for action in fmt.as_list(actions):
-            ok = self._run_one(action, context) and ok
+        while frames:
+            top = frames[-1]
+            if not top:
+                frames.pop()
+                continue
+            action = top.pop(0)
+            if not isinstance(action, dict):
+                self._warn(context, f"action invalide : {action!r}")
+                ok = False
+                continue
+            if "if" in action and not self.test(action["if"], entity=context.entity,
+                                                source=context.source):
+                frames.append(list(fmt.as_list(action.get("else"))))
+                continue
+            name = action.get("action")
+            if name is None:
+                if "if" not in action:
+                    self._warn(context, f"clé « action » manquante : {action!r}")
+                    ok = False
+                else:
+                    frames.append(list(fmt.as_list(action.get("then"))))
+                continue
+            if name in _FLOW_ACTIONS and self._actions.get(name) is _FLOW_ACTIONS[name]:
+                if len(frames) > MAX_DEPTH:
+                    self._warn(context, f"trop d'actions imbriquées (graphe qui s'appelle "
+                                        f"lui-même ?) : « {name} » ignorée")
+                    ok = False
+                    continue
+                if name == "graph":
+                    actions = self._graph_actions(action, context)
+                    if actions is None:
+                        ok = False
+                    else:
+                        frames.append(actions)
+                    continue
+                seconds = action.get("seconds")
+                if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) \
+                        or seconds < 0:
+                    self._warn(context, f"wait : durée invalide {seconds!r}")
+                    ok = False
+                    continue
+                if any(frames):
+                    self._waiting.append(_Waiting(float(seconds), frames, context))
+                return ok
+            handler = self._actions.get(name)
+            if handler is None:
+                self._warn(context, f"action inconnue « {name} »")
+                ok = False
+                continue
+            try:
+                ok = handler(self, action, context) is not False and ok
+            except Exception as e:  # noqa: BLE001 — une action cassée ne doit pas arrêter le jeu
+                self._warn(context, f"action « {name} » : {type(e).__name__}: {e}")
+                ok = False
         return ok
+
+    def update(self, dt: float) -> None:
+        """Reprend les actions dont l'attente (``wait``) est finie ; le temps
+        s'arrête quand le jeu est en pause."""
+        if not self._waiting or self.engine.paused:
+            return
+        due, still = [], []
+        for waiting in self._waiting:
+            (due if waiting.tick(dt) else still).append(waiting)
+        self._waiting = still
+        for waiting in due:
+            self._execute(waiting.frames, waiting.context)
+
+    @property
+    def waiting(self) -> int:
+        """Nombre de suites d'actions en attente (``wait``)."""
+        return len(self._waiting)
+
+    def _graph_actions(self, action: dict, context: Context) -> list | None:
+        """Actions de l'événement d'un graphe (``None`` : graphe illisible)."""
+        path = Path(str(action.get("path", "")))
+        if not path.is_absolute():
+            path = Path(self.engine.project.root) / path
+        event = str(action.get("event") or graph_format.DEFAULT_EVENT)
+        try:
+            stamp = path.stat().st_mtime_ns
+            cached = self._graphs.get(path)
+            if cached is None or cached[0] != stamp:
+                graph = graph_format.read(path.read_text(encoding="utf-8"))
+                cached = (stamp, graph_format.translate(graph))
+                self._graphs[path] = cached
+        except (OSError, ValueError) as e:
+            self._warn(context, f"graph : {action.get('path')} illisible : {e}")
+            return None
+        if event not in cached[1]:
+            self._warn(context, f"graph : pas d'événement « {event} » dans {action.get('path')}")
+            return None
+        return copy.deepcopy(cached[1][event])
 
     def _test(self, condition: Any, context: Context) -> bool:
         def check(c: dict) -> bool:
@@ -445,7 +537,16 @@ def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
     runner.engine.events.emit(a["event"], *(args if isinstance(args, list) else [args]))
 
 
+def _flow_only(runner: ActionRunner, a: dict, c: Context) -> bool:
+    """``wait`` et ``graph`` sont traités par :meth:`ActionRunner._execute`."""
+    return True
+
+
+#: Actions qui changent le déroulement (traitées par l'exécution elle-même).
+_FLOW_ACTIONS: dict[str, ActionHandler] = {"wait": _flow_only, "graph": _flow_only}
+
 _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
+    **_FLOW_ACTIONS,
     "set": _set, "add": _add, "toggle": _toggle, "goto": _goto, "camera_shake": _camera_shake, "remove": _remove, "sound": _sound,
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,

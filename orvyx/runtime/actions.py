@@ -119,6 +119,10 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("shop", ("items",), ("sell", "title"),
                "Open the shop: items (identifiers, or {item, price}); sell: the player can sell"),
     ActionSpec("restart", (), (), "Restart the current scene, the player healed"),
+    ActionSpec("wait", ("seconds",), (),
+               "Wait before the next actions (seconds; the game paused, time stops)"),
+    ActionSpec("graph", ("path",), ("event",),
+               "Run the actions of a logic graph (logic/*.graph) for an event (start by default)"),
 )}
 
 #: Comparaisons d'une condition sur une variable.

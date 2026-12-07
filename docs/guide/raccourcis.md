@@ -84,3 +84,16 @@ partout.
 | Relire les fichiers | ++ctrl+o++ |
 | Ajouter une clé (texte ou dialogue) | ++ctrl+k++ |
 | Ajouter une réplique | ++ctrl+enter++ |
+
+## LogicEd
+
+| Action | Raccourci |
+|---|---|
+| Chercher un nœud dans la palette / ajouter le premier trouvé | ++ctrl+f++ / ++enter++ |
+| Couper / copier / coller | ++ctrl+x++ / ++ctrl+c++ / ++ctrl+v++ |
+| Dupliquer / supprimer la sélection | ++ctrl+d++ / ++delete++ |
+| Tout sélectionner | ++ctrl+a++ |
+| Cadre de commentaire autour de la sélection | ++c++ |
+| Taille réelle / voir tout le graphe | ++ctrl+1++ / ++ctrl+0++ |
+| Déplacer la vue | clic milieu, ou ++space++ + glisser |
+| Abandonner le lien tiré | ++escape++ |
