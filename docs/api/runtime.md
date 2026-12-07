@@ -18,6 +18,7 @@
 ::: orvyx.runtime.menus
 ::: orvyx.runtime.brain
 ::: orvyx.runtime.managers.actions
+::: orvyx.runtime.managers.logic
 ::: orvyx.runtime.managers.entities
 ::: orvyx.runtime.managers.ai
 ::: orvyx.runtime.managers.health

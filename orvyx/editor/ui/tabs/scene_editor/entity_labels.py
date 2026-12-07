@@ -34,6 +34,7 @@ BADGE_ICONS: tuple[tuple[str, str], ...] = (
     ("Parallax", "layer.image"),
     ("Brain", "entity.brain"),
     ("Script", "file.code"),
+    ("Logic", "file.code"),
     ("BoxCollider", "view.collider"),
     ("CircleCollider", "view.collider"),
 )

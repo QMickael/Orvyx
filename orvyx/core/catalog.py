@@ -27,6 +27,7 @@ from typing import Any
 
 from orvyx.core import dialogue as dialogue_format
 from orvyx.core import graph as graph_format
+from orvyx.core import controls as controls_format
 from orvyx.core import particles
 from orvyx.core.language import LanguageDocument
 from orvyx.core.project import GAME_DATA_FOLDERS, find_project_file
@@ -41,7 +42,7 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 
 #: Sortes de valeurs (argument ``kind`` de :meth:`Catalog.choices`).
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
-         "object", "path", "spawn", "effect", "weather", "item", "quest", "graph")
+         "object", "path", "spawn", "effect", "weather", "item", "quest", "graph", "input")
 
 #: Variables de partie que le moteur écrit lui-même (inventaire, monnaie).
 ENGINE_VARIABLES = ("inventaire", "argent", "quetes")
@@ -85,6 +86,8 @@ class Catalog:
         texts: clés de texte du projet.
         sounds: fichiers son.
         graphs: graphes de nœuds (``logic/*.graph``, relatifs au projet).
+        inputs: actions d'entrée du jeu (``move_up``, ``dash``…, voir
+            :mod:`orvyx.core.controls`).
         images: fichiers image.
         written: variables qu'une action ou un script écrit.
         read: variables qu'une condition ou un script lit.
@@ -103,6 +106,7 @@ class Catalog:
     items: list[str] = field(default_factory=list)
     quests: list[str] = field(default_factory=list)
     graphs: list[str] = field(default_factory=list)
+    inputs: list[str] = field(default_factory=lambda: list(controls_format.DEFAULT_CONTROLS))
     written: set[str] = field(default_factory=set)
     read: set[str] = field(default_factory=set)
     scene_maps: dict[str, list[str]] = field(default_factory=dict)
@@ -162,7 +166,7 @@ class Catalog:
         return list({"scene": self.scenes, "menu": self.menus, "dialogue": self.dialogues,
                      "text": self.texts, "sound": self.sounds, "image": self.images,
                      "item": self.items, "quest": self.quests,
-                     "graph": self.graphs}.get(kind, []))
+                     "graph": self.graphs, "input": self.inputs}.get(kind, []))
 
     def known(self, kind: str, value: Any, scene: str | None = None) -> bool | None:
         """La valeur existe-t-elle ? ``None`` : on ne peut pas le dire (entités
@@ -207,6 +211,8 @@ def build(root: str | Path | None) -> Catalog:
         data = {}
     listed = [s for s in (data.get("scenes") or []) if isinstance(s, str)] \
         if isinstance(data, dict) else []
+    section = data.get(controls_format.SECTION) if isinstance(data, dict) else None
+    catalog.inputs = list(controls_format.resolve(section if isinstance(section, dict) else None))
     found = [_rel(root, p) for p in sorted((root / "scenes").glob("*.scene"))]
     catalog.scenes = sorted(dict.fromkeys(s for s in [*listed, *found] if (root / s).is_file()))
     menus_dir = root / "menus"

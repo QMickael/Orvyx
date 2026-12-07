@@ -318,6 +318,10 @@ class InputManager(Manager):
         """L'action vient-elle d'être déclenchée (une seule image) ?"""
         return action in self._down and action not in self._previous
 
+    def released(self, action: str) -> bool:
+        """L'action vient-elle d'être relâchée (une seule image) ?"""
+        return action in self._previous and action not in self._down
+
     def axis(self) -> tuple[float, float]:
         """Direction demandée, en coordonnées du monde (y vers le bas).
 

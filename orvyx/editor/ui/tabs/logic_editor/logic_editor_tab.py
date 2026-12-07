@@ -17,7 +17,9 @@ Le format est celui de :mod:`orvyx.core.graph` ; le document est
 :class:`~orvyx.editor.backend.graph_document.GraphDocument` (annuler /
 rétablir par les commandes ``edit.undo`` / ``edit.redo``). Un graphe se
 traduit en actions du moteur : l'action ``graph`` (zone, menu, dialogue,
-script…) exécute un de ses événements.
+script…) exécute un de ses événements ; un composant ``Logic`` ou la
+propriété ``graphe`` d'une zone le branchent sur les entrées et les zones.
+Pendant que le jeu tourne (F5), les nœuds qui s'exécutent s'allument.
 
 Ajouter un nœud (double-clic dans la palette, Entrée dans la recherche ou
 menu contextuel du fond) alors qu'un seul nœud est choisi le place à sa
@@ -291,6 +293,7 @@ class LogicEditorTab(BaseEditorTab):
         return Path(pm.root) if pm.is_open else None
 
     def _on_project_opened(self) -> None:
+        self._follow_game()
         self.set_document(None)
         root = self._root()
         catalog = pm.catalog() if (pm := self.app.project_manager).is_open else None
@@ -299,6 +302,30 @@ class LogicEditorTab(BaseEditorTab):
         if files:
             self.open_graph(files[0], ask=False)
         self._fill_graphs()
+
+    # ── Jeu lancé ─────────────────────────────────────────────────────────
+
+    def _follow_game(self) -> None:
+        """Écoute l'état du jeu lancé par la fenêtre (une seule fois)."""
+        controller = getattr(self.window(), "play_controller", None)
+        if controller is None or getattr(self, "_following", None) is controller:
+            return
+        self._following = controller
+        controller.status_changed.connect(self.on_game_status)
+
+    def showEvent(self, event) -> None:  # noqa: N802 (API Qt)
+        """Qt : l'onglet s'affiche ; il suit le jeu lancé."""
+        self._follow_game()
+        super().showEvent(event)
+
+    def on_game_status(self, status: dict) -> None:
+        """État du jeu lancé (F5) : les nœuds du graphe ouvert qui viennent de
+        s'exécuter s'allument (voir :meth:`orvyx.runtime.managers.logic.LogicManager.status`)."""
+        if self._doc is None or not status:
+            return
+        entry = (status.get("logic") or {}).get(self._relative(self._doc.path))
+        if isinstance(entry, dict):
+            self.view.flash(str(n) for n in entry.get("nodes") or [])
 
     @property
     def document(self) -> GraphDocument | None:

@@ -3,11 +3,12 @@ play_controller.py — Lance le jeu du projet ouvert (``python main.py``) et
 l'arrête. Prévient quand le jeu démarre ou s'arrête, y compris tout seul
 (fenêtre du jeu fermée) : ``running_changed(bool)``.
 
-Le jeu lancé écrit son état (scène, état de chaque IA) dans un fichier
-temporaire (variable ``ORVYX_STATUS_FILE``, voir
-:meth:`orvyx.runtime.managers.ai.AIManager.status`) ; le contrôleur le relit
-et prévient quand il change : ``status_changed(dict)`` (``{}`` : le jeu ne
-tourne plus). ScenEd s'en sert pour surligner l'état courant d'une IA.
+Le jeu lancé écrit son état (scène, état de chaque IA, nœuds des graphes
+qui viennent de s'exécuter) dans un fichier temporaire (variable
+``ORVYX_STATUS_FILE``, voir :meth:`orvyx.runtime.engine.Engine.status`) ; le
+contrôleur le relit et prévient quand il change : ``status_changed(dict)``
+(``{}`` : le jeu ne tourne plus). ScenEd s'en sert pour surligner l'état
+courant d'une IA, LogicEd pour allumer les nœuds.
 
 Le contrôleur lit aussi la sortie du jeu (``stdout``, ``stderr`` et son
 journal ``logging``, voir :mod:`orvyx.runtime.console`) : :attr:`log` garde

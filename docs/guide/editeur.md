@@ -29,7 +29,8 @@ la liste se filtre au fur et à mesure.
 | États de l'IA | zone, ronde, actions d'entrée et de sortie, conditions des transitions |
 | Actions (partout) | `var`, `entity`, `scene`, `spawn` (objets de la scène choisie), `path` (sons), `key` (dialogues), `menu`, `to`, `effect`, `item`, `quest` |
 | Conditions (partout) | variable, scène, zone, objet, quête |
-| TileMapEd, propriétés | `cible`, `arrivee` (objets de la scène visée), `dialogue`, `particules`, `meteo` |
+| TileMapEd, propriétés | `cible`, `arrivee` (objets de la scène visée), `dialogue`, `particules`, `meteo`, `graphe` |
+| LogicEd, événements | actions d'entrée (`pressed:dash`…), zones (`enter:Pont`) |
 | ScreenEd | texte d'un élément (clés de texte), actions, condition « Affiché si » |
 
 Une valeur **inconnue** s'écrit en rouge, avec une infobulle : une scène,
@@ -139,7 +140,8 @@ Compose les scènes du jeu.
 
     ![La scène du village de la démo dans ScenEd](images/scened-village.png)
 - **Inspecteur** : les composants de l'entité sélectionnée — Transform, Sprite,
-  Corps rigide, Collider boîte ou cercle, Caméra, Script, Source audio,
+  Corps rigide, Collider boîte ou cercle, Caméra, Script, Logic (un
+  [graphe de nœuds](#logiced) branché sur l'entité), Source audio,
   Rendu de tilemap, Particules (bouton **Aperçu…** : l'effet animé, réglé
   avec des curseurs, voir [Particules](moteur.md#apercu)).
 - **Projet** : les fichiers du projet. Double-clic sur une scène pour l'ouvrir ;
@@ -435,8 +437,8 @@ un menu, un dialogue ou un script (voir [Graphes de nœuds](moteur.md#graphes-de
   déplacer la vue ; ++ctrl+0++ montre tout le graphe.
 - **Cadres de commentaire** (++c++) : autour des nœuds choisis ; déplacer un
   cadre emmène les nœuds qu'il contient, son coin le redimensionne.
-- **Inspecteur** (à droite) : les réglages du nœud choisi (nom de
-  l'événement ; action et réglages, avec les listes du projet comme dans
+- **Inspecteur** (à droite) : les réglages du nœud choisi (événement ;
+  action et réglages, avec les listes du projet comme dans
   LangEd ; condition ; durée ; nombre de sorties). Sans nœud choisi : les
   **problèmes** du graphe (double-clic : aller au nœud) et sa **traduction**
   en actions, événement par événement.
@@ -449,6 +451,25 @@ un menu, un dialogue ou un script (voir [Graphes de nœuds](moteur.md#graphes-de
 (dupliquer), ++delete++ ; toutes les modifications s'annulent (++ctrl+z++).
 Le presse-papiers contient du JSON : on peut coller des nœuds d'un graphe à
 l'autre.
+
+**Entrées et zones.** Un événement est d'une de ces sortes (inspecteur, ou
+directement dans la palette) :
+
+| Sorte | Nom dans le fichier | Se déclenche |
+|---|---|---|
+| Événement nommé | `start`, `ouvrir`… | `start` : au chargement de la scène ; sinon par l'action `graph` |
+| Action appuyée / maintenue / relâchée | `pressed:dash`, `held:dash`, `released:dash` | quand le joueur appuie sur l'action d'entrée (liste des commandes du jeu) |
+| Le joueur entre dans / sort d'une zone | `enter`, `exit`, `enter:Pont` | sans nom : la zone qui porte le graphe ; avec un nom : cette zone de la scène |
+
+Un graphe se branche sur une entité avec le composant **Logic** de
+l'inspecteur de ScenEd (ses événements d'entrée, de zone nommée et `start`),
+ou sur une zone de TileMapEd avec la propriété **`graphe`** (ses événements
+`enter` et `exit`), voir [Graphes de nœuds](moteur.md#graphes-de-nuds).
+
+**Le jeu en direct.** Pendant que le jeu lancé par ++f5++ tourne, chaque nœud
+qui s'exécute **s'allume** d'un halo qui s'efface en une seconde : on voit
+le chemin suivi (la branche « vrai » ou « faux », l'attente…). Rien n'est
+écrit dans le jeu exporté.
 
 ## Thèmes et langue
 

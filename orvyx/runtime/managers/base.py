@@ -44,5 +44,10 @@ class Manager:
     def draw(self) -> None:
         """Dessine ce qui revient au manager (rien par défaut)."""
 
+    def status(self) -> dict:
+        """Ce que le manager dit à l'éditeur qui a lancé le jeu (fichier d'état,
+        voir :meth:`~orvyx.runtime.engine.Engine.status`) ; rien par défaut."""
+        return {}
+
     def shutdown(self) -> None:
         """Libère les ressources du manager."""

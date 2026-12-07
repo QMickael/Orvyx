@@ -304,7 +304,11 @@ def test_demo_entrer_et_sortir_de_la_maison(tmp_path):
         for loaded in engine.world.maps:
             for layer in loaded.object_layers:
                 for obj in layer.objects:
-                    if obj.properties and nom in str(obj.properties):
+                    texte = str(obj.properties)
+                    graphe = dict(obj.properties or {}).get("graphe")   # porte en graphe (11.10)
+                    if graphe:
+                        texte += (root / graphe).read_text(encoding="utf-8")
+                    if obj.properties and nom in texte:
                         return loaded.object_center(obj)
         raise AssertionError(f"porte vers {nom} introuvable")
 

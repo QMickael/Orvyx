@@ -6,6 +6,7 @@ propriétés de l'objet sélectionné (outil « Sélection d'objets »).
 
 Les propriétés sont celles que lit le moteur : ``cible``, ``arrivee``,
 ``transition`` et ``couleur_transition`` (porte), ``dialogue`` (panneau), ``particules`` et ``debit`` (cheminée…),
+``action``, ``action_sortie`` et ``graphe`` (zone),
 ou toute autre propriété libre, lue par les scripts. Chaque changement est une
 modification annulable de la carte.
 
@@ -57,6 +58,9 @@ KNOWN_PROPERTIES: dict[str, str] = {
         "TileMapEd", 'Zone: actions in JSON when the player enters, e.g. {"action": "save"}'),
     "action_sortie": QT_TRANSLATE_NOOP(
         "TileMapEd", "Zone: actions when the player leaves, in JSON"),
+    "graphe": QT_TRANSLATE_NOOP(
+        "TileMapEd", "Zone: logic graph (logic/*.graph) whose enter and exit events run "
+                     "when the player enters and leaves"),
 }
 
 #: Propriété → sorte de valeur du catalogue du projet (liste de choix).
@@ -65,6 +69,7 @@ PROPERTY_SOURCES: dict[str, str] = {
     "arrivee": "spawn", "arrivée": "spawn", "spawn": "spawn",
     "dialogue": "dialogue", "particules": "effect", "particles": "effect",
     "meteo": "weather", "météo": "weather", "weather": "weather",
+    "graphe": "graph", "graph": "graph",
 }
 #: Propriétés qui nomment la scène d'une porte (pour les points d'arrivée).
 TARGET_PROPERTIES = ("cible", "target", "scene")

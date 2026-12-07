@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QGraphicsView, QStyleOptionGraphicsItem,
@@ -50,6 +50,9 @@ PADDING = 8
 ZOOM_MIN, ZOOM_MAX = 0.2, 3.0
 GRID = 20
 HANDLE = 14
+#: Durée de l'éclat d'un nœud allumé (:meth:`GraphView.flash`), en secondes.
+FLASH_SECONDS = 1.2
+FLASH_STEP_MS = 40
 
 
 @dataclass
@@ -182,6 +185,8 @@ class NodeItem(QGraphicsItem):
         super().__init__()
         self.view = view
         self.links: list[LinkItem] = []
+        #: Éclat (0 à 1) : le nœud vient de s'exécuter dans le jeu lancé.
+        self.glow = 0.0
         self.setFlags(QGraphicsItem.GraphicsItemFlag.ItemIsMovable
                       | QGraphicsItem.GraphicsItemFlag.ItemIsSelectable
                       | QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
@@ -200,8 +205,8 @@ class NodeItem(QGraphicsItem):
         self.setToolTip("\n".join(tips))
 
     def boundingRect(self) -> QRectF:  # noqa: N802 (API Qt)
-        """Qt : le cadre du nœud (et la marge du trait)."""
-        return QRectF(-5, -5, NODE_WIDTH + 10, self._height + 10)
+        """Qt : le cadre du nœud (et la marge du trait et de l'éclat)."""
+        return QRectF(-9, -9, NODE_WIDTH + 18, self._height + 18)
 
     def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget=None) -> None:
         """Qt : fond, en-tête, textes ; bord rouge si le nœud est invalide."""
@@ -226,6 +231,12 @@ class NodeItem(QGraphicsItem):
         painter.setPen(QPen(border, width))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, radius, radius)
+        if self.glow > 0.0:                   # vient de s'exécuter : un halo qui s'efface
+            painter.save()
+            painter.setOpacity(min(1.0, self.glow))
+            painter.setPen(QPen(_color("graph.node.live"), 4.0))
+            painter.drawRoundedRect(rect.adjusted(-6, -6, 6, 6), radius + 4, radius + 4)
+            painter.restore()
         if self.isSelected():                 # à l'extérieur : le bord d'erreur reste visible
             painter.setPen(QPen(_color("graph.node.selected"), 2.0))
             painter.drawRoundedRect(rect.adjusted(-3, -3, 3, 3), radius + 2, radius + 2)
@@ -413,6 +424,10 @@ class GraphView(QGraphicsView):
         self._pan: QPointF | None = None
         self._space = False
         self._filling = False
+        self._glow: dict[str, float] = {}
+        self._glow_timer = QTimer(self)
+        self._glow_timer.setInterval(FLASH_STEP_MS)
+        self._glow_timer.timeout.connect(self._fade)
         self._scene.selectionChanged.connect(self._on_selection)
 
     # ── Contenu ───────────────────────────────────────────────────────────
@@ -436,6 +451,7 @@ class GraphView(QGraphicsView):
             self._scene.addItem(item)
             self.nodes[node.id] = item
             item.setSelected(node.id in selected)
+            item.glow = self._glow.get(node.id, 0.0)
         for link in links:
             source, target = self.nodes.get(link.source), self.nodes.get(link.target)
             start = source.ports.get((link.out, True)) if source else None
@@ -448,6 +464,39 @@ class GraphView(QGraphicsView):
             item.setSelected(link.key in selected_links)
         self._filling = False
         self.selection_changed.emit()
+
+    # ── Nœuds allumés ─────────────────────────────────────────────────────
+
+    def flash(self, ids) -> None:
+        """Allume ces nœuds (ils viennent de s'exécuter) ; l'éclat s'efface en
+        :data:`FLASH_SECONDS` secondes."""
+        for node_id in ids:
+            if node_id in self.nodes:
+                self._glow[node_id] = 1.0
+                self.nodes[node_id].glow = 1.0
+                self.nodes[node_id].update()
+        if self._glow and not self._glow_timer.isActive():
+            self._glow_timer.start()
+
+    @property
+    def lit_nodes(self) -> list[str]:
+        """Nœuds encore allumés."""
+        return list(self._glow)
+
+    def _fade(self) -> None:
+        step = FLASH_STEP_MS / 1000 / FLASH_SECONDS
+        for node_id in list(self._glow):
+            glow = max(0.0, self._glow[node_id] - step)
+            if glow:
+                self._glow[node_id] = glow
+            else:
+                del self._glow[node_id]
+            item = self.nodes.get(node_id)
+            if item is not None and _alive(item):
+                item.glow = glow
+                item.update()
+        if not self._glow:
+            self._glow_timer.stop()
 
     # ── Sélection ─────────────────────────────────────────────────────────
 
