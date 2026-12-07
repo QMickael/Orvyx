@@ -19,6 +19,8 @@ parcourt tout le projet et rend la liste des problèmes :
 - quêtes (``quests/*.json``) : format, textes ;
 - commandes (section ``input`` du manifeste) : touche, bouton ou axe inconnus,
   touche liée à plusieurs actions du jeu ;
+- graphes (``logic/*.graph``) : format, nœuds invalides, liens, boucles,
+  nœuds jamais exécutés, puis ce que nomment leurs actions et conditions ;
 - scripts (``scripts/*.py``) : erreurs de syntaxe, action d'entrée inconnue
   (``self.pressed("dash")`` sans action ``dash``).
 
@@ -41,6 +43,7 @@ from typing import Any
 
 from orvyx.core import controls as controls_format
 from orvyx.core import dialogue as dialogue_format
+from orvyx.core import graph as graph_format
 from orvyx.core import particles
 from orvyx.core.catalog import looks_like_key
 from orvyx.core.language import LANG_FOLDER, LanguageDocument
@@ -93,7 +96,8 @@ class Problem:
         message: ce qui ne va pas.
         ref: endroit pour l'éditeur : ``("entity", uid[, état])``,
             ``("object", calque, id)``, ``("dialogue", clé)``, ``("text", clé)``,
-            ``("element", index)``, ``("line", numéro)`` ; vide : le fichier.
+            ``("element", index)``, ``("line", numéro)``, ``("node", id)`` ;
+            vide : le fichier.
     """
 
     severity: str
@@ -196,6 +200,7 @@ class _Checker:
         self.items: set[str] = {p.stem for p in folder.glob("*.json")} if folder.is_dir() else set()
         folder = root / quests_format.FOLDER
         self.quests: set[str] = {p.stem for p in folder.glob("*.json")} if folder.is_dir() else set()
+        self._graphs: dict[Path, dict | None] = {}
 
     # --- outils -------------------------------------------------------------------
 
@@ -286,6 +291,7 @@ class _Checker:
         self.check_items()
         self.check_quests()
         self.check_menus()
+        self.check_graphs()
         self.check_scripts()
         unique = list(dict.fromkeys(self.problems))
         return sorted(unique, key=lambda p: (not p.is_error, p.file, p.where))
@@ -612,6 +618,42 @@ class _Checker:
                 if isinstance(text, str) and looks_like_key(text) and not self.known_text(text):
                     self.add(WARNING, path, where, f"texte inconnu « {text} » (affiché tel quel)")
 
+    # --- graphes ------------------------------------------------------------------
+
+    def graph(self, path: Path) -> dict | None:
+        """Graphe lu une seule fois (``None`` : absent ou illisible)."""
+        path = path.resolve()
+        if path not in self._graphs:
+            try:
+                self._graphs[path] = graph_format.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                self._graphs[path] = None
+        return self._graphs[path]
+
+    def check_graphs(self) -> None:
+        folder = self.root / graph_format.FOLDER
+        for path in sorted(folder.rglob(f"*{graph_format.EXTENSION}")) if folder.is_dir() else ():
+            try:
+                graph = graph_format.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                self.add(ERROR, path, "", f"graphe illisible : {e}")
+                continue
+            self._graphs[path.resolve()] = graph
+            for problem in graph_format.validate(graph):
+                where = f"nœud {problem.node}" if problem.node else ""
+                self.add(problem.severity, path, where, problem.message,
+                         ("node", problem.node) if problem.node else ())
+            for node in graph["nodes"]:
+                node_id, params = str(node.get("id")), node.get("params", {})
+                messages: list[str] = []
+                if node.get("type") == "action" and isinstance(params, dict):
+                    messages = [f"({params.get('action')}) : {p}"
+                                for p in self._action_ref(params, _Context())]
+                elif node.get("type") in ("branch", "condition"):
+                    messages = self.condition_refs(params.get("if"), _Context())
+                for message in messages:
+                    self.add(ERROR, path, f"nœud {node_id}", message, ("node", node_id))
+
     # --- scripts ------------------------------------------------------------------
 
     def check_scripts(self) -> None:
@@ -694,6 +736,15 @@ class _Checker:
             if effect.strip().lower() not in WEATHER_NONE \
                     and particles.effect_id(effect) not in particles.WEATHER_EFFECTS:
                 problems.append(f"météo inconnue « {effect} »")
+        elif name == "graph" and action.get("path"):
+            target = str(action["path"])
+            if not self.exists(target):
+                problems.append(f"graphe absent : {target}")
+            else:
+                graph = self.graph(self.root / target)
+                event = str(action.get("event") or graph_format.DEFAULT_EVENT)
+                if graph is not None and event not in graph_format.events(graph):
+                    problems.append(f"pas d'événement « {event} » dans {target}")
         if name == "move" and action.get("to") and context.objects is not None \
                 and str(action["to"]) not in context.objects:
             problems.append(f"objet de carte introuvable « {action['to']} »")

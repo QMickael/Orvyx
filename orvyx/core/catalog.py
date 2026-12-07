@@ -6,6 +6,7 @@ existent. :func:`build` les rassemble :
 
 - scènes, menus (ceux du moteur et ``menus/*.json``), sons, images ;
 - clés de dialogue et de texte des fichiers de langue ; objets (``items/*.json``) ;
+- graphes de nœuds (``logic/*.graph``) ;
 - objets des cartes, par scène (zones, points, chemins de ronde) ;
 - variables : celles qu'une action écrit (``set``, ``add``, ``toggle``, ou un
   script : ``self.game["x"] = …``) et celles qu'une condition lit.
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from orvyx.core import dialogue as dialogue_format
+from orvyx.core import graph as graph_format
 from orvyx.core import particles
 from orvyx.core.language import LanguageDocument
 from orvyx.core.project import GAME_DATA_FOLDERS, find_project_file
@@ -39,7 +41,7 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 
 #: Sortes de valeurs (argument ``kind`` de :meth:`Catalog.choices`).
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
-         "object", "path", "spawn", "effect", "weather", "item", "quest")
+         "object", "path", "spawn", "effect", "weather", "item", "quest", "graph")
 
 #: Variables de partie que le moteur écrit lui-même (inventaire, monnaie).
 ENGINE_VARIABLES = ("inventaire", "argent", "quetes")
@@ -82,6 +84,7 @@ class Catalog:
         dialogues: clés de dialogue (toutes langues).
         texts: clés de texte du projet.
         sounds: fichiers son.
+        graphs: graphes de nœuds (``logic/*.graph``, relatifs au projet).
         images: fichiers image.
         written: variables qu'une action ou un script écrit.
         read: variables qu'une condition ou un script lit.
@@ -99,6 +102,7 @@ class Catalog:
     images: list[str] = field(default_factory=list)
     items: list[str] = field(default_factory=list)
     quests: list[str] = field(default_factory=list)
+    graphs: list[str] = field(default_factory=list)
     written: set[str] = field(default_factory=set)
     read: set[str] = field(default_factory=set)
     scene_maps: dict[str, list[str]] = field(default_factory=dict)
@@ -157,7 +161,8 @@ class Catalog:
             return list(WEATHERS)
         return list({"scene": self.scenes, "menu": self.menus, "dialogue": self.dialogues,
                      "text": self.texts, "sound": self.sounds, "image": self.images,
-                     "item": self.items, "quest": self.quests}.get(kind, []))
+                     "item": self.items, "quest": self.quests,
+                     "graph": self.graphs}.get(kind, []))
 
     def known(self, kind: str, value: Any, scene: str | None = None) -> bool | None:
         """La valeur existe-t-elle ? ``None`` : on ne peut pas le dire (entités
@@ -220,6 +225,17 @@ def build(root: str | Path | None) -> Catalog:
             _actions(items_format.read(path.read_text(encoding="utf-8")).get("use"), catalog)
         except (OSError, ValueError):
             pass
+
+    logic_dir = root / graph_format.FOLDER
+    graph_files = sorted(logic_dir.rglob(f"*{graph_format.EXTENSION}")) if logic_dir.is_dir() else []
+    catalog.graphs = [_rel(root, p) for p in graph_files]
+    for path in graph_files:
+        try:
+            graph = graph_format.read(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for actions in graph_format.translate(graph).values():
+            _actions(actions, catalog)
 
     languages = _languages(root)
     if languages is not None:

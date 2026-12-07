@@ -79,12 +79,17 @@ ACTION_LABELS = {
     "quest_step": QT_TRANSLATE_NOOP("LangEd", "Next quest step"),
     "quest_done": QT_TRANSLATE_NOOP("LangEd", "Complete a quest"),
     "restart": QT_TRANSLATE_NOOP("LangEd", "Restart the scene"),
+    "wait": QT_TRANSLATE_NOOP("LangEd", "Wait"),
+    "graph": QT_TRANSLATE_NOOP("LangEd", "Run a logic graph"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
 PARAM_KINDS = {"var": "variable", "entity": "entity", "scene": "scene", "spawn": "spawn",
                "path": "sound", "key": "dialogue", "menu": "menu", "to": "object",
                "effect": "weather", "item": "item", "quest": "quest"}
+
+# Réglages propres à une action : (action, réglage) → sorte (None : texte libre).
+ACTION_PARAM_KINDS = {("graph", "path"): "graph", ("graph", "event"): None}
 
 # Sortes de conditions proposées : (identifiant, libellé).
 CONDITION_KINDS = (
@@ -515,17 +520,95 @@ class ConditionEditor(QWidget):
 #  Actions
 # ══════════════════════════════════════════════════════════════════════════════
 
+class ActionParamsForm(QWidget):
+    """Les réglages d'une action, en champs (listes de choix du projet pour
+    les scènes, sons, dialogues…) ; :attr:`changed` émet l'action modifiée."""
+
+    changed = Signal(object)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._action: dict | None = None
+        self._variables: list[str] = []
+        self._catalog = None
+        self._form = QFormLayout(self)
+        self._form.setContentsMargins(0, 0, 0, 0)
+        self._fields: dict[str, QWidget] = {}
+
+    def set_variables(self, names: list[str]) -> None:
+        """Variables proposées dans le champ ``var`` (en plus de celles du projet)."""
+        self._variables = list(names)
+
+    def set_catalog(self, catalog) -> None:
+        """Noms du projet (:class:`orvyx.core.catalog.Catalog`) ; une valeur
+        inconnue est signalée."""
+        self._catalog = catalog
+        self.set_action(self._action)
+
+    def set_action(self, action: dict | None) -> None:
+        """Affiche les réglages de ``action`` (sans émettre :attr:`changed`)."""
+        self._action = dict(action) if isinstance(action, dict) else None
+        while self._form.rowCount():
+            self._form.removeRow(0)
+        self._fields.clear()
+        action = self._action
+        spec = actions_format.ACTIONS.get(action.get("action")) if action else None
+        if spec is None:
+            return
+        for key in (*spec.required, *spec.optional):
+            kind = ACTION_PARAM_KINDS.get((spec.name, key), PARAM_KINDS.get(key))
+            if spec.name in ("call", "emit") and key != "entity":
+                kind = None                          # path/key n'y sont pas des fichiers
+            if kind is not None:
+                w = ChoiceBox()
+                # Une variable qu'on écrit peut être nouvelle : rien n'est signalé.
+                offer(w, self._catalog, kind, scene=_text(action.get("scene")),
+                      check=kind != "variable", extra=self._variables if kind == "variable" else ())
+            else:
+                w = QLineEdit()
+            w.setText(_value_text(action[key]) if key in action else "")
+            w.editingFinished.connect(lambda k=key: self._param_done(k))
+            if key not in spec.required:
+                w.setPlaceholderText(translate("LangEd", "(optional)"))
+            self._form.addRow(key, w)
+            self._fields[key] = w
+
+    def action(self) -> dict | None:
+        """L'action affichée."""
+        return dict(self._action) if self._action is not None else None
+
+    def set_param(self, key: str, text: str) -> None:
+        """Comme si l'utilisateur tapait ``text`` dans le champ ``key``."""
+        self._fields[key].setText(text)
+        self._param_done(key)
+
+    def _param_done(self, key: str) -> None:
+        action, widget = self._action, self._fields.get(key)
+        if action is None or widget is None:
+            return
+        text = widget.text()
+        old = action.get(key)
+        if text.strip():
+            action[key] = text.strip() if key in ("var", "entity") else _parse_value(text)
+        else:
+            action.pop(key, None)
+        if action.get(key) != old:
+            self.changed.emit(dict(action))
+            if key == "scene" and "spawn" in self._fields:      # points d'arrivée de cette scène
+                spawn = self._fields["spawn"]
+                offer(spawn, self._catalog, "spawn", scene=_text(action.get("scene")))
+
+
 class ActionListEditor(QWidget):
     """Une liste d'actions ; chaque action est choisie dans la liste du moteur
-    (:data:`orvyx.runtime.actions.ACTIONS`) et ses réglages sont des champs."""
+    (:data:`orvyx.runtime.actions.ACTIONS`) et ses réglages sont des champs
+    (:class:`ActionParamsForm`)."""
 
     changed = Signal(object)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self._actions: list[dict] = []
-        self._variables: list[str] = []
-        self._catalog = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(Spacing.XS)
@@ -558,12 +641,15 @@ class ActionListEditor(QWidget):
             bar.addWidget(b)
         bar.addStretch(1)
         lay.addLayout(bar)
-        self.params = QWidget()
-        self._form = QFormLayout(self.params)
-        self._form.setContentsMargins(0, 0, 0, 0)
-        self._fields: dict[str, QWidget] = {}
+        self.params = ActionParamsForm()
+        self.params.changed.connect(self._on_params)
         lay.addWidget(self.params)
         self.retranslate()
+
+    @property
+    def _fields(self) -> dict[str, QWidget]:
+        """Champs des réglages de l'action choisie."""
+        return self.params._fields
 
     def retranslate(self) -> None:
         """Libellés dans la langue de l'éditeur."""
@@ -576,14 +662,13 @@ class ActionListEditor(QWidget):
 
     def set_variables(self, names: list[str]) -> None:
         """Variables proposées dans les champs ``var`` (en plus de celles du projet)."""
-        self._variables = list(names)
+        self.params.set_variables(names)
 
     def set_catalog(self, catalog) -> None:
         """Noms du projet (:class:`orvyx.core.catalog.Catalog`) : listes de
         scènes, sons, dialogues, menus, entités, objets de carte… ; une valeur
         inconnue est signalée."""
-        self._catalog = catalog
-        self._show_params(self.list.currentRow())
+        self.params.set_catalog(catalog)
 
     def set_actions(self, actions: Any) -> None:
         """Affiche ``actions`` (sans émettre :attr:`changed`)."""
@@ -608,8 +693,7 @@ class ActionListEditor(QWidget):
 
     def set_param(self, key: str, text: str) -> None:
         """Comme si l'utilisateur tapait ``text`` dans le champ ``key`` de l'action choisie."""
-        self._fields[key].setText(text)
-        self._param_done(key)
+        self.params.set_param(key, text)
 
     def remove_action(self) -> None:
         """Retire l'action choisie."""
@@ -640,53 +724,16 @@ class ActionListEditor(QWidget):
             self.list.setCurrentRow(row)
 
     def _show_params(self, row: int) -> None:
-        while self._form.rowCount():
-            self._form.removeRow(0)
-        self._fields.clear()
         action = self._actions[row] if 0 <= row < len(self._actions) else None
-        spec = actions_format.ACTIONS.get(action.get("action")) if isinstance(action, dict) \
-            else None
-        if spec is None:
-            return
-        for key in (*spec.required, *spec.optional):
-            kind = PARAM_KINDS.get(key)
-            if action.get("action") in ("call", "emit") and key != "entity":
-                kind = None                          # path/key n'y sont pas des fichiers
-            if kind is not None:
-                w = ChoiceBox()
-                # Une variable qu'on écrit peut être nouvelle : rien n'est signalé.
-                offer(w, self._catalog, kind, scene=_text(action.get("scene")),
-                      check=kind != "variable", extra=self._variables if kind == "variable" else ())
-                w.setText(_value_text(action[key]) if key in action else "")
-                w.editingFinished.connect(lambda k=key: self._param_done(k))
-                if key not in spec.required:
-                    w.setPlaceholderText(translate("LangEd", "(optional)"))
-            else:
-                w = QLineEdit(_value_text(action[key]) if key in action else "")
-                w.editingFinished.connect(lambda k=key: self._param_done(k))
-                if key not in spec.required:
-                    w.setPlaceholderText(translate("LangEd", "(optional)"))
-            self._form.addRow(key, w)
-            self._fields[key] = w
+        self.params.set_action(action if isinstance(action, dict) else None)
 
-    def _param_done(self, key: str) -> None:
+    def _on_params(self, action: dict) -> None:
         row = self.list.currentRow()
         if not 0 <= row < len(self._actions):
             return
-        widget = self._fields.get(key)
-        text = widget.text()
-        action = self._actions[row]
-        old = action.get(key)
-        if text.strip():
-            action[key] = text.strip() if key in ("var", "entity") else _parse_value(text)
-        else:
-            action.pop(key, None)
-        if action.get(key) != old:
-            self._refresh_list()
-            self._emit()
-            if key == "scene" and "spawn" in self._fields:      # points d'arrivée de cette scène
-                spawn = self._fields["spawn"]
-                offer(spawn, self._catalog, "spawn", scene=_text(action.get("scene")))
+        self._actions[row] = action
+        self._refresh_list()
+        self._emit()
 
     def _emit(self) -> None:
         self.changed.emit(self.actions())

@@ -755,6 +755,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `quest_start`, `quest_step`, `quest_done` | `quest`, `step` | quêtes du joueur (voir [Journal de quêtes](#journal-de-quetes)) |
 | `restart` | | recommence la scène, le joueur soigné |
 | `continue` | | reprend la sauvegarde |
+| `wait` | `seconds` | attend avant les actions suivantes (le temps s'arrête quand le jeu est en pause) |
+| `graph` | `path`, `event` (`start` par défaut) | exécute un [graphe de nœuds](#graphes-de-nuds) |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.
@@ -785,6 +787,31 @@ Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
 Une action inconnue ou qui échoue est écrite dans la console (avec la zone
 d'où elle vient) ; les suivantes se font quand même. Un script peut aussi
 s'en servir : `self.run([...])`, `self.check(condition)`.
+
+### Graphes de nœuds
+
+Les mêmes actions et conditions, en nœuds reliés à la souris dans
+[LogicEd](editeur.md#logiced) : des fichiers `logic/*.graph` (JSON). Un
+graphe commence par un ou plusieurs **événements** nommés ; l'action `graph`
+en exécute un :
+
+```json
+{"action": "graph", "path": "logic/porte.graph", "event": "start"}
+```
+
+| Nœud | Ports | Traduction |
+|---|---|---|
+| Événement | une sortie | point de départ, nommé (`start`…) |
+| Action | entrée, sortie | l'action elle-même (tout le tableau ci-dessus) |
+| Condition | entrée, « si », sorties « vrai » et « faux » | `{"if": …, "then": […], "else": […]}` |
+| Séquence | entrée, sorties 1, 2… | les sorties l'une après l'autre |
+| Attente | entrée, sortie | `{"action": "wait", "seconds": …}` |
+| Test, Non, Toutes, Au moins une | valeurs | une condition, `not`, `all`, `any`, reliée au « si » d'une Condition |
+
+Un nœud atteint par deux chemins est traduit deux fois ; une boucle est une
+erreur. Une attente dans une séquence retarde aussi les sorties suivantes.
+La traduction est faite au chargement : le jeu exécute des listes d'actions
+ordinaires, et un graphe modifié est relu au prochain appel.
 
 ## Scripts
 

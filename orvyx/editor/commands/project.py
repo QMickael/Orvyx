@@ -126,7 +126,7 @@ def reveal_location(window, path: Path, line: int) -> bool:
 
 
 def editor_for(window, path: Path):
-    """Éditeur qui ouvre ``path`` : scène, carte, langue, menu ; sinon CodEd
+    """Éditeur qui ouvre ``path`` : scène, carte, langue, menu, graphe ; sinon CodEd
     (``None`` : le fichier n'existe pas)."""
     suffix, folder = path.suffix.lower(), path.parent.name
     if suffix == ".scene":
@@ -137,4 +137,6 @@ def editor_for(window, path: Path):
         return window.language_editor_tab
     if suffix == ".json" and folder == "menus":
         return window.screen_editor_tab
+    if suffix == ".graph":
+        return window.logic_editor_tab
     return window.code_editor_tab if path.is_file() else None

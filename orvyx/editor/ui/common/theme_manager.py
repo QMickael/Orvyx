@@ -201,6 +201,20 @@ ROLES: dict[str, Callable[[Palette], ColorSpec]] = {
     "scene.collider":     lambda p: p.green,
     "scene.camera":       lambda p: p.orange,
 
+    # ── Graphes de nœuds (LogicEd) ────────────────────────────────────────
+    "graph.node.bg":        lambda p: p.surface0,
+    "graph.node.border":    lambda p: p.surface2,
+    "graph.node.selected":  lambda p: p.primary,
+    "graph.header.event":   lambda p: p.red,
+    "graph.header.flow":    lambda p: p.blue,
+    "graph.header.action":  lambda p: p.green,
+    "graph.header.value":   lambda p: p.magenta,
+    "graph.header.text":    lambda p: p.crust if p.is_dark else "#ffffff",  # sur l'en-tête
+    "graph.port.exec":      lambda p: p.text,
+    "graph.port.value":     lambda p: p.magenta,
+    "graph.comment":        lambda p: with_alpha(p.yellow, 0.10),
+    "graph.comment.border": lambda p: with_alpha(p.yellow, 0.55),
+
     # ── Canevas pixel (SpritEd) ───────────────────────────────────────────
     "pixel.border":     lambda p: p.overlay0,
     "pixel.grid":       lambda p: _ink_tuple(p, 22, 30),
