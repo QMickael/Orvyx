@@ -25,6 +25,31 @@ CATEGORY_LABELS = {
     "value": QT_TRANSLATE_NOOP("LogicEd", "Conditions (values)"),
 }
 
+#: Sortes d'événement (voir :func:`orvyx.core.graph.split_event`) → libellé source.
+EVENT_LABELS = {
+    "": QT_TRANSLATE_NOOP("LogicEd", "Named event"),
+    "pressed": QT_TRANSLATE_NOOP("LogicEd", "Input pressed"),
+    "held": QT_TRANSLATE_NOOP("LogicEd", "Input held"),
+    "released": QT_TRANSLATE_NOOP("LogicEd", "Input released"),
+    "enter": QT_TRANSLATE_NOOP("LogicEd", "Player enters a zone"),
+    "exit": QT_TRANSLATE_NOOP("LogicEd", "Player leaves a zone"),
+}
+
+#: Explication de chaque sorte d'événement (infobulle de la palette).
+EVENT_HELP = {
+    "": QT_TRANSLATE_NOOP("LogicEd", "Starting point: what follows runs when the event happens"),
+    "pressed": QT_TRANSLATE_NOOP(
+        "LogicEd", "Runs when an input action (dash, attack…) is pressed, in a graph of an "
+                   "entity (Logic component)"),
+    "held": QT_TRANSLATE_NOOP("LogicEd", "Runs at every frame while an input action is held"),
+    "released": QT_TRANSLATE_NOOP("LogicEd", "Runs when an input action is released"),
+    "enter": QT_TRANSLATE_NOOP(
+        "LogicEd", "Runs when the player enters the zone carrying the graph (graphe property), "
+                   "or the named zone"),
+    "exit": QT_TRANSLATE_NOOP(
+        "LogicEd", "Runs when the player leaves the zone carrying the graph, or the named zone"),
+}
+
 #: Explication de chaque sorte de nœud (infobulle de la palette).
 TYPE_HELP = {
     "event": QT_TRANSLATE_NOOP("LogicEd", "Starting point: what follows runs when the event happens"),
@@ -56,6 +81,9 @@ class PaletteEntry:
 
     def label(self) -> str:
         """Nom affiché, traduit."""
+        if self.type == "event":
+            kind = fmt.split_event((self.params or {}).get("event", fmt.DEFAULT_EVENT))[0]
+            return translate("LogicEd", EVENT_LABELS[kind])
         if self.type == "action":
             name = self.params["action"]
             return f"{translate('LangEd', ACTION_LABELS.get(name, name))} ({name})"
@@ -68,6 +96,9 @@ class PaletteEntry:
             names = [*spec.required, *(f"{k}?" for k in spec.optional)]
             return translate("LogicEd", "Settings: {names}").format(names=", ".join(names)) \
                 if names else translate("LogicEd", "No setting")
+        if self.type == "event":
+            kind = fmt.split_event((self.params or {}).get("event", fmt.DEFAULT_EVENT))[0]
+            return translate("LogicEd", EVENT_HELP[kind])
         return translate("LogicEd", TYPE_HELP.get(self.type, ""))
 
 
@@ -75,6 +106,8 @@ def palette_entries() -> list[PaletteEntry]:
     """Tous les nœuds de la palette, par catégorie."""
     entries = [PaletteEntry(t.name, t.category, t.name) for t in fmt.NODE_TYPES.values()
                if t.category != "action"]
+    entries += [PaletteEntry(f"event:{kind}", "event", "event", {"event": fmt.join_event(kind)})
+                for kind in (*fmt.INPUT_EVENTS, *fmt.ZONE_EVENTS)]
     entries += [PaletteEntry(f"action:{name}", "action", "action", {"action": name})
                 for name in actions_format.ACTIONS]
     order = {c: i for i, c in enumerate(fmt.CATEGORIES)}
@@ -96,7 +129,7 @@ def node_lines(graph: dict, node: dict) -> list[str]:
     """Résumé des réglages d'un nœud (une ou deux lignes)."""
     kind, params = node.get("type"), node.get("params", {})
     if kind == "event":
-        return [fmt.event_name(node) or "…"]
+        return [describe_event(fmt.event_name(node))]
     if kind == "action":
         return [describe_action(params)]
     if kind == "branch" and fmt.links_to(graph, str(node.get("id")), "if"):
@@ -107,6 +140,18 @@ def node_lines(graph: dict, node: dict) -> list[str]:
     if kind == "wait":
         return [translate("LogicEd", "{n} s").format(n=params.get("seconds", "?"))]
     return []
+
+
+def describe_event(name: str) -> str:
+    """Un événement en clair : « Input pressed: dash », « Player enters this zone »."""
+    kind, arg = fmt.split_event(name)
+    if not kind:
+        return arg or "…"
+    if kind in fmt.ZONE_EVENTS and not arg:
+        return translate("LogicEd", "Player enters this zone") if kind == "enter" \
+            else translate("LogicEd", "Player leaves this zone")
+    return translate("LogicEd", "{event}: {value}").format(
+        event=translate("LogicEd", EVENT_LABELS[kind]), value=arg or "…")
 
 
 def node_views(graph: dict) -> tuple[list[NodeView], list[LinkView], list[CommentView]]:

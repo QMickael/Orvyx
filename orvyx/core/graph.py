@@ -29,7 +29,11 @@ Chaque nœud a des **ports** typés (voir :data:`NODE_TYPES`) :
 Les nœuds :
 
 - ``event`` : point de départ, nommé (``params.event``, ``"start"`` par
-  défaut) ; :func:`translate` rend les actions de chaque événement ;
+  défaut) ; :func:`translate` rend les actions de chaque événement. Le
+  moteur déclenche lui-même certains noms (voir :func:`split_event`) :
+  ``pressed:dash``, ``held:dash``, ``released:dash`` (action d'entrée
+  appuyée, tenue, relâchée), ``enter`` / ``exit`` (zone qui porte le
+  graphe) et ``enter:Porte`` / ``exit:Porte`` (zone nommée) ;
 - ``action`` : une action du moteur (``params`` est l'action elle-même :
   ``{"action": "set", "var": "vu", "value": true}``) ;
 - ``branch`` : condition, avec une sortie « vrai » et une « faux » ; la
@@ -69,6 +73,14 @@ ERROR, WARNING = "error", "warning"
 
 #: Événement par défaut d'un nœud ``event``.
 DEFAULT_EVENT = "start"
+#: Événements d'une action d'entrée (``pressed:dash``) : appuyée, tenue, relâchée.
+INPUT_EVENTS = ("pressed", "held", "released")
+#: Événements d'une zone (``enter``, ``enter:Porte``) : le joueur y entre, en sort.
+ZONE_EVENTS = ("enter", "exit")
+#: Clé ajoutée aux actions traduites avec ``trace`` : le nœud d'où elles viennent.
+TRACE_KEY = "_node"
+#: Clé que le moteur ajoute à côté : le graphe (fichier relatif au projet).
+GRAPH_KEY = "_graph"
 #: Nombre de sorties d'une séquence : par défaut, minimum, maximum.
 SEQUENCE_DEFAULT, SEQUENCE_MIN, SEQUENCE_MAX = 2, 2, 10
 
@@ -297,6 +309,31 @@ def event_name(node: dict) -> str:
     return str(node.get("params", {}).get("event") or "").strip()
 
 
+def split_event(name: str) -> tuple[str, str]:
+    """Sorte et argument d'un nom d'événement.
+
+    ``"pressed:dash"`` → ``("pressed", "dash")`` ; ``"enter"`` →
+    ``("enter", "")`` ; un autre nom (``"start"``, ``"ouvrir"``) est un
+    événement libre : ``("", nom)``.
+    """
+    name = str(name).strip()
+    kind, sep, arg = name.partition(":")
+    kind = kind.strip()
+    if sep and kind in (*INPUT_EVENTS, *ZONE_EVENTS):
+        return kind, arg.strip()
+    if name in ZONE_EVENTS:
+        return name, ""
+    return "", name
+
+
+def join_event(kind: str, arg: str = "") -> str:
+    """Nom d'événement (inverse de :func:`split_event`)."""
+    arg = str(arg).strip()
+    if kind in INPUT_EVENTS or (kind in ZONE_EVENTS and arg):
+        return f"{kind}:{arg}"
+    return kind or arg
+
+
 def _ordered(graph: dict) -> list[dict]:
     """Nœuds de haut en bas puis de gauche à droite (ordre de lecture)."""
     return sorted(graph.get("nodes", []), key=lambda n: (_number(n.get("y")), _number(n.get("x"))))
@@ -408,7 +445,13 @@ def node_problems(node: dict) -> list[str]:
     if kind not in NODE_TYPES:
         return [f"type de nœud inconnu « {kind} »"]
     if kind == "event":
-        return [] if event_name(node) else ["nom d'événement vide"]
+        name = event_name(node)
+        if not name:
+            return ["nom d'événement vide"]
+        event, arg = split_event(name)
+        if event in INPUT_EVENTS and not arg:
+            return ["action d'entrée manquante (pressed:dash…)"]
+        return []
     if kind == "action":
         flow = [k for k in ("if", "then", "else") if k in params]
         if flow:
@@ -487,18 +530,26 @@ def _reachable(graph: dict, nodes: dict[str, dict]) -> set[str]:
 #  Traduction en actions
 # ══════════════════════════════════════════════════════════════════════════════
 
-def translate(graph: dict) -> dict[str, list]:
+def translate(graph: dict, *, trace: bool = False) -> dict[str, list]:
     """Actions de chaque événement du graphe (voir :mod:`orvyx.runtime.actions`).
 
     Deux nœuds ``event`` de même nom mettent leurs actions bout à bout (de
     haut en bas). Les nœuds invalides sont traduits tels quels (le moteur les
     signalera) ; une boucle est coupée là où elle revient sur ses pas.
+
+    Args:
+        trace: chaque action garde le nœud d'où elle vient (clé
+            :data:`TRACE_KEY`), et l'événement, la séquence, ajoutent une
+            marque sans action (``{"_node": "n1"}``) : le moteur dit ainsi à
+            l'éditeur quel nœud vient de s'exécuter.
     """
     nodes = nodes_by_id(graph)
     result: dict[str, list] = {}
     for node in _ordered(graph):
         if node.get("type") == "event" and event_name(node):
-            actions = _chain(graph, nodes, str(node.get("id")), "out", ())
+            node_id = str(node.get("id"))
+            actions = [{TRACE_KEY: node_id}] if trace else []
+            actions += _chain(graph, nodes, node_id, "out", (), trace)
             result.setdefault(event_name(node), []).extend(actions)
     return result
 
@@ -508,8 +559,14 @@ def translate_event(graph: dict, event: str = DEFAULT_EVENT) -> list:
     return translate(graph).get(event, [])
 
 
+def is_mark(action: Any) -> bool:
+    """Est-ce une marque de :func:`translate` (``trace``), sans action ?"""
+    return isinstance(action, dict) and TRACE_KEY in action and not (
+        set(action) - {TRACE_KEY, GRAPH_KEY})
+
+
 def _chain(graph: dict, nodes: dict[str, dict], node_id: str, port: str,
-           path: tuple[str, ...]) -> list:
+           path: tuple[str, ...], trace: bool = False) -> list:
     """Actions qui suivent la sortie ``port`` du nœud ``node_id``."""
     links = links_from(graph, node_id, port)
     if not links:
@@ -520,20 +577,22 @@ def _chain(graph: dict, nodes: dict[str, dict], node_id: str, port: str,
         return []
     path = (*path, target)
     kind, params = node.get("type"), node.get("params", {})
+    mark = {TRACE_KEY: target} if trace else {}
     if kind == "action":
-        return [copy.deepcopy(params), *_chain(graph, nodes, target, "out", path)]
+        return [{**copy.deepcopy(params), **mark},
+                *_chain(graph, nodes, target, "out", path, trace)]
     if kind == "wait":
-        return [{"action": "wait", "seconds": params.get("seconds", 0)},
-                *_chain(graph, nodes, target, "out", path)]
+        return [{"action": "wait", "seconds": params.get("seconds", 0), **mark},
+                *_chain(graph, nodes, target, "out", path, trace)]
     if kind == "sequence":
-        out: list = []
+        out: list = [mark] if trace else []
         for p in node_ports(node)[1]:
-            out += _chain(graph, nodes, target, p.name, path)
+            out += _chain(graph, nodes, target, p.name, path, trace)
         return out
     if kind == "branch":
-        step: dict[str, Any] = {"if": condition_of(graph, target)}
-        then = _chain(graph, nodes, target, "true", path)
-        other = _chain(graph, nodes, target, "false", path)
+        step: dict[str, Any] = {"if": condition_of(graph, target), **mark}
+        then = _chain(graph, nodes, target, "true", path, trace)
+        other = _chain(graph, nodes, target, "false", path, trace)
         if then:
             step["then"] = then
         if other:

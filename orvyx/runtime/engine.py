@@ -5,6 +5,7 @@ Ne dépend pas de pyglet : la fenêtre (:mod:`orvyx.runtime.window`) appelle
 moteur sans écran.
 """
 
+import json
 import logging
 import os
 from collections.abc import Iterable
@@ -32,8 +33,11 @@ START_MENU_ENV = "ORVYX_START_MENU"
 DEBUG_ENV = "ORVYX_DEBUG"
 
 #: Variable d'environnement : fichier où le jeu lancé par l'éditeur écrit son
-#: état (scène, états des IA), relu par l'éditeur ; ignorée par un jeu exporté.
+#: état (scène, états des IA, nœuds des graphes, voir :meth:`Engine.status`), relu par l'éditeur ; ignorée par un jeu exporté.
 STATUS_ENV = "ORVYX_STATUS_FILE"
+
+#: Intervalle d'écriture du fichier d'état (secondes).
+STATUS_INTERVAL = 0.2
 
 #: Variable d'environnement : test de démarrage (``1``) ; le jeu tourne sans
 #: fenêtre visible, fait une image puis quitte (test d'un exécutable construit
@@ -114,6 +118,8 @@ class Engine:
         self._updating = False
         self._quit_requested = False
         self._removals: list = []           # entités à retirer à la fin de l'image
+        self._status_clock = 0.0
+        self._reported: dict | None = None
         #: Fenêtre pyglet, attachée par :class:`~orvyx.runtime.window.GameWindow`.
         self.window = None
         self._managers: list[Manager] = []
@@ -252,11 +258,48 @@ class Engine:
             self._updating = False
         if self._removals:
             self._flush_removals()
+        self._report(dt)
         if self.self_test and not self._quit_requested:
             print(SELF_TEST_OK, flush=True)
             self._quit_requested = True
         if self._quit_requested:
             self.quit()
+
+    def status(self) -> dict:
+        """État du jeu pour l'éditeur qui l'a lancé : ``{"scene": fichier
+        relatif au projet}``, complété par chaque manager (``"ai"`` : état des
+        IA, ``"logic"`` : nœuds des graphes qui viennent de s'exécuter…)."""
+        status: dict = {"scene": ""}
+        if self.scene_path is not None:
+            try:
+                status["scene"] = Path(self.scene_path).resolve().relative_to(
+                    Path(self.project.root).resolve()).as_posix()
+            except ValueError:
+                status["scene"] = Path(self.scene_path).as_posix()
+        for manager in self._managers:
+            status.update(manager.status())
+        return status
+
+    def _report(self, dt: float) -> None:
+        """Écrit :meth:`status` dans le fichier d'état de l'éditeur
+        (:attr:`status_file`), s'il a changé, au plus toutes les
+        :data:`STATUS_INTERVAL` secondes."""
+        if self.status_file is None:
+            return
+        self._status_clock -= dt
+        if self._status_clock > 0.0:
+            return
+        self._status_clock = STATUS_INTERVAL
+        status = self.status()
+        if status == self._reported:
+            return
+        self._reported = status
+        try:
+            tmp = Path(f"{self.status_file}.tmp")
+            tmp.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, self.status_file)       # l'éditeur ne lit jamais un fichier à moitié écrit
+        except OSError as e:
+            log.debug("État du jeu non écrit (%s) : %s", self.status_file, e)
 
     def draw(self) -> None:
         """Fait dessiner chaque manager, dans l'ordre de mise à jour."""

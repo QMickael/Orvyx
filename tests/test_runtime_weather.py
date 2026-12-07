@@ -202,7 +202,10 @@ def _porte(engine, scene_cible):
         for layer in loaded.object_layers:
             for obj in layer.objects:
                 props = map_properties(obj.properties)
-                if scene_cible in str(props.get("cible", "")) + str(props.get("action", "")):
+                texte = str(props.get("cible", "")) + str(props.get("action", ""))
+                if props.get("graphe"):                              # porte en graphe (11.10)
+                    texte += (engine.project.root / props["graphe"]).read_text(encoding="utf-8")
+                if scene_cible in texte:
                     return loaded.object_center(obj)
     raise AssertionError(f"pas de porte vers {scene_cible}")
 

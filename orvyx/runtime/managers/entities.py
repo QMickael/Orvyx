@@ -36,6 +36,8 @@ class Actor:
         moving: se déplace-t-elle pendant cette image ?
         attacking: temps qui reste au clip ``attack`` (voir
             :meth:`~orvyx.runtime.managers.health.HealthManager.attack`).
+        boost: multiplicateur de vitesse en cours (:meth:`EntityManager.boost`).
+        boost_time: temps qui lui reste, en secondes.
     """
 
     entity: EntityData
@@ -45,6 +47,8 @@ class Actor:
     facing: str = "down"
     moving: bool = False
     attacking: float = 0.0
+    boost: float = 1.0
+    boost_time: float = 0.0
 
 
 class EntityManager(Manager):
@@ -108,6 +112,19 @@ class EntityManager(Manager):
         """Entité d'uid ``uid``."""
         return next((a for a in self.actors if a.entity.uid == uid), None)
 
+    def boost(self, entity: EntityData, factor: float, duration: float) -> bool:
+        """Accélère le joueur ``entity`` : sa vitesse est multipliée par ``factor``
+        pendant ``duration`` secondes (un nouvel élan remplace le précédent).
+
+        Returns:
+            ``False`` si l'entité n'est pas pilotée par le joueur.
+        """
+        actor = self.find(entity.uid)
+        if actor is None or actor.kind != "player":
+            return False
+        actor.boost, actor.boost_time = max(0.0, float(factor)), max(0.0, float(duration))
+        return True
+
     def move(self, actor: Actor, dx: float, dy: float) -> None:
         """Déplace ``actor`` et ses sous-entités de ``(dx, dy)``, sans collision."""
         translate(actor.entity, dx, dy)
@@ -146,7 +163,13 @@ class EntityManager(Manager):
         if health is not None and health.is_dead(actor.entity):    # à terre
             dx = dy = 0.0
         actor.moving = (dx, dy) != (0.0, 0.0)
-        vx, vy = dx * actor.speed, dy * actor.speed
+        speed = actor.speed
+        if actor.boost_time > 0.0:
+            speed *= actor.boost
+            actor.boost_time -= dt
+            if actor.boost_time < 1e-6:                  # fini (sans reste d'arrondi)
+                actor.boost_time = 0.0
+        vx, vy = dx * speed, dy * speed
         physics = getattr(self.engine, "physics", None)
         if physics is None or not physics.set_velocity(actor.entity, vx, vy):
             if actor.moving:

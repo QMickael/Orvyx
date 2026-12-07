@@ -347,6 +347,9 @@ Ils se dessinent avec les outils d'objets de TileMapEd (voir le
 - Une zone avec la propriété `meteo` change la météo (voir [Météo](#meteo)).
 - Une zone avec la propriété `action` exécute des actions quand le joueur y
   entre, `action_sortie` quand il en sort (voir [Actions sans script](#actions-sans-script)).
+- Une zone avec la propriété `graphe` (un fichier `logic/*.graph`) exécute les
+  événements `enter` et `exit` de ce [graphe de nœuds](#graphes-de-nuds), à la
+  place ou en plus de `action` et `action_sortie`.
 
 Une carte tournée dans ScenEd (rotation du Transform) l'est aussi dans le jeu,
 avec ses murs et ses zones : elle tourne autour de son coin haut-gauche. Les
@@ -415,7 +418,8 @@ actions au jeu :
 
 Une liste donnée remplace celle par défaut ; les autres restent. Un script lit
 une action avec `self.pressed("dash")` (vient d'être appuyée) ou
-`self.held("dash")` (tenue).
+`self.held("dash")` (tenue) ; un [graphe de nœuds](#graphes-de-nuds), sans
+script, avec les événements `pressed:dash`, `held:dash` et `released:dash`.
 
 **Le joueur change ses touches** dans **Options → Commandes** : valider une
 ligne, puis appuyer sur la nouvelle touche (Échap annule). Une touche déjà
@@ -757,6 +761,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `continue` | | reprend la sauvegarde |
 | `wait` | `seconds` | attend avant les actions suivantes (le temps s'arrête quand le jeu est en pause) |
 | `graph` | `path`, `event` (`start` par défaut) | exécute un [graphe de nœuds](#graphes-de-nuds) |
+| `boost` | `factor` (2 par défaut), `duration` (0,3 s par défaut), `entity` (le joueur par défaut) | le joueur fonce : sa vitesse est multipliée un court instant |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.
@@ -812,6 +817,37 @@ Un nœud atteint par deux chemins est traduit deux fois ; une boucle est une
 erreur. Une attente dans une séquence retarde aussi les sorties suivantes.
 La traduction est faite au chargement : le jeu exécute des listes d'actions
 ordinaires, et un graphe modifié est relu au prochain appel.
+
+**Brancher un graphe sur le jeu**, sans action `graph` :
+
+- sur une **entité**, avec le composant « Logic » (réglage `graph`) :
+  l'entité est le `self` de ses actions. Ses événements :
+
+    | Événement | Quand |
+    |---|---|
+    | `start` | la scène vient d'être chargée |
+    | `pressed:dash` | l'action d'entrée `dash` vient d'être appuyée (voir [Commandes](#commandes)) |
+    | `held:dash` | elle est tenue (à chaque image) |
+    | `released:dash` | elle vient d'être relâchée |
+    | `enter:Pont`, `exit:Pont` | le joueur entre dans la zone de carte « Pont », en sort |
+
+    Pendant un dialogue ou un menu, les actions d'entrée ne déclenchent rien.
+
+- sur une **zone** de TileMapEd, avec la propriété `graphe` : ses événements
+  `enter` et `exit` s'exécutent quand le joueur y entre et en sort, comme
+  `action` et `action_sortie` (qui restent valables, seules ou avec un graphe).
+
+Dans la démo, le héros fonce avec Maj (ou le bouton B) grâce au graphe
+`logic/heros.graph` : `pressed:dash` → Condition (« pas déjà en train de
+foncer ») → `set fonce` → `boost` → son → Attente 0,6 s → `set fonce false`.
+La porte de la maison est le graphe `logic/porte_maison.graph` : `enter` →
+`goto`.
+
+Pendant que le jeu lancé par F5 tourne, les nœuds qui viennent de s'exécuter
+**s'allument** dans LogicEd. La [vérification du projet](editeur.md#verifier-le-projet)
+signale une action d'entrée inconnue (`pressed:foncer` sans action `foncer`),
+une zone nommée qui n'est pas dans les cartes de la scène, et un graphe de
+zone absent ou sans événement `enter` ni `exit`.
 
 ## Scripts
 

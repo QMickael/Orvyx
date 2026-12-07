@@ -197,6 +197,11 @@ class ActionRunner(Manager):
                 self._warn(context, f"action invalide : {action!r}")
                 ok = False
                 continue
+            if graph_format.TRACE_KEY in action:
+                self.engine.events.emit("graph.node", action.get(graph_format.GRAPH_KEY, ""),
+                                        action[graph_format.TRACE_KEY])
+                if graph_format.is_mark(action):
+                    continue
             if "if" in action and not self.test(action["if"], entity=context.entity,
                                                 source=context.source):
                 frames.append(list(fmt.as_list(action.get("else"))))
@@ -260,26 +265,52 @@ class ActionRunner(Manager):
         """Nombre de suites d'actions en attente (``wait``)."""
         return len(self._waiting)
 
+    @property
+    def tracing(self) -> bool:
+        """Les graphes disent-ils quel nœud s'exécute (événement ``"graph.node"``) ?
+        Oui quand le jeu est lancé par l'éditeur (fichier d'état)."""
+        return getattr(self.engine, "status_file", None) is not None
+
+    def graph_events(self, path: str | Path) -> dict[str, list]:
+        """Actions de chaque événement du graphe ``path`` (relatif au projet), relu
+        seulement s'il a changé ; ne pas modifier le résultat.
+
+        Raises:
+            OSError: fichier illisible.
+            ValueError: pas un graphe.
+        """
+        path = Path(str(path))
+        root = Path(self.engine.project.root)
+        if not path.is_absolute():
+            path = root / path
+        stamp = path.stat().st_mtime_ns
+        cached = self._graphs.get(path)
+        if cached is None or cached[0] != stamp:
+            graph = graph_format.read(path.read_text(encoding="utf-8"))
+            events = graph_format.translate(graph, trace=self.tracing)
+            if self.tracing:
+                try:
+                    name = path.resolve().relative_to(root.resolve()).as_posix()
+                except ValueError:
+                    name = path.as_posix()
+                for actions in events.values():
+                    _tag(actions, name)
+            cached = (stamp, events)
+            self._graphs[path] = cached
+        return cached[1]
+
     def _graph_actions(self, action: dict, context: Context) -> list | None:
         """Actions de l'événement d'un graphe (``None`` : graphe illisible)."""
-        path = Path(str(action.get("path", "")))
-        if not path.is_absolute():
-            path = Path(self.engine.project.root) / path
         event = str(action.get("event") or graph_format.DEFAULT_EVENT)
         try:
-            stamp = path.stat().st_mtime_ns
-            cached = self._graphs.get(path)
-            if cached is None or cached[0] != stamp:
-                graph = graph_format.read(path.read_text(encoding="utf-8"))
-                cached = (stamp, graph_format.translate(graph))
-                self._graphs[path] = cached
+            events = self.graph_events(str(action.get("path", "")))
         except (OSError, ValueError) as e:
             self._warn(context, f"graph : {action.get('path')} illisible : {e}")
             return None
-        if event not in cached[1]:
+        if event not in events:
             self._warn(context, f"graph : pas d'événement « {event} » dans {action.get('path')}")
             return None
-        return copy.deepcopy(cached[1][event])
+        return copy.deepcopy(events[event])
 
     def _test(self, condition: Any, context: Context) -> bool:
         def check(c: dict) -> bool:
@@ -325,15 +356,33 @@ class ActionRunner(Manager):
         log.warning("Action%s : %s", where, message)
 
     def _zone(self, zone, other, keys: tuple[str, ...]) -> None:
-        if other.entity is None or not roles.is_player(other.entity):
+        if not player_crossing(self.engine, other):
             return
-        level = getattr(self.engine, "level", None)
-        if level is not None and level.arriving:
-            return                            # arrivée sur une porte : pas d'aller-retour
         props = map_properties(zone.properties)
         actions = next((props[k] for k in keys if props.get(k)), None)
         if actions is not None:
             self.run(actions, source=f"zone {zone.name}")
+
+
+def player_crossing(engine, other) -> bool:
+    """Le corps ``other`` qui entre dans une zone (ou en sort) est-il le joueur,
+    hors arrivée sur une porte (pas d'aller-retour) ?"""
+    if other.entity is None or not roles.is_player(other.entity):
+        return False
+    level = getattr(engine, "level", None)
+    return level is None or not level.arriving
+
+
+def _tag(actions: Any, graph: str) -> None:
+    """Ajoute le graphe (:data:`~orvyx.core.graph.GRAPH_KEY`) aux actions tracées."""
+    if isinstance(actions, dict):
+        if graph_format.TRACE_KEY in actions:
+            actions[graph_format.GRAPH_KEY] = graph
+        for key in ("then", "else"):
+            _tag(actions.get(key), graph)
+    elif isinstance(actions, list):
+        for action in actions:
+            _tag(action, graph)
 
 
 # --- actions du moteur -------------------------------------------------------------------
@@ -532,6 +581,19 @@ def _heal(runner: ActionRunner, a: dict, c: Context) -> bool:
     return True
 
 
+#: ``boost`` : multiplicateur et durée par défaut.
+DEFAULT_BOOST = (2.0, 0.3)
+
+
+def _boost(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a.get("entity") or "player", c)
+    factor, duration = DEFAULT_BOOST
+    if not runner.engine.entities.boost(entity, float(a.get("factor", factor)),
+                                        float(a.get("duration", duration))):
+        raise ValueError(f"{entity.name} n'est pas piloté par le joueur")
+    return True
+
+
 def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
     args = a.get("args", [])
     runner.engine.events.emit(a["event"], *(args if isinstance(args, list) else [args]))
@@ -551,7 +613,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
-    "load_game": _load_game, "restart": _restart,
+    "load_game": _load_game, "restart": _restart, "boost": _boost,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,

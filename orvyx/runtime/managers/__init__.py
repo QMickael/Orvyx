@@ -13,6 +13,7 @@ from orvyx.runtime.managers.input import InputManager
 from orvyx.runtime.managers.inventory import InventoryManager
 from orvyx.runtime.managers.language import LanguageManager
 from orvyx.runtime.managers.level import LevelManager
+from orvyx.runtime.managers.logic import LogicManager
 from orvyx.runtime.managers.objects import ObjectManager
 from orvyx.runtime.managers.parallax import ParallaxManager
 from orvyx.runtime.managers.particles import ParticleManager
@@ -38,7 +39,7 @@ from orvyx.runtime.managers.world import WorldManager
 #: image), les niveaux avant la physique (une nouvelle scène est prête avant
 #: le pas), le fondu juste après (au noir, il fait les changements demandés,
 #: que les niveaux finissent à l'image suivante), les actions sans script juste après (elles passent par les
-#: niveaux, les dialogues, les écrans…), les dialogues avant les entités (le joueur
+#: niveaux, les dialogues, les écrans…), les graphes de nœuds après elles, les dialogues avant les entités (le joueur
 #: qui écoute ne bouge pas), les scripts avant la physique (ce qu'ils
 #: déplacent est pris en compte dans le pas), les particules après le monde
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
@@ -56,6 +57,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     LevelManager,
     TransitionManager,
     ActionRunner,
+    LogicManager,
     DialogManager,
     ScriptManager,
     PhysicsManager,
@@ -79,7 +81,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
-    "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "TransitionManager",
+    "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PreferencesManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",

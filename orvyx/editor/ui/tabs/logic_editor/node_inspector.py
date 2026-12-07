@@ -1,7 +1,7 @@
 """
 node_inspector.py — LogicEd : les réglages du nœud choisi.
 
-Selon le nœud : nom de l'événement, action (choix et réglages, mêmes champs
+Selon le nœud : événement (nommé, action d'entrée, zone), action (choix et réglages, mêmes champs
 que LangEd), condition (toutes celles du moteur), durée, nombre de sorties,
 texte d'un cadre. Sans sélection : les événements du graphe, ses problèmes
 (double-clic : aller au nœud) et sa traduction en actions.
@@ -19,13 +19,13 @@ from PySide6.QtWidgets import (
 
 from orvyx.core import graph as fmt
 from orvyx.editor.i18n import translate
-from orvyx.editor.ui.common.choice_box import ChoiceBox
+from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.language_editor.dialogue_editor import (
     ACTION_LABELS, ActionParamsForm, ConditionEditor,
 )
-from orvyx.editor.ui.tabs.logic_editor.node_views import node_title
+from orvyx.editor.ui.tabs.logic_editor.node_views import EVENT_HELP, EVENT_LABELS, node_title
 from orvyx.runtime import actions as actions_format
 
 #: Pages de l'inspecteur.
@@ -78,13 +78,22 @@ class NodeInspector(QWidget):
             pl.addWidget(w)
         self._add_page("graph", page)
 
-        # Événement
+        # Événement : sa sorte (nommé, entrée, zone) et son argument
         page, form = self._form_page("event")
+        self.event_kind = QComboBox()
+        for kind in EVENT_LABELS:
+            self.event_kind.addItem(kind or "-", kind)
+        self.event_kind.currentIndexChanged.connect(self._on_event_kind)
+        self._event_kind_label = QLabel()
+        form.addRow(self._event_kind_label, self.event_kind)
         self.event = ChoiceBox()
-        self.event.set_choices([fmt.DEFAULT_EVENT])
         self.event.editingFinished.connect(self._on_event)
         self._event_label = QLabel()
         form.addRow(self._event_label, self.event)
+        self.event_note = QLabel()
+        self.event_note.setWordWrap(True)
+        form.addRow(self.event_note)
+        self._catalog = None
 
         # Action
         page = QWidget()
@@ -161,7 +170,11 @@ class NodeInspector(QWidget):
         """Libellés dans la langue de l'éditeur."""
         self.problems_label.setText(translate("LogicEd", "Problems"))
         self.translation_label.setText(translate("LogicEd", "Actions of each event"))
-        self._event_label.setText(translate("LogicEd", "Event"))
+        self._event_kind_label.setText(translate("LogicEd", "Event"))
+        for i in range(self.event_kind.count()):
+            self.event_kind.setItemText(
+                i, translate("LogicEd", EVENT_LABELS[self.event_kind.itemData(i)]))
+        self._event_texts()
         self._seconds_label.setText(translate("LogicEd", "Seconds"))
         self._count_label.setText(translate("LogicEd", "Outputs"))
         self._comment_label.setText(translate("LogicEd", "Text"))
@@ -173,8 +186,31 @@ class NodeInspector(QWidget):
         self.condition_note.setText(translate(
             "LogicEd", "A condition linked to the “if” input replaces this one."))
 
+    def _event_texts(self) -> None:
+        """Libellé, choix et explication du champ de l'événement, selon sa sorte."""
+        kind = self.event_kind.currentData() or ""
+        if kind in fmt.INPUT_EVENTS:
+            label, choices = translate("LogicEd", "Input action"), "input"
+        elif kind in fmt.ZONE_EVENTS:
+            label, choices = translate("LogicEd", "Zone"), "object"
+        else:
+            label, choices = translate("LogicEd", "Name"), None
+        self._event_label.setText(label)
+        if choices is None:
+            self.event.set_choices([fmt.DEFAULT_EVENT])
+        else:
+            offer(self.event, self._catalog, choices, check=choices == "input")
+        self.event_note.setText(translate("LogicEd", EVENT_HELP[kind]) if kind else translate(
+            "LogicEd", "“start”: when the scene is loaded (graph of an entity), or run by a "
+                       "“graph” action"))
+        self.event.setPlaceholderText(
+            translate("LogicEd", "(empty: the zone carrying the graph)")
+            if kind in fmt.ZONE_EVENTS else "")
+
     def set_catalog(self, catalog) -> None:
         """Noms du projet pour les listes de choix."""
+        self._catalog = catalog
+        self._event_texts()
         self.action_params.set_catalog(catalog)
         self.condition.set_catalog(catalog)
 
@@ -205,7 +241,10 @@ class NodeInspector(QWidget):
         self.title.setText(f"{node_title(node)}  ·  {node.get('id')}")
         page = "none"
         if kind == "event":
-            self.event.setText(fmt.event_name(node))
+            event, arg = fmt.split_event(fmt.event_name(node))
+            self.event_kind.setCurrentIndex(max(0, self.event_kind.findData(event)))
+            self._event_texts()
+            self.event.setText(arg)
             page = "event"
         elif kind == "action":
             name = params.get("action")
@@ -246,8 +285,25 @@ class NodeInspector(QWidget):
     def _params(self) -> dict[str, Any]:
         return dict(self._node.get("params", {})) if self._node else {}
 
+    def _event_name(self) -> str:
+        kind = self.event_kind.currentData() or ""
+        return fmt.join_event(kind, self.event.text()) or fmt.DEFAULT_EVENT
+
     def _on_event(self) -> None:
-        self._emit({**self._params(), "event": self.event.text().strip()})
+        self._emit({**self._params(), "event": self._event_name()})
+
+    def _on_event_kind(self, _index: int) -> None:
+        self._event_texts()
+        if self._filling or self._node is None:
+            return
+        def family(kind: str) -> int:
+            return 1 if kind in fmt.INPUT_EVENTS else 2 if kind in fmt.ZONE_EVENTS else 0
+
+        kind = self.event_kind.currentData() or ""
+        old = fmt.split_event(fmt.event_name(self._node))[0]
+        if family(kind) != family(old):          # « dash » ne nomme pas une zone : on repart de rien
+            self.event.setText("" if kind else fmt.DEFAULT_EVENT)
+        self._on_event()
 
     def _on_action_name(self, _index: int) -> None:
         if self._filling or self._node is None:

@@ -20,7 +20,10 @@ parcourt tout le projet et rend la liste des problèmes :
 - commandes (section ``input`` du manifeste) : touche, bouton ou axe inconnus,
   touche liée à plusieurs actions du jeu ;
 - graphes (``logic/*.graph``) : format, nœuds invalides, liens, boucles,
-  nœuds jamais exécutés, puis ce que nomment leurs actions et conditions ;
+  nœuds jamais exécutés, action d'entrée inconnue (``pressed:dash``), puis ce
+  que nomment leurs actions et conditions ; graphe d'une entité (composant
+  ``Logic``) ou d'une zone (propriété ``graphe``) absent, ou dont les
+  événements ne servent pas là (zone inconnue, zone sans ``enter`` / ``exit``) ;
 - scripts (``scripts/*.py``) : erreurs de syntaxe, action d'entrée inconnue
   (``self.pressed("dash")`` sans action ``dash``).
 
@@ -73,6 +76,8 @@ PARTICLE_KEYS = ("particules", "particles")
 WEATHER_KEYS = ("meteo", "météo", "weather")
 WEATHER_NONE = ("", "aucune", "aucun", "none", "stop", "rien", "beau", "clair")
 ACTION_KEYS = ("action", "actions", "action_sortie", "exit_action")
+#: Graphe d'une zone (voir orvyx.runtime.managers.logic).
+GRAPH_KEYS = ("graphe", "graph")
 
 #: Entités que les actions nomment sans qu'elles soient dans la scène.
 SPECIAL_ENTITIES = ("", "self", "player", "joueur")
@@ -434,6 +439,8 @@ class _Checker:
                         self.add(ERROR, path, here, f"effet de particules inconnu « {effect} »", ref)
                 elif component.type_id == "Brain":
                     self.check_brain(path, entity, props, context)
+                elif component.type_id == "Logic" and props.get("graph"):
+                    self.check_logic(path, here, ref, str(props["graph"]), context)
                 elif component.type_id == "Health" and props.get("on_death"):
                     for message in fmt.validate(props["on_death"]):
                         self.add(ERROR, path, here, f"on_death : {message}", ref)
@@ -460,6 +467,25 @@ class _Checker:
             for i, transition in enumerate(brain_format.transitions(state), 1):
                 for message in self.condition_refs(transition.get("when"), context):
                     self.add(ERROR, path, here, f"transition {i} : {message}", there)
+
+    def check_logic(self, path: Path, where: str, ref: tuple, graph_path: str,
+                    context: _Context) -> None:
+        """Graphe d'une entité : ses événements de zone nomment des objets des cartes."""
+        if not self.exists(graph_path):
+            return                                     # « fichier absent », déjà signalé
+        graph = self.graph(self.root / graph_path)
+        if graph is None:
+            self.add(ERROR, path, where, f"graphe illisible : {graph_path}", ref)
+            return
+        for name in graph_format.events(graph):
+            kind, zone = graph_format.split_event(name)
+            if kind in graph_format.ZONE_EVENTS and not zone:
+                self.add(WARNING, path, where, f"événement « {name} » sans zone : il ne se "
+                         "déclenche que dans le graphe d'une zone de carte", ref)
+            elif kind in graph_format.ZONE_EVENTS and context.objects is not None \
+                    and zone not in context.objects:
+                self.add(ERROR, path, where, f"{graph_path} : zone introuvable dans les "
+                         f"cartes : « {zone} »", ref)
 
     def check_places(self, path: Path, where: str, ref: tuple, props: dict,
                      objects: set[str] | None) -> None:
@@ -526,6 +552,17 @@ class _Checker:
         if weather is not None and str(weather).strip().lower() not in WEATHER_NONE \
                 and particles.effect_id(str(weather)) not in particles.WEATHER_EFFECTS:
             error(f"météo inconnue « {weather} »")
+        graph_path = _first(props, GRAPH_KEYS)
+        if graph_path:
+            graph_path = str(graph_path).strip()
+            graph = self.graph(self.root / graph_path) if self.exists(graph_path) else None
+            if not self.exists(graph_path):
+                error(f"graphe absent : {graph_path}")
+            elif graph is None:
+                error(f"graphe illisible : {graph_path}")
+            elif not set(graph_format.events(graph)) & set(graph_format.ZONE_EVENTS):
+                self.add(WARNING, path, where, f"le graphe {graph_path} n'a ni événement "
+                         "« enter » ni « exit » : il ne fait rien ici", ref)
         for name in ACTION_KEYS:
             if name not in props:
                 continue
@@ -631,6 +668,8 @@ class _Checker:
         return self._graphs[path]
 
     def check_graphs(self) -> None:
+        section = self.data.get(controls_format.SECTION)
+        controls = controls_format.resolve(section if isinstance(section, dict) else None)
         folder = self.root / graph_format.FOLDER
         for path in sorted(folder.rglob(f"*{graph_format.EXTENSION}")) if folder.is_dir() else ():
             try:
@@ -651,6 +690,12 @@ class _Checker:
                                 for p in self._action_ref(params, _Context())]
                 elif node.get("type") in ("branch", "condition"):
                     messages = self.condition_refs(params.get("if"), _Context())
+                elif node.get("type") == "event":
+                    kind, action = graph_format.split_event(graph_format.event_name(node))
+                    if kind in graph_format.INPUT_EVENTS and action and action not in controls:
+                        self.add(WARNING, path, f"nœud {node_id}",
+                                 f"action d'entrée inconnue « {action} » (section « input » "
+                                 "du manifeste)", ("node", node_id))
                 for message in messages:
                     self.add(ERROR, path, f"nœud {node_id}", message, ("node", node_id))
 

@@ -262,3 +262,53 @@ def test_la_fenetre_ouvre_un_graphe_signale_dans_logiced(app, tmp_path):
         for t in window.editor_tabs:
             t.shutdown()
         window.deleteLater()
+
+
+# --- entrées, zones et jeu lancé (ticket 11.10) -------------------------------------------
+
+def test_inspecteur_evenement_d_entree_et_de_zone(tab, projet):
+    insp = tab.inspector
+    tab.view.select(["n1"])
+    assert insp.page == "event"
+    assert insp.event_kind.currentData() == "" and insp.event.text() == "start"
+    insp.event_kind.setCurrentIndex(insp.event_kind.findData("pressed"))
+    assert _node(tab, "n1")["params"]["event"] == "pressed:"       # l'action reste à choisir
+    assert "attack" in [insp.event.itemText(i) for i in range(insp.event.count())]
+    insp.event.setText("attack")
+    insp.event.editingFinished.emit()
+    assert _node(tab, "n1")["params"]["event"] == "pressed:attack"
+    insp.event_kind.setCurrentIndex(insp.event_kind.findData("held"))  # même famille : gardée
+    assert _node(tab, "n1")["params"]["event"] == "held:attack"
+    insp.event_kind.setCurrentIndex(insp.event_kind.findData("enter"))
+    assert _node(tab, "n1")["params"]["event"] == "enter"            # la zone qui porte le graphe
+    insp.event_kind.setCurrentIndex(insp.event_kind.findData(""))
+    assert _node(tab, "n1")["params"]["event"] == "start"
+    for attendu in ("enter", "held:attack", "pressed:attack", "pressed:", "start"):
+        tab.undo_edit()                                   # un geste par changement
+        assert _node(tab, "n1")["params"]["event"] == attendu
+
+
+def test_palette_propose_les_evenements_du_moteur(tab, projet):
+    tab.view.select()
+    node = tab.add_node("event:released")
+    assert _node(tab, node)["params"] == {"event": "released:"}
+    tab.view.select([node])
+    assert tab.view.nodes[node].view.problems == ["action d'entrée manquante (pressed:dash…)"]
+    from orvyx.editor.ui.tabs.logic_editor.node_views import describe_event
+    assert describe_event("pressed:dash") == "Input pressed: dash"
+    assert describe_event("exit") == "Player leaves this zone"
+
+
+def test_les_noeuds_du_jeu_lance_s_allument(tab, projet):
+    tab.save_document()
+    action = tab.add_node("action:save")
+    tab.on_game_status({"scene": "", "logic": {"logic/autre.graph": {"nodes": ["n1"]}}})
+    assert tab.view.lit_nodes == []
+    tab.on_game_status({"scene": "", "logic": {"logic/porte.graph": {"nodes": ["n1", action]}}})
+    assert sorted(tab.view.lit_nodes) == sorted(["n1", action])
+    assert tab.view.nodes["n1"].glow == 1.0
+    tab.refresh()                                         # redessiné : toujours allumé
+    assert tab.view.nodes["n1"].glow == 1.0
+    for _ in range(40):
+        tab.view._fade()
+    assert tab.view.lit_nodes == [] and tab.view.nodes["n1"].glow == 0.0

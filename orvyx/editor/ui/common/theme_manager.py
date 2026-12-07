@@ -205,6 +205,7 @@ ROLES: dict[str, Callable[[Palette], ColorSpec]] = {
     "graph.node.bg":        lambda p: p.surface0,
     "graph.node.border":    lambda p: p.surface2,
     "graph.node.selected":  lambda p: p.primary,
+    "graph.node.live":      lambda p: p.yellow,       # nœud qui vient de s'exécuter (jeu lancé)
     "graph.header.event":   lambda p: p.red,
     "graph.header.flow":    lambda p: p.blue,
     "graph.header.action":  lambda p: p.green,

@@ -237,6 +237,13 @@ ComponentData.register_builtin("Script", [
      "accept": "*.py"},
 ])
 
+# Graphe de nœuds (logic/*.graph, LogicManager) : ses événements « pressed:dash »,
+# « enter:Porte »… se déclenchent dans la scène ; « start » quand elle est chargée.
+ComponentData.register_builtin("Logic", [
+    {"key": "graph", "label": QT_TRANSLATE_NOOP("Components", "Logic graph"), "type": "asset",
+     "default": "", "accept": "*.graph"},
+])
+
 ComponentData.register_builtin("AudioSource", [
     {"key": "asset",    "label": QT_TRANSLATE_NOOP("Components", "Audio file"),    "type": "asset",  "default": "",
      "accept": "*.wav *.ogg *.mp3"},

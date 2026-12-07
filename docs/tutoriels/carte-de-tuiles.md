@@ -68,6 +68,9 @@ lit le moteur :
 - `particules` (et `debit`) : un effet, par exemple `fumée` sur une cheminée.
 - `meteo` (et `intensite`, `fondu`) : une zone qui change la météo quand le
   joueur y entre, par exemple `pluie` à l'entrée d'une forêt.
+- `action` et `action_sortie` : des actions quand le joueur entre et sort ;
+  `graphe` : la même chose avec un graphe de nœuds de LogicEd (événements
+  `enter` et `exit`).
 
 « Autre propriété… » en ajoute une libre, que vos scripts peuvent lire.
 
