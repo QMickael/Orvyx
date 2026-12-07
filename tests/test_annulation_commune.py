@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QPoint, Qt  # noqa: E402
+from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
 from orvyx.runtime import brain as fmt  # noqa: E402
@@ -83,11 +83,13 @@ def test_trois_modifications_trois_annulations(village):
     depart = (fmt.find(_brain(tab), "Halte")["x"], fmt.find(_brain(tab), "Halte")["y"])
 
     # 1. Déplacer l'état « Halte » (glisser : plusieurs mouvements, une étape).
-    centre = graphe.node_rect("Halte").center().toPoint()
-    QTest.mousePress(graphe, GAUCHE, pos=centre)
+    rect = graphe.node_rect("Halte")                                   # par l'en-tête du nœud
+    centre = graphe.mapFromScene(rect.topLeft() + QPointF(rect.width() / 2, 10))
+    vue = graphe.viewport()
+    QTest.mousePress(vue, GAUCHE, pos=centre)
     for dy in (10, 20, 30, 40):
-        QTest.mouseMove(graphe, centre + QPoint(0, dy))
-    QTest.mouseRelease(graphe, GAUCHE, pos=centre + QPoint(0, 40))
+        QTest.mouseMove(vue, centre + QPoint(0, dy))
+    QTest.mouseRelease(vue, GAUCHE, pos=centre + QPoint(0, 40))
     deplace = (fmt.find(_brain(tab), "Halte")["x"], fmt.find(_brain(tab), "Halte")["y"])
     assert deplace != depart
     assert tab._doc.undo_text == "Move state Halte"

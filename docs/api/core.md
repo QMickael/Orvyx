@@ -6,9 +6,11 @@
 ::: orvyx.core.tilemap
 ::: orvyx.core.language
 ::: orvyx.core.dialogue
+::: orvyx.core.dialogue_graph
 ::: orvyx.core.particles
 ::: orvyx.core.controls
 ::: orvyx.core.graph
+::: orvyx.core.brain_graph
 ::: orvyx.core.checks
 ::: orvyx.core.catalog
 ::: orvyx.core.undo
