@@ -384,6 +384,17 @@ class LanguageDocument:
         return self._edit(key, "Move step",
                           lambda steps, code: dialogue.move(steps, tuple(path), delta))
 
+    def relocate_step(self, key: str, path: tuple, list_path: tuple, index: int) -> tuple | None:
+        """Déplace l'étape (ou le choix) ``path`` à la place ``index`` de la liste
+        ``list_path``, dans toutes les langues (glisser dans la vue en graphe) ;
+        rend son nouveau chemin (``None`` : impossible, rien ne change)."""
+        from orvyx.core import dialogue_graph
+        if dialogue_graph.relocate(copy.deepcopy(self.structure(key)), tuple(path),
+                                   tuple(list_path), index) is None:
+            return None
+        return self._edit(key, "Move step", lambda steps, code: dialogue_graph.relocate(
+            steps, tuple(path), tuple(list_path), index))
+
     def set_step_field(self, key: str, path: tuple, name: str, value) -> None:
         """Change un réglage (``if``, ``actions``, ``end``, ``goto``, ``speaker``)
         d'une étape ou d'un choix, dans toutes les langues (``None`` : le retire)."""

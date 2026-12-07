@@ -147,8 +147,9 @@ Compose les scènes du jeu.
 - **Projet** : les fichiers du projet. Double-clic sur une scène pour l'ouvrir ;
   glisser une image dans la vue pour créer une entité Sprite.
 - **États de l'IA** (sous la vue) : la machine à états du composant Cerveau de
-  l'entité sélectionnée, en boîtes et en flèches (voir
-  [États et transitions](moteur.md#etats-et-transitions)).
+  l'entité sélectionnée, en nœuds (états, actions d'entrée et de sortie) et
+  en liens (transitions), dans le même éditeur de graphes que
+  [LogicEd](#logiced) (voir [États et transitions](moteur.md#etats-et-transitions)).
 
 Toutes les modifications s'annulent (++ctrl+z++) et se rétablissent
 (++ctrl+y++ ou ++ctrl+shift+z++), dans une seule liste pour toute la scène :
@@ -176,7 +177,7 @@ cet état ; sinon, tout ce que font ses états.
 
 **En jeu** : pendant que le jeu lancé depuis l'éditeur (++f5++,
 ++shift+f5++) tourne sur la scène ouverte, l'état où se trouve chaque IA est
-entouré de vert dans le panneau, avec « ● en jeu » : on voit le garde passer
+entouré d'un halo vert dans le panneau, avec « ● en jeu » : on voit le garde passer
 de « Ronde » à « Halte » quand le héros l'approche. Le jeu écrit cet état
 dans un fichier temporaire (variable `ORVYX_STATUS_FILE`) que l'éditeur relit ;
 un jeu exporté ne l'écrit pas.
@@ -372,6 +373,19 @@ plus rien. La liste en haut choisit la langue.
 
 La structure est la même dans toutes les langues ; un nouveau texte est vide
 dans les autres langues, et signalé comme traduction manquante.
+
+**Afficher en graphe de nœuds** (bouton de la barre) montre le même dialogue
+en nœuds, dans l'éditeur de graphes de [LogicEd](#logiced) : un nœud
+**Début**, puis les répliques, les **Choix** (une sortie par réponse, vers un
+nœud par réponse dont la sortie mène à ce qui suit), les **Conditions**
+(sorties « vrai » et « faux ») et les **Actions** ; la sortie « puis » de
+chaque étape mène à la suivante. Les nœuds se placent tout seuls. Un clic
+choisit l'étape, qui se règle dans le même formulaire ; tirer une sortie vers
+l'entrée d'une étape **déplace** cette étape à cet endroit (après une
+réplique, au début d'une branche ou de la suite d'une réponse), dans toutes
+les langues. Le fichier de langue ne change pas : la vue en arbre et la vue en
+graphe sont deux façons de voir le même dialogue, et passer de l'une à
+l'autre ne modifie rien.
 - **Traductions manquantes** : une case vide alors qu'une autre langue a le
   texte est surlignée ; un dialogue incomplet a une icône d'alerte. La barre
   d'état les compte, et le bouton d'alerte n'affiche qu'elles. Dans la

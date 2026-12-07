@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QPointF
 from PySide6.QtCore import Qt
 from test_ia_comportements import _aller, _bete, _distance, _engine, _entite, _projet, _tick
 
@@ -333,34 +334,71 @@ def test_creer_des_etats_et_des_transitions(panneau):
 
 
 def test_graphe_a_la_souris(panneau, app):
+    """Le graphe des états est la vue de nœuds générique (Sprint 11, ticket 11.11)."""
     from PySide6.QtCore import QPoint
     from PySide6.QtTest import QTest
+
+    from orvyx.core import brain_graph
     p, doc, loup = panneau
     props = loup.get_component("Brain").props
     p.add_state("A")
     p.add_state("B")
     g = p.graph
+    vue = g.viewport()
+
+    def ecran(point):
+        return g.mapFromScene(point)
+
+    # Glisser l'état B plus bas (par son en-tête).
     b = g.node_rect("B")
-    # Glisser l'état B plus bas.
-    depart = b.center().toPoint()
-    QTest.mousePress(g, GAUCHE, pos=depart)
-    QTest.mouseMove(g, depart + QPoint(0, 60))
-    QTest.mouseRelease(g, GAUCHE, pos=depart + QPoint(0, 60))
-    assert fmt.find(props, "B")["y"] == pytest.approx(b.top() + 60, abs=1)
+    depart = ecran(b.topLeft() + QPointF(60, 10))
+    QTest.mousePress(vue, GAUCHE, pos=depart)
+    for dy in range(0, 61, 10):
+        QTest.mouseMove(vue, depart + QPoint(0, dy))
+    QTest.mouseRelease(vue, GAUCHE, pos=depart + QPoint(0, 60))
+    from orvyx.editor.ui.tabs.scene_editor.brain_panel import VIEW_SCALE
+    assert fmt.find(props, "B")["y"] == pytest.approx((b.top() + 60 / g.zoom) / VIEW_SCALE, abs=2)
     assert g.current == "B"
-    # Tirer une transition depuis la poignée de A jusqu'à B.
-    poignee = g.handle_center("A").toPoint()
-    cible = g.node_rect("B").center().toPoint()
-    QTest.mousePress(g, GAUCHE, pos=poignee)
-    QTest.mouseMove(g, cible)
-    QTest.mouseRelease(g, GAUCHE, pos=cible)
+    # Tirer une transition depuis le « + » de A jusqu'à l'entrée de B.
+    plus = g.nodes[brain_graph.state_id("A")].ports[(brain_graph.NEW_PORT, True)]
+    entree = g.nodes[brain_graph.state_id("B")].ports[("in", False)]
+    QTest.mousePress(vue, GAUCHE, pos=ecran(plus.scene_center()))
+    QTest.mouseMove(vue, ecran(entree.scene_center()))
+    QTest.mouseRelease(vue, GAUCHE, pos=ecran(entree.scene_center()))
     assert fmt.transitions(fmt.find(props, "A"))[0]["to"] == "B"
-    # Un clic sur la flèche choisit la transition.
-    (_s, _i, debut, fin), = g.arrows()
-    milieu = ((debut + fin) / 2).toPoint()
+    # Un clic sur le lien choisit la transition.
+    (_s, _i, _debut, _fin), = g.arrows()
+    lien = next(iter(g.links.values()))
     g.select("")
-    QTest.mouseClick(g, GAUCHE, pos=milieu + QPoint(0, 2))
+    QTest.mouseClick(vue, GAUCHE, pos=ecran(lien.path().pointAtPercent(0.5)))
     assert g.current_transition == ("A", 0) and p.transitions.currentRow() == 0
+    # Tirer la transition vers un autre état la redirige.
+    p.add_state("C")
+    sortie = g.nodes[brain_graph.state_id("A")].ports[("t1", True)]
+    vers_c = g.nodes[brain_graph.state_id("C")].ports[("in", False)]
+    QTest.mousePress(vue, GAUCHE, pos=ecran(sortie.scene_center()))
+    QTest.mouseMove(vue, ecran(vers_c.scene_center()))
+    QTest.mouseRelease(vue, GAUCHE, pos=ecran(vers_c.scene_center()))
+    assert fmt.transitions(fmt.find(props, "A")) == [
+        {"to": "C", "when": {"check": "player_near", "distance": 40}}]
+
+
+def test_actions_d_entree_et_de_sortie_en_noeuds(panneau):
+    from orvyx.core import brain_graph
+    p, doc, loup = panneau
+    p.add_state("A")
+    p.enter.add_action("sound")
+    p.enter.set_param("path", "assets/sounds/grogne.wav")
+    p.exit.add_action("set")
+    p.exit.set_param("var", "parti")
+    g = p.graph
+    entree, sortie = brain_graph.action_id("A", "enter", 0), brain_graph.action_id("A", "exit", 0)
+    assert entree in g.nodes and sortie in g.nodes
+    assert (brain_graph.state_id("A"), "enter", entree, "in") in g.links
+    assert not g.nodes[entree].flags() & g.nodes[entree].GraphicsItemFlag.ItemIsMovable
+    from orvyx.editor.ui.common.node_graph import GraphView
+    GraphView.select(g, [sortie])                     # un clic sur l'action de sortie
+    assert g.current == "A" and p.exit.list.currentRow() == 0
 
 
 def test_annuler_une_modification_des_etats(panneau):

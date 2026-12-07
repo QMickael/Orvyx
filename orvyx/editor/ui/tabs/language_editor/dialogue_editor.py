@@ -30,7 +30,7 @@ from typing import Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFormLayout, QFrame, QScrollArea, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QSplitter, QTableWidget,
+    QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QSplitter, QStackedWidget, QTableWidget,
     QTableWidgetItem, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -40,6 +40,7 @@ from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
+from orvyx.editor.ui.tabs.language_editor.dialogue_graph_view import DialogueGraphView
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.runtime import actions as actions_format
 
@@ -789,6 +790,9 @@ class DialogueEditor(QWidget):
                       lambda: self.move(1))
         tb.add_action("step.remove", QT_TRANSLATE_NOOP("LangEd", "Remove"), "edit.delete",
                       self.remove)
+        tb.add_separator()
+        tb.add_action("view.graph", QT_TRANSLATE_NOOP("LangEd", "Show as a node graph"),
+                      "dialog.graph", self.show_graph, checkable=True)
         tb.add_stretch()
         tb.add_action("step.play", QT_TRANSLATE_NOOP("LangEd", "Play the dialogue"), "run",
                       self.play, icon_role="success")
@@ -796,7 +800,13 @@ class DialogueEditor(QWidget):
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.currentItemChanged.connect(lambda *_: self._show_node())
-        ll.addWidget(self.tree, 1)
+        self.graph = DialogueGraphView()
+        self.graph.step_selected.connect(self._on_graph_selected)
+        self.graph.relocate_requested.connect(self.relocate)
+        self.views = QStackedWidget()                   # l'arbre, ou le graphe (même choix)
+        self.views.addWidget(self.tree)
+        self.views.addWidget(self.graph)
+        ll.addWidget(self.views, 1)
         split.addWidget(left)
 
         self.form_box = QWidget()
@@ -887,6 +897,8 @@ class DialogueEditor(QWidget):
             self._unreachable = self._doc.unreachable(self._key)
             self._fill(self.tree.invisibleRootItem(), steps, ())
             self.tree.expandAll()
+            self.graph.set_steps(steps, self._unreachable,
+                                 {k: translate("LangEd", v) for k, v in UNREACHABLE.items()})
             names = variables(self._doc)
             self.condition.set_variables(names)
             self.actions.set_variables(names)
@@ -898,6 +910,8 @@ class DialogueEditor(QWidget):
             for other in self._doc.dialogue_keys():
                 if other != self._key:
                     self.goto.addItem(other, other)
+        else:
+            self.graph.set_steps([])
         self._filling = False
         if keep:
             self.select_path(keep)
@@ -972,6 +986,35 @@ class DialogueEditor(QWidget):
             self.tree.setCurrentItem(item)
         self._show_node()
         return item is not None
+
+    def show_graph(self, on: bool = True) -> None:
+        """Montre le dialogue en graphe de nœuds (``False`` : en arbre)."""
+        self.views.setCurrentWidget(self.graph if on else self.tree)
+        action = self.toolbar.action("view.graph")
+        if action.isChecked() != on:
+            action.setChecked(on)
+        if on:
+            self.graph.select_path(self.current_path())
+            self.graph.zoom_to_fit()
+
+    def _on_graph_selected(self, path: tuple | None) -> None:
+        """Une étape choisie dans le graphe : la même dans l'arbre (et le formulaire)."""
+        if path is None:
+            self.tree.setCurrentItem(None)
+            self._show_node()
+        else:
+            self.select_path(path)
+
+    def relocate(self, path: tuple, list_path: tuple, index: int) -> tuple | None:
+        """Déplace l'étape ``path`` à la place ``index`` de la liste ``list_path``
+        (tirer un lien dans le graphe) ; rend son nouveau chemin."""
+        if self._doc is None or self._key is None:
+            return None
+        where = self._doc.relocate_step(self._key, tuple(path), tuple(list_path), index)
+        if where is not None:
+            self.refresh(select=where)
+            self.edited.emit()
+        return where
 
     def items(self) -> list[tuple[tuple, str, str]]:
         """``(chemin, libellé, infobulle)`` de chaque ligne de l'arbre, dans l'ordre."""
@@ -1074,6 +1117,8 @@ class DialogueEditor(QWidget):
     def _show_node(self) -> None:
         if not self._filling and self._key is not None and self.current_path() is not None:
             self._remembered[self._key] = self.current_path()
+        if not self._filling:
+            self.graph.select_path(self.current_path())
         found = self._node() if self._doc is not None and self._key is not None else None
         path, node = found if found else ((), None)
         is_choice = bool(path) and path[-2:-1] == ("choices",)

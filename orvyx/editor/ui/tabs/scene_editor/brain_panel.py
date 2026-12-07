@@ -7,29 +7,30 @@ Panneau « États de l'IA » de ScenEd : la machine à états du composant
   ┌──────────────────────────────────────┬───────────────────────────────┐
   │ ＋État  －  ▶ Départ                  │ Nom, Comportement             │
   │  ┌────────┐        ┌────────┐        │ Réglages (vide : composant)   │
-  │  │▶ Poste │──────▶│ Ronde  │○       │ À l'entrée / À la sortie      │
-  │  └────────┘        └────────┘        │ Transitions → Halte : …       │
-  │                      ▲   │           │   Vers [ ▾]  Condition [ ▾]   │
-  │                    ┌─┴───▼──┐        │                               │
-  │                    │ Halte  │        │                               │
+  │  │▶ Poste │ → Ronde│ Ronde  │        │ À l'entrée / À la sortie      │
+  │  │  entrée ▷──┐    └────────┘        │ Transitions → Halte : …       │
+  │  └────────┘   ▼ [Action] → [Action]  │   Vers [ ▾]  Condition [ ▾]   │
   └──────────────────────────────────────┴───────────────────────────────┘
 
-Graphe : un clic choisit un état (ou une flèche : sa transition), glisser
-le déplace ; glisser depuis la poignée ○ d'un état vers un autre crée une
-transition. L'état de départ est marqué ▶, ceux qu'on ne peut pas atteindre
-sont en pointillés. Toute modification passe par l'annulation de la scène.
+Graphe : la vue générique de LogicEd (:class:`BrainGraph`, format
+:mod:`orvyx.core.brain_graph`) : un nœud par état, ses actions d'entrée et
+de sortie en nœuds sous lui, ses transitions en liens. Un clic choisit un
+état, une action ou une transition ; glisser un état le déplace ; tirer le
+« + » d'un état vers un autre crée une transition, tirer une transition la
+redirige. L'état de départ est marqué ▶, ceux qu'on ne peut pas atteindre
+ont un bord jaune, celui où est l'entité dans le jeu lancé un halo vert.
+Toute modification passe par l'annulation de la scène.
 
 Couleurs : rôles du ThemeManager ; textes : contexte « SceneEd » (les
 conditions et les actions : « LangEd », éditeurs partagés avec les dialogues).
 """
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QFontMetricsF, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu,
     QScrollArea, QSplitter, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
@@ -41,13 +42,17 @@ from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.common.node_graph import EXEC, GraphView, LinkView, NodeView, PortView
 from orvyx.editor.ui.tabs.language_editor.dialogue_editor import (
-    ActionListEditor, ConditionEditor, describe_condition,
+    ActionListEditor, ConditionEditor, describe_action, describe_condition,
 )
+from orvyx.core import brain_graph
 from orvyx.runtime import brain as fmt
 
-# Taille d'un état dans le graphe (pixels).
+# Écart entre les états ajoutés (pixels du fichier).
 NODE_W, NODE_H = 132.0, 42.0
+# Les positions des états sont agrandies dans la vue (ses nœuds sont grands).
+VIEW_SCALE = 2.0
 # Rayon de la poignée qui crée une transition, rayon de clic d'une flèche.
 HANDLE_R, ARROW_HIT = 6.0, 6.0
 
@@ -87,305 +92,207 @@ def _number(text: str) -> float | None:
 #  Graphe
 # ══════════════════════════════════════════════════════════════════════════════
 
-class StateGraph(QWidget):
-    """Les états d'un ``Brain`` en boîtes, les transitions en flèches.
+class BrainGraph(GraphView):
+    """Les états d'un ``Brain`` en nœuds : le graphe générique de LogicEd
+    (:class:`~orvyx.editor.ui.common.node_graph.GraphView`), vue de
+    :mod:`orvyx.core.brain_graph`.
+
+    Un état a une entrée et des sorties : « À l'entrée » et « À la sortie »
+    (ses actions, en nœuds sous lui), une par transition (reliée à l'état
+    visé) et « + » : la tirer vers un autre état crée une transition ; tirer
+    une transition vers un autre état la redirige.
 
     Signals:
         state_selected(str): état choisi (``""`` : aucun).
         transition_selected(str, int): transition choisie (état, numéro).
+        action_selected(str, str, int): action choisie (état, ``"enter"`` ou
+            ``"exit"``, rang).
         state_dragged(str, float, float): état glissé à (x, y) ; ``drag_finished()`` à la fin.
-        link_requested(str, str): glisser d'une poignée : transition de l'un vers l'autre.
+        link_requested(str, str): nouvelle transition de l'un vers l'autre.
+        retarget_requested(str, int, str): la transition (état, numéro) mène ailleurs.
     """
 
     state_selected = Signal(str)
     transition_selected = Signal(str, int)
+    action_selected = Signal(str, str, int)
     state_dragged = Signal(str, float, float)
     drag_finished = Signal()
     link_requested = Signal(str, str)
+    retarget_requested = Signal(str, int, str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setMinimumSize(240, 140)
-        self.setMouseTracking(True)
         self.props: dict = {}
         self.current: str = ""
         self.current_transition: tuple[str, int] | None = None
         self.unreachable: set[str] = set()
-        # État où est l'entité dans le jeu lancé (``""`` : le jeu ne tourne pas).
+        #: État où est l'entité dans le jeu lancé (``""`` : le jeu ne tourne pas).
         self.live: str = ""
         self.empty_text = ""
-        self._drag: tuple[str, QPointF] | None = None     # état, décalage du clic
-        self._link: tuple[str, QPointF] | None = None     # état source, point courant
+        self._quiet = False
+        self.selection_changed.connect(self._on_selected)
+        self.moved.connect(self._on_moved)
+        self.connect_requested.connect(self._on_connect)
 
     # --- données ----------------------------------------------------------
 
     def set_brain(self, props: dict | None) -> None:
         """Affiche les états de ``props`` (propriétés du composant)."""
+        fresh = (props if props is not None else {}) is not self.props
         self.props = props if props is not None else {}
         self.unreachable = set(fmt.unreachable(self.props))
         if not fmt.find(self.props, self.current):
-            self.current = ""
-        self.fit_size()
-        self.update()
+            self.current, self.current_transition = "", None
+        self._rebuild()
+        if fresh:
+            self.zoom_to_fit()
 
-    def fit_size(self) -> None:
-        """Taille minimale : tous les états (le panneau défile au-delà)."""
-        right = bottom = 0.0
-        for state in fmt.states(self.props):
-            right = max(right, float(state.get("x", 0)) + NODE_W)
-            bottom = max(bottom, float(state.get("y", 0)) + NODE_H)
-        self.setMinimumSize(int(max(240, right + 48)), int(max(140, bottom + 32)))
+    def _rebuild(self) -> None:
+        graph = brain_graph.to_graph(self.props, VIEW_SCALE)
+        nodes = []
+        for node in graph["nodes"]:
+            if node["type"] == "state":
+                nodes.append(self._state_view(node))
+            else:
+                action = node["params"]["action"]
+                nodes.append(NodeView(
+                    id=node["id"], title=translate("SceneEd", "Action"),
+                    lines=[describe_action(action) if isinstance(action, dict) else str(action)],
+                    inputs=[PortView("in", "", EXEC)], outputs=[PortView("next", "", EXEC)],
+                    x=node["x"], y=node["y"], category="action", movable=False))
+        links = [LinkView(str(link["from"]), str(link["out"]), str(link["to"]), "in")
+                 for link in graph["links"]]
+        self._quiet = True
+        self.set_content(nodes, links)
+        self._quiet = False
+        self._select_current()
+
+    def _state_view(self, node: dict) -> NodeView:
+        state = node["params"]["state"]
+        name = str(state.get("name", ""))
+        behaviour = translate("Components", BEHAVIOUR_LABELS.get(
+            str(state.get("behaviour", "idle")), "?"))
+        lines = [behaviour]
+        outputs = [PortView("enter", translate("SceneEd", "On enter"), EXEC),
+                   PortView("exit", translate("SceneEd", "On exit"), EXEC)]
+        for i, transition in enumerate(fmt.transitions(state)):
+            target = str(transition.get("to", "?"))
+            outputs.append(PortView(brain_graph.transition_port(i), f"→ {target}", EXEC))
+            lines.append(f"→ {target} : {describe_condition(transition.get('when'))}")
+        outputs.append(PortView(brain_graph.NEW_PORT, "+", EXEC))
+        if name == self.live:
+            lines.insert(0, "● " + translate("SceneEd", "in game"))
+        start = node["params"]["start"]
+        return NodeView(
+            id=node["id"], title=("▶ " if start else "") + (name or "?"), lines=lines,
+            inputs=[PortView("in", "", EXEC)], outputs=outputs,
+            x=float(node["x"]), y=float(node["y"]), category="event" if start else "flow",
+            warnings=[translate("SceneEd", "Never reached: {states}").format(states=name)]
+            if name in self.unreachable else [], live=name == self.live)
 
     def node_rect(self, name: str) -> QRectF | None:
-        """Rectangle de l'état ``name`` (pixels du widget)."""
-        state = fmt.find(self.props, name)
-        if state is None:
-            return None
-        return QRectF(float(state.get("x", 0)), float(state.get("y", 0)), NODE_W, NODE_H)
-
-    def handle_center(self, name: str) -> QPointF | None:
-        """Centre de la poignée de l'état ``name`` (bord droit)."""
-        rect = self.node_rect(name)
-        return None if rect is None else QPointF(rect.right(), rect.center().y())
-
-    def state_at(self, point: QPointF) -> str:
-        """État sous ``point`` (``""`` : aucun) ; le dernier dessiné l'emporte."""
-        for name in reversed(fmt.names(self.props)):
-            rect = self.node_rect(name)
-            if rect is not None and rect.contains(point):
-                return name
-        return ""
-
-    def handle_at(self, point: QPointF) -> str:
-        """État dont la poignée est sous ``point``."""
-        for name in reversed(fmt.names(self.props)):
-            center = self.handle_center(name)
-            if center is not None and math.dist((center.x(), center.y()),
-                                                (point.x(), point.y())) <= HANDLE_R + 2:
-                return name
-        return ""
+        """Rectangle de l'état ``name`` (coordonnées de la vue : celles du
+        fichier × :data:`VIEW_SCALE`)."""
+        item = self.nodes.get(brain_graph.state_id(name))
+        return item.sceneBoundingRect().adjusted(9, 9, -9, -9) if item is not None else None
 
     def arrows(self) -> list[tuple[str, int, QPointF, QPointF]]:
-        """Flèches dessinées : (état source, numéro de transition, départ, arrivée)."""
+        """Transitions dessinées : (état source, numéro, départ, arrivée)."""
         out = []
-        for state in fmt.states(self.props):
-            source = str(state.get("name", ""))
-            for i, t in enumerate(fmt.transitions(state)):
-                target = str(t.get("to", ""))
-                a, b = self.node_rect(source), self.node_rect(target)
-                if a is None or b is None or source == target:
-                    continue
-                both = any(x.get("to") == source for x in fmt.transitions(
-                    fmt.find(self.props, target) or {}))
-                start, end = _edge(a, b, 7.0 if both else 0.0)
-                out.append((source, i, start, end))
+        for (source, port, _target, _in), item in self.links.items():
+            index = brain_graph.transition_index(port)
+            parsed = brain_graph.parse_id(source)
+            if index is not None and parsed is not None:
+                path = item.path()
+                out.append((parsed[1], index, path.pointAtPercent(0), path.pointAtPercent(1)))
         return out
 
-    def transition_at(self, point: QPointF) -> tuple[str, int] | None:
-        """Transition dont la flèche passe sous ``point``."""
-        for source, i, start, end in self.arrows():
-            if _segment_distance(point, start, end) <= ARROW_HIT:
-                return source, i
-        return None
+    def refresh(self) -> None:
+        """Redessine (``live``, choix courant)."""
+        self._rebuild()
 
-    # --- souris -----------------------------------------------------------
-
-    def mousePressEvent(self, event) -> None:  # noqa: N802 (API Qt)
-        """Poignée : début d'une transition ; état : choix et glissement ; flèche : choix."""
-        if event.button() != Qt.MouseButton.LeftButton:
-            return
-        point = event.position()
-        source = self.handle_at(point)
-        if source:
-            self._link = (source, point)
-            return
-        name = self.state_at(point)
-        if name:
-            rect = self.node_rect(name)
-            self._drag = (name, point - rect.topLeft())
-            self.select(name)
-            return
-        hit = self.transition_at(point)
-        if hit is not None:
-            self.select_transition(*hit)
-        else:
-            self.select("")
-
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802 (API Qt)
-        """Glisse l'état, ou tire la flèche d'une nouvelle transition."""
-        point = event.position()
-        if self._link is not None:
-            self._link = (self._link[0], point)
-            self.update()
-        elif self._drag is not None:
-            name, offset = self._drag
-            top_left = point - offset
-            self.state_dragged.emit(name, round(max(0.0, top_left.x())),
-                                    round(max(0.0, top_left.y())))
-        else:
-            self.setCursor(Qt.CursorShape.CrossCursor if self.handle_at(point)
-                           else Qt.CursorShape.ArrowCursor)
-
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 (API Qt)
-        """Fin du glissement ; lâché sur un état : la transition est demandée."""
-        if self._link is not None:
-            source, _ = self._link
-            self._link = None
-            target = self.state_at(event.position())
-            if target and target != source:
-                self.link_requested.emit(source, target)
-            self.update()
-        elif self._drag is not None:
-            self._drag = None
-            self.drag_finished.emit()
+    # --- choix ------------------------------------------------------------
 
     def select(self, name: str) -> None:
         """Choisit l'état ``name`` (``""`` : aucun) et le signale."""
         self.current, self.current_transition = name, None
-        self.update()
+        self._select_current()
         self.state_selected.emit(name)
 
     def select_transition(self, source: str, index: int) -> None:
         """Choisit une transition (et son état) et la signale."""
         self.current, self.current_transition = source, (source, index)
-        self.update()
+        self._select_current()
         self.transition_selected.emit(source, index)
 
-    # --- dessin -----------------------------------------------------------
+    def _select_current(self) -> None:
+        self._quiet = True
+        if self.current_transition is not None:
+            source, index = self.current_transition
+            port = brain_graph.transition_port(index)
+            keys = [k for k in self.links if k[0] == brain_graph.state_id(source) and k[1] == port]
+            GraphView.select(self, (), keys)
+        elif self.current:
+            GraphView.select(self, [brain_graph.state_id(self.current)])
+        else:
+            GraphView.select(self)
+        self._quiet = False
 
-    def paintEvent(self, _event) -> None:  # noqa: N802 (API Qt)
-        """Flèches, états, poignées ; un texte d'aide sans états."""
-        t = ThemeManager.instance()
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), t.get_color("canvas.bg"))
-        if not fmt.states(self.props):
-            painter.setPen(t.get_color("text.dim"))
-            painter.drawText(QRectF(self.rect()).adjusted(16, 16, -16, -16),
-                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                             self.empty_text)
-            painter.end()
+    def _on_selected(self) -> None:
+        if self._quiet:
             return
-        metrics = QFontMetricsF(self.font())
-        for source, i, start, end in self.arrows():
-            chosen = self.current_transition == (source, i)
-            color = t.get_color("accent" if chosen else "text.secondary")
-            self._paint_arrow(painter, start, end, color, 2.0 if chosen else 1.2)
-            state = fmt.find(self.props, source)
-            when = fmt.transitions(state)[i].get("when")
-            label = metrics.elidedText(describe_condition(when), Qt.TextElideMode.ElideRight,
-                                       150)
-            box = metrics.boundingRect(label).adjusted(-3, -1, 3, 1)
-            box.moveCenter(_label_center(start, end, box))
-            painter.fillRect(box, t.get_color("canvas.bg"))
-            painter.setPen(color)
-            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, label)
-        start_name = fmt.start(self.props)
-        for name in fmt.names(self.props):
-            self._paint_state(painter, name, name == start_name, metrics)
-        if self._link is not None:
-            source, point = self._link
-            self._paint_arrow(painter, self.handle_center(source), point,
-                              t.get_color("accent"), 1.5)
-        painter.end()
+        nodes, links = self.selected_nodes(), self.selected_links()
+        if len(nodes) == 1:
+            parsed = brain_graph.parse_id(nodes[0])
+            if parsed is not None and parsed[0] == "state":
+                self.current, self.current_transition = parsed[1], None
+                self.state_selected.emit(parsed[1])
+            elif parsed is not None:
+                self.current, self.current_transition = parsed[1], None
+                self.state_selected.emit(parsed[1])
+                self.action_selected.emit(parsed[1], parsed[2], parsed[3])
+            return
+        if not nodes and len(links) == 1:
+            parsed, index = brain_graph.parse_id(links[0][0]), \
+                brain_graph.transition_index(links[0][1])
+            if parsed is not None and index is not None:
+                self.current, self.current_transition = parsed[1], (parsed[1], index)
+                self.transition_selected.emit(parsed[1], index)
+                return
+        if not nodes and not links:
+            self.current, self.current_transition = "", None
+            self.state_selected.emit("")
 
-    def _paint_state(self, painter: QPainter, name: str, first: bool,
-                     metrics: QFontMetricsF) -> None:
-        t = ThemeManager.instance()
-        rect = self.node_rect(name)
-        state = fmt.find(self.props, name) or {}
-        chosen = name == self.current and self.current_transition is None
-        pen = QPen(t.get_color("accent" if chosen or first else "border"),
-                   2.0 if chosen or first else 1.0)
-        if name in self.unreachable:
-            pen.setStyle(Qt.PenStyle.DashLine)
-        painter.setPen(pen)
-        painter.setBrush(t.get_color("surface.selected" if chosen else "surface"))
-        if name == self.live:                            # l'état en cours, dans le jeu
-            painter.save()
-            painter.setPen(QPen(t.get_color("success"), 3.0))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRoundedRect(rect.adjusted(-4, -4, 4, 4), 8, 8)
-            painter.restore()
-        painter.drawRoundedRect(rect, 6, 6)
-        title = ("▶ " if first else "") + (name or "?")
-        painter.setPen(t.get_color("text.dim" if name in self.unreachable else "text"))
-        inner = rect.adjusted(8, 3, -10, -3)
-        top = QRectF(inner.left(), inner.top(), inner.width(), inner.height() / 2)
-        painter.drawText(top, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                         metrics.elidedText(title, Qt.TextElideMode.ElideRight, top.width()))
-        behaviour = translate("Components", BEHAVIOUR_LABELS.get(
-            str(state.get("behaviour", "idle")), "?"))
-        bottom = top.translated(0, inner.height() / 2)
-        painter.setPen(t.get_color("text.secondary"))
-        painter.drawText(bottom, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                         metrics.elidedText(behaviour, Qt.TextElideMode.ElideRight,
-                                            bottom.width()))
-        if name == self.live:
-            painter.setPen(t.get_color("success"))
-            painter.drawText(QRectF(rect.left(), rect.top() - 18, rect.width(), 14),
-                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                             "● " + translate("SceneEd", "in game"))
-        handle = self.handle_center(name)
-        painter.setPen(QPen(t.get_color("accent"), 1.5))
-        painter.setBrush(t.get_color("canvas.bg"))
-        painter.drawEllipse(handle, HANDLE_R / 1.5, HANDLE_R / 1.5)
+    # --- souris -----------------------------------------------------------
 
-    @staticmethod
-    def _paint_arrow(painter: QPainter, start: QPointF, end: QPointF, color, width: float) -> None:
-        painter.setPen(QPen(color, width))
-        painter.drawLine(start, end)
-        dx, dy = end.x() - start.x(), end.y() - start.y()
-        length = math.hypot(dx, dy) or 1.0
-        ux, uy = dx / length, dy / length
-        size = 8.0
-        head = QPolygonF([end,
-                          QPointF(end.x() - ux * size - uy * size / 2,
-                                  end.y() - uy * size + ux * size / 2),
-                          QPointF(end.x() - ux * size + uy * size / 2,
-                                  end.y() - uy * size - ux * size / 2)])
-        path = QPainterPath()
-        path.addPolygon(head)
-        painter.fillPath(path, color)
+    def _on_moved(self, positions: dict) -> None:
+        for key, (x, y) in positions.items():
+            parsed = brain_graph.parse_id(key)
+            if parsed is not None and parsed[0] == "state":
+                self.state_dragged.emit(parsed[1], round(max(0.0, x / VIEW_SCALE)),
+                                        round(max(0.0, y / VIEW_SCALE)))
+        self.drag_finished.emit()
 
+    def _on_connect(self, source: str, out: str, target: str, _port: str) -> None:
+        a, b = brain_graph.parse_id(source), brain_graph.parse_id(target)
+        if a is None or b is None or a[0] != "state" or b[0] != "state" or a[1] == b[1]:
+            return
+        if out == brain_graph.NEW_PORT:
+            self.link_requested.emit(a[1], b[1])
+        elif brain_graph.transition_index(out) is not None:
+            self.retarget_requested.emit(a[1], brain_graph.transition_index(out), b[1])
 
-def _label_center(start: QPointF, end: QPointF, box: QRectF) -> QPointF:
-    """Centre de l'étiquette d'une flèche : à côté de son milieu, du côté où
-    les flèches d'un aller-retour s'écartent (les deux étiquettes ne se
-    recouvrent pas)."""
-    dx, dy = end.x() - start.x(), end.y() - start.y()
-    length = math.hypot(dx, dy) or 1.0
-    nx, ny = -dy / length, dx / length
-    reach = 4 + abs(nx) * box.width() / 2 + abs(ny) * box.height() / 2
-    middle = (start + end) / 2
-    return QPointF(middle.x() + nx * reach, middle.y() + ny * reach)
-
-
-def _edge(a: QRectF, b: QRectF, shift: float) -> tuple[QPointF, QPointF]:
-    """Segment du bord de ``a`` au bord de ``b`` (décalé de ``shift`` sur le
-    côté : les deux sens d'un aller-retour ne se recouvrent pas)."""
-    ca, cb = a.center(), b.center()
-    dx, dy = cb.x() - ca.x(), cb.y() - ca.y()
-    length = math.hypot(dx, dy) or 1.0
-    nx, ny = -dy / length * shift, dx / length * shift
-    ca, cb = QPointF(ca.x() + nx, ca.y() + ny), QPointF(cb.x() + nx, cb.y() + ny)
-    return _clip(a, ca, cb), _clip(b, cb, ca)
-
-
-def _clip(rect: QRectF, inside: QPointF, toward: QPointF) -> QPointF:
-    """Point où le segment ``inside → toward`` sort de ``rect``."""
-    dx, dy = toward.x() - inside.x(), toward.y() - inside.y()
-    hw, hh = rect.width() / 2, rect.height() / 2
-    s = min(1.0, hw / abs(dx) if dx else math.inf, hh / abs(dy) if dy else math.inf)
-    return QPointF(inside.x() + dx * s, inside.y() + dy * s)
-
-
-def _segment_distance(p: QPointF, a: QPointF, b: QPointF) -> float:
-    ax, ay, bx, by = a.x(), a.y(), b.x(), b.y()
-    dx, dy = bx - ax, by - ay
-    length2 = dx * dx + dy * dy or 1.0
-    k = max(0.0, min(1.0, ((p.x() - ax) * dx + (p.y() - ay) * dy) / length2))
-    return math.hypot(p.x() - (ax + k * dx), p.y() - (ay + k * dy))
+    def drawForeground(self, painter: QPainter, rect: QRectF) -> None:  # noqa: N802 (API Qt)
+        """Qt : sans états, un texte d'aide au milieu."""
+        if self.nodes or not self.empty_text:
+            return
+        painter.save()
+        painter.resetTransform()
+        painter.setPen(ThemeManager.instance().get_color("text.dim"))
+        painter.drawText(QRectF(self.viewport().rect()).adjusted(16, 16, -16, -16),
+                         Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.empty_text)
+        painter.restore()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -454,16 +361,15 @@ class BrainPanel(OrvyxDockWidget):
         lay.addLayout(bar)
 
         split = QSplitter(Qt.Orientation.Horizontal)
-        self.graph = StateGraph()
-        graph_scroll = QScrollArea()
-        graph_scroll.setWidgetResizable(True)
-        graph_scroll.setWidget(self.graph)
+        self.graph = BrainGraph()
         self.graph.state_selected.connect(lambda _n: self._show_state())
         self.graph.transition_selected.connect(self._on_transition_clicked)
+        self.graph.action_selected.connect(self._on_action_clicked)
         self.graph.state_dragged.connect(self._on_dragged)
         self.graph.drag_finished.connect(self._end_group)
         self.graph.link_requested.connect(self.add_transition)
-        split.addWidget(graph_scroll)
+        self.graph.retarget_requested.connect(self.retarget_transition)
+        split.addWidget(self.graph)
         split.addWidget(self._build_form())
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 2)
@@ -512,6 +418,8 @@ class BrainPanel(OrvyxDockWidget):
         self.transitions = QListWidget()
         self.transitions.setMaximumHeight(80)
         self.transitions.currentRowChanged.connect(self._show_transition)
+        self.transitions.itemClicked.connect(          # la transition choisie, aussi dans le graphe
+            lambda _i: self.graph.select_transition(self.graph.current, self.transitions.currentRow()))
         t = ThemeManager.instance()
         tbar = QHBoxLayout()
         tbar.setSpacing(Spacing.XS)
@@ -576,7 +484,7 @@ class BrainPanel(OrvyxDockWidget):
         self._hint.setStyleSheet(f"color: {t.get_css('text.dim')}; padding: {Spacing.LG}px;")
         self.problems.setStyleSheet(f"color: {t.get_css('warning')};")
         self.btn_start.setIcon(t.get_icon("game.play"))
-        self.graph.update()
+        self.graph.refresh()
 
     def _retranslate(self) -> None:
         super()._retranslate()
@@ -593,7 +501,7 @@ class BrainPanel(OrvyxDockWidget):
         self.graph.empty_text = translate(
             "SceneEd", "No states: the Brain always does its behaviour.\n"
                        "Add states to switch between behaviours on conditions; "
-                       "drag from the ○ of a state to another to add a transition.")
+                       "drag from the + of a state to another to add a transition.")
         texts = {"name": translate("SceneEd", "Name"),
                  "behaviour": translate("Components", "Behaviour"),
                  "calm": translate("Components", "When calm"),
@@ -695,6 +603,19 @@ class BrainPanel(OrvyxDockWidget):
             index = len(fmt.transitions(fmt.find(self.props, source))) - 1
             self.graph.select_transition(source, index)
 
+    def retarget_transition(self, source: str, index: int, target: str) -> None:
+        """La transition ``index`` de ``source`` mène désormais à ``target``."""
+        state = fmt.find(self.props or {}, source)
+        items = fmt.transitions(state) if state is not None else []
+        if not 0 <= index < len(items) or items[index].get("to") == target:
+            return
+
+        def apply(p: dict) -> None:
+            fmt.transitions(fmt.find(p, source))[index]["to"] = target
+        self._change(translate("SceneEd", "Change transition of {name}").format(name=source),
+                     None, apply)
+        self.graph.select_transition(source, index)
+
     def remove_transition(self) -> None:
         """Retire la transition choisie."""
         row, name = self.transitions.currentRow(), self.graph.current
@@ -781,6 +702,11 @@ class BrainPanel(OrvyxDockWidget):
         self._show_state()
         self.transitions.setCurrentRow(index)
 
+    def _on_action_clicked(self, _state: str, which: str, index: int) -> None:
+        """Une action choisie dans le graphe : la même, dans la liste du formulaire."""
+        editor = self.enter if which == "enter" else self.exit
+        editor.list.setCurrentRow(index)
+
     def _fill_targets_menu(self) -> None:
         self.targets_menu.clear()
         source = self.graph.current
@@ -823,7 +749,7 @@ class BrainPanel(OrvyxDockWidget):
         live = self.live_states.get(self._entity.uid, "") if self._entity is not None else ""
         if live != self.graph.live:
             self.graph.live = live
-            self.graph.update()
+            self.graph.refresh()
 
     def _refresh(self, keep_form: bool = False) -> None:
         props = self.props
@@ -887,7 +813,6 @@ class BrainPanel(OrvyxDockWidget):
         for t in fmt.transitions(state) if state is not None else []:
             self.transitions.addItem(f"→ {t.get('to', '?')} : {describe_condition(t.get('when'))}")
         self.transitions.blockSignals(False)
-        self.graph.update()
 
     def _show_transition(self, row: int) -> None:
         state = self.current_state
@@ -906,5 +831,3 @@ class BrainPanel(OrvyxDockWidget):
         self.target.setCurrentIndex(self.target.findData(items[row].get("to")))
         self.condition.set_condition(items[row].get("when"))
         self._filling = False
-        self.graph.current_transition = (self.graph.current, row)
-        self.graph.update()

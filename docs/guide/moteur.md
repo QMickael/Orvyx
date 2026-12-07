@@ -134,7 +134,9 @@ héros qui approche, et abandonne quand il s'éloigne.
 Un Cerveau peut aussi passer d'un comportement à l'autre : c'est une
 **machine à états**, qu'on dessine dans le panneau **États de l'IA** de ScenEd
 (sous la vue, quand l'entité choisie a un Cerveau ; **Vue → États de l'IA** le
-rouvre).
+rouvre). Le graphe est celui de [LogicEd](editeur.md#logiced) : un nœud par
+état, ses actions d'entrée et de sortie en nœuds sous lui, ses transitions en
+liens (molette : zoom ; bouton du milieu ou ++space++ : déplacer la vue).
 
 - **＋ État** ajoute un état ; chacun a un **nom** et un **comportement** (ceux
   du tableau ci-dessus). Ses réglages (vitesse, portée de vue, chemin de
@@ -142,18 +144,20 @@ rouvre).
   **Regarder le joueur** : immobile, il se tourne vers le joueur qu'il voit.
 - L'état marqué ▶ est celui de départ (bouton ▶ : l'état choisi le devient).
 - Une **transition** mène d'un état à un autre quand sa condition est vraie :
-  glisser du ○ d'un état vers un autre la crée, ou **＋** sous la liste des
-  transitions. La condition se choisit dans une liste : le joueur est proche ou
+  tirer le **+** d'un état vers l'entrée d'un autre la crée, ou **＋** sous la
+  liste des transitions ; tirer la sortie d'une transition (« → Halte ») vers
+  un autre état la redirige ; un clic sur un lien la choisit. La condition se choisit dans une liste : le joueur est proche ou
   loin (pixels), il est en vue, la vie de l'entité passe sous un pourcentage,
   un temps passé dans l'état (secondes), un événement publié (par exemple
   `dialog.ended`, la fin d'un dialogue avec elle), une variable de jeu ou du
   personnage… Les transitions sont essayées dans l'ordre de la liste.
 - **À l'entrée** et **À la sortie** : des actions (les mêmes que les zones et
   les dialogues, voir [Actions sans script](#actions-sans-script)), par exemple
-  jouer un son ou changer une variable.
+  jouer un son ou changer une variable. Elles s'enchaînent en nœuds sous
+  l'état ; un clic sur l'une la choisit dans la liste, où elle se règle.
 
-Un état qu'aucune transition n'atteint est en pointillés et signalé au-dessus
-du graphe. Tout s'annule (++ctrl+z++).
+Un état qu'aucune transition n'atteint a un bord jaune et est signalé
+au-dessus du graphe. Tout s'annule (++ctrl+z++).
 
 **Vue → Afficher l'état des IA en jeu** : le jeu lancé depuis l'éditeur écrit
 au-dessus de chaque entité l'état où elle est (ou, sans états, ce qu'elle fait).

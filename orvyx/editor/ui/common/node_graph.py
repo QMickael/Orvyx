@@ -80,6 +80,9 @@ class NodeView:
             ``graph.header.<catégorie>``).
         problems: problèmes du nœud (bord rouge, infobulle).
         warnings: avertissements (bord jaune, infobulle).
+        movable: peut-on le glisser (non : placé par l'hôte) ?
+        live: marqué « en cours » (le jeu lancé y est) : halo permanent.
+        tooltip: infobulle en plus des problèmes.
     """
 
     id: str
@@ -92,6 +95,9 @@ class NodeView:
     category: str = "action"
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    movable: bool = True
+    live: bool = False
+    tooltip: str = ""
 
 
 @dataclass
@@ -187,9 +193,11 @@ class NodeItem(QGraphicsItem):
         self.links: list[LinkItem] = []
         #: Éclat (0 à 1) : le nœud vient de s'exécuter dans le jeu lancé.
         self.glow = 0.0
-        self.setFlags(QGraphicsItem.GraphicsItemFlag.ItemIsMovable
-                      | QGraphicsItem.GraphicsItemFlag.ItemIsSelectable
-                      | QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+        flags = QGraphicsItem.GraphicsItemFlag.ItemIsSelectable \
+            | QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges
+        if view.movable:
+            flags |= QGraphicsItem.GraphicsItemFlag.ItemIsMovable
+        self.setFlags(flags)
         self.setPos(view.x, view.y)
         self.setZValue(1)
         rows = max(len(view.inputs), len(view.outputs))
@@ -201,7 +209,7 @@ class NodeItem(QGraphicsItem):
                 y = self._body_top + i * PORT_ROW + PORT_ROW / 2
                 x = NODE_WIDTH if output else 0
                 self.ports[(port.name, output)] = PortItem(self, port, output, QPointF(x, y))
-        tips = [*view.problems, *view.warnings]
+        tips = [*view.problems, *view.warnings, *([view.tooltip] if view.tooltip else [])]
         self.setToolTip("\n".join(tips))
 
     def boundingRect(self) -> QRectF:  # noqa: N802 (API Qt)
@@ -231,6 +239,9 @@ class NodeItem(QGraphicsItem):
         painter.setPen(QPen(border, width))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, radius, radius)
+        if v.live:                            # le jeu lancé y est : un halo qui reste
+            painter.setPen(QPen(_color("success"), 3.0))
+            painter.drawRoundedRect(rect.adjusted(-6, -6, 6, 6), radius + 4, radius + 4)
         if self.glow > 0.0:                   # vient de s'exécuter : un halo qui s'efface
             painter.save()
             painter.setOpacity(min(1.0, self.glow))
