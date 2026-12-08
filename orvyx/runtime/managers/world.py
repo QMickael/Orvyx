@@ -8,6 +8,16 @@ ou tournées dans Tiled (bits hauts du GID) le sont aussi dans le jeu.
 
 Le manager calcule l'emplacement de chaque tuile (:class:`TileDraw`) sans
 toucher à OpenGL, puis les confie au RenderManager s'il y en a un.
+
+**Cartes isométriques** (orientation ``isometric`` de Tiled, voir
+:mod:`orvyx.core.isometric`) : le monde est l'espace de la carte (une case
+fait ``tile_height`` × ``tile_height`` pixels, comme les objets dans Tiled) ;
+physique, zones, IA et chemins y restent. Seul l'affichage est projeté :
+:attr:`WorldManager.projection` est donnée au rendu et à la caméra. Les
+tuiles sont dessinées en losanges ; le premier calque de tuiles est le sol,
+les suivants (arbres, murs : des tuiles plus hautes qu'une case) sont **triés
+avec les entités** selon leur profondeur. La propriété de calque ``trier``
+(ou ``sort``) le règle à la main.
 """
 
 from __future__ import annotations
@@ -17,9 +27,10 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from orvyx.core.isometric import IsoProjection, is_isometric
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import (
-    ImageLayer, ObjectLayer, TileLayer, TilemapDocument, TilemapObject, split_gid,
+    ImageLayer, ObjectLayer, TileLayer, TilemapDocument, TilemapObject, property_items, split_gid,
 )
 from orvyx.runtime.managers.base import Manager
 
@@ -29,6 +40,8 @@ Rect = tuple[float, float, float, float]
 
 #: Ordre de dessin du premier calque de carte ; chaque calque suivant +1.
 WORLD_LAYER_BASE = 0
+#: Propriétés d'un calque de tuiles isométrique : trié avec les entités ou non.
+SORT_KEYS = ("trier", "sort")
 
 
 @dataclass
@@ -50,6 +63,8 @@ class TileDraw:
             ``flip_y`` est donné, ``x`` et ``y`` sont le **centre** de l'image.
         flip_x: image retournée de gauche à droite (avant la rotation).
         flip_y: image retournée de haut en bas (avant la rotation).
+        projected: ``x`` et ``y`` sont dans le monde (projetés à l'affichage
+            en isométrique) ; ``False`` : déjà à l'écran (tuiles isométriques).
     """
 
     image: Path
@@ -63,6 +78,7 @@ class TileDraw:
     rotation: float = 0.0
     flip_x: bool = False
     flip_y: bool = False
+    projected: bool = True
 
     @property
     def centered(self) -> bool:
@@ -85,6 +101,7 @@ class LoadedMap:
         origin: coin haut-gauche de la carte dans le monde (position de l'entité).
         scale: échelle ``(x, y)`` du Transform.
         rotation: degrés, sens horaire, autour de :attr:`origin`.
+        projection: projection de l'écran (carte isométrique), ``None`` sinon.
     """
 
     entity: EntityData
@@ -95,6 +112,7 @@ class LoadedMap:
     origin: tuple[float, float] = (0.0, 0.0)
     scale: tuple[float, float] = (1.0, 1.0)
     rotation: float = 0.0
+    projection: IsoProjection | None = None
 
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         """Point ``(x, y)`` de la carte (pixels de la carte) → point du monde."""
@@ -128,6 +146,8 @@ class WorldManager(Manager):
     Attributes:
         maps: cartes chargées, dans l'ordre de la scène.
         draws: images à dessiner, dans l'ordre de dessin.
+        projection: projection de l'affichage si la scène a une carte
+            isométrique (la première), ``None`` sinon.
     """
 
     name = "world"
@@ -136,6 +156,7 @@ class WorldManager(Manager):
         super().__init__(engine)
         self.maps: list[LoadedMap] = []
         self.draws: list[TileDraw] = []
+        self.projection: IsoProjection | None = None
 
     def setup(self) -> None:
         """S'abonne au chargement des scènes."""
@@ -152,6 +173,9 @@ class WorldManager(Manager):
             render.remove_owner(self)
         self.maps.clear()
         self.draws.clear()
+        self.projection = None
+        if render is not None:
+            render.projection = None
 
     @property
     def bounds(self) -> Rect | None:
@@ -174,14 +198,17 @@ class WorldManager(Manager):
             if loaded is None:
                 continue
             self.maps.append(loaded)
+            if loaded.projection is not None and self.projection is None:
+                self.projection = loaded.projection
             layer = self._build_draws(loaded, layer)
         render = getattr(self.engine, "render", None)
         if render is not None:
+            render.projection = self.projection
             for draw in self.draws:
                 drawable = render.add_image(
                     self, draw.image, draw.x, draw.y, region=draw.region,
                     size=(draw.width, draw.height), layer=draw.layer, opacity=draw.opacity,
-                    anchor="center" if draw.centered else "topleft")
+                    anchor="center" if draw.centered else "topleft", projected=draw.projected)
                 if draw.centered:
                     drawable.set_style(rotation=draw.rotation)
                     drawable.set_flip(draw.flip_x, draw.flip_y)
@@ -205,6 +232,13 @@ class WorldManager(Manager):
                            origin=(float(entity.x), float(entity.y)), scale=_scale(entity),
                            rotation=_rotation(entity))
         w, h = document.pixel_width, document.pixel_height
+        if is_isometric(document.orientation):
+            if loaded.rotation:
+                log.warning("Carte isométrique tournée (%s) : rotation ignorée", path)
+                loaded.rotation = 0.0
+            loaded.projection = IsoProjection(float(document.tile_width),
+                                              float(document.tile_height))
+            w, h = loaded.projection.map_size(document.width, document.height)
         corners = [loaded.to_world(x, y) for x, y in ((0, 0), (w, 0), (w, h), (0, h))]
         x0, y0 = min(c[0] for c in corners), min(c[1] for c in corners)
         x1, y1 = max(c[0] for c in corners), max(c[1] for c in corners)
@@ -213,6 +247,8 @@ class WorldManager(Manager):
 
     def _build_draws(self, loaded: LoadedMap, layer: int) -> int:
         """Ajoute les images de ``loaded`` à :attr:`draws` ; renvoie le prochain ordre."""
+        if loaded.projection is not None:
+            return self._build_iso_draws(loaded, layer)
         doc, folder = loaded.document, loaded.path.parent
         tw, th = doc.tile_width, doc.tile_height
         for lay in doc.layers:
@@ -244,6 +280,59 @@ class WorldManager(Manager):
             layer += 1
         return layer
 
+    def _build_iso_draws(self, loaded: LoadedMap, layer: int) -> int:
+        """Tuiles d'une carte isométrique, en losanges, déjà projetées (voir
+        :meth:`_build_draws`). Les calques triés prennent la profondeur du
+        centre de leur case, comme les entités celle de leurs pieds."""
+        from orvyx.runtime.sprites import sorted_layer
+
+        doc, folder, iso = loaded.document, loaded.path.parent, loaded.projection
+        sx, sy = loaded.scale
+        ox, oy = iso.to_screen(*loaded.origin)
+        first_tiles = True
+        for lay in doc.layers:
+            if not lay.visible or isinstance(lay, ObjectLayer):
+                continue
+            opacity = max(0.0, min(1.0, float(lay.opacity)))
+            offset = (float(lay.offset_x) * sx, float(lay.offset_y) * sy)
+            if isinstance(lay, TileLayer):
+                sort = _sorted(lay, default=not first_tiles)
+                first_tiles = False
+                for ty in range(lay.height):
+                    for tx in range(lay.width):
+                        raw = lay.get(tx, ty)
+                        tileset = doc.tileset_for_gid(raw) if raw else None
+                        if tileset is None:
+                            continue
+                        _, flip = split_gid(raw)
+                        region = tileset.tile_rect(tileset.gid_to_local(raw))
+                        angle, flip_x, flip_y = flip.as_rotation()
+                        x, y, w, h = iso.tile_image_rect(tx, ty, region[2], region[3])
+                        x, y, w, h = ox + x * sx + offset[0], oy + y * sy + offset[1], w * sx, h * sy
+                        order = layer
+                        if sort:
+                            cx, cy = loaded.to_world((tx + 0.5) * iso.tile_height,
+                                                     (ty + 0.5) * iso.tile_height)
+                            order = sorted_layer(iso.depth(cx, cy))
+                        image = self.engine.resources.resolve(tileset.image, folder)
+                        if angle or flip_x or flip_y:
+                            self.draws.append(TileDraw(image, region, x + w / 2, y + h / 2, w, h,
+                                                       order, opacity, angle, flip_x, flip_y,
+                                                       projected=False))
+                        else:
+                            self.draws.append(TileDraw(image, region, x, y, w, h, order, opacity,
+                                                       projected=False))
+            elif isinstance(lay, ImageLayer) and lay.image:
+                image_path = self.engine.resources.resolve(lay.image, folder)
+                image = self.engine.resources.image(image_path)
+                if image is None:
+                    continue
+                self.draws.append(TileDraw(image_path, None, ox + offset[0], oy + offset[1],
+                                           image.width * sx, image.height * sy, layer, opacity,
+                                           projected=False))
+            layer += 1
+        return layer
+
     @staticmethod
     def _place(loaded: LoadedMap, image: Path, region, x: float, y: float, w: float, h: float,
                layer: int, opacity: float, angle: float = 0.0, flip_x: bool = False,
@@ -259,6 +348,16 @@ class WorldManager(Manager):
         width, height = (w * sy, h * sx) if angle % 180 else (w * sx, h * sy)
         return TileDraw(image, region, cx, cy, width, height, layer, opacity,
                         rotation=(loaded.rotation + angle) % 360, flip_x=flip_x, flip_y=flip_y)
+
+
+def _sorted(layer: TileLayer, default: bool) -> bool:
+    """Calque trié avec les entités ? Sa propriété ``trier`` / ``sort``, sinon ``default``."""
+    for name, value in property_items(layer.properties):
+        if str(name).strip().lower() in SORT_KEYS:
+            if isinstance(value, str):
+                return value.strip().lower() in ("1", "true", "oui", "vrai", "yes")
+            return bool(value)
+    return default
 
 
 def _scale(entity: EntityData) -> tuple[float, float]:

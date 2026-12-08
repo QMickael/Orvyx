@@ -6,6 +6,11 @@ conversion vers pyglet (y vers le haut) se fait ici.
 
 Sans fenêtre (tests, outils), le rendu est inactif : les ``Drawable`` gardent
 leur état mais ne dessinent rien.
+
+**Isométrique** : quand la scène a une carte isométrique, :attr:`RenderManager.projection`
+(posée par le WorldManager) fait passer les positions du monde (espace de la
+carte) à l'écran au moment de dessiner ; une image centrée (une entité) a
+alors ses **pieds** sur sa position : le bas de l'image y est posé.
 """
 
 from __future__ import annotations
@@ -51,15 +56,18 @@ class Drawable:
         flip_y: image retournée de haut en bas.
         color: teinte ``(r, g, b)``.
         visible: dessiné ou non.
+        projected: position dans le monde, projetée en isométrique (``False`` :
+            déjà à l'écran, comme les tuiles d'une carte isométrique).
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
     """
 
     def __init__(self, render: RenderManager, owner: object, image: Path,
                  region: Region | None, x: float, y: float,
                  size: tuple[float, float] | None, anchor: str, layer: int,
-                 opacity: float) -> None:
+                 opacity: float, projected: bool = True) -> None:
         self._render = render
         self.owner = owner
+        self.projected = projected
         self.image = image
         self.region = region
         self.x, self.y = float(x), float(y)
@@ -129,6 +137,17 @@ class Drawable:
             self.sprite.delete()
             self.sprite = None
 
+    def screen_position(self) -> tuple[float, float]:
+        """Point d'ancrage affiché (coin haut-gauche ou centre), y vers le bas :
+        la position, projetée en isométrique (une image centrée y a ses pieds)."""
+        projection = self._render.projection if self.projected else None
+        if projection is None:
+            return self.x, self.y
+        sx, sy = projection.to_screen(self.x, self.y)
+        if self.anchor == ANCHOR_CENTER:
+            sy -= self.height / 2
+        return sx, sy
+
     # --- interne ----------------------------------------------------------
 
     def _sync_style(self) -> None:
@@ -145,10 +164,11 @@ class Drawable:
     def _sync_position(self) -> None:
         if self.sprite is None:
             return
+        x, y = self.screen_position()
         if self.anchor == ANCHOR_CENTER:
-            self.sprite.position = (self.x, -self.y, 0)
+            self.sprite.position = (x, -y, 0)
         else:
-            self.sprite.position = (self.x, -(self.y + self.height), 0)
+            self.sprite.position = (x, -(y + self.height), 0)
 
 
 class Widget:
@@ -248,6 +268,7 @@ class Dot:
         shape = self.shape
         if shape is not None:
             half = size / 2
+            x, y = self._render.to_screen(x, y)
             shape.position = (x - half, -y - half)
             shape.width = shape.height = size
             shape.color = color
@@ -291,6 +312,8 @@ class RenderManager(Manager):
         self._fonts: dict[str, str | None] = {}
         #: Famille de la police du jeu (``None`` : police par défaut de pyglet).
         self.font_name: str | None = None
+        #: Projection de l'affichage (carte isométrique), ``None`` : aucune.
+        self.projection = None
         self._camera = None
         self._world_group = None
         self._layers: dict[int, Any] = {}
@@ -357,7 +380,7 @@ class RenderManager(Manager):
     def add_image(self, owner: object, image: Path, x: float, y: float, *,
                   region: Region | None = None, size: tuple[float, float] | None = None,
                   anchor: str = ANCHOR_TOPLEFT, layer: int = 0,
-                  opacity: float = 1.0) -> Drawable:
+                  opacity: float = 1.0, projected: bool = True) -> Drawable:
         """Ajoute une image au monde.
 
         Args:
@@ -371,8 +394,11 @@ class RenderManager(Manager):
             anchor: ``"topleft"`` ou ``"center"``.
             layer: ordre de dessin (les plus grands par-dessus).
             opacity: de 0 à 1.
+            projected: ``x``, ``y`` sont dans le monde (projetés en isométrique) ;
+                ``False`` : déjà à l'écran.
         """
-        drawable = Drawable(self, owner, image, region, x, y, size, anchor, layer, opacity)
+        drawable = Drawable(self, owner, image, region, x, y, size, anchor, layer, opacity,
+                            projected)
         self._owned[id(owner)].append(drawable)
         return drawable
 
@@ -408,6 +434,10 @@ class RenderManager(Manager):
                         color=(255, 255, 255, round(255 * max(0.0, min(1.0, opacity)))))
         self._owned[id(owner)].append(widget)
         return widget
+
+    def to_screen(self, x: float, y: float) -> tuple[float, float]:
+        """Point du monde → point affiché (projeté en isométrique), y vers le bas."""
+        return self.projection.to_screen(x, y) if self.projection is not None else (x, y)
 
     def font_family(self, font: str | None) -> str | None:
         """Famille d'une police : un nom, ou un fichier ``.ttf`` / ``.otf`` du
@@ -490,7 +520,8 @@ class RenderManager(Manager):
         import pyglet
 
         half = dot.size / 2
-        shape = pyglet.shapes.Rectangle(dot.x - half, -dot.y - half, dot.size, dot.size,
+        x, y = self.to_screen(dot.x, dot.y)
+        shape = pyglet.shapes.Rectangle(x - half, -y - half, dot.size, dot.size,
                                         color=dot.color, batch=self.batch,
                                         group=self._layer(dot.layer))
         return shape

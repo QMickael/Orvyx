@@ -63,6 +63,9 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 #: Gravité d'un problème : le jeu se trompera (erreur), ou c'est sans doute un
 #: oubli (avertissement : traduction manquante, état jamais atteint…).
 ERROR, WARNING = "error", "warning"
+#: Orientations de carte Tiled que le moteur dessine (« staggered » et
+#: « hexagonal » : plus tard).
+SUPPORTED_ORIENTATIONS = ("orthogonal", "isometric")
 
 # Propriétés des objets de carte lues par le moteur (voir les managers).
 TARGET_KEYS = ("cible", "target", "scene")
@@ -505,6 +508,9 @@ class _Checker:
         document = self.map_document(path)
         if document is None:
             return
+        if document.orientation not in SUPPORTED_ORIENTATIONS:
+            self.add(WARNING, path, "", f"orientation « {document.orientation} » non prise en "
+                     "charge : la carte est dessinée comme une carte orthogonale")
         for tileset in document.tilesets:
             if tileset.image and not self.exists(tileset.image, path.parent):
                 self.add(ERROR, path, f"tileset « {tileset.name} »",

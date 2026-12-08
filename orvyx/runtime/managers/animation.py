@@ -15,6 +15,13 @@ Les deux deviennent un :class:`~orvyx.core.animation_set.AnimationSet`.
 Les autres managers attachent leurs entités (:meth:`attach`), choisissent le
 clip et la direction (:meth:`play`) et les détachent quand ils les retirent
 (:meth:`detach`) ; celui-ci fait avancer le temps et change l'image affichée.
+
+**Quatre ou huit directions** : une planche peut avoir, en plus de ``down``,
+``left``, ``right`` et ``up``, les diagonales ``down_left``, ``down_right``,
+``up_left`` et ``up_right`` (voir :data:`orvyx.core.isometric.DIRECTIONS_8`).
+Quand l'entité se déplace, la direction vient de son déplacement **à
+l'écran** (projeté en isométrique) : la diagonale si la planche l'a, sinon
+la plus proche des quatre.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from orvyx.core import isometric
 from orvyx.core.animation_set import EXTENSION, Animation, AnimationSet
 from orvyx.core.scene import EntityData
 from orvyx.runtime.managers.base import Manager
@@ -142,11 +150,11 @@ class AnimationManager(Manager):
         sy = float(t.props.get("scale_y", 1.0)) if t else 1.0
         size = (frame_size[0] * sx, frame_size[1] * sy)
         if drawable is None:
-            from orvyx.runtime.sprites import sorted_layer
+            from orvyx.runtime.sprites import entity_layer
 
             drawable = self.engine.render.add_image(
                 owner, sheet, entity.x, entity.y, region=state.region, size=size,
-                anchor=ANCHOR_CENTER, layer=sorted_layer(entity.y))
+                anchor=ANCHOR_CENTER, layer=entity_layer(self.engine, entity))
             state.drawable = drawable
         else:
             drawable.set_image(sheet, state.region, size)
@@ -192,16 +200,49 @@ class AnimationManager(Manager):
         uid = entity if isinstance(entity, str) else entity.uid
         self._states.pop(uid, None)
 
-    def play(self, entity: EntityData | str, clip: str, direction: str | None = None) -> None:
-        """Joue ``clip`` (repart du début s'il change), tourné vers ``direction``."""
+    def play(self, entity: EntityData | str, clip: str, direction: str | None = None,
+             motion: tuple[float, float] | None = None) -> None:
+        """Joue ``clip`` (repart du début s'il change), tourné vers ``direction``.
+
+        Args:
+            motion: déplacement dans le monde, s'il y en a un : la direction
+                en vient (à l'écran ; une diagonale si la planche l'a). Sans
+                déplacement, en isométrique ou après une diagonale, la
+                direction affichée reste celle du dernier déplacement.
+        """
         state = self.state(entity)
         if state is None:
             return
         if clip != state.clip:
             state.clip, state.time = clip, 0.0
-        if direction is not None:
+        chosen = self._direction(state, motion)
+        projection = getattr(getattr(self.engine, "world", None), "projection", None)
+        if chosen is not None:
+            state.direction = chosen
+        elif direction is not None and not (projection is not None or "_" in state.direction):
+            # Immobile : en isométrique ou en diagonale, l'image garde la
+            # direction de son dernier déplacement à l'écran.
             state.direction = direction
         self._apply(state)
+
+    def _direction(self, state: AnimationState, motion: tuple[float, float] | None) -> str | None:
+        """Direction d'après un déplacement : la diagonale si la planche l'a ;
+        en isométrique, sinon la plus proche des quatre ; ``None`` : celle donnée."""
+        if motion is None:
+            return None
+        projection = getattr(getattr(self.engine, "world", None), "projection", None)
+        dx, dy = projection.screen_vector(*motion) if projection is not None else motion
+        names = {d for a in state.animations.animations for d, f in a.directions.items() if f}
+        eight = isometric.direction_8(dx, dy)
+        if eight is not None and eight in names:
+            return eight
+        if projection is not None:
+            four = isometric.direction_4(dx, dy)
+            if four is not None and abs(abs(dx) - abs(dy)) < 1e-6 and state.direction in names \
+                    and state.direction in eight.split("_"):
+                return state.direction              # diagonale parfaite : on garde
+            return four
+        return None
 
     def state(self, entity: EntityData | str) -> AnimationState | None:
         """Animation de ``entity`` (entité ou uid), ``None`` si elle n'est pas animée."""

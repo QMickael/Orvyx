@@ -34,6 +34,13 @@ entités pilotées par l'IA le font d'eux-mêmes. Sa **planche** est :
   direction), avec la liste des colonnes de chaque animation et une cadence en
   images par seconde.
 
+**Huit directions** : une planche peut aussi avoir les diagonales
+`down_left`, `down_right`, `up_left` et `up_right` (dans « Directions des
+lignes », par exemple `down,down_left,left,up_left,up,up_right,right,down_right`).
+En marche, la direction vient alors du déplacement **à l'écran** : la
+diagonale si la planche l'a, sinon la plus proche des quatre. À l'arrêt,
+l'image garde la direction de son dernier pas.
+
 ## Caméra
 
 La caméra principale (composant **Caméra** coché « Caméra principale »,
@@ -359,6 +366,38 @@ Une carte tournée dans ScenEd (rotation du Transform) l'est aussi dans le jeu,
 avec ses murs et ses zones : elle tourne autour de son coin haut-gauche. Les
 tuiles retournées ou tournées dans Tiled, et les objets tournés, sont lus
 comme dans Tiled.
+
+### Cartes isométriques
+
+Une carte Tiled d'orientation **isométrique** (cases en losanges) se joue
+comme une autre : il suffit de la poser dans la scène (composant Rendu de
+tilemap). Le jeu reste **dans l'espace de la carte**, celui des objets de
+Tiled : une case y est un carré de « hauteur de tuile » de côté (32 × 32 pour
+des tuiles de 64 × 32). Les positions des entités, les murs, les zones et les
+portes, la physique, l'IA et la recherche de chemin s'y comptent, comme sur
+une carte ordinaire ; seul l'affichage est projeté en losanges.
+
+- **Sol et décor** : le premier calque de tuiles est le sol, dessiné sous
+  tout le reste. Les calques suivants (arbres, murs, rochers : des tuiles
+  plus hautes qu'une case, calées sur le bas de leur losange comme dans
+  Tiled) sont **triés avec les entités** : ce qui est plus bas à l'écran
+  passe devant. Le héros passe donc derrière un arbre en remontant, devant en
+  redescendant. La propriété de calque `trier` (booléen) change ce choix.
+- **Entités** : une entité a ses **pieds** sur sa position (le bas de son
+  image), et c'est leur profondeur qui compte pour le tri. Son collider est
+  une boîte de l'espace de la carte autour des pieds.
+- **Joueur** : il va en huit directions à l'écran : la flèche droite le mène à
+  droite de l'écran (en diagonale dans la carte), à sa vitesse. Avec
+  **Suivre les axes isométriques** (composant Contrôle du joueur), droite et
+  gauche suivent un axe de la carte, haut et bas l'autre (des diagonales de
+  l'écran), comme dans les jeux qui se jouent « en losange ».
+- **Animations** : à quatre ou huit directions, choisies d'après le
+  déplacement à l'écran (voir [Animations](#animations)).
+- **Caméra** : elle suit le joueur et reste dans le rectangle qui contient le
+  losange de la carte ; la zone morte est en pixels de l'écran.
+
+Les cartes « décalées » (*staggered*) et hexagonales de Tiled ne sont pas
+encore prises en charge : la vérification du projet le signale.
 
 ### Transitions de scène
 
@@ -930,4 +969,5 @@ capture.capture("mon_jeu", "village.png", seconds=2, actions={
 ```
 
 Sans écran (serveur, intégration continue), le dessin se fait hors écran par
-EGL ; il faut seulement importer `orvyx.runtime` avant `pyglet.window`.
+EGL ; il faut seulement importer `orvyx.runtime` avant `pyglet.window`. Les
+cartes isométriques se capturent de la même façon.

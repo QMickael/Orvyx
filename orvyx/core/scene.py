@@ -281,6 +281,9 @@ ComponentData.register_builtin("Animation", [
 ComponentData.register_builtin("PlayerController", [
     {"key": "speed",      "label": QT_TRANSLATE_NOOP("Components", "Speed"),      "type": "float", "default": 64.0,
      "min": 0.0, "step": 1.0},
+    # Carte isométrique : les flèches suivent les axes de la carte (diagonales de l'écran).
+    {"key": "iso_axes",   "label": QT_TRANSLATE_NOOP("Components", "Follow the isometric axes"),
+     "type": "bool", "default": False},
 ])
 
 ComponentData.register_builtin("Health", [

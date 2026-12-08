@@ -6,6 +6,12 @@ vitesse de son ``PlayerController`` ; ses sous-entités (caméra…) le suivent.
 S'il a un corps physique dynamique (``RigidBody``), c'est sa vitesse qui est
 réglée et la physique l'arrête contre les murs ; sinon il est déplacé
 directement, sans collision. Pendant un dialogue, il ne bouge pas.
+
+Sur une carte isométrique, il va en huit directions **à l'écran** : pousser
+à droite le mène à droite de l'écran (en diagonale dans la carte). Avec
+« Suivre les axes isométriques » (``iso_axes`` du ``PlayerController``),
+droite et gauche suivent l'axe ``x`` de la carte, haut et bas l'axe ``y``
+(des diagonales de l'écran).
 """
 
 from __future__ import annotations
@@ -38,6 +44,7 @@ class Actor:
             :meth:`~orvyx.runtime.managers.health.HealthManager.attack`).
         boost: multiplicateur de vitesse en cours (:meth:`EntityManager.boost`).
         boost_time: temps qui lui reste, en secondes.
+        iso_axes: en isométrique, suit les axes de la carte plutôt que ceux de l'écran.
     """
 
     entity: EntityData
@@ -49,6 +56,7 @@ class Actor:
     attacking: float = 0.0
     boost: float = 1.0
     boost_time: float = 0.0
+    iso_axes: bool = False
 
 
 class EntityManager(Manager):
@@ -93,7 +101,7 @@ class EntityManager(Manager):
             if actor.kind == "player":
                 self._drive(actor, dt)
             if actor.drawable is not None:
-                sync_sprite(actor.drawable, actor.entity)
+                sync_sprite(actor.drawable, actor.entity, self.engine)
 
     # --- API --------------------------------------------------------------
 
@@ -140,6 +148,7 @@ class EntityManager(Manager):
             controller = entity.get_component("PlayerController")
             if controller is not None:
                 actor.speed = float(controller.props.get("speed", DEFAULT_SPEED))
+                actor.iso_axes = bool(controller.props.get("iso_axes", False))
             actor.drawable = create_sprite(self.engine, self, entity)
             self.actors.append(actor)
 
@@ -163,6 +172,9 @@ class EntityManager(Manager):
         if health is not None and health.is_dead(actor.entity):    # à terre
             dx = dy = 0.0
         actor.moving = (dx, dy) != (0.0, 0.0)
+        projection = getattr(getattr(self.engine, "world", None), "projection", None)
+        if projection is not None and actor.moving and not actor.iso_axes:
+            dx, dy = projection.map_vector(dx, dy)      # la direction voulue à l'écran
         speed = actor.speed
         if actor.boost_time > 0.0:
             speed *= actor.boost
@@ -180,7 +192,8 @@ class EntityManager(Manager):
         actor.attacking = max(0.0, actor.attacking - dt)
         if animation is not None:
             clip = "attack" if actor.attacking > 0.0 else "walk" if actor.moving else "idle"
-            animation.play(actor.entity, clip, actor.facing)
+            animation.play(actor.entity, clip, actor.facing,
+                           motion=(dx, dy) if actor.moving else None)
 
 
 def facing(dx: float, dy: float, current: str) -> str:
