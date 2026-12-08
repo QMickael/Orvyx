@@ -427,8 +427,12 @@ class DialogManager(Manager):
         if entity is None or camera is None:
             return None
         half = self._half_height(entity)
-        x, top = camera.world_to_screen(entity.x, entity.y - half)
-        _, bottom = camera.world_to_screen(entity.x, entity.y + half)
+        if camera.projection is not None:                 # isométrique : l'image est sur ses pieds
+            x, top = camera.world_to_screen(entity.x, entity.y, lift=2 * half)
+            _, bottom = camera.world_to_screen(entity.x, entity.y)
+        else:
+            x, top = camera.world_to_screen(entity.x, entity.y - half)
+            _, bottom = camera.world_to_screen(entity.x, entity.y + half)
         return round(x), round(top), round(bottom)
 
     def _half_height(self, entity: EntityData) -> float:

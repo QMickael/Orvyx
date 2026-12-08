@@ -530,7 +530,9 @@ class AIManager(Manager):
         for uid in [u for u in self._labels if u not in self.brains]:
             self._labels.pop(uid).delete()
         for uid, brain in self.brains.items():
-            x, y = camera.world_to_screen(brain.entity.x, brain.entity.y - 12)
+            x, y = camera.world_to_screen(brain.entity.x, brain.entity.y - 12) \
+                if camera.projection is None else \
+                camera.world_to_screen(brain.entity.x, brain.entity.y, lift=24)
             text = self.label(brain)
             widget = self._labels.get(uid)
             if widget is None:
@@ -671,11 +673,13 @@ class AIManager(Manager):
             actor.moving = moving
             if moving:
                 actor.facing = facing(vx, vy, actor.facing)
-            if brain.get("turn", False) and actor.drawable is not None and abs(vx) > 1e-6:
-                actor.drawable.set_flip(flip_x=vx < 0)        # image tournée vers la droite
+            sx = self._screen_dx(vx, vy)
+            if brain.get("turn", False) and actor.drawable is not None and abs(sx) > 1e-6:
+                actor.drawable.set_flip(flip_x=sx < 0)        # image tournée vers la droite
             animation = getattr(self.engine, "animation", None)
             if animation is not None:
-                animation.play(entity, "walk" if moving else "idle", actor.facing)
+                animation.play(entity, "walk" if moving else "idle", actor.facing,
+                               motion=(vx, vy) if moving else None)
         position = (entity.x, entity.y)
         if moving and math.hypot(position[0] - brain._last[0],
                                  position[1] - brain._last[1]) < 0.05 * max(1.0, dt * 60):
@@ -694,11 +698,17 @@ class AIManager(Manager):
         if actor is None or (dx, dy) == (0.0, 0.0):
             return
         actor.facing = facing(dx, dy, actor.facing)
-        if brain.get("turn", False) and actor.drawable is not None and abs(dx) > 1e-6:
-            actor.drawable.set_flip(flip_x=dx < 0)
+        sx = self._screen_dx(dx, dy)
+        if brain.get("turn", False) and actor.drawable is not None and abs(sx) > 1e-6:
+            actor.drawable.set_flip(flip_x=sx < 0)
         animation = getattr(self.engine, "animation", None)
         if animation is not None:
-            animation.play(brain.entity, "idle", actor.facing)
+            animation.play(brain.entity, "idle", actor.facing, motion=(dx, dy))
+
+    def _screen_dx(self, dx: float, dy: float) -> float:
+        """Part horizontale à l'écran d'un déplacement du monde (projeté en isométrique)."""
+        projection = getattr(getattr(self.engine, "world", None), "projection", None)
+        return projection.screen_vector(dx, dy)[0] if projection is not None else dx
 
     # --- outils ---------------------------------------------------------------
 

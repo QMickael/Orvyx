@@ -4,6 +4,7 @@
 ::: orvyx.core.scene
 ::: orvyx.core.sprite
 ::: orvyx.core.tilemap
+::: orvyx.core.isometric
 ::: orvyx.core.language
 ::: orvyx.core.dialogue
 ::: orvyx.core.dialogue_graph

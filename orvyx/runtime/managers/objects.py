@@ -73,7 +73,7 @@ class ObjectManager(Manager):
         """Recale les images sur la position des objets."""
         for obj in self.objects:
             if obj.drawable is not None:
-                sync_sprite(obj.drawable, obj.entity)
+                sync_sprite(obj.drawable, obj.entity, self.engine)
 
     def find(self, uid: str) -> GameObject | None:
         """Objet d'uid ``uid``."""

@@ -29,7 +29,7 @@ from orvyx.core.particles import (
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.physics import map_properties
-from orvyx.runtime.sprites import sorted_layer
+from orvyx.runtime.sprites import depth, sorted_layer
 
 log = logging.getLogger(__name__)
 
@@ -172,7 +172,7 @@ class ParticleManager(Manager):
             return None
         fx = emitter.effect_data
         cx, cy, w, h = self._origin(emitter)
-        layer = TOP_LAYER if fx.top else sorted_layer(cy) + 1
+        layer = TOP_LAYER if fx.top else sorted_layer(depth(self.engine, cx, cy)) + 1
         p = spawn(fx, self.rng, cx, cy, w, h, layer)
         self.particles.append(p)
         return p

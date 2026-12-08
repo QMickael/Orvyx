@@ -18,6 +18,12 @@ d'un coup sur la cible (pendant le fondu, voir :mod:`.transition`).
 ``hit_shake`` pixels quand le joueur est touché (0 : aucune). Les limites
 de la carte sont respectées, sauf sur un axe où la carte est plus petite
 que la vue.
+
+**Isométrique** : la caméra travaille dans l'espace **affiché** (projeté, voir
+:mod:`orvyx.core.isometric`) : sa cible (une position du monde) est projetée,
+ses limites sont le rectangle qui contient le losange de la carte, sa zone
+morte est en pixels de l'écran. :meth:`CameraManager.world_to_screen` et
+:meth:`CameraManager.screen_to_world` passent par la projection.
 """
 
 from __future__ import annotations
@@ -73,6 +79,8 @@ class CameraManager(Manager):
         smoothing: amorti du suivi, en secondes (0 : la vue colle à la cible).
         dead_zone: ``(largeur, hauteur)`` de la zone morte, en pixels du monde.
         hit_shake: secousse (pixels) quand le joueur est touché, 0 : aucune.
+        projection: projection de l'affichage (carte isométrique), ``None`` sinon ;
+            :attr:`position` et :attr:`bounds` sont alors dans l'espace affiché.
     """
 
     name = "camera"
@@ -86,6 +94,7 @@ class CameraManager(Manager):
         self._zoom = 1.0
         self.background = parse_color(DEFAULT_BACKGROUND)
         self.bounds: Rect | None = None
+        self.projection = None
         self._target: Callable[[], Point] | None = None
         self._shake_intensity = 0.0
         self._shake_duration = 0.0
@@ -137,13 +146,18 @@ class CameraManager(Manager):
         self._zoom = max(self.MIN_ZOOM, min(self.MAX_ZOOM, float(value)))
 
     def follow(self, target: Callable[[], Point] | None) -> None:
-        """Centre la vue sur ``target()`` à chaque image (``None`` : arrête)."""
+        """Centre la vue sur ``target()`` (un point du monde) à chaque image
+        (``None`` : arrête)."""
         self._target = target
+
+    def display(self, x: float, y: float) -> Point:
+        """Point du monde → point affiché (projeté en isométrique)."""
+        return self.projection.to_screen(x, y) if self.projection is not None else (x, y)
 
     def snap(self) -> None:
         """Place la vue sur sa cible tout de suite, sans amorti."""
         if self._target is not None:
-            target = tuple(map(float, self._target()))
+            target = self.display(*map(float, self._target()))
             self.position = self._clamped(target)
 
     def shake(self, intensity: float, duration: float) -> None:
@@ -185,14 +199,21 @@ class CameraManager(Manager):
         """Point de la fenêtre (origine en bas à gauche, comme pyglet) vers le monde."""
         width, height = self.engine.view_size
         cx, cy = self.view_position
-        return cx + (sx - width / 2) / self._zoom, cy - (sy - height / 2) / self._zoom
+        x, y = cx + (sx - width / 2) / self._zoom, cy - (sy - height / 2) / self._zoom
+        return self.projection.to_map(x, y) if self.projection is not None else (x, y)
 
-    def world_to_screen(self, x: float, y: float) -> Point:
+    def world_to_screen(self, x: float, y: float, lift: float = 0.0) -> Point:
         """Point du monde vers l'écran de l'interface (pixels, origine en haut à
-        gauche, y vers le bas : voir :class:`~.render.Widget`)."""
+        gauche, y vers le bas : voir :class:`~.render.Widget`).
+
+        Args:
+            lift: pixels du monde affiché au-dessus du point (le haut d'une
+                image posée sur ses pieds, en isométrique).
+        """
         width, height = self.engine.view_size
         cx, cy = self.view_position
-        return width / 2 + (x - cx) * self._zoom, height / 2 + (y - cy) * self._zoom
+        x, y = self.display(x, y)
+        return width / 2 + (x - cx) * self._zoom, height / 2 + (y - lift - cy) * self._zoom
 
     # --- suivi ------------------------------------------------------------
 
@@ -206,7 +227,7 @@ class CameraManager(Manager):
 
     def _goal(self) -> Point:
         """Où la vue doit aller : la cible, moins la zone morte, dans les limites."""
-        tx, ty = map(float, self._target())
+        tx, ty = self.display(*map(float, self._target()))
         x, y = self._clamped(self.position)
         half_w, half_h = self.dead_zone[0] / 2, self.dead_zone[1] / 2
         gx = tx - half_w if tx > x + half_w else tx + half_w if tx < x - half_w else x
@@ -229,6 +250,9 @@ class CameraManager(Manager):
         main = main or (cameras[0] if cameras else None)
         if main is None:
             self.position = (scene.width / 2, scene.height / 2)
+            if self.projection is not None and self.bounds is not None:
+                bx, by, bw, bh = self.bounds            # le milieu de la carte
+                self.position = (bx + bw / 2, by + bh / 2)
             self.zoom = 1.0
             self.background = parse_color(scene.bg_color)
             self.smoothing, self.dead_zone, self.hit_shake = 0.0, (0.0, 0.0), 0.0
@@ -238,13 +262,17 @@ class CameraManager(Manager):
         self.dead_zone = (max(0.0, _number(props, "dead_zone_width")),
                           max(0.0, _number(props, "dead_zone_height")))
         self.hit_shake = max(0.0, _number(props, "hit_shake"))
-        self.position = (main.x, main.y)
+        self.position = self.display(main.x, main.y)
         # La caméra suit son entité : sous-entité du joueur, elle le suit.
         self.follow(lambda: (main.x, main.y))
         self.zoom = float(props.get("zoom", 1.0))
         self.background = parse_color(str(props.get("bg_color", "")), scene.bg_color)
 
     def _on_world_loaded(self, bounds: Rect | None) -> None:
+        world = getattr(self.engine, "world", None)
+        self.projection = getattr(world, "projection", None)
+        if self.projection is not None and bounds is not None:
+            bounds = self.projection.screen_bounds(bounds)
         self.bounds = bounds
 
 

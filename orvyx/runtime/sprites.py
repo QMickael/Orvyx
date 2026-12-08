@@ -3,7 +3,8 @@
 L'image est centrée sur la position de l'entité, à l'échelle et à la rotation
 de son Transform, avec l'opacité et la teinte du Sprite. Les entités sont
 dessinées au-dessus des cartes et triées par y : plus bas à l'écran, plus
-devant.
+devant. En isométrique, triées par la profondeur de leurs pieds, avec les
+tuiles hautes de la carte (arbres, murs).
 
 Partagé par l'EntityManager et l'ObjectManager.
 """
@@ -26,6 +27,19 @@ SPRITE_LAYER_BASE = 1000
 def sorted_layer(y: float) -> int:
     """Ordre de dessin d'une image dont le centre est à ``y`` (tri par y)."""
     return SPRITE_LAYER_BASE + max(0, int(y))
+
+
+def depth(engine: Engine, x: float, y: float) -> float:
+    """Profondeur du point du monde ``(x, y)`` : son ``y`` ; en isométrique,
+    son ``y`` à l'écran (voir :mod:`orvyx.core.isometric`)."""
+    world = getattr(engine, "world", None)
+    projection = getattr(world, "projection", None)
+    return projection.depth(x, y) if projection is not None else y
+
+
+def entity_layer(engine: Engine, entity: EntityData) -> int:
+    """Ordre de dessin de l'image de ``entity`` (tri par profondeur)."""
+    return sorted_layer(depth(engine, entity.x, entity.y))
 
 
 def transform(entity: EntityData) -> tuple[float, float, float]:
@@ -57,7 +71,7 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable
         width, height = engine.render.image_size(image)
         drawable = engine.render.add_image(
             owner, image, entity.x, entity.y, size=(width * sx, height * sy),
-            anchor=ANCHOR_CENTER, layer=sorted_layer(entity.y))
+            anchor=ANCHOR_CENTER, layer=entity_layer(engine, entity))
     animation = getattr(engine, "animation", None)
     if animated and animation is not None:
         drawable = animation.attach(owner, entity, drawable)
@@ -68,8 +82,9 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable
     return drawable
 
 
-def sync_sprite(drawable: Drawable, entity: EntityData) -> None:
+def sync_sprite(drawable: Drawable, entity: EntityData, engine: Engine | None = None) -> None:
     """Remet ``drawable`` à la position de ``entity`` et à son rang de tri."""
     if (drawable.x, drawable.y) != (entity.x, entity.y):
         drawable.move(entity.x, entity.y)
-    drawable.set_layer(sorted_layer(entity.y))
+    drawable.set_layer(entity_layer(engine, entity) if engine is not None
+                       else sorted_layer(entity.y))
