@@ -15,9 +15,17 @@ les projets récents et permet d'en créer un.
     - **Platformer** : un joueur (sprite, corps rigide, collider) et une caméra ;
     - **Top-down** : un joueur et une caméra, sans gravité ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
-4. Réglez au besoin la **Résolution** de la fenêtre du jeu, le nombre d'images
+4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se
+   voit toujours de côté) :
+    - **Orthogonale** : des tuiles carrées, vues de côté ou de dessus ;
+    - **Isométrique** : des tuiles en losanges, vues de biais. Le projet reçoit
+      une carte de départ (`maps/main.tmj`, 16 × 16 cases de 64 × 32), ses
+      tuiles de sol et de décor, et selon le modèle le joueur, sa caméra et un
+      personnage, prêts à jouer. Voir [Cartes
+      isométriques](../guide/moteur.md#cartes-isometriques).
+5. Réglez au besoin la **Résolution** de la fenêtre du jeu, le nombre d'images
    par seconde, la gravité, les langues du jeu.
-5. Cliquez sur **Créer et ouvrir**.
+6. Cliquez sur **Créer et ouvrir**.
 
 !!! tip
     Le lanceur se rouvre à tout moment par **Jeu → Lanceur de projets…**

@@ -12,6 +12,10 @@ Canvas interactif de TileMapEd.
 • Grille pixel configurable
 • Hover-highlight de la tuile courante
 • Signal tile_hovered(x, y), tile_painted(layer_idx, x, y, gid)
+• Cartes isométriques : cases, grille, sélection et objets en losanges ; les
+  tuiles gardent leur taille, calées sur le bas de leur losange (comme Tiled).
+  Les objets restent dans l'espace de la carte (voir
+  :class:`orvyx.core.isometric.MapGeometry`).
 """
 from __future__ import annotations
 from orvyx.editor.i18n import translate
@@ -20,13 +24,14 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import (
-    QPainter, QColor, QFont, QPen, QPixmap,
+    QPainter, QPainterPath, QColor, QFont, QPen, QPixmap, QPolygonF,
     QMouseEvent, QWheelEvent, QKeyEvent,
 )
 from PySide6.QtCore import (
     Qt, QRect, QPoint, QPointF, QRectF, Signal,
 )
 
+from orvyx.core.isometric import MapGeometry
 from orvyx.core.tilemap import split_gid
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.common.tile_flip import draw_flipped
@@ -245,11 +250,22 @@ class TilemapCanvas(QWidget):
 
     # ── centrage initial ──────────────────────────────────────────────────
 
+    @property
+    def geometry_of_map(self) -> MapGeometry | None:
+        """Géométrie de la carte ouverte (orthogonale ou isométrique)."""
+        return MapGeometry.of(self._doc) if self._doc is not None else None
+
+    @property
+    def isometric(self) -> bool:
+        """La carte ouverte est-elle isométrique ?"""
+        return self._doc is not None and MapGeometry.of(self._doc).isometric
+
     def _center_map(self) -> None:
         if self._doc is None:
             return
-        map_w = self._doc.pixel_width  * self._zoom
-        map_h = self._doc.pixel_height * self._zoom
+        map_w, map_h = self.geometry_of_map.size
+        map_w *= self._zoom
+        map_h *= self._zoom
         self._ox = (self.width()  - map_w) / 2
         self._oy = (self.height() - map_h) / 2
 
@@ -331,16 +347,29 @@ class TilemapCanvas(QWidget):
     # ── coordonnées ───────────────────────────────────────────────────────
 
     def widget_to_map(self, wx: float, wy: float) -> tuple[float, float]:
-        """Point du canevas → point de la carte (pixels de la carte)."""
-        return (wx - self._ox) / self._zoom, (wy - self._oy) / self._zoom
+        """Point du canevas → point de la carte (pixels de la carte ; en
+        isométrique, l'espace des objets de Tiled)."""
+        dx, dy = (wx - self._ox) / self._zoom, (wy - self._oy) / self._zoom
+        return self.geometry_of_map.to_map(dx, dy) if self.isometric else (dx, dy)
 
     def map_to_widget(self, mx: float, my: float) -> QPointF:
         """Point de la carte → point du canevas."""
+        if self.isometric:
+            mx, my = self.geometry_of_map.to_display(mx, my)
         return QPointF(self._ox + mx * self._zoom, self._oy + my * self._zoom)
+
+    def cell_size(self) -> tuple[float, float]:
+        """Pas de la grille dans l'espace de la carte (aimant des objets)."""
+        if self._doc is None:
+            return 1.0, 1.0
+        return self.geometry_of_map.cell_size
 
     def _widget_to_tile(self, wx: float, wy: float) -> tuple[int, int]:
         if self._doc is None:
             return -1, -1
+        if self.isometric:
+            return self.geometry_of_map.cell_at_display((wx - self._ox) / self._zoom,
+                                                        (wy - self._oy) / self._zoom)
         tx = int((wx - self._ox) / (self._doc.tile_width  * self._zoom))
         ty = int((wy - self._oy) / (self._doc.tile_height * self._zoom))
         return tx, ty
@@ -348,16 +377,39 @@ class TilemapCanvas(QWidget):
     def _tile_to_widget(self, tx: int, ty: int) -> QPointF:
         if self._doc is None:
             return QPointF()
+        if self.isometric:                       # sommet du haut du losange
+            return self.map_to_widget(*self.geometry_of_map.cell_origin(tx, ty))
         tw = self._doc.tile_width  * self._zoom
         th = self._doc.tile_height * self._zoom
         return QPointF(self._ox + tx * tw, self._oy + ty * th)
 
     def _tile_rect_widget(self, tx: int, ty: int) -> QRectF:
+        """Rectangle qui contient la case (en isométrique : son losange)."""
         if self._doc is None:
             return QRectF()
+        if self.isometric:
+            x, y, w, h = self.geometry_of_map.cell_bounds(tx, ty)
+            return QRectF(self._ox + x * self._zoom, self._oy + y * self._zoom,
+                          w * self._zoom, h * self._zoom)
         tw = self._doc.tile_width  * self._zoom
         th = self._doc.tile_height * self._zoom
         return QRectF(self._ox + tx * tw, self._oy + ty * th, tw, th)
+
+    def _tile_dest_widget(self, tx: int, ty: int, width: int, height: int) -> QRectF:
+        """Où dessiner une tuile de ``width`` × ``height`` pixels posée sur la
+        case : la case (orthogonal), ou l'image à sa taille, calée sur le bas
+        du losange (isométrique)."""
+        if not self.isometric:
+            return self._tile_rect_widget(tx, ty)
+        x, y, w, h = self.geometry_of_map.tile_rect(tx, ty, width, height)
+        return QRectF(self._ox + x * self._zoom, self._oy + y * self._zoom,
+                      w * self._zoom, h * self._zoom)
+
+    def _cells_polygon(self, tx: float, ty: float, w: float = 1, h: float = 1) -> QPolygonF:
+        """Contour (canevas) des cases ``(tx, ty)`` à ``(tx + w, ty + h)``."""
+        points = self.geometry_of_map.cell_polygon(tx, ty, w, h)
+        return QPolygonF([QPointF(self._ox + x * self._zoom, self._oy + y * self._zoom)
+                          for x, y in points])
 
     # ── thème ────────────────────────────────────────────────────────────
 
@@ -408,12 +460,19 @@ class TilemapCanvas(QWidget):
 
         tw = self._doc.tile_width  * self._zoom
         th = self._doc.tile_height * self._zoom
-        map_rect = QRectF(self._ox, self._oy,
-                          self._doc.width  * tw,
-                          self._doc.height * th)
+        size = self.geometry_of_map.size
+        map_rect = QRectF(self._ox, self._oy, size[0] * self._zoom, size[1] * self._zoom)
 
         # Damier de fond (tuiles vides)
-        self._draw_checker(painter, map_rect, tw, th)
+        if self.isometric:                       # limité au losange de la carte
+            painter.save()
+            outline = QPainterPath()
+            outline.addPolygon(self._cells_polygon(0, 0, self._doc.width, self._doc.height))
+            painter.setClipPath(outline)
+            self._draw_checker(painter, map_rect, tw, th)
+            painter.restore()
+        else:
+            self._draw_checker(painter, map_rect, tw, th)
 
         # Couches
         self._draw_layers(painter, tw, th)
@@ -426,7 +485,10 @@ class TilemapCanvas(QWidget):
         pen = QPen(self._border_color, 1)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(map_rect.adjusted(-1, -1, 1, 1))
+        if self.isometric:
+            painter.drawPolygon(self._cells_polygon(0, 0, self._doc.width, self._doc.height))
+        else:
+            painter.drawRect(map_rect.adjusted(-1, -1, 1, 1))
 
         # Highlight tuile courante
         if self._tool != TOOL_OBJECT_SELECT:
@@ -463,8 +525,9 @@ class TilemapCanvas(QWidget):
             return
         saved = self._zoom, self._ox, self._oy
         self._zoom, self._ox, self._oy = 1.0, 0.0, 0.0
+        width, height = self.geometry_of_map.size
         try:
-            painter.setClipRect(QRect(0, 0, self._doc.pixel_width, self._doc.pixel_height))
+            painter.setClipRect(QRect(0, 0, int(width), int(height)))
             self._draw_layers(painter, self._doc.tile_width, self._doc.tile_height)
         finally:
             self._zoom, self._ox, self._oy = saved
@@ -489,7 +552,7 @@ class TilemapCanvas(QWidget):
             cols = int(map_rect.width()  / cw) + 1
             rows = int(map_rect.height() / ch) + 1
             painter.save()
-            painter.setClipRect(map_rect)
+            painter.setClipRect(map_rect, Qt.ClipOperation.IntersectClip if painter.hasClipping() else Qt.ClipOperation.ReplaceClip)
             for row in range(rows):
                 for col in range(cols):
                     x = map_rect.x() + col * cw
@@ -519,9 +582,18 @@ class TilemapCanvas(QWidget):
 
                 pm = self._cache.get_tile(img_path, sx, sy, sw, sh)
                 if pm is None:
-                    painter.fillRect(self._tile_rect_widget(tx, ty), self._missing_tile)
+                    if self.isometric:
+                        painter.save()
+                        painter.setPen(Qt.PenStyle.NoPen)
+                        painter.setBrush(self._missing_tile)
+                        painter.drawPolygon(self._cells_polygon(tx, ty))
+                        painter.restore()
+                    else:
+                        painter.fillRect(self._tile_rect_widget(tx, ty), self._missing_tile)
                     continue
-                dest = self._tile_rect_widget(tx, ty)
+                dest = self._tile_dest_widget(tx, ty, sw, sh)
+                if self.isometric and (layer.offset_x or layer.offset_y):
+                    dest.translate(layer.offset_x * self._zoom, layer.offset_y * self._zoom)
                 if not dest.intersects(QRectF(self.rect())):
                     continue
                 draw_flipped(painter, dest, split_gid(gid)[1],
@@ -542,6 +614,9 @@ class TilemapCanvas(QWidget):
         painter.setBrush(fill)
         for obj in layer.objects:
             if not obj.visible:
+                continue
+            if self.isometric:
+                self._draw_iso_object(painter, obj, QColor(layer.color), pen)
                 continue
             x = self._ox + obj.x * self._zoom
             y = self._oy + obj.y * self._zoom
@@ -571,6 +646,20 @@ class TilemapCanvas(QWidget):
                 painter.setPen(pen)
             painter.restore()
 
+    def _draw_iso_object(self, painter: QPainter, obj, color: QColor, pen: QPen) -> None:
+        """Objet d'une carte isométrique : son contour (espace de la carte) projeté."""
+        anchor = self.map_to_widget(float(obj.x), float(obj.y))
+        outline = obj.outline()
+        if obj.type == "point" or not outline:
+            r = max(3.0, self._zoom * 2)
+            painter.drawEllipse(QRectF(anchor.x() - r, anchor.y() - r, r * 2, r * 2))
+        else:
+            painter.drawPolygon(QPolygonF([self.map_to_widget(x, y) for x, y in outline]))
+        if obj.name:
+            painter.setPen(color)
+            painter.drawText(QPointF(anchor.x() + 2, anchor.y() - 2), obj.name)
+            painter.setPen(pen)
+
     def _draw_image_layer(self, painter: QPainter, layer) -> None:
         if not layer.image:
             return
@@ -597,7 +686,13 @@ class TilemapCanvas(QWidget):
         x1 = map_rect.right()
         y1 = map_rect.bottom()
 
-        if self._doc:
+        if self._doc and self.isometric:
+            w, h = self._doc.width, self._doc.height
+            for col in range(w + 1):
+                painter.drawLine(self._tile_to_widget(col, 0), self._tile_to_widget(col, h))
+            for row in range(h + 1):
+                painter.drawLine(self._tile_to_widget(0, row), self._tile_to_widget(w, row))
+        elif self._doc:
             for col in range(self._doc.width + 1):
                 x = x0 + col * tw
                 painter.drawLine(QPointF(x, y0), QPointF(x, y1))
@@ -611,9 +706,12 @@ class TilemapCanvas(QWidget):
             return
         if not (0 <= tx < self._doc.width and 0 <= ty < self._doc.height):
             return
-        rect = self._tile_rect_widget(tx, ty)
         painter.setPen(QPen(self._hover_border, max(1, self._zoom * 0.5)))
         painter.setBrush(self._hover_fill)
+        if self.isometric:
+            painter.drawPolygon(self._cells_polygon(tx, ty))
+            return
+        rect = self._tile_rect_widget(tx, ty)
         painter.drawRect(rect)
 
     def _draw_selection(self, painter: QPainter, tw: float, th: float) -> None:
@@ -629,6 +727,9 @@ class TilemapCanvas(QWidget):
         fill = QColor(self._accent_color)
         fill.setAlpha(25)
         painter.setBrush(fill)
+        if self.isometric:
+            painter.drawPolygon(self._cells_polygon(r.x(), r.y(), r.width(), r.height()))
+            return
         painter.drawRect(QRectF(x, y, w, h))
 
     def _draw_stamp_preview(self, painter: QPainter, tw: float, th: float) -> None:
@@ -653,7 +754,7 @@ class TilemapCanvas(QWidget):
                     img_path = str(self._doc.path.parent / img_path)
                 pm = self._cache.get_tile(img_path, sx, sy, sw, sh)
                 if pm:
-                    dest = self._tile_rect_widget(dtx, dty).toRect()
+                    dest = self._tile_dest_widget(dtx, dty, sw, sh).toRect()
                     painter.drawPixmap(dest, pm.scaled(
                         dest.size(),
                         Qt.AspectRatioMode.IgnoreAspectRatio,
@@ -862,8 +963,9 @@ class TilemapCanvas(QWidget):
         """Ajuste le zoom pour voir toute la carte."""
         if not self._doc:
             return
-        zx = self.width()  / self._doc.pixel_width
-        zy = self.height() / self._doc.pixel_height
+        width, height = self.geometry_of_map.size
+        zx = self.width()  / max(1.0, width)
+        zy = self.height() / max(1.0, height)
         self._zoom = max(ZOOM_MIN, min(ZOOM_MAX, min(zx, zy) * 0.9))
         self._center_map()
         self.update()

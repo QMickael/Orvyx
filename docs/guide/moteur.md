@@ -396,6 +396,10 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
 - **Caméra** : elle suit le joueur et reste dans le rectangle qui contient le
   losange de la carte ; la zone morte est en pixels de l'écran.
 
+Un projet créé avec la vue **Isométrique** (lanceur) part d'une telle carte,
+de ses tuiles et d'un joueur prêt à jouer ; TileMapEd et ScenEd éditent les
+cartes isométriques en losanges (voir [l'éditeur](editeur.md#cartes-isometriques)).
+
 Les cartes « décalées » (*staggered*) et hexagonales de Tiled ne sont pas
 encore prises en charge : la vérification du projet le signale.
 

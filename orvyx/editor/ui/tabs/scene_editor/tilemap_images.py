@@ -11,6 +11,10 @@ d'image visibles, avec leur opacité et leur décalage. Les calques d'objets
 Les chemins des jeux de tuiles sont relatifs au fichier de la carte, comme
 dans TileMapEd. L'image est relue quand la carte ou l'une de ses images
 change sur le disque (carte modifiée puis enregistrée dans TileMapEd).
+
+Une carte isométrique est rendue en losanges (voir
+:class:`orvyx.core.isometric.MapGeometry`), avec une marge en haut pour les
+tuiles plus hautes qu'une case : :meth:`TilemapImageCache.geometry` la donne.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from pathlib import Path
 from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 
+from orvyx.core.isometric import MapGeometry
 from orvyx.core.tilemap import ImageLayer, TileLayer, TilemapDocument, split_gid
 from orvyx.editor.ui.common.tile_flip import draw_flipped
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import resolve_asset
@@ -41,13 +46,26 @@ def _mtime(path: Path) -> float | None:
         return None
 
 
+def top_margin(doc: TilemapDocument) -> int:
+    """Marge en haut de l'image d'une carte isométrique : de quoi montrer les
+    tuiles plus hautes qu'une case sur la première rangée (0 en orthogonal)."""
+    if not MapGeometry.of(doc).isometric:
+        return 0
+    tallest = max((ts.tile_height for ts in doc.tilesets), default=doc.tile_height)
+    return max(0, int(tallest) - int(doc.tile_height))
+
+
 def render_tilemap(doc: TilemapDocument, map_path: Path) -> tuple[QImage, list[Path]]:
-    """Rend la carte dans une image à sa taille en pixels.
+    """Rend la carte dans une image à sa taille en pixels (en isométrique : son
+    losange, plus :func:`top_margin` en haut).
 
     Returns:
         L'image, et les fichiers d'images utilisés (pour savoir quand la relire).
     """
-    img = QImage(max(1, doc.pixel_width), max(1, doc.pixel_height),
+    geometry = MapGeometry.of(doc)
+    top = top_margin(doc)
+    width, height = geometry.size
+    img = QImage(max(1, int(width)), max(1, int(height) + top),
                  QImage.Format.Format_ARGB32_Premultiplied)
     img.fill(Qt.GlobalColor.transparent)
     sheets: dict[Path, QImage | None] = {}
@@ -74,15 +92,19 @@ def render_tilemap(doc: TilemapDocument, map_path: Path) -> tuple[QImage, list[P
                     if ts is None or src is None:
                         continue
                     source = QRect(*ts.tile_rect(ts.gid_to_local(gid)))
-                    draw_flipped(painter,
-                                 QRectF(layer.offset_x + tx * tw, layer.offset_y + ty * th, tw, th),
+                    if geometry.isometric:
+                        x, y, w, h = geometry.tile_rect(tx, ty, source.width(), source.height())
+                        dest = QRectF(layer.offset_x + x, layer.offset_y + y + top, w, h)
+                    else:
+                        dest = QRectF(layer.offset_x + tx * tw, layer.offset_y + ty * th, tw, th)
+                    draw_flipped(painter, dest,
                                  split_gid(gid)[1],
                                  lambda rect, src=src, source=source:
                                      painter.drawImage(rect, src, QRectF(source)))
         elif isinstance(layer, ImageLayer) and layer.image:
             src = sheet(layer.image)
             if src is not None:
-                painter.drawImage(layer.offset_x, layer.offset_y, src)
+                painter.drawImage(layer.offset_x, layer.offset_y + top, src)
     painter.end()
     return img, list(sheets)
 
@@ -92,11 +114,21 @@ class TilemapImageCache:
     de la carte et de ses images."""
 
     def __init__(self) -> None:
-        # chemin → (date de la carte, {image: date}, image rendue)
-        self._images: dict[Path, tuple[float, dict[Path, float | None], QImage | None]] = {}
+        # chemin → (date de la carte, {image: date}, image rendue, (géométrie, marge))
+        self._images: dict[Path, tuple] = {}
 
     def image(self, path: str, root: str | Path | None) -> QImage | None:
         """Image de la carte ``path`` (``None`` : vide, introuvable ou illisible)."""
+        cached = self._entry(path, root)
+        return cached[2] if cached is not None else None
+
+    def geometry(self, path: str, root: str | Path | None) -> tuple[MapGeometry, int] | None:
+        """Géométrie de la carte ``path`` et marge du haut de son image
+        (``None`` : introuvable ou illisible)."""
+        cached = self._entry(path, root)
+        return cached[3] if cached is not None else None
+
+    def _entry(self, path: str, root: str | Path | None) -> tuple | None:
         real = resolve_asset(path, root)
         if real is None:
             return None
@@ -107,13 +139,15 @@ class TilemapImageCache:
         if (cached is None or cached[0] != mtime
                 or any(_mtime(p) != t for p, t in cached[1].items())):
             try:
-                img, deps = render_tilemap(TilemapDocument.load_file(real), real)
-                cached = (mtime, {p: _mtime(p) for p in deps}, img)
+                doc = TilemapDocument.load_file(real)
+                img, deps = render_tilemap(doc, real)
+                cached = (mtime, {p: _mtime(p) for p in deps}, img,
+                          (MapGeometry.of(doc), top_margin(doc)))
             except Exception as e:              # fichier abîmé : pas d'image
                 log.warning("Carte illisible (%s) : %s", real, e)
-                cached = (mtime, {}, None)
+                cached = (mtime, {}, None, None)
             self._images[real] = cached
-        return cached[2]
+        return cached
 
     def clear(self) -> None:
         """Oublie les cartes en cache (changement de projet)."""

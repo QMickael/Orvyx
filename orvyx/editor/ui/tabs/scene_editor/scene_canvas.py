@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QWidget, QSizePolicy
 from PySide6.QtGui import (
-    QPainter, QPen, QBrush, QColor, QFont, QFontMetricsF, QImage,
+    QPainter, QPen, QBrush, QColor, QFont, QFontMetricsF, QImage, QPolygonF,
     QTransform,
 )
 from PySide6.QtCore import (
@@ -44,6 +44,7 @@ from orvyx.editor.ui.tabs.scene_editor.entity_labels import (
     BADGE_R, badge_icon, place_labels, spread_badges,
 )
 from orvyx.core import parallax as calc_parallax
+from orvyx.core.isometric import IsoProjection
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import SpriteImageCache
 from orvyx.editor.ui.tabs.scene_editor.tilemap_images import TilemapImageCache
 
@@ -129,6 +130,8 @@ class SceneCanvasWidget(QWidget):
         self._asset_root: Path | None = None
         self._sprite_images = SpriteImageCache()
         self._tilemap_images = TilemapImageCache()
+        self._iso: IsoProjection | None = None     # scène isométrique (voir projection)
+        self._iso_cell = 0.0
         self._ai_overlay = AIOverlay()
         #: État choisi dans le panneau « États de l'IA » (dessin de l'IA de la sélection).
         self.ai_state_provider = None
@@ -325,25 +328,71 @@ class SceneCanvasWidget(QWidget):
     #  Coordonnées monde ↔ écran
     # ──────────────────────────────────────────────────────────────────────────
 
+    @property
+    def projection(self) -> IsoProjection | None:
+        """Projection de l'affichage si la scène a une carte isométrique
+        (la première carte visible), ``None`` sinon. Le monde reste l'espace
+        de la carte : les positions des entités y sont, seul le dessin est projeté."""
+        return self._iso
+
+    def _refresh_projection(self) -> None:
+        """Relit l'orientation de la première carte de la scène."""
+        self._iso, self._iso_cell = None, 0.0
+        if self._doc is None:
+            return
+        for entity in self._doc.all_entities():
+            tm = entity.get_component("TilemapRenderer")
+            if tm is None or not entity.visible or not tm.props.get("visible", True):
+                continue
+            info = self._tilemap_images.geometry(str(tm.props.get("asset", "") or ""),
+                                                 self._asset_root)
+            if info is None:
+                continue
+            geometry = info[0]
+            if geometry.isometric:
+                self._iso, self._iso_cell = geometry.projection, geometry.cell_size[0]
+            return
+
+    def _display(self, wx: float, wy: float) -> tuple[float, float]:
+        """Point du monde → point affiché (projeté si la scène est isométrique)."""
+        return self._iso.to_screen(wx, wy) if self._iso is not None else (wx, wy)
+
+    def display_to_screen(self, dx: float, dy: float) -> QPointF:
+        """Point affiché → point de la vue (zoom et défilement)."""
+        return QPointF(dx * self._zoom + self._offset.x(), dy * self._zoom + self._offset.y())
+
     def world_to_screen(self, wx: float, wy: float) -> QPointF:
         """Point monde → point de la vue (pixels)."""
-        return QPointF(
-            wx * self._zoom + self._offset.x(),
-            wy * self._zoom + self._offset.y(),
-        )
+        return self.display_to_screen(*self._display(wx, wy))
 
     def screen_to_world(self, sx: float, sy: float) -> QPointF:
         """Point de la vue (pixels) → point monde."""
-        return QPointF(
-            (sx - self._offset.x()) / self._zoom,
-            (sy - self._offset.y()) / self._zoom,
-        )
+        dx, dy = (sx - self._offset.x()) / self._zoom, (sy - self._offset.y()) / self._zoom
+        if self._iso is not None:
+            dx, dy = self._iso.to_map(dx, dy)
+        return QPointF(dx, dy)
 
     def _snap(self, x: float, y: float) -> tuple[float, float]:
         if not self._snap_to_grid:
             return x, y
+        if self._iso is not None:              # au centre des cases de la carte
+            c = self._iso_cell
+            return math.floor(x / c) * c + c / 2, math.floor(y / c) * c + c / 2
         g = self._grid_size
         return round(x / g) * g, round(y / g) * g
+
+    def _iso_bounds(self) -> QRectF | None:
+        """Rectangle affiché des cartes (scène isométrique), ``None`` sinon."""
+        if self._iso is None or self._doc is None:
+            return None
+        rects = [self._map_display_rect(e) for e in self._doc.all_entities()]
+        rects = [r for r in rects if r is not None]
+        if not rects:
+            return None
+        bounds = rects[0]
+        for r in rects[1:]:
+            bounds = bounds.united(r)
+        return bounds
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Positionnement vue
@@ -352,8 +401,12 @@ class SceneCanvasWidget(QWidget):
     def _fit_scene(self) -> None:
         if self._doc is None or self.width() == 0 or self.height() == 0:
             return
+        self._refresh_projection()
         sw, sh = self.width(), self.height()
         dw, dh = self._doc.width, self._doc.height
+        bounds = self._iso_bounds()
+        if bounds is not None:                 # isométrique : la carte entière
+            dw, dh = bounds.width(), bounds.height()
         padding = 40
         zoom_x = (sw - padding * 2) / max(dw, 1)
         zoom_y = (sh - padding * 2) / max(dh, 1)
@@ -370,6 +423,11 @@ class SceneCanvasWidget(QWidget):
             return
         dw, dh = self._doc.width, self._doc.height
         sw, sh = self.width(), self.height()
+        bounds = self._iso_bounds()
+        if bounds is not None:
+            self._offset = QPointF((sw - bounds.width() * self._zoom) / 2 - bounds.x() * self._zoom,
+                                   (sh - bounds.height() * self._zoom) / 2 - bounds.y() * self._zoom)
+            return
         self._offset = QPointF(
             (sw - dw * self._zoom) / 2,
             (sh - dh * self._zoom) / 2,
@@ -461,10 +519,48 @@ class SceneCanvasWidget(QWidget):
     def _entity_screen_rect(self, entity: EntityData) -> QRectF:
         if entity.uid in self._badges and self._has_badge(entity):
             return QRectF(self._badges[entity.uid])
+        if self._iso is not None:
+            return self._iso_entity_rect(entity)
         r = self._entity_world_rect(entity)
         tl = self.world_to_screen(r.left(),  r.top())
         br = self.world_to_screen(r.right(), r.bottom())
         return QRectF(tl, br)
+
+    def _iso_entity_rect(self, entity: EntityData) -> QRectF:
+        """Rectangle à l'écran d'une entité d'une scène isométrique : la carte
+        entière, ou l'image posée sur ses pieds (sa position)."""
+        rect = self._map_display_rect(entity)
+        if rect is not None:
+            tl = self.display_to_screen(rect.x(), rect.y())
+            return QRectF(tl.x(), tl.y(), rect.width() * self._zoom, rect.height() * self._zoom)
+        feet = self.world_to_screen(entity.x, entity.y)
+        img = self._sprite_image(entity) if entity.has_component("Sprite") else None
+        if img is not None:
+            w, h = (abs(v) * self._zoom for v in self._sprite_size(entity, img))
+        elif entity.has_component("Sprite"):
+            w = h = 32 * self._zoom
+        else:
+            r = ENTITY_RADIUS * self._zoom
+            return QRectF(feet.x() - r, feet.y() - r, 2 * r, 2 * r)
+        return QRectF(feet.x() - w / 2, feet.y() - h, w, h)
+
+    def _map_display_rect(self, entity: EntityData) -> QRectF | None:
+        """Rectangle affiché de la carte que porte ``entity`` (scène isométrique)."""
+        tm = entity.get_component("TilemapRenderer")
+        img = self._tilemap_image(entity) if tm is not None else None
+        info = self._tilemap_images.geometry(str(tm.props.get("asset", "") or ""),
+                                             self._asset_root) if img is not None else None
+        if info is None or self._iso is None:
+            return None
+        geometry, top = info
+        w, h = self._sprite_size(entity, img)
+        t = entity.get_component("Transform")
+        sx = float(t.props.get("scale_x", 1.0)) if t else 1.0
+        sy = float(t.props.get("scale_y", 1.0)) if t else 1.0
+        ox, oy = self._display(entity.x, entity.y)
+        if geometry.isometric:
+            ox, oy = ox - geometry.origin_x * sx, oy - top * sy
+        return QRectF(ox, oy, w, h)
 
     def _entity_at_screen(self, pos: QPointF) -> EntityData | None:
         """Retourne l'entité la plus proche du point écran (top-level en dernier = prioritaire)."""
@@ -709,9 +805,9 @@ class SceneCanvasWidget(QWidget):
                          else translate("SceneEd", "Move {count} entities").format(count=len(names)))
                 self._doc.push_undo(label)
                 self._drag_undo_pushed = True
-            delta_screen = pos - self._drag_start_screen
-            dx = delta_screen.x() / self._zoom
-            dy = delta_screen.y() / self._zoom
+            start = self.screen_to_world(self._drag_start_screen.x(), self._drag_start_screen.y())
+            here = self.screen_to_world(pos.x(), pos.y())
+            dx, dy = here.x() - start.x(), here.y() - start.y()
             for uid, origin in self._drag_origin_by_uid.items():
                 entity = self._doc.find_entity(uid)
                 if entity:
@@ -860,22 +956,29 @@ class SceneCanvasWidget(QWidget):
             painter.end()
             return
 
+        self._refresh_projection()
         # Fond de scène
         scene_rect = QRectF(
             self._offset.x(), self._offset.y(),
             self._doc.width  * self._zoom,
             self._doc.height * self._zoom,
         )
-        painter.fillRect(scene_rect, self._scene_bg())
+        if self._iso is not None:              # isométrique : pas de cadre, le monde est la carte
+            painter.fillRect(self.rect(), self._scene_bg())
+        else:
+            painter.fillRect(scene_rect, self._scene_bg())
 
-        # Bordure de scène
-        pen = QPen(self._scene_border_color, 1)
-        painter.setPen(pen)
-        painter.drawRect(scene_rect)
+            # Bordure de scène
+            pen = QPen(self._scene_border_color, 1)
+            painter.setPen(pen)
+            painter.drawRect(scene_rect)
 
         # Grille
         if self._show_grid:
-            self._draw_grid(painter, scene_rect)
+            if self._iso is not None:
+                self._draw_iso_grid(painter)
+            else:
+                self._draw_grid(painter, scene_rect)
 
         # Entités, badges des entités sans image, puis noms
         self._update_badges()
@@ -947,6 +1050,24 @@ class SceneCanvasWidget(QWidget):
             y += gs
             row += 1
 
+    def _draw_iso_grid(self, painter: QPainter) -> None:
+        """Grille d'une scène isométrique : les cases de la carte, en losanges."""
+        c = self._iso_cell
+        if c * self._zoom < 4:
+            return
+        corners = [self.screen_to_world(x, y) for x, y in
+                   ((0, 0), (self.width(), 0), (self.width(), self.height()), (0, self.height()))]
+        xs, ys = [p.x() for p in corners], [p.y() for p in corners]
+        i0, i1 = math.floor(min(xs) / c), math.ceil(max(xs) / c)
+        j0, j1 = math.floor(min(ys) / c), math.ceil(max(ys) / c)
+        line, accent = self._grid_ink(22), self._grid_ink(48)
+        for i in range(i0, i1 + 1):
+            painter.setPen(QPen(accent if i % 4 == 0 else line, 1))
+            painter.drawLine(self.world_to_screen(i * c, j0 * c), self.world_to_screen(i * c, j1 * c))
+        for j in range(j0, j1 + 1):
+            painter.setPen(QPen(accent if j % 4 == 0 else line, 1))
+            painter.drawLine(self.world_to_screen(i0 * c, j * c), self.world_to_screen(i1 * c, j * c))
+
     # ──────────────────────────────────────────────────────────────────────────
     #  Dessin — entités
     # ──────────────────────────────────────────────────────────────────────────
@@ -967,6 +1088,8 @@ class SceneCanvasWidget(QWidget):
             img = self._tilemap_image(entity)
             if img is not None:
                 self._draw_tilemap_image(painter, entity, img)
+        if self._iso is not None:               # isométrique : de l'arrière vers l'avant
+            entities = sorted(entities, key=lambda e: self._iso.depth(e.x, e.y))
         for entity in entities:
             self._draw_entity(painter, entity)
         for entity in fronts:
@@ -1143,6 +1266,9 @@ class SceneCanvasWidget(QWidget):
         estompée comme les autres entités : c'est le fond de la scène."""
         w, h = self._sprite_size(entity, img)
         origin = self.world_to_screen(entity.x, entity.y)
+        rect = self._map_display_rect(entity)
+        if rect is not None:                   # isométrique : le losange autour de la position
+            origin = self.display_to_screen(rect.x(), rect.y())
         t = entity.get_component("Transform")
         rotation = float(t.props.get("rotation", 0.0)) if t else 0.0
         painter.save()
@@ -1181,7 +1307,8 @@ class SceneCanvasWidget(QWidget):
         painter.save()
         painter.setOpacity(opacity * alpha / 255)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)   # pixel art net
-        painter.drawImage(QRectF(sx - w / 2, sy - h / 2, w, h), img)
+        top = sy - h if self._iso is not None else sy - h / 2    # isométrique : sur ses pieds
+        painter.drawImage(QRectF(sx - w / 2, top, w, h), img)
         painter.restore()
 
     def _draw_sprite_placeholder(self, painter: QPainter,
@@ -1200,7 +1327,7 @@ class SceneCanvasWidget(QWidget):
         fill = QColor(color)
         fill.setAlpha(30)
 
-        rect = QRectF(sx - w / 2, sy - h / 2, w, h)
+        rect = QRectF(sx - w / 2, sy - h if self._iso is not None else sy - h / 2, w, h)
         painter.setPen(QPen(color, 1.5))
         painter.setBrush(QBrush(fill))
         painter.drawRect(rect)
@@ -1262,8 +1389,8 @@ class SceneCanvasWidget(QWidget):
         ox = float(bc.props.get("offset_x",  0))
         oy = float(bc.props.get("offset_y",  0))
 
-        tl = self.world_to_screen(entity.x + ox - w / 2, entity.y + oy - h / 2)
-        br = self.world_to_screen(entity.x + ox + w / 2, entity.y + oy + h / 2)
+        x0, y0 = entity.x + ox - w / 2, entity.y + oy - h / 2
+        x1, y1 = entity.x + ox + w / 2, entity.y + oy + h / 2
 
         sensor = bool(bc.props.get("is_sensor", False))
         color  = QColor(self._collider_color)
@@ -1271,7 +1398,11 @@ class SceneCanvasWidget(QWidget):
         pen = QPen(color, 1, Qt.PenStyle.DashLine if sensor else Qt.PenStyle.SolidLine)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(QRectF(tl, br))
+        if self._iso is not None:              # une boîte de la carte : un losange
+            painter.drawPolygon(QPolygonF([self.world_to_screen(x, y) for x, y in
+                                           ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]))
+            return
+        painter.drawRect(QRectF(self.world_to_screen(x0, y0), self.world_to_screen(x1, y1)))
 
     def _draw_circle_collider(self, painter: QPainter,
                                entity: EntityData,
@@ -1285,6 +1416,9 @@ class SceneCanvasWidget(QWidget):
 
         center = self.world_to_screen(entity.x + ox, entity.y + oy)
         radius = r * self._zoom
+        rx = ry = radius
+        if self._iso is not None:              # un cercle de la carte : une ellipse
+            rx, ry = radius * self._iso.ratio * math.sqrt(2), radius / math.sqrt(2)
 
         sensor = bool(cc.props.get("is_sensor", False))
         color  = QColor(self._collider_color)
@@ -1292,7 +1426,7 @@ class SceneCanvasWidget(QWidget):
         pen = QPen(color, 1, Qt.PenStyle.DashLine if sensor else Qt.PenStyle.SolidLine)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawEllipse(center, radius, radius)
+        painter.drawEllipse(center, rx, ry)
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Gizmo

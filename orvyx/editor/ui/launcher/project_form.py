@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
+from orvyx.core.iso_template import ISOMETRIC, ISOMETRIC_TEMPLATES
 from orvyx.core.project import TEMPLATES
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
@@ -45,6 +46,17 @@ TEMPLATE_NAMES = {
     "Platformer": QT_TRANSLATE_NOOP("ProjectLauncher", "Platformer"),
     "Top-down":   QT_TRANSLATE_NOOP("ProjectLauncher", "Top-down"),
     "RPG":        QT_TRANSLATE_NOOP("ProjectLauncher", "RPG"),
+}
+
+#: Vues proposées : identifiant → (nom, description).
+VIEWS = {
+    "orthogonal": (QT_TRANSLATE_NOOP("ProjectLauncher", "Orthogonal"),
+                   QT_TRANSLATE_NOOP("ProjectLauncher", "Square tiles, seen from the side or "
+                                                        "from above.")),
+    ISOMETRIC:    (QT_TRANSLATE_NOOP("ProjectLauncher", "Isometric"),
+                   QT_TRANSLATE_NOOP("ProjectLauncher", "Diamond tiles, seen at an angle: "
+                                                        "a starter map, its tiles and the "
+                                                        "player are created.")),
 }
 
 #: Langues proposées pour le jeu (code ISO 639-1).
@@ -138,6 +150,18 @@ class ProjectForm(QWidget):
         self.template_description.setWordWrap(True)
         column.addLayout(row)
         column.addWidget(self.template_description)
+        view_row = QHBoxLayout()
+        view_row.setSpacing(Spacing.MD)
+        view_row.addWidget(QLabel(translate("ProjectLauncher", "View")))
+        self.view_select = QComboBox()
+        for key, (label, _description) in VIEWS.items():
+            self.view_select.addItem(translate("ProjectLauncher", label), key)
+        self.view_select.currentIndexChanged.connect(self._on_view_changed)
+        view_row.addWidget(self.view_select)
+        self.view_description = QLabel()
+        self.view_description.setWordWrap(True)
+        view_row.addWidget(self.view_description, 1)
+        column.addLayout(view_row)
         return box
 
     def _build_general_group(self) -> QGroupBox:
@@ -263,7 +287,8 @@ class ProjectForm(QWidget):
     def _apply_theme(self) -> None:
         t = self.theme
         dim = f"color: {t.get_css('text.secondary')};"
-        for label in (self.template_description, self.target_label, self.lang_hint):
+        for label in (self.template_description, self.view_description, self.target_label,
+                      self.lang_hint):
             label.setStyleSheet(dim)
         self.setStyleSheet(f"""
             QToolButton#templateCard {{
@@ -296,7 +321,34 @@ class ProjectForm(QWidget):
             return
         _icon, description = TEMPLATE_INFO.get(card.template, ("", ""))
         self.template_description.setText(translate("ProjectLauncher", description) if description else "")
-        self.gravity_check.setChecked(card.template in GRAVITY_TEMPLATES)
+        isometric_ok = card.template in ISOMETRIC_TEMPLATES
+        if not isometric_ok:
+            self.select_view("orthogonal")
+        self.view_select.setEnabled(isometric_ok)
+        self.view_select.setToolTip("" if isometric_ok else translate(
+            "ProjectLauncher", "A platformer is always seen from the side."))
+        self._on_view_changed()
+        self.changed.emit()
+
+    # ── Vue ──────────────────────────────────────────────────────────────
+
+    @property
+    def view(self) -> str:
+        """Vue choisie : ``"orthogonal"`` ou ``"isometric"``."""
+        return self.view_select.currentData() or "orthogonal"
+
+    def select_view(self, view: str) -> None:
+        """Choisit la vue ``view`` (ignorée si le modèle ne la permet pas)."""
+        if view == ISOMETRIC and self.template not in ISOMETRIC_TEMPLATES:
+            return
+        self.view_select.setCurrentIndex(max(0, self.view_select.findData(view)))
+
+    def _on_view_changed(self, *_args) -> None:
+        _label, description = VIEWS.get(self.view, ("", ""))
+        self.view_description.setText(translate("ProjectLauncher", description))
+        isometric = self.view == ISOMETRIC
+        self.gravity_check.setEnabled(not isometric)
+        self.gravity_check.setChecked(not isometric and self.template in GRAVITY_TEMPLATES)
         self.changed.emit()
 
     # ── Dossiers ──────────────────────────────────────────────────────────
@@ -387,4 +439,5 @@ class ProjectForm(QWidget):
             "gravity":      self.gravity_check.isChecked(),
             "languages":    languages,
             "default_lang": languages[0] if languages else "en",
+            "view":         self.view,
         }

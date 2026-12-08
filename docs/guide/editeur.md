@@ -211,6 +211,13 @@ lisible une fois le jeu fermé.
 
 La console ne fait que lire : elle n'envoie rien au jeu.
 
+Quand la scène contient une **carte isométrique**, la vue la montre en
+losanges et les entités se placent **en coordonnées de la carte** : une
+entité a ses pieds sur sa position, ses colliders sont des losanges, la
+grille suit les cases de la carte et l'aimant pose les entités au centre
+d'une case. Les entités sont dessinées de l'arrière vers l'avant, comme en
+jeu.
+
 ## TileMapEd
 
 Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**
@@ -218,6 +225,22 @@ Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**
 outils crayon, gomme, remplissage, sélection, pipette, tampon ; outils
 d'objets (murs, portes, zones, points) et panneau **Objet** pour leurs
 propriétés. Voir le [tutoriel](../tutoriels/carte-de-tuiles.md).
+
+### Cartes isométriques
+
+**Nouvelle carte** propose l'orientation : **Orthogonale** (tuiles carrées)
+ou **Isométrique** (tuiles en losanges, deux fois plus larges que hautes ;
+celle du projet est proposée d'office). Sur une carte isométrique, tout se
+fait en losanges, comme dans Tiled : la grille, la case survolée, le
+rectangle de sélection, le tampon, la gomme et le remplissage. Les tuiles
+gardent leur taille et sont calées sur le bas de leur losange : un arbre de
+64 × 96 dépasse vers le haut.
+
+Les objets (murs, portes, zones, points) restent dans l'**espace de la
+carte**, celui du jeu : une case y est un carré de « hauteur de tuile » de
+côté. Un rectangle se dessine donc en losange, et l'aimant les cale sur les
+cases. Les tuiles automatiques se peignent de même. La carte enregistrée
+reste une carte Tiled ordinaire, qui se rouvre telle quelle dans Tiled.
 
 ### Tuiles automatiques
 
