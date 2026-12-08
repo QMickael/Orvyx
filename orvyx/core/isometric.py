@@ -159,3 +159,121 @@ def direction_4(dx: float, dy: float) -> str | None:
 def is_isometric(orientation: str) -> bool:
     """L'orientation Tiled est-elle isométrique (en losanges) ?"""
     return str(orientation or "").strip().lower() == ISOMETRIC
+
+
+class MapGeometry:
+    """Géométrie d'une carte à l'écran des éditeurs, orthogonale ou isométrique.
+
+    Trois espaces :
+
+    - les **cases** ``(i, j)`` ;
+    - l'espace de la **carte** (celui des objets de Tiled et du jeu) : une case
+      fait ``tile_width`` × ``tile_height`` en orthogonal, ``tile_height`` ×
+      ``tile_height`` en isométrique ;
+    - l'espace **affiché** : l'image de la carte, coin haut-gauche en
+      ``(0, 0)``. En isométrique, comme dans Tiled, le losange de la carte y
+      tient dans un rectangle de ``(colonnes + lignes) × tile_width / 2`` sur
+      ``(colonnes + lignes) × tile_height / 2`` ; le sommet du haut de la case
+      ``(0, 0)`` est en ``(lignes × tile_width / 2, 0)``.
+
+    En orthogonal, la carte et l'affichage sont le même espace.
+    """
+
+    def __init__(self, orientation: str, columns: int, rows: int,
+                 tile_width: float, tile_height: float) -> None:
+        self.columns, self.rows = int(columns), int(rows)
+        self.tile_width, self.tile_height = float(tile_width), float(tile_height)
+        self.isometric = is_isometric(orientation)
+        self.projection = IsoProjection(self.tile_width, self.tile_height) \
+            if self.isometric else None
+        #: Décalage de l'origine de la carte dans l'espace affiché.
+        self.origin_x = self.rows * self.tile_width / 2.0 if self.isometric else 0.0
+
+    @classmethod
+    def of(cls, document) -> MapGeometry:
+        """Géométrie d'une carte (:class:`~orvyx.core.tilemap.TilemapDocument`)."""
+        return cls(document.orientation, document.width, document.height,
+                   document.tile_width, document.tile_height)
+
+    # --- tailles ----------------------------------------------------------
+
+    @property
+    def cell_size(self) -> Point:
+        """Taille d'une case dans l'espace de la carte (pas de l'aimant)."""
+        if self.isometric:
+            return self.tile_height, self.tile_height
+        return self.tile_width, self.tile_height
+
+    @property
+    def map_size(self) -> Point:
+        """Taille de la carte dans l'espace de la carte."""
+        cw, ch = self.cell_size
+        return self.columns * cw, self.rows * ch
+
+    @property
+    def size(self) -> Point:
+        """Taille de l'image de la carte (espace affiché)."""
+        if self.isometric:
+            n = self.columns + self.rows
+            return n * self.tile_width / 2.0, n * self.tile_height / 2.0
+        return self.columns * self.tile_width, self.rows * self.tile_height
+
+    # --- points -------------------------------------------------------------
+
+    def to_display(self, x: float, y: float) -> Point:
+        """Point de la carte → point affiché."""
+        if self.projection is None:
+            return x, y
+        sx, sy = self.projection.to_screen(x, y)
+        return sx + self.origin_x, sy
+
+    def to_map(self, x: float, y: float) -> Point:
+        """Point affiché → point de la carte."""
+        if self.projection is None:
+            return x, y
+        return self.projection.to_map(x - self.origin_x, y)
+
+    # --- cases ----------------------------------------------------------------
+
+    def cell_at(self, x: float, y: float) -> tuple[int, int]:
+        """Case qui contient le point de la carte ``(x, y)``."""
+        cw, ch = self.cell_size
+        return math.floor(x / cw), math.floor(y / ch)
+
+    def cell_at_display(self, x: float, y: float) -> tuple[int, int]:
+        """Case sous le point affiché ``(x, y)``."""
+        return self.cell_at(*self.to_map(x, y))
+
+    def cell_origin(self, i: float, j: float) -> Point:
+        """Coin ``(i, j)`` de la grille dans l'espace de la carte."""
+        cw, ch = self.cell_size
+        return i * cw, j * ch
+
+    def cell_polygon(self, i: float, j: float, w: float = 1, h: float = 1) -> list[Point]:
+        """Contour affiché des cases ``(i, j)`` à ``(i + w, j + h)`` : un rectangle,
+        ou un losange (haut, droite, bas, gauche)."""
+        return [self.to_display(*self.cell_origin(a, b))
+                for a, b in ((i, j), (i + w, j), (i + w, j + h), (i, j + h))]
+
+    def cell_bounds(self, i: float, j: float) -> Rect:
+        """Rectangle affiché qui contient la case ``(i, j)``."""
+        points = self.cell_polygon(i, j)
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+    def tile_rect(self, i: float, j: float, width: float, height: float) -> Rect:
+        """Où dessiner l'image d'une tuile posée sur la case ``(i, j)`` : la case
+        en orthogonal (l'image y est étirée) ; en isométrique, l'image à sa
+        taille, son bas sur le bas du losange (comme Tiled)."""
+        if self.projection is None:
+            return i * self.tile_width, j * self.tile_height, self.tile_width, self.tile_height
+        x, y, w, h = self.projection.tile_image_rect(i, j, width, height)
+        return x + self.origin_x, y, w, h
+
+    def snap(self, x: float, y: float, centre: bool = False) -> Point:
+        """Point de la carte posé sur la grille : au coin le plus proche, ou
+        (``centre``) au centre de sa case."""
+        cw, ch = self.cell_size
+        if centre:
+            return math.floor(x / cw) * cw + cw / 2, math.floor(y / ch) * ch + ch / 2
+        return round(x / cw) * cw, round(y / ch) * ch

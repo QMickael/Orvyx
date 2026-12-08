@@ -78,27 +78,45 @@ def create_project(name: str, location: str | Path, *,
                    icon: str = "", fullscreen: bool = False,
                    render_mode: str = "linear", fps: int = 60,
                    gravity: bool = False, languages: list[str] | None = None,
-                   default_lang: str = "en") -> tuple[Path, dict]:
+                   default_lang: str = "en", view: str = "orthogonal") -> tuple[Path, dict]:
     """Crée l'arborescence d'un nouveau projet dans ``location/name``.
 
     Écrit le manifeste ``<name>.orvyx``, la scène principale et ``main.py``.
+
+    Args:
+        view: ``"orthogonal"`` (vue de côté ou de dessus) ou ``"isometric"``
+            (cases en losanges) : une carte isométrique de départ, ses tuiles
+            et, selon le modèle, le joueur et sa caméra (voir
+            :mod:`orvyx.core.iso_template`). Le Platformer reste orthogonal.
 
     Returns:
         ``(racine du projet, données du manifeste)``
 
     Raises:
-        ValueError: si ``template`` n'est pas dans :data:`TEMPLATES`.
+        ValueError: si ``template`` n'est pas dans :data:`TEMPLATES`, ou si
+            ``view`` est inconnue ou impossible avec ce modèle.
     """
+    from orvyx.core import iso_template
+
     if template not in TEMPLATES:
         raise ValueError(f"Template inconnu : {template!r} (attendu : {', '.join(TEMPLATES)})")
+    if view not in iso_template.VIEWS:
+        raise ValueError(f"Vue inconnue : {view!r} (attendu : {', '.join(iso_template.VIEWS)})")
+    isometric = view == iso_template.ISOMETRIC
+    if isometric and template not in iso_template.ISOMETRIC_TEMPLATES:
+        raise ValueError(f"Le modèle {template!r} n'existe pas en vue isométrique")
 
     root = Path(location) / name
     root.mkdir(parents=True, exist_ok=True)
     for folder in PROJECT_FOLDERS:
         (root / folder).mkdir(parents=True, exist_ok=True)
 
-    SceneDocument.from_template(template, name="main", width=width, height=height) \
-        .save(root / MAIN_SCENE)
+    if isometric:
+        iso_template.write_project_files(root, template, "main", width, height)
+        gravity = False
+    else:
+        SceneDocument.from_template(template, name="main", width=width, height=height) \
+            .save(root / MAIN_SCENE)
     if template == "Platformer":
         write_template_images(root)                  # ciel et collines en parallaxe
 
@@ -118,6 +136,7 @@ def create_project(name: str, location: str | Path, *,
             "fullscreen":  fullscreen,
             "render_mode": render_mode,
             "gravity":     gravity,
+            "view":        view,
             "transition":  {"duration": 0.3, "color": "#000000"},
         },
         "i18n": {

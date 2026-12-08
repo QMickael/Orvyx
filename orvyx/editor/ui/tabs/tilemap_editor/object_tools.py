@@ -125,8 +125,7 @@ class ObjectEditor:
         return round((value - offset) / step) * step + offset if snap else value
 
     def _snapped(self, mx: float, my: float, snap: bool, *, centre: bool = False):
-        doc = self.doc
-        tw, th = doc.tile_width, doc.tile_height
+        tw, th = self.canvas.cell_size()        # en isométrique : des cases carrées
         if centre:
             if not snap:
                 return mx, my
@@ -242,10 +241,9 @@ class ObjectEditor:
         obj = self.selected_object()
         if self._drag == "move" and obj is not None and self._before is not None:
             b = self._before
-            obj.x = self._snap(b.x + mx - self._press[0], self.doc.tile_width,
-                               snap and obj.shape != "point")
-            obj.y = self._snap(b.y + my - self._press[1], self.doc.tile_height,
-                               snap and obj.shape != "point")
+            cw, ch = self.canvas.cell_size()
+            obj.x = self._snap(b.x + mx - self._press[0], cw, snap and obj.shape != "point")
+            obj.y = self._snap(b.y + my - self._press[1], ch, snap and obj.shape != "point")
             if obj.shape == "point" and snap:
                 obj.x, obj.y = self._snapped(obj.x, obj.y, True, centre=True)
             self.canvas.on_object_changed()
@@ -314,7 +312,8 @@ class ObjectEditor:
                 return False
             dx, dy = steps[key]
             if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-                dx, dy = dx * self.doc.tile_width, dy * self.doc.tile_height
+                cw, ch = self.canvas.cell_size()
+                dx, dy = dx * cw, dy * ch
             state = obj.copy()
             state.x, state.y = obj.x + dx, obj.y + dy
             self.doc.set_map_object(*self.selected, state, text="Move object")
@@ -442,12 +441,17 @@ class ObjectEditor:
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         if self._drag == "create":
-            a, b = self._screen(*self._start), self._screen(*self._current)
-            rect = QRectF(a, b).normalized()
-            if tool == TOOL_OBJECT_ELLIPSE:
-                painter.drawEllipse(rect)
+            if getattr(self.canvas, "isometric", False):     # un rectangle de la carte : un losange
+                (x0, y0), (x1, y1) = self._start, self._current
+                painter.drawPolygon(QPolygonF([self._screen(x, y) for x, y in
+                                               ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]))
             else:
-                painter.drawRect(rect)
+                a, b = self._screen(*self._start), self._screen(*self._current)
+                rect = QRectF(a, b).normalized()
+                if tool == TOOL_OBJECT_ELLIPSE:
+                    painter.drawEllipse(rect)
+                else:
+                    painter.drawRect(rect)
         if self._polygon:
             points = [self._screen(*p) for p in self._polygon]
             points.append(self._screen(*self._current))

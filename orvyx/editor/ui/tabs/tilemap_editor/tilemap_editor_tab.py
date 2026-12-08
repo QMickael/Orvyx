@@ -25,7 +25,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QFormLayout, QMainWindow, QMenuBar, QMessageBox,
+    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QMainWindow, QMenuBar, QMessageBox,
     QSpinBox, QVBoxLayout,
 )
 
@@ -78,13 +78,16 @@ ALL_TOOLS = {**TOOLS, **OBJECT_TOOL_INFO}
 # ══════════════════════════════════════════════════════════════════════════════
 
 class NewMapDialog(QDialog):
-    """Dialogue « Nouvelle carte » : taille de la carte et des tuiles.
+    """Dialogue « Nouvelle carte » : orientation, taille de la carte et des tuiles.
 
     Args:
         parent: fenêtre parente.
         tile_size: taille de tuile proposée (réglage « Tile Size »).
+        orientation: orientation proposée (``"orthogonal"`` ou ``"isometric"``,
+            celle du projet) ; en isométrique, les tuiles sont deux fois plus
+            larges que hautes.
     """
-    def __init__(self, parent=None, *, tile_size: int = 16):
+    def __init__(self, parent=None, *, tile_size: int = 16, orientation: str = "orthogonal"):
         """``tile_size`` : taille de tuile pré-remplie (réglage « Tile Size »)."""
         super().__init__(parent)
         self.setWindowTitle(translate("TileMapEd", "New map"))
@@ -107,7 +110,14 @@ class NewMapDialog(QDialog):
         self._th      = QSpinBox()
         self._th.setRange(1, 256)
         self._th.setValue(tile_size)
+        self._orientation = QComboBox()
+        self._orientation.addItem(translate("TileMapEd", "Orthogonal (square tiles)"), "orthogonal")
+        self._orientation.addItem(translate("TileMapEd", "Isometric (diamond tiles)"), "isometric")
+        self._orientation.currentIndexChanged.connect(self._on_orientation)
+        if orientation == "isometric":
+            self._orientation.setCurrentIndex(1)
 
+        form.addRow(translate("TileMapEd", "Orientation:"), self._orientation)
         form.addRow(translate("TileMapEd", "Width (tiles):"), self._width)
         form.addRow(translate("TileMapEd", "Height (tiles):"), self._height)
         form.addRow(translate("TileMapEd", "Tile width (px):"), self._tw)
@@ -122,9 +132,18 @@ class NewMapDialog(QDialog):
         btns.rejected.connect(self.reject)
         lo.addWidget(btns)
 
+    def _on_orientation(self, _index: int) -> None:
+        """En isométrique, des losanges 2:1 (une taille carrée double de largeur)."""
+        if self._orientation.currentData() == "isometric" and self._tw.value() == self._th.value():
+            self._tw.setValue(self._th.value() * 2)
+        elif self._orientation.currentData() == "orthogonal" and self._tw.value() == 2 * self._th.value():
+            self._tw.setValue(self._th.value())
+
     def get_data(self) -> dict:
-        """Valeurs saisies : ``width``, ``height`` (en tuiles), ``tile_width``, ``tile_height`` (px)."""
+        """Valeurs saisies : ``orientation``, ``width``, ``height`` (en tuiles),
+        ``tile_width``, ``tile_height`` (px)."""
         return {
+            "orientation": self._orientation.currentData(),
             "width":       self._width.value(),
             "height":      self._height.value(),
             "tile_width":  self._tw.value(),
@@ -770,7 +789,10 @@ class TilemapEditorTab(BaseEditorTab):
     def _on_new_map(self) -> None:
         if not self.maybe_save():
             return
-        dlg = NewMapDialog(self, tile_size=self.app.settings.get("tilemap.tile_size"))
+        view = (self.app.project_manager.data.get("engine") or {}).get("view", "orthogonal") \
+            if self.app.project_manager.is_open else "orthogonal"
+        dlg = NewMapDialog(self, tile_size=self.app.settings.get("tilemap.tile_size"),
+                           orientation=view)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         data = dlg.get_data()
@@ -780,6 +802,7 @@ class TilemapEditorTab(BaseEditorTab):
             tile_width  = data["tile_width"],
             tile_height = data["tile_height"],
         )
+        doc.orientation = data["orientation"]
         self._load_doc(doc)
 
     def _on_resize_map(self) -> None:

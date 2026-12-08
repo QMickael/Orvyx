@@ -98,7 +98,7 @@ class ProjectManager(QObject):
                 icon: str = "", fullscreen: bool = False,
                 render_mode: str = "linear", fps: int = 60,
                 gravity: bool = False, languages: list | None = None,
-                default_lang: str = "en") -> Path:
+                default_lang: str = "en", view: str = "orthogonal") -> Path:
 
         """Crée un projet (dossiers, manifeste, scène, ``main.py``) et l'ouvre.
 
@@ -117,6 +117,8 @@ class ProjectManager(QObject):
             gravity: la physique applique la gravité.
             languages: langues du jeu (codes).
             default_lang: langue par défaut.
+            view: ``"orthogonal"`` ou ``"isometric"`` (voir
+                :func:`orvyx.core.project.create_project`).
 
         Returns:
             Le dossier du projet créé.
@@ -129,7 +131,7 @@ class ProjectManager(QObject):
             name, location, width=width, height=height, template=template,
             title=title, author=author, icon=icon, fullscreen=fullscreen,
             render_mode=render_mode, fps=fps, gravity=gravity,
-            languages=languages, default_lang=default_lang,
+            languages=languages, default_lang=default_lang, view=view,
         )
         self._data = data
         self._root = root
