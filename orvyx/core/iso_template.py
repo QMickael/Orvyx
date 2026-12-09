@@ -6,8 +6,9 @@ on choisit la vue isométrique (pur Python, sans Qt).
   64 × 96 : plus hauts qu'une case, ils passent devant ou derrière les
   personnages) ;
 - une carte ``maps/main.tmj`` de 16 × 16 cases d'orientation ``isometric`` :
-  calques « Sol » et « Décor », « Collisions » (le pied des arbres, les
-  pierres et l'eau) et « Événements » (vide) ;
+  calques « Sol » et « Décor », « Collisions » et « Événements » (vides).
+  Les murs viennent des **tuiles solides** (voir :mod:`orvyx.core.solid_tiles`) :
+  l'eau et les pierres bloquent toute leur case, un arbre son tronc ;
 - dans la scène, la carte, puis selon le modèle le joueur (au milieu de la
   carte, avec son sprite, son corps et sa caméra) et un personnage.
 
@@ -20,8 +21,9 @@ from pathlib import Path
 
 from orvyx.core.isometric import ISOMETRIC
 from orvyx.core.parallax import write_png
+from orvyx.core.solid_tiles import set_solidity
 from orvyx.core.scene import EntityData, SceneDocument
-from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
+from orvyx.core.tilemap import TilemapDocument, TilesetRef
 
 #: Vues proposées à la création d'un projet.
 VIEWS = ("orthogonal", ISOMETRIC)
@@ -44,6 +46,7 @@ GROUND = (((96, 176, 80), (78, 150, 66)),      # herbe
           ((70, 130, 200), (56, 110, 178)))    # eau
 GRASS, PATH, SAND, WATER = 1, 2, 3, 4           # GID (premier jeu : 1)
 TREE, ROCK = 5, 6                               # GID du décor
+TRUNK = 0.4                                     # emprise au sol d'un arbre (côté de la case)
 
 TREES = ((3, 4), (4, 11), (11, 3), (12, 12), (6, 13))
 ROCKS = ((10, 9), (10, 10))
@@ -114,6 +117,9 @@ def build_map() -> TilemapDocument:
     doc.add_tileset(TilesetRef(first_gid=1 + len(GROUND), name="decor", image="../" + DECOR_IMAGE,
                                tile_width=TILE_W, tile_height=DECOR_H,
                                image_width=TILE_W * 2, image_height=DECOR_H))
+    set_solidity(doc.tilesets[0], WATER - 1, 1.0)
+    set_solidity(doc.tilesets[1], TREE - 5, TRUNK)
+    set_solidity(doc.tilesets[1], ROCK - 5, 1.0)
     ground = doc.layers[0]
     ground.name = "Sol"
     middle = MAP_SIZE // 2
@@ -132,16 +138,7 @@ def build_map() -> TilemapDocument:
         decor.set(i, j, TREE)
     for i, j in ROCKS:
         decor.set(i, j, ROCK)
-    walls = doc.add_object_layer("Collisions")
-    for n, (i, j) in enumerate(TREES, 1):
-        walls.add_object(TilemapObject(0, f"Arbre {n}", "rect", i * TILE_H + 10, j * TILE_H + 10,
-                                       12, 12))
-    for n, (i, j) in enumerate(ROCKS, 1):
-        walls.add_object(TilemapObject(0, f"Pierre {n}", "rect", i * TILE_H, j * TILE_H,
-                                       TILE_H, TILE_H))
-    i0, j0 = min(p[0] for p in POND), min(p[1] for p in POND)
-    walls.add_object(TilemapObject(0, "Étang", "rect", i0 * TILE_H, j0 * TILE_H,
-                                   2 * TILE_H, 2 * TILE_H))
+    doc.add_object_layer("Collisions")                 # pour les murs dessinés à la main
     doc.add_object_layer("Événements")
     return doc
 

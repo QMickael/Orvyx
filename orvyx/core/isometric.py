@@ -180,7 +180,7 @@ class MapGeometry:
     """
 
     def __init__(self, orientation: str, columns: int, rows: int,
-                 tile_width: float, tile_height: float) -> None:
+                 tile_width: float, tile_height: float, tallest: float = 0.0) -> None:
         self.columns, self.rows = int(columns), int(rows)
         self.tile_width, self.tile_height = float(tile_width), float(tile_height)
         self.isometric = is_isometric(orientation)
@@ -188,12 +188,17 @@ class MapGeometry:
             if self.isometric else None
         #: Décalage de l'origine de la carte dans l'espace affiché.
         self.origin_x = self.rows * self.tile_width / 2.0 if self.isometric else 0.0
+        #: Marge au-dessus de l'image de la carte : les tuiles plus hautes qu'une
+        #: case (``tallest`` pixels) dépassent de la première rangée (isométrique).
+        self.top = max(0.0, float(tallest) - self.tile_height) if self.isometric else 0.0
 
     @classmethod
     def of(cls, document) -> MapGeometry:
         """Géométrie d'une carte (:class:`~orvyx.core.tilemap.TilemapDocument`)."""
+        tallest = max((ts.tile_height for ts in getattr(document, "tilesets", ())),
+                      default=document.tile_height)
         return cls(document.orientation, document.width, document.height,
-                   document.tile_width, document.tile_height)
+                   document.tile_width, document.tile_height, tallest)
 
     # --- tailles ----------------------------------------------------------
 
@@ -209,6 +214,12 @@ class MapGeometry:
         """Taille de la carte dans l'espace de la carte."""
         cw, ch = self.cell_size
         return self.columns * cw, self.rows * ch
+
+    @property
+    def image_size(self) -> Point:
+        """Taille d'une image de toute la carte : :attr:`size` plus :attr:`top` en haut."""
+        width, height = self.size
+        return width, height + self.top
 
     @property
     def size(self) -> Point:

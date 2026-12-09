@@ -395,6 +395,16 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   déplacement à l'écran (voir [Animations](#animations)).
 - **Caméra** : elle suit le joueur et reste dans le rectangle qui contient le
   losange de la carte ; la zone morte est en pixels de l'écran.
+- **Décor estompé** : une tuile triée (un arbre, un mur) qui passe devant le
+  joueur et le cache devient transparente, puis revient quand il en sort. La
+  propriété de calque `estomper` (booléen) à faux l'en empêche.
+- **Ombre** : chaque personnage animé a une petite ombre au sol, sous ses
+  pieds, qui aide à voir où il se tient.
+
+**Tuiles solides** (sur toute carte, isométrique ou non) : une tuile qui a la
+propriété `solide` (`true`, ou un nombre entre 0 et 1 : le côté d'un carré
+centré dans la case) est un mur partout où elle est peinte ; les cases
+pleines voisines d'une rangée font un seul mur. Voir [l'éditeur](editeur.md#tuiles-solides).
 
 Un projet créé avec la vue **Isométrique** (lanceur) part d'une telle carte,
 de ses tuiles et d'un joueur prêt à jouer ; TileMapEd et ScenEd éditent les

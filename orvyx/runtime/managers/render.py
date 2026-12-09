@@ -287,6 +287,46 @@ class Dot:
             self.shape = None
 
 
+class Shadow:
+    """Ombre au sol d'une entité : une ellipse sombre centrée sur ses pieds
+    (projetée en isométrique). Créée par :meth:`RenderManager.add_shadow`.
+
+    Attributes:
+        x: pieds, en pixels du monde.
+        y: pieds (y vers le bas).
+        width: largeur de l'ellipse à l'écran (sa hauteur en est la moitié).
+        color: ``(r, g, b, a)``.
+        layer: ordre de dessin.
+        shape: l'objet pyglet (``None`` si le rendu est inactif).
+    """
+
+    def __init__(self, render: RenderManager, owner: object, x: float, y: float,
+                 width: float, color, layer: int) -> None:
+        self._render = render
+        self.owner = owner
+        self.layer = layer
+        self.x, self.y, self.width = x, y, width
+        self.color = _rgba(color)
+        self.shape = render._create_shadow(self)
+
+    def place(self, x: float, y: float, width: float | None = None) -> None:
+        """Déplace l'ombre sous les pieds ``(x, y)``."""
+        self.x, self.y = x, y
+        if width is not None:
+            self.width = width
+        if self.shape is not None:
+            sx, sy = self._render.to_screen(x, y)
+            self.shape.position = (sx, -sy)
+            self.shape.a, self.shape.b = self.width / 2, self.width / 4
+
+    def delete(self) -> None:
+        """Retire l'ombre."""
+        self._render._forget(self)
+        if self.shape is not None:
+            self.shape.delete()
+            self.shape = None
+
+
 def _rgba(color) -> tuple[int, int, int, int]:
     color = tuple(int(c) for c in color)
     return color if len(color) == 4 else (*color[:3], 255)
@@ -455,6 +495,13 @@ class RenderManager(Manager):
         self._owned[id(owner)].append(dot)
         return dot
 
+    def add_shadow(self, owner: object, x: float, y: float, width: float,
+                   color=(0, 0, 0, 70), layer: int = 0) -> Shadow:
+        """Ajoute une ombre au sol (voir :class:`Shadow`)."""
+        shadow = Shadow(self, owner, x, y, width, color, layer)
+        self._owned[id(owner)].append(shadow)
+        return shadow
+
     def measure_text(self, text: str, font_size: float = 16.0,
                      width: float = 0.0, font: str | None = None) -> tuple[float, float]:
         """Taille en pixels de ``text`` affiché (passé à la ligne à ``width`` si > 0).
@@ -525,6 +572,16 @@ class RenderManager(Manager):
                                         color=dot.color, batch=self.batch,
                                         group=self._layer(dot.layer))
         return shape
+
+    def _create_shadow(self, shadow: Shadow) -> Any | None:
+        if not self.active:
+            return None
+        import pyglet
+
+        x, y = self.to_screen(shadow.x, shadow.y)
+        return pyglet.shapes.Ellipse(x, -y, shadow.width / 2, shadow.width / 4,
+                                     color=shadow.color, batch=self.batch,
+                                     group=self._layer(shadow.layer))
 
     def _create_widget(self, widget: Widget) -> Any | None:
         if not self.active:

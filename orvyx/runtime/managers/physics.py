@@ -17,6 +17,8 @@ Corps créés à partir de la scène :
 Chaque carte du monde apporte ses calques d'objets (voir :func:`is_collision_layer`) :
 
 - les objets d'un calque de collisions deviennent des **murs** ;
+- les tuiles solides des calques de tuiles aussi (leur emprise au sol, voir
+  :mod:`orvyx.core.solid_tiles`) ;
 - les zones des autres calques deviennent des **zones** (capteurs), que le
   CollisionManager transforme en événements ; les points sont ignorés ;
 - le bord du monde (rectangle couvrant les cartes) est un mur.
@@ -39,6 +41,7 @@ from dataclasses import dataclass, field
 import pymunk
 from pymunk.autogeometry import convex_decomposition
 
+from orvyx.core import solid_tiles
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import ObjectLayer, TilemapObject
 from orvyx.runtime.managers.base import Manager
@@ -63,6 +66,8 @@ EDGE_THICKNESS = 32.0
 
 #: Nom du mur qui entoure le monde.
 EDGE_NAME = "Bord du monde"
+#: Nom des murs des tuiles solides (calque et objet, dans les messages).
+SOLID_TILE_NAME = "Tuile solide"
 
 KIND_ENTITY = "entity"
 KIND_WALL = "wall"
@@ -428,6 +433,9 @@ class PhysicsManager(Manager):
                 walls = is_collision_layer(layer)
                 for obj in layer.objects:
                     self._add_map_object(obj, layer.name, walls, loaded.to_world)
+            for n, (x, y, w, h) in enumerate(solid_tiles.solid_rects(loaded.document), 1):
+                wall = TilemapObject(-n, SOLID_TILE_NAME, "rect", x, y, w, h)
+                self._add_map_object(wall, SOLID_TILE_NAME, True, loaded.to_world)
         if bounds is not None:
             self._add_edges(bounds)
 

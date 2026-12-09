@@ -989,6 +989,22 @@ class TilemapDocument:
         put(new)
         self._undo.push(UndoCommand(f"Terrain tile {local}", lambda: put(old), lambda: put(new)))
 
+    def set_tile_solidity(self, tileset: TilesetRef, local: int, value: float) -> None:
+        """Rend la tuile ``local`` de ``tileset`` solide (``value`` : 1 = toute
+        sa case, 0 = pas solide ; voir :mod:`orvyx.core.solid_tiles`) ; annulable."""
+        from orvyx.core import solid_tiles
+        old = solid_tiles.solidity(tileset, local)
+        new = max(0.0, min(1.0, float(value)))
+        if abs(old - new) < 1e-9:
+            return
+
+        def put(v):
+            solid_tiles.set_solidity(tileset, local, v)
+            self._mark_modified()
+
+        put(new)
+        self._undo.push(UndoCommand(f"Solid tile {local}", lambda: put(old), lambda: put(new)))
+
     def remove_wangset(self, tileset: TilesetRef, wangset: WangSet) -> None:
         """Retire un ensemble de terrains du jeu de tuiles (annulable)."""
         if wangset not in tileset.wangsets:

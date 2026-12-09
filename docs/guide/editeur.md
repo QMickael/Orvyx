@@ -216,7 +216,7 @@ losanges et les entités se placent **en coordonnées de la carte** : une
 entité a ses pieds sur sa position, ses colliders sont des losanges, la
 grille suit les cases de la carte et l'aimant pose les entités au centre
 d'une case. Les entités sont dessinées de l'arrière vers l'avant, comme en
-jeu.
+jeu, et le cadre d'une caméra reste dans la carte, comme en jeu.
 
 ## TileMapEd
 
@@ -241,6 +241,19 @@ carte**, celui du jeu : une case y est un carré de « hauteur de tuile » de
 côté. Un rectangle se dessine donc en losange, et l'aimant les cale sur les
 cases. Les tuiles automatiques se peignent de même. La carte enregistrée
 reste une carte Tiled ordinaire, qui se rouvre telle quelle dans Tiled.
+**Exporter en PNG** donne toute la carte, les tuiles hautes de la première
+rangée comprises.
+
+### Tuiles solides
+
+Sous le panneau **Tilesets**, **Solide** rend la tuile choisie
+infranchissable : il suffit de la peindre, sans mur à dessiner dessous dans
+le calque « Collisions ». Le pourcentage règle son **emprise au sol** : 100 %
+bloque toute la case (de l'eau, un bloc de pierre), moins un carré centré (le
+tronc d'un arbre, 40 %). Les tuiles solides sont marquées d'un coin coloré
+dans le jeu de tuiles ; sur la carte, leurs murs sont tracés en pointillés
+(des losanges en isométrique). Annulable ; c'est la propriété de tuile
+`solide` de Tiled, qui se règle aussi dans Tiled.
 
 ### Tuiles automatiques
 
