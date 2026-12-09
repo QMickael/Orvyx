@@ -497,7 +497,33 @@ class SceneCanvasWidget(QWidget):
         else:
             fw, fh = CAMERA_W * self._zoom, CAMERA_H * self._zoom
         center = self.world_to_screen(entity.x, entity.y)
+        bounds = self._iso_camera_bounds()
+        if bounds is not None:                 # comme en jeu : gardé dans la carte
+            dx, dy = self._display(entity.x, entity.y)
+            vw, vh = fw / self._zoom, fh / self._zoom
+            center = self.display_to_screen(_clamp_axis(dx, bounds.x(), bounds.width(), vw),
+                                            _clamp_axis(dy, bounds.y(), bounds.height(), vh))
         return QRectF(center.x() - fw / 2, center.y() - fh / 2, fw, fh)
+
+    def _iso_camera_bounds(self) -> QRectF | None:
+        """Limites de la caméra en jeu (scène isométrique) : le rectangle
+        affiché qui contient le losange des cartes, sans les tuiles qui
+        dépassent en haut ; ``None`` hors isométrique."""
+        if self._iso is None or self._doc is None:
+            return None
+        bounds = None
+        for entity in self._doc.all_entities():
+            tm = entity.get_component("TilemapRenderer")
+            if tm is None or self._tilemap_image(entity) is None:
+                continue
+            info = self._tilemap_images.geometry(str(tm.props.get("asset", "") or ""),
+                                                 self._asset_root)
+            if info is None or not info[0].isometric:
+                continue
+            mw, mh = info[0].map_size
+            rect = QRectF(*self._iso.screen_bounds((entity.x, entity.y, mw, mh)))
+            bounds = rect if bounds is None else bounds.united(rect)
+        return bounds
 
     def _update_badges(self) -> dict[str, QRectF]:
         """Recalcule la place des badges (vue courante) : ceux d'un même point
@@ -1341,6 +1367,9 @@ class SceneCanvasWidget(QWidget):
                                    entity: EntityData,
                                    sx: float, sy: float,
                                    selected: bool, alpha: int) -> None:
+        if self._iso is not None:              # bornée par la carte : centre déplacé
+            center = self._camera_frame(entity).center()
+            sx, sy = center.x(), center.y()
         zoom_comp = entity.get_component("Camera")
         z = float(zoom_comp.props.get("zoom", 1.0)) if zoom_comp else 1.0
 
@@ -1516,3 +1545,11 @@ class SceneCanvasWidget(QWidget):
             Qt.AlignmentFlag.AlignCenter,
             translate("SceneEd", "No scene loaded\nCreate or open a project to get started"),
         )
+
+
+def _clamp_axis(center: float, start: float, length: float, view: float) -> float:
+    """Garde une vue de largeur ``view`` dans ``[start, start + length]`` (centrée
+    si elle est plus large), comme la caméra du jeu."""
+    if view >= length:
+        return start + length / 2
+    return max(start + view / 2, min(start + length - view / 2, center))

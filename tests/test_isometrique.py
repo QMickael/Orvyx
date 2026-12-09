@@ -330,7 +330,7 @@ def test_capture_sans_fenetre(tmp_path):
     """Capture d'écran du projet isométrique, hors écran : le sol en losanges,
     l'arbre et le mur sont dessinés."""
     from orvyx.runtime import capture
-    root = _projet(tmp_path, heros=(120, 120))
+    root = _projet(tmp_path, heros=(60, 60))       # loin de l'arbre : il ne s'estompe pas
     try:
         sortie = capture.capture(root, tmp_path / "iso.png", 0.2)
     except RuntimeError as e:

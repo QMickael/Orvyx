@@ -12,6 +12,9 @@ Sur une carte isométrique, il va en huit directions **à l'écran** : pousser
 « Suivre les axes isométriques » (``iso_axes`` du ``PlayerController``),
 droite et gauche suivent l'axe ``x`` de la carte, haut et bas l'axe ``y``
 (des diagonales de l'écran).
+
+Toujours en isométrique, chaque entité animée a une **ombre** au sol (une
+ellipse sombre sous ses pieds), qui aide à lire où elle se tient.
 """
 
 from __future__ import annotations
@@ -22,11 +25,15 @@ from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.render import Drawable
-from orvyx.runtime.sprites import create_sprite, sync_sprite
+from orvyx.runtime.sprites import SPRITE_LAYER_BASE, create_sprite, sync_sprite
 from orvyx.runtime.tree import translate
 
 #: Vitesse du joueur sans PlayerController (pixels par seconde).
 DEFAULT_SPEED = 64.0
+#: Largeur de l'ombre (isométrique), en part de celle de l'image.
+SHADOW_WIDTH = 1.1
+#: Couleur de l'ombre.
+SHADOW_COLOR = (0, 0, 0, 90)
 
 
 @dataclass
@@ -45,6 +52,7 @@ class Actor:
         boost: multiplicateur de vitesse en cours (:meth:`EntityManager.boost`).
         boost_time: temps qui lui reste, en secondes.
         iso_axes: en isométrique, suit les axes de la carte plutôt que ceux de l'écran.
+        shadow: son ombre au sol (isométrique), ``None`` sinon.
     """
 
     entity: EntityData
@@ -57,6 +65,7 @@ class Actor:
     boost: float = 1.0
     boost_time: float = 0.0
     iso_axes: bool = False
+    shadow: object | None = None
 
 
 class EntityManager(Manager):
@@ -102,6 +111,8 @@ class EntityManager(Manager):
                 self._drive(actor, dt)
             if actor.drawable is not None:
                 sync_sprite(actor.drawable, actor.entity, self.engine)
+            if actor.shadow is not None:
+                actor.shadow.place(actor.entity.x, actor.entity.y)
 
     # --- API --------------------------------------------------------------
 
@@ -150,7 +161,18 @@ class EntityManager(Manager):
                 actor.speed = float(controller.props.get("speed", DEFAULT_SPEED))
                 actor.iso_axes = bool(controller.props.get("iso_axes", False))
             actor.drawable = create_sprite(self.engine, self, entity)
+            actor.shadow = self._shadow(actor)
             self.actors.append(actor)
+
+    def _shadow(self, actor: Actor):
+        """Ombre au sol d'une entité animée, sur une carte isométrique."""
+        world = getattr(self.engine, "world", None)
+        render = getattr(self.engine, "render", None)
+        if actor.drawable is None or render is None or getattr(world, "projection", None) is None:
+            return None
+        width = max(12.0, abs(actor.drawable.width) * SHADOW_WIDTH)
+        return render.add_shadow(self, actor.entity.x, actor.entity.y, width,
+                                 SHADOW_COLOR, layer=SPRITE_LAYER_BASE - 1)
 
     def _on_removed(self, entity: EntityData) -> None:
         actor = self.find(entity.uid)
@@ -161,6 +183,8 @@ class EntityManager(Manager):
             animation.detach(entity)
         if actor.drawable is not None:
             actor.drawable.delete()
+        if actor.shadow is not None:
+            actor.shadow.delete()
         self.actors.remove(actor)
 
     def _drive(self, actor: Actor, dt: float) -> None:

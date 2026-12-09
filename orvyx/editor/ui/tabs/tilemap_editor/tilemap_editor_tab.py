@@ -337,6 +337,7 @@ class TilemapEditorTab(BaseEditorTab):
             image_base=lambda: self._doc.path.parent if self._doc and self._doc.path else None)
         self._terrains.terrain_chosen.connect(self._on_terrain_chosen)
         self._terrains.edited.connect(self._refresh_undo_redo)
+        self._tileset_panel.edited.connect(self._on_solid_edited)
         self._window.tabifyDockWidget(self._object_panel, self._terrains)
         self._object_panel.raise_()
 
@@ -718,6 +719,7 @@ class TilemapEditorTab(BaseEditorTab):
             self._doc.undo()
             self._canvas.refresh_objects()
             self._terrains.refresh()
+            self._tileset_panel.refresh_solid()
             self._refresh_undo_redo()
 
     def _on_redo(self) -> None:
@@ -725,7 +727,13 @@ class TilemapEditorTab(BaseEditorTab):
             self._doc.redo()
             self._canvas.refresh_objects()
             self._terrains.refresh()
+            self._tileset_panel.refresh_solid()
             self._refresh_undo_redo()
+
+    def _on_solid_edited(self) -> None:
+        """Une tuile devient solide ou ne l'est plus : les murs se redessinent."""
+        self._canvas.update()
+        self._refresh_undo_redo()
 
     def _refresh_undo_redo(self) -> None:
         tb = self._toolbar
@@ -863,8 +871,7 @@ class TilemapEditorTab(BaseEditorTab):
             translate("TileMapEd", "PNG images (*.png)"), kind="export")
         if not path:
             return
-        pw = self._doc.pixel_width
-        ph = self._doc.pixel_height
+        pw, ph = self._canvas.export_size()
         if pw <= 0 or ph <= 0:
             return
         pm = QPixmap(pw, ph)

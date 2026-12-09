@@ -31,6 +31,7 @@ from PySide6.QtCore import (
     Qt, QRect, QPoint, QPointF, QRectF, Signal,
 )
 
+from orvyx.core import solid_tiles
 from orvyx.core.isometric import MapGeometry
 from orvyx.core.tilemap import split_gid
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -476,6 +477,7 @@ class TilemapCanvas(QWidget):
 
         # Couches
         self._draw_layers(painter, tw, th)
+        self._draw_solid_tiles(painter)        # murs des tuiles solides
 
         # Grille
         if self._show_grid:
@@ -518,16 +520,41 @@ class TilemapCanvas(QWidget):
                 self._draw_image_layer(painter, layer)
         painter.setOpacity(1.0)
 
+    def _draw_solid_tiles(self, painter: QPainter) -> None:
+        """Emprise au sol des tuiles solides (des murs en jeu), en pointillés."""
+        rects = solid_tiles.solid_rects(self._doc)
+        if not rects:
+            return
+        color = ThemeManager.instance().get_color("scene.collider")
+        painter.save()
+        painter.setPen(QPen(color, 1, Qt.PenStyle.DashLine))
+        fill = QColor(color)
+        fill.setAlpha(40)
+        painter.setBrush(fill)
+        for x, y, w, h in rects:
+            painter.drawPolygon(QPolygonF([self.map_to_widget(px, py) for px, py in
+                                           ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]))
+        painter.restore()
+
+    def export_size(self) -> tuple[int, int]:
+        """Taille de l'image de :meth:`render_map` (en isométrique, avec la
+        marge des tuiles hautes de la première rangée)."""
+        if self._doc is None:
+            return 0, 0
+        width, height = self.geometry_of_map.image_size
+        return int(width), int(height)
+
     def render_map(self, painter: QPainter) -> None:
-        """Dessine les seules couches de la carte, à l'échelle 1, à partir de
-        (0, 0) : pour l'export PNG (sans fond, damier, grille ni survol)."""
+        """Dessine les seules couches de la carte, à l'échelle 1, dans une image
+        de :meth:`export_size` : pour l'export PNG (sans fond, damier, grille
+        ni survol)."""
         if self._doc is None:
             return
         saved = self._zoom, self._ox, self._oy
-        self._zoom, self._ox, self._oy = 1.0, 0.0, 0.0
-        width, height = self.geometry_of_map.size
+        self._zoom, self._ox, self._oy = 1.0, 0.0, self.geometry_of_map.top
+        width, height = self.export_size()
         try:
-            painter.setClipRect(QRect(0, 0, int(width), int(height)))
+            painter.setClipRect(QRect(0, 0, width, height))
             self._draw_layers(painter, self._doc.tile_width, self._doc.tile_height)
         finally:
             self._zoom, self._ox, self._oy = saved

@@ -49,10 +49,7 @@ def _mtime(path: Path) -> float | None:
 def top_margin(doc: TilemapDocument) -> int:
     """Marge en haut de l'image d'une carte isométrique : de quoi montrer les
     tuiles plus hautes qu'une case sur la première rangée (0 en orthogonal)."""
-    if not MapGeometry.of(doc).isometric:
-        return 0
-    tallest = max((ts.tile_height for ts in doc.tilesets), default=doc.tile_height)
-    return max(0, int(tallest) - int(doc.tile_height))
+    return int(MapGeometry.of(doc).top)
 
 
 def render_tilemap(doc: TilemapDocument, map_path: Path) -> tuple[QImage, list[Path]]:

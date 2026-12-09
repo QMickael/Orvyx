@@ -17,7 +17,9 @@ physique, zones, IA et chemins y restent. Seul l'affichage est projeté :
 tuiles sont dessinées en losanges ; le premier calque de tuiles est le sol,
 les suivants (arbres, murs : des tuiles plus hautes qu'une case) sont **triés
 avec les entités** selon leur profondeur. La propriété de calque ``trier``
-(ou ``sort``) le règle à la main.
+(ou ``sort``) le règle à la main. Une tuile triée qui passe devant un joueur
+et le cache **s'estompe** (:data:`FADE_OPACITY`), puis revient quand il en
+sort ; la propriété de calque ``estomper`` (ou ``fade``) à faux l'en empêche.
 """
 
 from __future__ import annotations
@@ -42,6 +44,12 @@ Rect = tuple[float, float, float, float]
 WORLD_LAYER_BASE = 0
 #: Propriétés d'un calque de tuiles isométrique : trié avec les entités ou non.
 SORT_KEYS = ("trier", "sort")
+#: Propriétés d'un calque trié : estompé devant le joueur ou non.
+FADE_KEYS = ("estomper", "fade")
+#: Opacité (part de celle du calque) d'une tuile qui cache un joueur.
+FADE_OPACITY = 0.4
+#: Vitesse du fondu, en opacité par seconde.
+FADE_SPEED = 4.0
 
 
 @dataclass
@@ -79,6 +87,8 @@ class TileDraw:
     flip_x: bool = False
     flip_y: bool = False
     projected: bool = True
+    #: Tuile triée qui s'estompe quand elle cache un joueur (isométrique).
+    fades: bool = False
 
     @property
     def centered(self) -> bool:
@@ -157,6 +167,8 @@ class WorldManager(Manager):
         self.maps: list[LoadedMap] = []
         self.draws: list[TileDraw] = []
         self.projection: IsoProjection | None = None
+        #: Tuiles qui peuvent s'estomper : (image, opacité du calque).
+        self.faders: list[tuple[object, float]] = []
 
     def setup(self) -> None:
         """S'abonne au chargement des scènes."""
@@ -173,6 +185,7 @@ class WorldManager(Manager):
             render.remove_owner(self)
         self.maps.clear()
         self.draws.clear()
+        self.faders.clear()
         self.projection = None
         if render is not None:
             render.projection = None
@@ -212,7 +225,31 @@ class WorldManager(Manager):
                 if draw.centered:
                     drawable.set_style(rotation=draw.rotation)
                     drawable.set_flip(draw.flip_x, draw.flip_y)
+                if draw.fades:
+                    self.faders.append((drawable, draw.opacity))
         self.engine.events.emit("world.loaded", self.bounds)
+
+    # --- tuiles estompées ---------------------------------------------------
+
+    def update(self, dt: float) -> None:
+        """Estompe les tuiles triées qui cachent un joueur (isométrique)."""
+        if not self.faders:
+            return
+        players = [_rect(actor.drawable) for actor in self._players()]
+        step = FADE_SPEED * max(0.0, dt)
+        for drawable, base in self.faders:
+            hides = any(_overlaps(_rect(drawable), rect) and drawable.layer > layer
+                        for rect, layer in players)
+            goal = base * FADE_OPACITY if hides else base
+            if abs(drawable.opacity - goal) > 1e-6:
+                value = (min(goal, drawable.opacity + step) if goal > drawable.opacity
+                         else max(goal, drawable.opacity - step))
+                drawable.set_style(opacity=value)
+
+    def _players(self) -> list:
+        entities = getattr(self.engine, "entities", None)
+        return [a for a in (entities.players if entities is not None else ())
+                if a.drawable is not None]
 
     def _load_map(self, entity: EntityData) -> LoadedMap | None:
         component = entity.get_component("TilemapRenderer")
@@ -310,6 +347,7 @@ class WorldManager(Manager):
                         x, y, w, h = iso.tile_image_rect(tx, ty, region[2], region[3])
                         x, y, w, h = ox + x * sx + offset[0], oy + y * sy + offset[1], w * sx, h * sy
                         order = layer
+                        fades = sort and _flag(lay, FADE_KEYS, True)
                         if sort:
                             cx, cy = loaded.to_world((tx + 0.5) * iso.tile_height,
                                                      (ty + 0.5) * iso.tile_height)
@@ -318,10 +356,10 @@ class WorldManager(Manager):
                         if angle or flip_x or flip_y:
                             self.draws.append(TileDraw(image, region, x + w / 2, y + h / 2, w, h,
                                                        order, opacity, angle, flip_x, flip_y,
-                                                       projected=False))
+                                                       projected=False, fades=fades))
                         else:
                             self.draws.append(TileDraw(image, region, x, y, w, h, order, opacity,
-                                                       projected=False))
+                                                       projected=False, fades=fades))
             elif isinstance(lay, ImageLayer) and lay.image:
                 image_path = self.engine.resources.resolve(lay.image, folder)
                 image = self.engine.resources.image(image_path)
@@ -350,10 +388,30 @@ class WorldManager(Manager):
                         rotation=(loaded.rotation + angle) % 360, flip_x=flip_x, flip_y=flip_y)
 
 
+def _rect(drawable) -> tuple[Rect, int]:
+    """Rectangle à l'écran d'une image (et son ordre de dessin)."""
+    cx, cy = drawable.screen_position()
+    w, h = abs(drawable.width), abs(drawable.height)
+    if drawable.anchor != "center":
+        cx, cy = cx + w / 2, cy + h / 2
+    return (cx - w / 2, cy - h / 2, w, h), drawable.layer
+
+
+def _overlaps(a: tuple[Rect, int], b: Rect) -> bool:
+    (ax, ay, aw, ah), _ = a
+    bx, by, bw, bh = b
+    return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+
+
 def _sorted(layer: TileLayer, default: bool) -> bool:
     """Calque trié avec les entités ? Sa propriété ``trier`` / ``sort``, sinon ``default``."""
+    return _flag(layer, SORT_KEYS, default)
+
+
+def _flag(layer, keys: tuple[str, ...], default: bool) -> bool:
+    """Propriété booléenne ``keys`` du calque, sinon ``default``."""
     for name, value in property_items(layer.properties):
-        if str(name).strip().lower() in SORT_KEYS:
+        if str(name).strip().lower() in keys:
             if isinstance(value, str):
                 return value.strip().lower() in ("1", "true", "oui", "vrai", "yes")
             return bool(value)

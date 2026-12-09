@@ -5,7 +5,9 @@ Panneau de sélection du tileset dans TileMapEd.
 
 • TilesetView   — widget de rendu + sélection de tuile(s)
 • TilesetPanel  — panneau ancrable (OrvyxDockWidget) : un onglet par tileset,
-                  actions importer / supprimer dans l'en-tête
+                  actions importer / supprimer dans l'en-tête ; en bas, la
+                  tuile choisie peut être rendue **solide** (un mur sous elle,
+                  voir orvyx.core.solid_tiles), les tuiles solides sont marquées
 
 Couleurs : rôles du ThemeManager ; le panneau suit le thème et la langue seul.
 """
@@ -17,8 +19,12 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QInputDialog, QMessageBox, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+    QCheckBox, QHBoxLayout, QInputDialog, QMessageBox, QScrollArea, QSpinBox, QTabWidget,
+    QVBoxLayout, QWidget,
 )
+
+from orvyx.core import solid_tiles
+from orvyx.editor.ui.common.metrics import Spacing
 
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
@@ -143,6 +149,16 @@ class TilesetView(QWidget):
             y = row * th
             painter.drawLine(QPoint(0, int(y)), QPoint(self.width(), int(y)))
 
+        # Tuiles solides : un coin hachuré
+        solid = t.get_color("scene.collider")
+        for local in range(self._ts.tile_count):
+            if solid_tiles.solidity(self._ts, local) <= 0.0:
+                continue
+            col, row = local % max(1, cols), local // max(1, cols)
+            size = max(6, int(min(tw, th) / 4))
+            corner = QRect(int((col + 1) * tw) - size - 1, int(row * th) + 1, size, size)
+            painter.fillRect(corner, solid)
+
         # Hover
         if self._hover_tx >= 0:
             rx = int(self._hover_tx * tw)
@@ -252,6 +268,8 @@ class TilesetPanel(OrvyxDockWidget):
     stamp_selected = Signal(list)
     #: Le jeu de tuiles affiché a changé (onglet, document).
     current_changed = Signal()
+    #: Une tuile a été rendue solide ou ne l'est plus (annulable).
+    edited = Signal()
 
     def __init__(self, app, parent=None):
         self.app  = app
@@ -280,6 +298,21 @@ class TilesetPanel(OrvyxDockWidget):
         self._tabs.setDocumentMode(True)
         self._tabs.currentChanged.connect(self._on_tab_changed)
         lo.addWidget(self._tabs, 1)
+
+        solid_row = QHBoxLayout()
+        solid_row.setContentsMargins(Spacing.SM, Spacing.XS, Spacing.SM, Spacing.XS)
+        self.solid_check = QCheckBox()
+        self.solid_size = QSpinBox()
+        self.solid_size.setRange(5, 100)
+        self.solid_size.setSingleStep(5)
+        self.solid_size.setSuffix(" %")
+        self.solid_check.toggled.connect(self._on_solid_edited)
+        self.solid_size.valueChanged.connect(self._on_solid_edited)
+        solid_row.addWidget(self.solid_check)
+        solid_row.addWidget(self.solid_size)
+        solid_row.addStretch(1)
+        lo.addLayout(solid_row)
+        self._solid_busy = False
         self.setWidget(self._content)
 
         self._update_actions()
@@ -309,6 +342,14 @@ class TilesetPanel(OrvyxDockWidget):
 
     def _retranslate(self) -> None:
         super()._retranslate()
+        if self._content is not None:
+            self.solid_check.setText(translate("TileMapEd", "Solid"))
+            self.solid_check.setToolTip(translate(
+                "TileMapEd", "The chosen tile blocks the way: painting it is enough, "
+                "no wall to draw under it."))
+            self.solid_size.setToolTip(translate(
+                "TileMapEd", "Footprint: the side of the wall, centred in the cell "
+                "(100 %: the whole cell; less: a tree trunk)."))
         for view in self._views:
             view.update()  # redessine « Aucun tileset chargé » si pertinent
 
@@ -319,6 +360,41 @@ class TilesetPanel(OrvyxDockWidget):
     def _update_actions(self) -> None:
         self.title_action("tileset.add").setEnabled(self._doc is not None)
         self.title_action("tileset.delete").setEnabled(len(self._views) > 0)
+        self.refresh_solid()
+
+    # ── tuiles solides ────────────────────────────────────────────────────
+
+    def refresh_solid(self) -> None:
+        """Remet le réglage « Solide » sur la tuile choisie (après une
+        annulation, un changement de tuile ou de jeu)."""
+        if self._content is None:
+            return
+        ts, local = self.current_tileset(), self.selected_local()
+        value = solid_tiles.solidity(ts, local) if ts is not None and local is not None else 0.0
+        self._solid_busy = True
+        self.solid_check.setEnabled(local is not None)
+        self.solid_check.setChecked(value > 0.0)
+        self.solid_size.setValue(round(value * 100) if value > 0.0 else 100)
+        self.solid_size.setEnabled(value > 0.0)
+        self._solid_busy = False
+        for view in self._views:
+            view.update()
+
+    def set_solid(self, value: float) -> bool:
+        """Rend la tuile choisie solide (``value`` : 1 = toute la case, 0 = pas
+        solide) ; annulable. ``False`` si aucune tuile n'est choisie."""
+        ts, local = self.current_tileset(), self.selected_local()
+        if ts is None or local is None:
+            return False
+        self._doc.set_tile_solidity(ts, local, value)
+        self.refresh_solid()
+        self.edited.emit()
+        return True
+
+    def _on_solid_edited(self, *_args) -> None:
+        if self._solid_busy:
+            return
+        self.set_solid(self.solid_size.value() / 100 if self.solid_check.isChecked() else 0.0)
 
     # ── document ──────────────────────────────────────────────────────────
 
@@ -361,10 +437,12 @@ class TilesetPanel(OrvyxDockWidget):
     # ── slots ─────────────────────────────────────────────────────────────
 
     def _on_tab_changed(self, idx: int) -> None:
+        self.refresh_solid()
         self.current_changed.emit()
 
     def _on_tile_selected(self, gid: int) -> None:
         self.selected_gid = gid
+        self.refresh_solid()
         self.tile_selected.emit(gid)
 
     def current_tileset(self):
@@ -471,3 +549,4 @@ class TilesetPanel(OrvyxDockWidget):
             self.selected_gid = gid
             self._tabs.setCurrentIndex(idx)
             self._views[idx].select_gid(gid)
+            self.refresh_solid()
