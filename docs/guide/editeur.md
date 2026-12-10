@@ -223,8 +223,8 @@ jeu, et le cadre d'une caméra reste dans la carte, comme en jeu.
 Dessine des cartes de tuiles au format Tiled (`.tmj`) : panneau **Calques**
 (tuiles, objets, images), panneau **Tilesets** (images découpées en tuiles),
 outils crayon, gomme, remplissage, sélection, pipette, tampon ; outils
-d'objets (murs, portes, zones, points) et panneau **Objet** pour leurs
-propriétés. Voir le [tutoriel](../tutoriels/carte-de-tuiles.md).
+d'objets (murs, portes, zones, points, objets tuiles) et panneau **Objet**
+pour leurs propriétés. Voir le [tutoriel](../tutoriels/carte-de-tuiles.md).
 
 ### Cartes isométriques
 
@@ -254,6 +254,23 @@ tronc d'un arbre, 40 %). Les tuiles solides sont marquées d'un coin coloré
 dans le jeu de tuiles ; sur la carte, leurs murs sont tracés en pointillés
 (des losanges en isométrique). Annulable ; c'est la propriété de tuile
 `solide` de Tiled, qui se règle aussi dans Tiled.
+
+### Objets tuiles
+
+L'outil **Objet tuile** (`J`) pose la tuile choisie dans **Tilesets** sur le
+calque d'objets actif, librement, hors de la grille des calques de tuiles :
+une maison, un rocher, un arbre de plusieurs tuiles. Avec l'aimant, le bas de
+l'image se cale sur la case cliquée (son coin avant en isométrique) ; sans
+lui (Ctrl), elle se pose au pixel près. On le sélectionne en cliquant sur son
+image, on le déplace en le glissant ou avec les flèches.
+
+Son **emprise au sol** est tracée en pointillés quand il est sélectionné :
+c'est elle qui le trie avec les personnages en jeu, et qui fait son mur si sa
+tuile est solide. En isométrique, elle fait par défaut autant de cases de côté
+que l'image a de tuiles de large (une maison de 128 px : 2 × 2 cases) ; la
+propriété d'objet `emprise` la donne à la main (`3x1`). Ce sont les objets
+tuiles de Tiled, qui se rouvrent tels quels dans Tiled ; ScenEd les montre
+aussi.
 
 ### Tuiles automatiques
 

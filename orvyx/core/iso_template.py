@@ -157,7 +157,7 @@ def build_scene(template: str, name: str, width: int, height: int) -> SceneDocum
         player.add_component("RigidBody").props.update(is_static=False, gravity_scale=0.0,
                                                         friction=0.0)
         player.add_component("BoxCollider").props.update(width=10.0, height=10.0)
-        player.add_component("PlayerController").props["speed"] = 90.0
+        player.add_component("PlayerController").props.update(speed=90.0, click_to_move=True)
         camera = EntityData.create("Camera", player.x, player.y)
         camera.add_component("Camera").props.update(is_main=True, zoom=2.0)
         player.children.append(camera)

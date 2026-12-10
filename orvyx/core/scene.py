@@ -284,6 +284,9 @@ ComponentData.register_builtin("PlayerController", [
     # Carte isométrique : les flèches suivent les axes de la carte (diagonales de l'écran).
     {"key": "iso_axes",   "label": QT_TRANSLATE_NOOP("Components", "Follow the isometric axes"),
      "type": "bool", "default": False},
+    # Un clic sur la carte : il y va, en contournant les murs.
+    {"key": "click_to_move", "label": QT_TRANSLATE_NOOP("Components", "Click to move"),
+     "type": "bool", "default": False},
 ])
 
 ComponentData.register_builtin("Health", [

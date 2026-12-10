@@ -20,6 +20,12 @@ avec les entités** selon leur profondeur. La propriété de calque ``trier``
 (ou ``sort``) le règle à la main. Une tuile triée qui passe devant un joueur
 et le cache **s'estompe** (:data:`FADE_OPACITY`), puis revient quand il en
 sort ; la propriété de calque ``estomper`` (ou ``fade``) à faux l'en empêche.
+
+**Objets tuiles** (voir :mod:`orvyx.core.tile_objects`) : les images de
+tuiles posées dans les calques d'objets sont dessinées aussi. En orthogonal,
+à la place de leur calque, de haut en bas ; en isométrique, triées avec les
+entités selon leur **emprise au sol** : la profondeur du point de l'emprise
+le plus proche d'un personnage qu'elles recouvrent dit qui passe devant.
 """
 
 from __future__ import annotations
@@ -31,6 +37,7 @@ from pathlib import Path
 
 from orvyx.core.isometric import IsoProjection, is_isometric
 from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.core.tile_objects import footprint, nearest_point
 from orvyx.core.tilemap import (
     ImageLayer, ObjectLayer, TileLayer, TilemapDocument, TilemapObject, property_items, split_gid,
 )
@@ -89,6 +96,8 @@ class TileDraw:
     projected: bool = True
     #: Tuile triée qui s'estompe quand elle cache un joueur (isométrique).
     fades: bool = False
+    #: Objet tuile isométrique : son emprise au sol dans le monde (tri).
+    footprint: Rect | None = None
 
     @property
     def centered(self) -> bool:
@@ -169,6 +178,8 @@ class WorldManager(Manager):
         self.projection: IsoProjection | None = None
         #: Tuiles qui peuvent s'estomper : (image, opacité du calque).
         self.faders: list[tuple[object, float]] = []
+        #: Objets tuiles isométriques : (image, emprise dans le monde, ordre par défaut).
+        self.footprints: list[tuple[object, Rect, int]] = []
 
     def setup(self) -> None:
         """S'abonne au chargement des scènes."""
@@ -186,6 +197,7 @@ class WorldManager(Manager):
         self.maps.clear()
         self.draws.clear()
         self.faders.clear()
+        self.footprints.clear()
         self.projection = None
         if render is not None:
             render.projection = None
@@ -227,12 +239,17 @@ class WorldManager(Manager):
                     drawable.set_flip(draw.flip_x, draw.flip_y)
                 if draw.fades:
                     self.faders.append((drawable, draw.opacity))
+                if draw.footprint is not None:
+                    self.footprints.append((drawable, draw.footprint, draw.layer))
         self.engine.events.emit("world.loaded", self.bounds)
 
     # --- tuiles estompées ---------------------------------------------------
 
     def update(self, dt: float) -> None:
-        """Estompe les tuiles triées qui cachent un joueur (isométrique)."""
+        """Trie les objets tuiles avec les personnages, estompe les tuiles
+        triées qui cachent un joueur (isométrique)."""
+        if self.footprints:
+            self._sort_footprints()
         if not self.faders:
             return
         players = [_rect(actor.drawable) for actor in self._players()]
@@ -245,6 +262,34 @@ class WorldManager(Manager):
                 value = (min(goal, drawable.opacity + step) if goal > drawable.opacity
                          else max(goal, drawable.opacity - step))
                 drawable.set_style(opacity=value)
+
+    def _sort_footprints(self) -> None:
+        """Ordre de chaque objet tuile face au personnage qu'il recouvre à
+        l'écran : celui du point de son emprise le plus proche de ses pieds."""
+        from orvyx.runtime.sprites import sorted_layer
+
+        entities = getattr(self.engine, "entities", None)
+        actors = [(_rect(a.drawable)[0], a.entity) for a in
+                  sorted(entities.actors if entities is not None else (),
+                         key=lambda a: a.kind != "player")      # le joueur d'abord
+                  if a.drawable is not None]
+        depth = self.projection.depth
+        for drawable, rect, default in self.footprints:
+            order = default
+            box = _rect(drawable)
+            for screen, entity in actors:
+                if not _overlaps(box, screen):
+                    continue
+                px, py = float(entity.x), float(entity.y)
+                mine, theirs = depth(*nearest_point(rect, px, py)), depth(px, py)
+                order, actor = sorted_layer(mine), sorted_layer(theirs)
+                if mine > theirs:
+                    order = max(order, actor + 1)
+                elif mine < theirs:
+                    order = min(order, actor - 1)
+                break
+            if drawable.layer != order:
+                drawable.set_layer(order)
 
     def _players(self) -> list:
         entities = getattr(self.engine, "entities", None)
@@ -289,7 +334,11 @@ class WorldManager(Manager):
         doc, folder = loaded.document, loaded.path.parent
         tw, th = doc.tile_width, doc.tile_height
         for lay in doc.layers:
-            if not lay.visible or isinstance(lay, ObjectLayer):
+            if not lay.visible:
+                continue
+            if isinstance(lay, ObjectLayer):
+                if self._object_draws(loaded, lay, layer):
+                    layer += 1
                 continue
             opacity = max(0.0, min(1.0, float(lay.opacity)))
             if isinstance(lay, TileLayer):
@@ -328,7 +377,10 @@ class WorldManager(Manager):
         ox, oy = iso.to_screen(*loaded.origin)
         first_tiles = True
         for lay in doc.layers:
-            if not lay.visible or isinstance(lay, ObjectLayer):
+            if not lay.visible:
+                continue
+            if isinstance(lay, ObjectLayer):
+                self._object_draws(loaded, lay, layer)
                 continue
             opacity = max(0.0, min(1.0, float(lay.opacity)))
             offset = (float(lay.offset_x) * sx, float(lay.offset_y) * sy)
@@ -370,6 +422,47 @@ class WorldManager(Manager):
                                            projected=False))
             layer += 1
         return layer
+
+    def _object_draws(self, loaded: LoadedMap, lay: ObjectLayer, layer: int) -> int:
+        """Images des objets tuiles du calque ``lay`` ; renvoie leur nombre.
+
+        En orthogonal, elles prennent l'ordre ``layer``, de haut en bas ; en
+        isométrique, la profondeur du centre de leur emprise (puis :meth:`update`
+        les trie face aux personnages)."""
+        from orvyx.runtime.sprites import sorted_layer
+
+        doc, folder, iso = loaded.document, loaded.path.parent, loaded.projection
+        opacity = max(0.0, min(1.0, float(lay.opacity)))
+        fades = _flag(lay, FADE_KEYS, True)
+        count = 0
+        for obj in sorted((o for o in lay.objects if o.gid and o.visible), key=lambda o: o.y):
+            tileset = doc.tileset_for_gid(obj.gid)
+            if tileset is None:
+                continue
+            _, flip = split_gid(obj.gid)
+            region = tileset.tile_rect(tileset.gid_to_local(obj.gid))
+            angle, flip_x, flip_y = flip.as_rotation()
+            image = self.engine.resources.resolve(tileset.image, folder)
+            w, h = float(obj.width) or region[2], float(obj.height) or region[3]
+            count += 1
+            if iso is None:
+                self.draws.append(self._place(loaded, image, region, float(obj.x),
+                                              float(obj.y) - h, w, h, layer,
+                                              opacity, angle, flip_x, flip_y))
+                continue
+            sx, sy = loaded.scale
+            ax, ay = iso.to_screen(*loaded.to_world(float(obj.x), float(obj.y)))
+            w, h = w * sx, h * sy
+            fx, fy, fw, fh = footprint(doc, obj)
+            (x0, y0), (x1, y1) = loaded.to_world(fx, fy), loaded.to_world(fx + fw, fy + fh)
+            rect = (min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0))
+            order = sorted_layer(iso.depth(rect[0] + rect[2] / 2, rect[1] + rect[3] / 2))
+            centered = bool(angle or flip_x or flip_y)
+            self.draws.append(TileDraw(
+                image, region, ax if centered else ax - w / 2, ay - h / 2 if centered else ay - h,
+                w, h, order, opacity, angle, flip_x, flip_y, projected=False, fades=fades,
+                footprint=rect))
+        return count
 
     @staticmethod
     def _place(loaded: LoadedMap, image: Path, region, x: float, y: float, w: float, h: float,

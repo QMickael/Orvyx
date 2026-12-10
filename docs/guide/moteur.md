@@ -400,6 +400,18 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   propriété de calque `estomper` (booléen) à faux l'en empêche.
 - **Ombre** : chaque personnage animé a une petite ombre au sol, sous ses
   pieds, qui aide à voir où il se tient.
+- **Objets tuiles** (une maison, un rocher posés dans un calque d'objets,
+  voir [l'éditeur](editeur.md#objets-tuiles)) : triés avec les entités selon
+  leur **emprise au sol**. Un personnage derrière la maison passe derrière
+  elle, à côté ou devant il passe devant, même quand l'emprise est longue et
+  étroite. Ils s'estompent comme le décor.
+
+**Déplacement à la souris** (sur toute carte) : avec **Déplacement à la
+souris** (composant Contrôle du joueur, coché dans le modèle isométrique), un
+clic sur la carte y envoie le joueur, qui contourne les murs (la recherche de
+chemin de l'IA) ; une marque au sol montre où il va. Une touche de
+déplacement reprend la main ; bloqué en chemin (un personnage, une porte
+fermée), il s'arrête.
 
 **Tuiles solides** (sur toute carte, isométrique ou non) : une tuile qui a la
 propriété `solide` (`true`, ou un nombre entre 0 et 1 : le côté d'un carré

@@ -129,7 +129,8 @@ def solid_cells(document) -> list[tuple[int, int, float]]:
 
 def solid_rects(document) -> list[Rect]:
     """Murs des tuiles solides, dans l'espace de la carte : ``(x, y, largeur,
-    hauteur)`` ; les cases pleines voisines d'une rangée sont réunies."""
+    hauteur)`` ; les cases pleines voisines d'une rangée sont réunies. Les
+    objets tuiles solides y sont aussi (voir :mod:`orvyx.core.tile_objects`)."""
     geometry = MapGeometry.of(document)
     cw, ch = geometry.cell_size
     rects: list[Rect] = []
@@ -143,4 +144,9 @@ def solid_rects(document) -> list[Rect]:
         elif f > 0.0:
             w, h = cw * f, ch * f
             rects.append((i * cw + (cw - w) / 2, j * ch + (ch - h) / 2, w, h))
+    from orvyx.core.tile_objects import solid_rect, tile_objects
+    for _, obj in tile_objects(document):
+        rect = solid_rect(document, obj)
+        if rect is not None:
+            rects.append(rect)
     return rects

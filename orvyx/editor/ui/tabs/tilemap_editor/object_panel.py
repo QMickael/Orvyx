@@ -80,6 +80,7 @@ SHAPES = {
     "ellipse": QT_TRANSLATE_NOOP("TileMapEd", "Ellipse"),
     "point": QT_TRANSLATE_NOOP("TileMapEd", "Point"),
     "polygon": QT_TRANSLATE_NOOP("TileMapEd", "Polygon"),
+    "tile": QT_TRANSLATE_NOOP("TileMapEd", "Tile"),
 }
 
 FIELD_HEIGHT = 22
@@ -342,7 +343,7 @@ class ObjectPanel(OrvyxDockWidget):
             sized = obj.shape in ("rect", "ellipse")
             self._w.setEnabled(sized)
             self._h.setEnabled(sized)
-            self._rotation.setEnabled(obj.shape != "point")
+            self._rotation.setEnabled(obj.shape not in ("point", "tile"))
             self._fill_table(obj)
         finally:
             self._loading = False

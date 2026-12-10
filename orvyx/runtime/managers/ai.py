@@ -763,17 +763,9 @@ class AIManager(Manager):
                 continue
             brain = BrainState(entity, component.props, (entity.x, entity.y),
                                _last=(entity.x, entity.y))
-            box = entity.get_component("BoxCollider")
-            circle = entity.get_component("CircleCollider")
-            if box is not None:
-                w, h = float(box.props.get("width", 16)), float(box.props.get("height", 16))
-                brain.radius = max(2.0, min(w, h) / 2)
-                brain.clearance = (w / 2 + CLEARANCE_MARGIN, h / 2 + CLEARANCE_MARGIN)
-                brain.offset = (float(box.props.get("offset_x", 0)),
-                                float(box.props.get("offset_y", 0)))
-            elif circle is not None:
-                brain.radius = max(2.0, float(circle.props.get("radius", 8)))
-                brain.clearance = (brain.radius + CLEARANCE_MARGIN,) * 2
+            size = collider_size(entity)
+            if size is not None:
+                brain.radius, brain.clearance, brain.offset = size
             self._resolve_places(brain)
             for name in fmt.events(component.props):
                 self._listen(name)
@@ -793,3 +785,18 @@ class AIManager(Manager):
             x, y = brain.entity.x, brain.entity.y
             brain.step = min(range(len(brain.path)), key=lambda i: math.hypot(
                 brain.path[i][0] - x, brain.path[i][1] - y))
+
+
+def collider_size(entity: EntityData) -> tuple[float, tuple[float, float], tuple[float, float]] | None:
+    """``(rayon, dégagement, décalage)`` du collider de ``entity`` pour la
+    recherche de chemin (voir :class:`BrainState`) ; ``None`` sans collider."""
+    box = entity.get_component("BoxCollider")
+    if box is not None:
+        w, h = float(box.props.get("width", 16)), float(box.props.get("height", 16))
+        return (max(2.0, min(w, h) / 2), (w / 2 + CLEARANCE_MARGIN, h / 2 + CLEARANCE_MARGIN),
+                (float(box.props.get("offset_x", 0)), float(box.props.get("offset_y", 0))))
+    circle = entity.get_component("CircleCollider")
+    if circle is not None:
+        radius = max(2.0, float(circle.props.get("radius", 8)))
+        return radius, (radius + CLEARANCE_MARGIN,) * 2, (0.0, 0.0)
+    return None

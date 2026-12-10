@@ -89,7 +89,12 @@ def split_gid(raw: int) -> tuple[int, TileFlip]:
 
 @dataclass
 class TilemapObject:
-    """Objet d'un calque d'objets (zone, point, polygone, ellipse), au format Tiled."""
+    """Objet d'un calque d'objets (zone, point, polygone, ellipse, tuile), au format Tiled.
+
+    Un **objet tuile** (``gid`` non nul, avec les bits de retournement de
+    Tiled) affiche l'image d'une tuile ; ``width`` et ``height`` sont la
+    taille de cette image. Voir :mod:`orvyx.core.tile_objects`.
+    """
     id: int
     name: str = ""
     type: str = ""          # "rect" | "point" | "polygon" | "ellipse"
@@ -101,6 +106,7 @@ class TilemapObject:
     visible: bool = True
     polygon: list[dict] = field(default_factory=list)   # [{x, y}, ...]
     properties: dict = field(default_factory=dict)
+    gid: int = 0            # objet tuile : GID (bits de retournement compris), 0 sinon
 
     # ── géométrie (repère de la carte, en pixels) ────────────────────────
 
@@ -109,7 +115,10 @@ class TilemapObject:
 
     @property
     def shape(self) -> str:
-        """Forme : ``"rect"``, ``"ellipse"``, ``"point"`` ou ``"polygon"``."""
+        """Forme : ``"rect"``, ``"ellipse"``, ``"point"``, ``"polygon"`` ou
+        ``"tile"`` (objet tuile)."""
+        if self.gid:
+            return "tile"
         kind = (self.type or "rect").lower()
         if kind == "polygon" and self.polygon:
             return "polygon"
@@ -132,7 +141,9 @@ class TilemapObject:
         return lx, ly
 
     def local_outline(self) -> list[tuple[float, float]]:
-        """Contour dans le repère de l'objet (vide pour un point)."""
+        """Contour dans le repère de l'objet (vide pour un point et un objet
+        tuile, dont l'emprise dépend de la carte : voir
+        :func:`orvyx.core.tile_objects.footprint`)."""
         w, h = float(self.width), float(self.height)
         shape = self.shape
         if shape == "polygon":
@@ -169,6 +180,8 @@ class TilemapObject:
             return any(_segment_distance(lx, ly, a, b) <= tolerance
                        for a, b in zip(pts, pts[1:] + pts[:1]))
         w, h = float(self.width), float(self.height)
+        if shape == "tile":                  # image posée au-dessus de (x, y), comme dans Tiled
+            return -tolerance <= lx <= w + tolerance and -h - tolerance <= ly <= tolerance
         if shape == "ellipse" and w > 0 and h > 0:
             rx, ry = w / 2 + tolerance, h / 2 + tolerance
             return ((lx - w / 2) / rx) ** 2 + ((ly - h / 2) / ry) ** 2 <= 1.0
@@ -195,6 +208,8 @@ class TilemapObject:
             d["polygon"] = self.polygon
         if self.properties:
             d["properties"] = self.properties
+        if self.gid:
+            d["gid"] = self.gid
         return d
 
     def to_orvyx(self) -> dict:
@@ -216,6 +231,7 @@ class TilemapObject:
             visible    = d.get("visible", True),
             polygon    = d.get("polygon", []),
             properties = d.get("properties", {}),
+            gid        = int(d.get("gid", 0) or 0),
         )
 
     @staticmethod
