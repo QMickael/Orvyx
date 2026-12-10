@@ -41,7 +41,7 @@ from orvyx.editor.ui.tabs.tilemap_editor.layers_panel import LayersPanel
 from orvyx.editor.ui.tabs.tilemap_editor.object_panel import ObjectPanel
 from orvyx.editor.ui.tabs.tilemap_editor.object_tools import (
     OBJECT_TOOLS, TOOL_OBJECT_ELLIPSE, TOOL_OBJECT_POINT, TOOL_OBJECT_POLYGON, TOOL_OBJECT_RECT,
-    TOOL_OBJECT_SELECT,
+    TOOL_OBJECT_SELECT, TOOL_OBJECT_TILE,
 )
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
     TOOL_EYEDROP, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_SELECT, TOOL_STAMP, TOOL_TERRAIN,
@@ -70,6 +70,7 @@ OBJECT_TOOL_INFO = {
     TOOL_OBJECT_ELLIPSE: (QT_TRANSLATE_NOOP("TileMapEd", "Ellipse object"), "tool.circle",    "C"),
     TOOL_OBJECT_POINT:   (QT_TRANSLATE_NOOP("TileMapEd", "Point object"),   "tool.point",     "P"),
     TOOL_OBJECT_POLYGON: (QT_TRANSLATE_NOOP("TileMapEd", "Polygon object"), "tool.polygon",   "O"),
+    TOOL_OBJECT_TILE:    (QT_TRANSLATE_NOOP("TileMapEd", "Tile object"),    "tool.tile",      "J"),
 }
 ALL_TOOLS = {**TOOLS, **OBJECT_TOOL_INFO}
 

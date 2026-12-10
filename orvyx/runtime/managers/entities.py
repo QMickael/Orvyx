@@ -15,11 +15,18 @@ droite et gauche suivent l'axe ``x`` de la carte, haut et bas l'axe ``y``
 
 Toujours en isométrique, chaque entité animée a une **ombre** au sol (une
 ellipse sombre sous ses pieds), qui aide à lire où elle se tient.
+
+**Déplacement à la souris** (« Déplacement à la souris », ``click_to_move``
+du ``PlayerController``) : un clic sur la carte y envoie le joueur, en
+contournant les murs (la recherche de chemin de l'IA) ; une marque au sol
+montre où il va. Une touche de déplacement reprend la main. Ça marche en
+orthogonal comme en isométrique.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import roles
@@ -34,6 +41,13 @@ DEFAULT_SPEED = 64.0
 SHADOW_WIDTH = 1.1
 #: Couleur de l'ombre.
 SHADOW_COLOR = (0, 0, 0, 90)
+#: Déplacement à la souris : à cette distance d'un point (pixels du monde), il y est.
+ROUTE_ARRIVE = 2.0
+#: Sans approcher du prochain point pendant ce temps (secondes) : il renonce.
+ROUTE_GIVE_UP = 0.75
+#: Marque au sol de la destination : largeur et couleur.
+MARK_WIDTH = 16.0
+MARK_COLOR = (255, 255, 255, 150)
 
 
 @dataclass
@@ -53,6 +67,9 @@ class Actor:
         boost_time: temps qui lui reste, en secondes.
         iso_axes: en isométrique, suit les axes de la carte plutôt que ceux de l'écran.
         shadow: son ombre au sol (isométrique), ``None`` sinon.
+        click_to_move: va où l'on clique (voir le module).
+        route: points du monde qui restent à suivre jusqu'au clic.
+        mark: marque au sol de la destination, ``None`` sans destination.
     """
 
     entity: EntityData
@@ -66,6 +83,11 @@ class Actor:
     boost_time: float = 0.0
     iso_axes: bool = False
     shadow: object | None = None
+    click_to_move: bool = False
+    route: list[tuple[float, float]] = field(default_factory=list)
+    mark: object | None = None
+    _best: float = math.inf
+    _waiting: float = 0.0
 
 
 class EntityManager(Manager):
@@ -160,6 +182,7 @@ class EntityManager(Manager):
             if controller is not None:
                 actor.speed = float(controller.props.get("speed", DEFAULT_SPEED))
                 actor.iso_axes = bool(controller.props.get("iso_axes", False))
+                actor.click_to_move = bool(controller.props.get("click_to_move", False))
             actor.drawable = create_sprite(self.engine, self, entity)
             actor.shadow = self._shadow(actor)
             self.actors.append(actor)
@@ -185,26 +208,34 @@ class EntityManager(Manager):
             actor.drawable.delete()
         if actor.shadow is not None:
             actor.shadow.delete()
+        self.stop_route(actor)
         self.actors.remove(actor)
 
     def _drive(self, actor: Actor, dt: float) -> None:
         dx, dy = self.engine.input.axis()
-        dialog = getattr(self.engine, "dialog", None)
-        health = getattr(self.engine, "health", None)
-        if dialog is not None and dialog.active:       # il écoute : il ne bouge pas
-            dx = dy = 0.0
-        if health is not None and health.is_dead(actor.entity):    # à terre
-            dx = dy = 0.0
-        actor.moving = (dx, dy) != (0.0, 0.0)
-        projection = getattr(getattr(self.engine, "world", None), "projection", None)
-        if projection is not None and actor.moving and not actor.iso_axes:
-            dx, dy = projection.map_vector(dx, dy)      # la direction voulue à l'écran
         speed = actor.speed
         if actor.boost_time > 0.0:
             speed *= actor.boost
             actor.boost_time -= dt
             if actor.boost_time < 1e-6:                  # fini (sans reste d'arrondi)
                 actor.boost_time = 0.0
+        dialog = getattr(self.engine, "dialog", None)
+        health = getattr(self.engine, "health", None)
+        stopped = ((dialog is not None and dialog.active)              # il écoute
+                   or (health is not None and health.is_dead(actor.entity)))   # à terre
+        on_route = False
+        if stopped or (dx, dy) != (0.0, 0.0):            # les touches reprennent la main
+            self.stop_route(actor)
+        elif actor.click_to_move:
+            self._on_click(actor)
+            dx, dy = self._route_step(actor, speed, dt)
+            on_route = True
+        if stopped:
+            dx = dy = 0.0
+        actor.moving = (dx, dy) != (0.0, 0.0)
+        projection = getattr(getattr(self.engine, "world", None), "projection", None)
+        if projection is not None and actor.moving and not (actor.iso_axes or on_route):
+            dx, dy = projection.map_vector(dx, dy)      # la direction voulue à l'écran
         vx, vy = dx * speed, dy * speed
         physics = getattr(self.engine, "physics", None)
         if physics is None or not physics.set_velocity(actor.entity, vx, vy):
@@ -218,6 +249,79 @@ class EntityManager(Manager):
             clip = "attack" if actor.attacking > 0.0 else "walk" if actor.moving else "idle"
             animation.play(actor.entity, clip, actor.facing,
                            motion=(dx, dy) if actor.moving else None)
+
+
+    # --- déplacement à la souris -----------------------------------------------
+
+    def go_to(self, actor: Actor, x: float, y: float) -> bool:
+        """Envoie ``actor`` au point ``(x, y)`` du monde, en contournant les murs.
+
+        Returns:
+            ``False`` si aucun chemin n'y mène (il ne bouge pas).
+        """
+        from orvyx.runtime import pathfinding
+        from orvyx.runtime.managers.ai import GRID_CELL, collider_size
+
+        self.stop_route(actor)
+        size = collider_size(actor.entity)
+        clearance, (ox, oy) = (size[1], size[2]) if size is not None else ((0.5, 0.5), (0.0, 0.0))
+        ai = getattr(self.engine, "ai", None)
+        grid = ai.grid(GRID_CELL, clearance) if ai is not None else None
+        if grid is None:
+            route = [(x, y)]
+        else:
+            start = (actor.entity.x + ox, actor.entity.y + oy)
+            points = pathfinding.find_path(grid, start, (x + ox, y + oy))
+            if points is None:
+                return False
+            route = [(px - ox, py - oy) for px, py in points]
+        actor.route = route
+        render = getattr(self.engine, "render", None)
+        if render is not None:
+            gx, gy = route[-1]
+            actor.mark = render.add_shadow(self, gx, gy, MARK_WIDTH, MARK_COLOR,
+                                           layer=SPRITE_LAYER_BASE - 2)
+        return True
+
+    def stop_route(self, actor: Actor) -> None:
+        """Oublie la destination de ``actor`` (et sa marque au sol)."""
+        actor.route = []
+        actor._best, actor._waiting = math.inf, 0.0
+        if actor.mark is not None:
+            actor.mark.delete()
+            actor.mark = None
+
+    def _on_click(self, actor: Actor) -> None:
+        """Un clic dans la fenêtre : la destination de ``actor``."""
+        inp = self.engine.input
+        camera = getattr(self.engine, "camera", None)
+        if not inp.clicked or inp.mouse is None or camera is None:
+            return
+        mx, my = inp.mouse
+        self.go_to(actor, *camera.screen_to_world(mx, self.engine.view_size[1] - my))
+
+    def _route_step(self, actor: Actor, speed: float, dt: float) -> tuple[float, float]:
+        """Direction (espace de la carte) vers le prochain point du chemin,
+        raccourcie à l'arrivée pour ne pas le dépasser ; ``(0, 0)`` : arrivé."""
+        x, y = actor.entity.x, actor.entity.y
+        while actor.route and math.hypot(actor.route[0][0] - x,
+                                         actor.route[0][1] - y) <= ROUTE_ARRIVE:
+            actor.route.pop(0)
+            actor._best, actor._waiting = math.inf, 0.0
+        if not actor.route:
+            self.stop_route(actor)
+            return 0.0, 0.0
+        tx, ty = actor.route[0]
+        distance = math.hypot(tx - x, ty - y)
+        if distance < actor._best - 0.5:                 # il avance
+            actor._best, actor._waiting = distance, 0.0
+        else:
+            actor._waiting += dt
+            if actor._waiting > ROUTE_GIVE_UP:           # bloqué (un personnage, une porte…)
+                self.stop_route(actor)
+                return 0.0, 0.0
+        scale = min(1.0, distance / (speed * dt)) if speed * dt > 0 else 1.0
+        return (tx - x) / distance * scale, (ty - y) / distance * scale
 
 
 def facing(dx: float, dy: float, current: str) -> str:

@@ -525,13 +525,13 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
     </message>
     <message>
         <location filename="../../core/scene.py" line="175"/>
-        <location filename="../../core/scene.py" line="376"/>
+        <location filename="../../core/scene.py" line="379"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="177"/>
-        <location filename="../../core/scene.py" line="378"/>
+        <location filename="../../core/scene.py" line="381"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
@@ -647,92 +647,92 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
     </message>
     <message>
         <location filename="../../core/scene.py" line="282"/>
-        <location filename="../../core/scene.py" line="382"/>
-        <location filename="../../core/scene.py" line="429"/>
+        <location filename="../../core/scene.py" line="385"/>
+        <location filename="../../core/scene.py" line="432"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="76"/>
         <source>Speed</source>
         <translation>Vitesse</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="290"/>
+        <location filename="../../core/scene.py" line="293"/>
         <source>Maximum</source>
         <translation>Maximum</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="292"/>
+        <location filename="../../core/scene.py" line="295"/>
         <source>Current</source>
         <translation>Actuelle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="295"/>
+        <location filename="../../core/scene.py" line="298"/>
         <source>Invulnerable after a hit (s)</source>
         <translation>Invulnérable après un coup (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="297"/>
+        <location filename="../../core/scene.py" line="300"/>
         <source>Blink when hit</source>
         <translation>Clignote quand touché</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="312"/>
-        <location filename="../../core/scene.py" line="335"/>
+        <location filename="../../core/scene.py" line="315"/>
+        <location filename="../../core/scene.py" line="338"/>
         <source>Damage</source>
         <translation>Dégâts</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="314"/>
-        <location filename="../../core/scene.py" line="337"/>
+        <location filename="../../core/scene.py" line="317"/>
+        <location filename="../../core/scene.py" line="340"/>
         <source>Hurts</source>
         <translation>Blesse</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="317"/>
-        <location filename="../../core/scene.py" line="339"/>
+        <location filename="../../core/scene.py" line="320"/>
+        <location filename="../../core/scene.py" line="342"/>
         <source>The player</source>
         <translation>Le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="316"/>
-        <location filename="../../core/scene.py" line="340"/>
+        <location filename="../../core/scene.py" line="319"/>
+        <location filename="../../core/scene.py" line="343"/>
         <source>Enemies</source>
         <translation>Les ennemis</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="318"/>
-        <location filename="../../core/scene.py" line="341"/>
+        <location filename="../../core/scene.py" line="321"/>
+        <location filename="../../core/scene.py" line="344"/>
         <source>Everyone</source>
         <translation>Tout le monde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="344"/>
+        <location filename="../../core/scene.py" line="347"/>
         <source>Reach (px)</source>
         <translation>Portée (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="324"/>
-        <location filename="../../core/scene.py" line="346"/>
+        <location filename="../../core/scene.py" line="327"/>
+        <location filename="../../core/scene.py" line="349"/>
         <source>Cooldown (s)</source>
         <translation>Recharge (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="326"/>
-        <location filename="../../core/scene.py" line="348"/>
+        <location filename="../../core/scene.py" line="329"/>
+        <location filename="../../core/scene.py" line="351"/>
         <source>Knockback (px/s)</source>
         <translation>Recul (px/s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="355"/>
+        <location filename="../../core/scene.py" line="358"/>
         <source>Dialogue key</source>
         <translation>Clé du dialogue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="357"/>
+        <location filename="../../core/scene.py" line="360"/>
         <source>Speaker name</source>
         <translation>Nom affiché</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="328"/>
-        <location filename="../../core/scene.py" line="364"/>
+        <location filename="../../core/scene.py" line="331"/>
+        <location filename="../../core/scene.py" line="367"/>
         <source>Effect</source>
         <translation>Effet</translation>
     </message>
@@ -817,330 +817,335 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <translation>Suivre les axes isométriques</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="301"/>
+        <location filename="../../core/scene.py" line="288"/>
+        <source>Click to move</source>
+        <translation>Déplacement à la souris</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="304"/>
         <source>Effect at death</source>
         <translation>Effet à la mort</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="303"/>
+        <location filename="../../core/scene.py" line="306"/>
         <source>Actions at death</source>
         <translation>Actions à la mort</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="305"/>
+        <location filename="../../core/scene.py" line="308"/>
         <source>Disappears at death</source>
         <translation>Disparaît à la mort</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="320"/>
+        <location filename="../../core/scene.py" line="323"/>
         <source>Range in front (px)</source>
         <translation>Portée devant (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="322"/>
+        <location filename="../../core/scene.py" line="325"/>
         <source>Width (px)</source>
         <translation>Largeur (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="366"/>
+        <location filename="../../core/scene.py" line="369"/>
         <source>Fire</source>
         <translation>Feu</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="367"/>
+        <location filename="../../core/scene.py" line="370"/>
         <source>Smoke</source>
         <translation>Fumée</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="368"/>
+        <location filename="../../core/scene.py" line="371"/>
         <source>Snow</source>
         <translation>Neige</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="369"/>
+        <location filename="../../core/scene.py" line="372"/>
         <source>Rain</source>
         <translation>Pluie</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="370"/>
+        <location filename="../../core/scene.py" line="373"/>
         <source>Water</source>
         <translation>Eau</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="371"/>
+        <location filename="../../core/scene.py" line="374"/>
         <source>Sparkles</source>
         <translation>Étincelles</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="372"/>
+        <location filename="../../core/scene.py" line="375"/>
         <source>Dust</source>
         <translation>Poussière</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="374"/>
+        <location filename="../../core/scene.py" line="377"/>
         <source>Particles per second</source>
         <translation>Particules par seconde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="380"/>
+        <location filename="../../core/scene.py" line="383"/>
         <source>Whole screen</source>
         <translation>Tout l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="384"/>
+        <location filename="../../core/scene.py" line="387"/>
         <source>Direction (°)</source>
         <translation>Direction (°)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="386"/>
+        <location filename="../../core/scene.py" line="389"/>
         <source>Spread (°)</source>
         <translation>Dispersion (°)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="388"/>
+        <location filename="../../core/scene.py" line="391"/>
         <source>Lifetime (s)</source>
         <translation>Durée de vie (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="390"/>
+        <location filename="../../core/scene.py" line="393"/>
         <source>Start size</source>
         <translation>Taille au début</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="392"/>
+        <location filename="../../core/scene.py" line="395"/>
         <source>End size</source>
         <translation>Taille à la fin</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="394"/>
+        <location filename="../../core/scene.py" line="397"/>
         <source>Start color</source>
         <translation>Couleur au début</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="396"/>
+        <location filename="../../core/scene.py" line="399"/>
         <source>End color</source>
         <translation>Couleur à la fin</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="398"/>
+        <location filename="../../core/scene.py" line="401"/>
         <source>Gravity</source>
         <translation>Gravité</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="400"/>
+        <location filename="../../core/scene.py" line="403"/>
         <source>Emission</source>
         <translation>Émission</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="402"/>
+        <location filename="../../core/scene.py" line="405"/>
         <source>Continuous</source>
         <translation>Continue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="403"/>
+        <location filename="../../core/scene.py" line="406"/>
         <source>Bursts</source>
         <translation>En rafales</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="405"/>
+        <location filename="../../core/scene.py" line="408"/>
         <source>Per burst</source>
         <translation>Par rafale</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="407"/>
+        <location filename="../../core/scene.py" line="410"/>
         <source>Burst every (s)</source>
         <translation>Rafale toutes les (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="413"/>
+        <location filename="../../core/scene.py" line="416"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="506"/>
         <source>Behaviour</source>
         <translation>Comportement</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="415"/>
-        <location filename="../../core/scene.py" line="424"/>
+        <location filename="../../core/scene.py" line="418"/>
+        <location filename="../../core/scene.py" line="427"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="61"/>
         <source>Stand still</source>
         <translation>Rester immobile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="416"/>
-        <location filename="../../core/scene.py" line="425"/>
+        <location filename="../../core/scene.py" line="419"/>
+        <location filename="../../core/scene.py" line="428"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="62"/>
         <source>Wander</source>
         <translation>Errer</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="417"/>
-        <location filename="../../core/scene.py" line="426"/>
+        <location filename="../../core/scene.py" line="420"/>
+        <location filename="../../core/scene.py" line="429"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="63"/>
         <source>Patrol a path</source>
         <translation>Faire une ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="418"/>
+        <location filename="../../core/scene.py" line="421"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="64"/>
         <source>Chase the player</source>
         <translation>Poursuivre le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="419"/>
+        <location filename="../../core/scene.py" line="422"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="65"/>
         <source>Flee the player</source>
         <translation>Fuir le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="420"/>
-        <location filename="../../core/scene.py" line="427"/>
+        <location filename="../../core/scene.py" line="423"/>
+        <location filename="../../core/scene.py" line="430"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="66"/>
         <source>Go back to its post</source>
         <translation>Retourner au poste</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="422"/>
+        <location filename="../../core/scene.py" line="425"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="507"/>
         <source>When calm</source>
         <translation>Au calme</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="431"/>
+        <location filename="../../core/scene.py" line="434"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="77"/>
         <source>Running speed</source>
         <translation>Vitesse de course</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="433"/>
+        <location filename="../../core/scene.py" line="436"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="78"/>
         <source>Sight range</source>
         <translation>Portée de vue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="435"/>
+        <location filename="../../core/scene.py" line="438"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="79"/>
         <source>Gives up beyond</source>
         <translation>Abandonne au-delà</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="437"/>
+        <location filename="../../core/scene.py" line="440"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="80"/>
         <source>Pause (s)</source>
         <translation>Pause (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="439"/>
+        <location filename="../../core/scene.py" line="442"/>
         <source>Wander radius</source>
         <translation>Rayon d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="441"/>
+        <location filename="../../core/scene.py" line="444"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="71"/>
         <source>Wander zone</source>
         <translation>Zone d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="443"/>
+        <location filename="../../core/scene.py" line="446"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="70"/>
         <source>Patrol path</source>
         <translation>Chemin de ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="445"/>
+        <location filename="../../core/scene.py" line="448"/>
         <source>Pathfinding cell (px)</source>
         <translation>Case de recherche de chemin (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="447"/>
+        <location filename="../../core/scene.py" line="450"/>
         <source>Mirror when walking left</source>
         <translation>Miroir vers la gauche</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="455"/>
+        <location filename="../../core/scene.py" line="458"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="456"/>
+        <location filename="../../core/scene.py" line="459"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="457"/>
+        <location filename="../../core/scene.py" line="460"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="458"/>
+        <location filename="../../core/scene.py" line="461"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="459"/>
+        <location filename="../../core/scene.py" line="462"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="460"/>
+        <location filename="../../core/scene.py" line="463"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="461"/>
+        <location filename="../../core/scene.py" line="464"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="462"/>
+        <location filename="../../core/scene.py" line="465"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="463"/>
+        <location filename="../../core/scene.py" line="466"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="464"/>
+        <location filename="../../core/scene.py" line="467"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="465"/>
+        <location filename="../../core/scene.py" line="468"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="466"/>
+        <location filename="../../core/scene.py" line="469"/>
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="467"/>
+        <location filename="../../core/scene.py" line="470"/>
         <source>Contact damage</source>
         <translation>Dégâts au contact</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="468"/>
+        <location filename="../../core/scene.py" line="471"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="469"/>
+        <location filename="../../core/scene.py" line="472"/>
         <source>Dialogue</source>
         <translation>Dialogue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="470"/>
+        <location filename="../../core/scene.py" line="473"/>
         <source>Particle Emitter</source>
         <translation>Particules</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="471"/>
+        <location filename="../../core/scene.py" line="474"/>
         <source>Brain</source>
         <translation>Cerveau</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="472"/>
+        <location filename="../../core/scene.py" line="475"/>
         <source>Parallax</source>
         <translation>Parallaxe</translation>
     </message>
@@ -1180,7 +1185,7 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
     </message>
     <message>
         <location filename="../ui/common/choice_box.py" line="114"/>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="367"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="368"/>
         <source>Unknown in the project: “{value}”</source>
         <translation>Inconnu dans le projet : « {value} »</translation>
     </message>
@@ -5629,7 +5634,7 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Nouveau nom :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="570"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="575"/>
         <source>No map open
 File → New map</source>
         <translation>Aucune carte ouverte
@@ -5637,117 +5642,117 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="88"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="93"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="94"/>
         <source>New map</source>
         <translation>Nouvelle carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="121"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="122"/>
         <source>Width (tiles):</source>
         <translation>Largeur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="122"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="123"/>
         <source>Height (tiles):</source>
         <translation>Hauteur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="123"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="124"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="481"/>
         <source>Tile width (px):</source>
         <translation>Largeur d&apos;une tuile (px) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="124"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="125"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="488"/>
         <source>Tile height (px):</source>
         <translation>Hauteur d&apos;une tuile (px) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="167"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="168"/>
         <source>Resize map</source>
         <translation>Redimensionner la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="182"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="183"/>
         <source>New width (tiles):</source>
         <translation>Nouvelle largeur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="183"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="184"/>
         <source>New height (tiles):</source>
         <translation>Nouvelle hauteur (tuiles) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="367"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="368"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="413"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="414"/>
         <source>New map…</source>
         <translation>Nouvelle carte…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="415"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="416"/>
         <source>Open…</source>
         <translation>Ouvrir…</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="89"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="417"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="418"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="370"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="779"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="371"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="780"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="427"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="428"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="429"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="430"/>
         <source>Fit to view</source>
         <translation>Ajuster à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="432"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="433"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="434"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="435"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="437"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="438"/>
         <source>Show / hide grid</source>
         <translation>Afficher / masquer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="439"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="440"/>
         <source>Snap objects to grid</source>
         <translation>Caler les objets sur la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="681"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="682"/>
         <source>Select an object layer (or add one) to create objects.</source>
         <translation>Choisissez un calque d&apos;objets (ou ajoutez-en un) pour créer des objets.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="861"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="883"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="862"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="884"/>
         <source>Export</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="375"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="376"/>
         <source>Export PNG…</source>
         <translation>Exporter PNG…</translation>
     </message>
@@ -5795,140 +5800,145 @@ Fichier → Nouvelle carte</translation>
         <translation>Objet polygone</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="114"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="73"/>
+        <source>Tile object</source>
+        <translation>Objet tuile</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="115"/>
         <source>Orthogonal (square tiles)</source>
         <translation>Orthogonale (tuiles carrées)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="115"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="116"/>
         <source>Isometric (diamond tiles)</source>
         <translation>Isométrique (tuiles en losanges)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="120"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="121"/>
         <source>Orientation:</source>
         <translation>Orientation :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="209"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="210"/>
         <source>Tile under the cursor</source>
         <translation>Tuile sous le curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="210"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="211"/>
         <source>Selected tile (GID)</source>
         <translation>Tuile sélectionnée (GID)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="211"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="212"/>
         <source>Active layer</source>
         <translation>Calque actif</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="213"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="214"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="214"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="215"/>
         <source>Map size</source>
         <translation>Taille de la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="238"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="239"/>
         <source>GID: {gid}</source>
         <translation>GID : {gid}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="262"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="263"/>
         <source>{w}×{h} tiles ({pw}×{ph} px)</source>
         <translation>{w}×{h} tuiles ({pw}×{ph} px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="374"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="375"/>
         <source>Export</source>
         <comment>tilemapEd.menu.file.export</comment>
         <translation>Exporter</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="377"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="378"/>
         <source>Export JSON…</source>
         <translation>Exporter JSON…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="380"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="381"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="387"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="388"/>
         <source>Map</source>
         <translation>Carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="388"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="389"/>
         <source>Resize…</source>
         <translation>Redimensionner…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="390"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="391"/>
         <source>Properties…</source>
         <translation>Propriétés…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="393"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="394"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="83"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="394"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="395"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="396"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="397"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="579"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="580"/>
         <source>Untitled map</source>
         <translation>Carte sans titre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="751"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="752"/>
         <source>Open a map</source>
         <translation>Ouvrir une carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="752"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="780"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="753"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="781"/>
         <source>Tiled maps (*.tmj *.json);;All files (*)</source>
         <translation>Cartes Tiled (*.tmj *.json);;Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="566"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="759"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="772"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="789"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="864"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="886"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="567"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="760"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="773"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="790"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="865"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="887"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="474"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="567"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="760"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="568"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="761"/>
         <source>Could not open:
 {error}</source>
         <translation>Impossible d&apos;ouvrir :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="773"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="790"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="774"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="791"/>
         <source>Could not save:
 {error}</source>
         <translation>Impossible de sauvegarder :
@@ -6022,157 +6032,162 @@ Fichier → Nouvelle carte</translation>
         <translation>Polygone</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="164"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="83"/>
+        <source>Tile</source>
+        <translation>Tuile</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="165"/>
         <source>Object</source>
         <translation>Objet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="167"/>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="455"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="168"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="456"/>
         <source>Add property</source>
         <translation>Ajouter une propriété</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="170"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="171"/>
         <source>Remove property</source>
         <translation>Retirer la propriété</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="172"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="384"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="173"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="385"/>
         <source>Delete object</source>
         <translation>Supprimer l&apos;objet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="201"/>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="274"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="202"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="275"/>
         <location filename="../ui/tabs/tilemap_editor/terrains_panel.py" line="59"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="202"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="203"/>
         <source>Shape</source>
         <translation>Forme</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="204"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="205"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="205"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="206"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="206"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="207"/>
         <source>Rotation</source>
         <translation>Rotation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="273"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="831"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="274"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="832"/>
         <source>Properties</source>
         <translation>Propriétés</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="275"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="276"/>
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="276"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="277"/>
         <source>No object selected.
 Use the object tools on an object layer.</source>
         <translation>Aucun objet sélectionné.
 Utilisez les outils d&apos;objets sur un calque d&apos;objets.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="446"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="447"/>
         <source>Other property…</source>
         <translation>Autre propriété…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="456"/>
+        <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="457"/>
         <source>Property name:</source>
         <translation>Nom de la propriété :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="832"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="833"/>
         <source>No map open.</source>
         <translation>Aucune carte ouverte.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="836"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="837"/>
         <source>Dimensions: {w} × {h} tiles</source>
         <translation>Dimensions : {w} × {h} tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="837"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="838"/>
         <source>Tile size: {w} × {h} px</source>
         <translation>Taille tuile : {w} × {h} px</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="838"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="839"/>
         <source>Pixel size: {w} × {h} px</source>
         <translation>Taille px : {w} × {h} px</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="839"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="840"/>
         <source>Layers: {count}</source>
         <translation>Calques : {count}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="840"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="841"/>
         <source>Tilesets: {count}</source>
         <translation>Tilesets : {count}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="841"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="842"/>
         <source>Orientation: {orientation}</source>
         <translation>Orientation : {orientation}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="842"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="843"/>
         <source>File: {path}</source>
         <translation>Fichier : {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="843"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="844"/>
         <source>(not saved)</source>
         <translation>(non sauvegardé)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="846"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="847"/>
         <source>Map properties</source>
         <translation>Propriétés de la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="856"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="857"/>
         <source>Export JSON</source>
         <translation>Exporter JSON</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="862"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="884"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="863"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="885"/>
         <source>Exported:
 {path}</source>
         <translation>Exporté :
 {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="870"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="871"/>
         <source>Export PNG</source>
         <translation>Exporter PNG</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="871"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="872"/>
         <source>PNG images (*.png)</source>
         <translation>Images PNG (*.png)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="887"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="888"/>
         <source>Could not write PNG.</source>
         <translation>Impossible d&apos;écrire le PNG.</translation>
     </message>
@@ -6213,7 +6228,7 @@ chargé</translation>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="350"/>
         <source>Footprint: the side of the wall, centred in the cell (100 %: the whole cell; less: a tree trunk).</source>
-        <translation>Emprise au sol : le côté du mur, centré dans la case (100 % : toute la case ; moins : un tronc d'arbre).</translation>
+        <translation>Emprise au sol : le côté du mur, centré dans la case (100 % : toute la case ; moins : un tronc d&apos;arbre).</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="433"/>

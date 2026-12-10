@@ -19,6 +19,10 @@ par les opérations annulables du :class:`~orvyx.core.tilemap.TilemapDocument`.
 - **Point** : clic (au centre de la tuile).
 - **Polygone** : un clic par sommet ; double-clic, Entrée ou clic sur le
   premier sommet pour finir ; Retour arrière retire le dernier ; Échap annule.
+- **Objet tuile** : un clic pose la tuile choisie dans le panneau Tilesets,
+  librement (sans la grille des calques de tuiles) : une maison, un arbre.
+  Le bas de l'image se cale sur la case cliquée (voir
+  :mod:`orvyx.core.tile_objects`).
 
 Le magnétisme cale sur la grille des tuiles (Ctrl maintenu : désactivé).
 """
@@ -30,6 +34,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QKeyEvent, QPainter, QPen, QPolygonF
 
+from orvyx.core import tile_objects
 from orvyx.core.tilemap import ObjectLayer, TilemapObject
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 
@@ -41,9 +46,10 @@ TOOL_OBJECT_RECT = "objrect"
 TOOL_OBJECT_ELLIPSE = "objellipse"
 TOOL_OBJECT_POINT = "objpoint"
 TOOL_OBJECT_POLYGON = "objpolygon"
+TOOL_OBJECT_TILE = "objtile"
 
 OBJECT_TOOLS = (TOOL_OBJECT_SELECT, TOOL_OBJECT_RECT, TOOL_OBJECT_ELLIPSE,
-                TOOL_OBJECT_POINT, TOOL_OBJECT_POLYGON)
+                TOOL_OBJECT_POINT, TOOL_OBJECT_POLYGON, TOOL_OBJECT_TILE)
 
 #: Taille des poignées, en pixels de l'écran.
 HANDLE = 8.0
@@ -72,6 +78,7 @@ class ObjectEditor:
         self._start = (0.0, 0.0)
         self._current = (0.0, 0.0)
         self._polygon: list[tuple[float, float]] = []
+        self._snap_current = True
         self.apply_theme()
 
     # ── thème ────────────────────────────────────────────────────────────
@@ -166,7 +173,7 @@ class ObjectEditor:
         return obj.local_to_map((x0 + x1) / 2, (y0 + y1) / 2)
 
     def _handle_at(self, obj: TilemapObject, pos: QPointF) -> tuple[str, int] | None:
-        if obj.shape == "point":
+        if obj.shape in ("point", "tile"):
             return None
         def near(point) -> bool:
             p = self._screen(*point)
@@ -195,7 +202,12 @@ class ObjectEditor:
             if not isinstance(layer, ObjectLayer) or not layer.visible or layer.locked:
                 continue
             for obj in reversed(layer.objects):
-                if obj.visible and obj.contains(mx, my, tolerance):
+                if not obj.visible:
+                    continue
+                if obj.gid:                                 # son image, à l'écran
+                    if self.canvas.tile_object_rect(obj).contains(self._screen(mx, my)):
+                        return idx, obj.id
+                elif obj.contains(mx, my, tolerance):
                     return idx, obj.id
         return None
 
@@ -216,6 +228,10 @@ class ObjectEditor:
         if tool == TOOL_OBJECT_POINT:
             x, y = self._snapped(mx, my, snap, centre=True)
             self._create(layer_idx, TilemapObject(0, "", "point", x, y))
+        elif tool == TOOL_OBJECT_TILE:
+            obj = self.tile_object_at(mx, my, snap)
+            if obj is not None:
+                self._create(layer_idx, obj)
         elif tool in (TOOL_OBJECT_RECT, TOOL_OBJECT_ELLIPSE):
             self._drag = "create"
             self._start = self._current = self._snapped(mx, my, snap)
@@ -254,6 +270,10 @@ class ObjectEditor:
             self._rotate(obj, self._before, mx, my,
                          bool(modifiers & Qt.KeyboardModifier.ShiftModifier))
             self.canvas.on_object_changed()
+        elif tool == TOOL_OBJECT_TILE:
+            self._current = (mx, my)
+            self._snap_current = snap
+            self.canvas.update()
         elif self._drag == "create" or (tool == TOOL_OBJECT_POLYGON and self._polygon):
             self._current = self._snapped(mx, my, snap)
             self.canvas.update()
@@ -351,6 +371,23 @@ class ObjectEditor:
         self._before = obj.copy()
         self._press = (mx, my)
         self.canvas.update()
+
+    def tile_object_at(self, mx: float, my: float, snap: bool) -> TilemapObject | None:
+        """Objet tuile de la tuile choisie, posé au point ``(mx, my)`` de la
+        carte (``None`` : aucune tuile choisie). Avec le magnétisme, le bas de
+        l'image se cale sur la case : son coin avant en isométrique, son coin
+        bas-gauche en orthogonal."""
+        gid = self.canvas.current_gid
+        tileset = self.doc.tileset_for_gid(gid) if gid else None
+        if tileset is None:
+            return None
+        _, _, w, h = tileset.tile_rect(tileset.gid_to_local(gid))
+        x, y = mx, my
+        if snap:
+            cw, ch = self.canvas.cell_size()
+            i, j = math.floor(mx / cw), math.floor(my / ch)
+            x, y = ((i + 1) * cw, (j + 1) * ch) if self.canvas.isometric else (i * cw, (j + 1) * ch)
+        return TilemapObject(0, "", "", round(x, 2), round(y, 2), w, h, gid=gid)
 
     def _target_layer(self) -> int | None:
         """Calque où créer : le calque actif s'il est un calque d'objets."""
@@ -452,6 +489,14 @@ class ObjectEditor:
                     painter.drawEllipse(rect)
                 else:
                     painter.drawRect(rect)
+        if tool == TOOL_OBJECT_TILE and self._drag is None and self.canvas.underMouse():
+            ghost = self.tile_object_at(*self._current, self._snap_current)
+            if ghost is not None:
+                painter.setOpacity(0.6)
+                self.canvas.draw_tile_object(painter, ghost)
+                painter.setOpacity(1.0)
+                painter.setPen(pen)
+                self._paint_footprint(painter, ghost)
         if self._polygon:
             points = [self._screen(*p) for p in self._polygon]
             points.append(self._screen(*self._current))
@@ -465,6 +510,10 @@ class ObjectEditor:
     def _paint_selection(self, painter: QPainter, obj: TilemapObject) -> None:
         painter.setPen(QPen(self._accent, 2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
+        if obj.shape == "tile":
+            painter.drawRect(self.canvas.tile_object_rect(obj))
+            self._paint_footprint(painter, obj)
+            return
         if obj.shape == "point":
             p = self._screen(obj.x, obj.y)
             r = max(6.0, self.canvas.zoom * 3)
@@ -482,3 +531,12 @@ class ObjectEditor:
             for c in corners:
                 painter.drawRect(QRectF(c.x() - HANDLE / 2, c.y() - HANDLE / 2, HANDLE, HANDLE))
 
+    def _paint_footprint(self, painter: QPainter, obj: TilemapObject) -> None:
+        """Emprise au sol d'un objet tuile (en pointillés)."""
+        x, y, w, h = tile_objects.footprint(self.doc, obj)
+        painter.save()
+        painter.setPen(QPen(self._accent, 1.5, Qt.PenStyle.DashLine))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPolygon(QPolygonF([self._screen(px, py) for px, py in
+                                       ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]))
+        painter.restore()

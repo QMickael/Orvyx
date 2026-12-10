@@ -112,6 +112,7 @@ ICONS: dict[str, str] = {
     "tool.circle":    "mdi.circle-outline",
     "tool.point":     "mdi.map-marker-outline",
     "tool.polygon":   "mdi.vector-polygon",
+    "tool.tile":      "mdi.image-plus",
     "tool.selection": "mdi.selection",
     "tool.dither":    "fa5s.chess-board",
     "sym.horizontal": "fa5s.arrows-alt-h",

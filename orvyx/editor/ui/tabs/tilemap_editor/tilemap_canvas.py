@@ -213,6 +213,11 @@ class TilemapCanvas(QWidget):
         self.setCursor(cursors.get(tool, cursor))
         self.update()
 
+    @property
+    def current_gid(self) -> int:
+        """Tuile choisie (crayon, remplissage, objet tuile)."""
+        return self._current_gid
+
     def set_gid(self, gid: int) -> None:
         """Tuile posée par le crayon et le remplissage."""
         self._current_gid = gid
@@ -601,13 +606,7 @@ class TilemapCanvas(QWidget):
                     continue
                 local = ts.gid_to_local(gid)
                 sx, sy, sw, sh = ts.tile_rect(local)
-
-                # Résoudre le chemin absolu
-                img_path = ts.image
-                if self._doc.path and not img_path.startswith("/"):
-                    img_path = str(self._doc.path.parent / img_path)
-
-                pm = self._cache.get_tile(img_path, sx, sy, sw, sh)
+                pm = self._cache.get_tile(self._tileset_image(ts), sx, sy, sw, sh)
                 if pm is None:
                     if self.isometric:
                         painter.save()
@@ -642,6 +641,9 @@ class TilemapCanvas(QWidget):
         for obj in layer.objects:
             if not obj.visible:
                 continue
+            if obj.gid:
+                self.draw_tile_object(painter, obj)
+                continue
             if self.isometric:
                 self._draw_iso_object(painter, obj, QColor(layer.color), pen)
                 continue
@@ -672,6 +674,44 @@ class TilemapCanvas(QWidget):
                 painter.drawText(QPointF(x + 2, y - 2), obj.name)
                 painter.setPen(pen)
             painter.restore()
+
+    def tile_object_rect(self, obj) -> QRectF:
+        """Rectangle de l'image d'un objet tuile sur le canevas : posée
+        au-dessus de son point, centrée dessus en isométrique (comme Tiled)."""
+        anchor = self.map_to_widget(float(obj.x), float(obj.y))
+        w, h = float(obj.width) * self._zoom, float(obj.height) * self._zoom
+        left = anchor.x() - w / 2 if self.isometric else anchor.x()
+        return QRectF(left, anchor.y() - h, w, h)
+
+    def draw_tile_object(self, painter: QPainter, obj) -> None:
+        """Image d'un objet tuile (un cadre s'il manque l'image)."""
+        dest = self.tile_object_rect(obj)
+        if not dest.intersects(QRectF(self.rect())) and painter.device() is self:
+            return
+        ts = self._doc.tileset_for_gid(obj.gid)
+        pm = None
+        if ts is not None:
+            sx, sy, sw, sh = ts.tile_rect(ts.gid_to_local(obj.gid))
+            pm = self._cache.get_tile(self._tileset_image(ts), sx, sy, sw, sh)
+        if pm is None:
+            painter.save()
+            painter.setPen(QPen(self._missing_tile, 1))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(dest)
+            painter.restore()
+            return
+        draw_flipped(painter, dest, split_gid(obj.gid)[1],
+                     lambda rect, pm=pm: painter.drawPixmap(
+                         rect.toRect(),
+                         pm.scaled(rect.toRect().size(), Qt.AspectRatioMode.IgnoreAspectRatio,
+                                   Qt.TransformationMode.FastTransformation)))
+
+    def _tileset_image(self, ts) -> str:
+        """Chemin de l'image d'un jeu de tuiles (relatif à la carte)."""
+        img_path = ts.image
+        if self._doc.path and not img_path.startswith("/"):
+            img_path = str(self._doc.path.parent / img_path)
+        return img_path
 
     def _draw_iso_object(self, painter: QPainter, obj, color: QColor, pen: QPen) -> None:
         """Objet d'une carte isométrique : son contour (espace de la carte) projeté."""

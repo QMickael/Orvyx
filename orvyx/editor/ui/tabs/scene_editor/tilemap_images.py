@@ -26,7 +26,7 @@ from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 
 from orvyx.core.isometric import MapGeometry
-from orvyx.core.tilemap import ImageLayer, TileLayer, TilemapDocument, split_gid
+from orvyx.core.tilemap import ImageLayer, ObjectLayer, TileLayer, TilemapDocument, split_gid
 from orvyx.editor.ui.common.tile_flip import draw_flipped
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import resolve_asset
 
@@ -102,6 +102,20 @@ def render_tilemap(doc: TilemapDocument, map_path: Path) -> tuple[QImage, list[P
             src = sheet(layer.image)
             if src is not None:
                 painter.drawImage(layer.offset_x, layer.offset_y + top, src)
+        elif isinstance(layer, ObjectLayer):               # objets tuiles, de haut en bas
+            for obj in sorted((o for o in layer.objects if o.gid and o.visible),
+                              key=lambda o: o.y):
+                ts = doc.tileset_for_gid(obj.gid)
+                src = sheet(ts.image) if ts else None
+                if ts is None or src is None:
+                    continue
+                source = QRect(*ts.tile_rect(ts.gid_to_local(obj.gid)))
+                w, h = float(obj.width) or source.width(), float(obj.height) or source.height()
+                ax, ay = geometry.to_display(float(obj.x), float(obj.y))
+                left = ax - w / 2 if geometry.isometric else ax
+                draw_flipped(painter, QRectF(left, ay - h + top, w, h), split_gid(obj.gid)[1],
+                             lambda rect, src=src, source=source:
+                                 painter.drawImage(rect, src, QRectF(source)))
     painter.end()
     return img, list(sheets)
 
