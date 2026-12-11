@@ -277,7 +277,7 @@ class CameraManager(Manager):
         world = getattr(self.engine, "world", None)
         self.projection = getattr(world, "projection", None)
         if self.projection is not None and bounds is not None:
-            bounds = self.projection.screen_bounds(bounds)
+            bounds = world.display_bounds or self.projection.screen_bounds(bounds)
         if bounds is not None and world is not None and world.has_levels:
             top = world.floor_lifts()[0][1]              # la plus haute estrade dépasse en haut
             bx, by, bw, bh = bounds

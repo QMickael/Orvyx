@@ -445,8 +445,17 @@ Un projet créé avec la vue **Isométrique** (lanceur) part d'une telle carte,
 de ses tuiles et d'un joueur prêt à jouer ; TileMapEd et ScenEd éditent les
 cartes isométriques en losanges (voir [l'éditeur](editeur.md#cartes-isometriques)).
 
-Les cartes « décalées » (*staggered*) et hexagonales de Tiled ne sont pas
-encore prises en charge : la vérification du projet le signale.
+**Cartes décalées** (*staggered* dans Tiled) : des losanges rangés en
+quinconce, une rangée (ou une colonne) sur deux décalée d'une demi-case ; la
+carte est un rectangle à l'écran. Le jeu la joue comme la carte isométrique
+équivalente : tout ce qui précède vaut aussi pour elle (tri, tuiles solides,
+estrades, recherche de chemin), on ne sort pas de son rectangle et la caméra
+y reste. Les entités de la scène sont dans l'espace de cette carte
+isométrique, comme ScenEd les montre ; les objets de la carte (portes, zones)
+restent en pixels de l'écran, comme dans Tiled.
+
+Les cartes hexagonales de Tiled ne sont pas encore prises en charge : la
+vérification du projet le signale.
 
 ### Transitions de scène
 

@@ -228,9 +228,10 @@ pour leurs propriétés. Voir le [tutoriel](../tutoriels/carte-de-tuiles.md).
 
 ### Cartes isométriques
 
-**Nouvelle carte** propose l'orientation : **Orthogonale** (tuiles carrées)
-ou **Isométrique** (tuiles en losanges, deux fois plus larges que hautes ;
-celle du projet est proposée d'office). Sur une carte isométrique, tout se
+**Nouvelle carte** propose l'orientation : **Orthogonale** (tuiles carrées),
+**Isométrique** (tuiles en losanges, deux fois plus larges que hautes ;
+celle du projet est proposée d'office) ou **Isométrique décalée** (voir plus
+bas). Sur une carte isométrique, tout se
 fait en losanges, comme dans Tiled : la grille, la case survolée, le
 rectangle de sélection, le tampon, la gomme et le remplissage. Les tuiles
 gardent leur taille et sont calées sur le bas de leur losange : un arbre de
@@ -243,6 +244,12 @@ cases. Les tuiles automatiques se peignent de même. La carte enregistrée
 reste une carte Tiled ordinaire, qui se rouvre telle quelle dans Tiled.
 **Exporter en PNG** donne toute la carte, les tuiles hautes de la première
 rangée comprises.
+
+**Isométrique décalée** (*staggered* de Tiled) : des losanges en quinconce,
+une carte rectangulaire. Tout se fait aussi en losanges, mais les objets sont
+en pixels de l'écran, comme dans Tiled : l'aimant les cale de demi-case en
+demi-case. Une carte décalée faite dans Tiled (rangées ou colonnes décalées,
+paires ou impaires) s'ouvre et s'enregistre telle quelle.
 
 ### Tuiles solides
 

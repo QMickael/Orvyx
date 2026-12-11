@@ -84,9 +84,9 @@ class NewMapDialog(QDialog):
     Args:
         parent: fenêtre parente.
         tile_size: taille de tuile proposée (réglage « Tile Size »).
-        orientation: orientation proposée (``"orthogonal"`` ou ``"isometric"``,
-            celle du projet) ; en isométrique, les tuiles sont deux fois plus
-            larges que hautes.
+        orientation: orientation proposée (``"orthogonal"``, ``"isometric"`` ou
+            ``"staggered"`` ; celle du projet) ; en losanges, les tuiles sont
+            deux fois plus larges que hautes.
     """
     def __init__(self, parent=None, *, tile_size: int = 16, orientation: str = "orthogonal"):
         """``tile_size`` : taille de tuile pré-remplie (réglage « Tile Size »)."""
@@ -114,9 +114,12 @@ class NewMapDialog(QDialog):
         self._orientation = QComboBox()
         self._orientation.addItem(translate("TileMapEd", "Orthogonal (square tiles)"), "orthogonal")
         self._orientation.addItem(translate("TileMapEd", "Isometric (diamond tiles)"), "isometric")
+        self._orientation.addItem(translate("TileMapEd", "Staggered isometric (rectangular map)"),
+                                  "staggered")
         self._orientation.currentIndexChanged.connect(self._on_orientation)
-        if orientation == "isometric":
-            self._orientation.setCurrentIndex(1)
+        index = self._orientation.findData(orientation)
+        if index > 0:
+            self._orientation.setCurrentIndex(index)
 
         form.addRow(translate("TileMapEd", "Orientation:"), self._orientation)
         form.addRow(translate("TileMapEd", "Width (tiles):"), self._width)
@@ -134,8 +137,9 @@ class NewMapDialog(QDialog):
         lo.addWidget(btns)
 
     def _on_orientation(self, _index: int) -> None:
-        """En isométrique, des losanges 2:1 (une taille carrée double de largeur)."""
-        if self._orientation.currentData() == "isometric" and self._tw.value() == self._th.value():
+        """En losanges, 2:1 (une taille carrée double de largeur)."""
+        if self._orientation.currentData() in ("isometric", "staggered") \
+                and self._tw.value() == self._th.value():
             self._tw.setValue(self._th.value() * 2)
         elif self._orientation.currentData() == "orthogonal" and self._tw.value() == 2 * self._th.value():
             self._tw.setValue(self._th.value())
