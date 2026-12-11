@@ -5,8 +5,13 @@ on choisit la vue isométrique (pur Python, sans Qt).
   des losanges de 64 × 32) et le **décor** (un arbre et un bloc de pierre,
   64 × 96 : plus hauts qu'une case, ils passent devant ou derrière les
   personnages) ;
+- dans le sol, deux **terrains** de 16 tuiles (modèle « coins », voir
+  :mod:`orvyx.core.autotile`) : « Chemin » (herbe et chemin) et « Eau »
+  (herbe et eau, avec une rive de sable). Les coins d'une case sont ses
+  sommets : haut, droite, bas, gauche du losange. Le pinceau de terrain de
+  TileMapEd s'en sert dès l'ouverture du projet ;
 - une carte ``maps/main.tmj`` de 16 × 16 cases d'orientation ``isometric`` :
-  calques « Sol » et « Décor », « Collisions » et « Événements » (vides).
+  calques « Sol » (le chemin et la mare sont peints avec les terrains) et « Décor », « Collisions » et « Événements » (vides).
   Les murs viennent des **tuiles solides** (voir :mod:`orvyx.core.solid_tiles`) :
   l'eau et les pierres bloquent toute leur case, un arbre son tronc ;
 - dans la scène, la carte, puis selon le modèle le joueur (au milieu de la
@@ -17,8 +22,10 @@ Les positions sont dans l'espace de la carte (voir :mod:`orvyx.core.isometric`).
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
+from orvyx.core.autotile import CORNER, WangColor, WangSet, corner_template, full_wangid
 from orvyx.core.isometric import ISOMETRIC
 from orvyx.core.parallax import write_png
 from orvyx.core.solid_tiles import set_solidity
@@ -45,7 +52,14 @@ GROUND = (((96, 176, 80), (78, 150, 66)),      # herbe
           ((226, 208, 140), (204, 186, 120)),  # sable
           ((70, 130, 200), (56, 110, 178)))    # eau
 GRASS, PATH, SAND, WATER = 1, 2, 3, 4           # GID (premier jeu : 1)
-TREE, ROCK = 5, 6                               # GID du décor
+#: Image du sol : 4 colonnes ; la première ligne a les tuiles pleines, puis un
+#: bloc de 4 × 4 par terrain (tuile ``origine + masque``, voir :func:`corner_template`).
+GROUND_COLUMNS = 4
+PATH_BLOCK, WATER_BLOCK = 4, 20                 # numéros locaux du début des blocs
+GROUND_COUNT = 36
+TREE, ROCK = GROUND_COUNT + 1, GROUND_COUNT + 2  # GID du décor
+#: Coins d'une case → bit du masque de :func:`orvyx.core.autotile.corner_wangid`.
+CORNER_BITS = {(0, 0): 1, (1, 0): 2, (1, 1): 4, (0, 1): 8}
 TRUNK = 0.4                                     # emprise au sol d'un arbre (côté de la case)
 
 TREES = ((3, 4), (4, 11), (11, 3), (12, 12), (6, 13))
@@ -58,14 +72,59 @@ def _in_diamond(x: float, y: float) -> bool:
     return abs(x + 0.5 - TILE_W / 2) / (TILE_W / 2) + abs(y + 0.5 - TILE_H / 2) / (TILE_H / 2) <= 1.0
 
 
+def _block_mask(tile: int) -> tuple[int, int] | None:
+    """``(terrain, masque)`` d'une tuile des blocs (terrain : indice dans
+    :data:`GROUND`), ``None`` pour une tuile pleine."""
+    for terrain, origin in ((PATH - 1, PATH_BLOCK), (WATER - 1, WATER_BLOCK)):
+        if origin <= tile < origin + 16:
+            return terrain, tile - origin
+    return None
+
+
+def _coverage(mask: int, lx: float, y: float) -> float:
+    """Part du terrain au pixel ``(lx, y)`` d'une tuile de transition :
+    interpolation de ses quatre coins (sommets du losange), un peu ondulée."""
+    u = (lx + 0.5 - TILE_W / 2) / TILE_W + (y + 0.5) / TILE_H
+    v = (y + 0.5) / TILE_H - (lx + 0.5 - TILE_W / 2) / TILE_W
+    corner = {bit: 1.0 if mask & bit else 0.0 for bit in (1, 2, 4, 8)}
+    value = (corner[1] * (1 - u) * (1 - v) + corner[2] * u * (1 - v)
+             + corner[4] * u * v + corner[8] * (1 - u) * v)
+    # ondulation nulle sur les bords : les tuiles voisines se raccordent
+    return value + 0.07 * math.sin(2 * math.pi * u) * math.sin(4 * math.pi * v)
+
+
 def _ground(x: int, y: int) -> tuple[int, int, int, int]:
-    tile, lx = divmod(x, TILE_W)
-    if not _in_diamond(lx, y):
+    column, lx = divmod(x, TILE_W)
+    row, ly = divmod(y, TILE_H)
+    if not _in_diamond(lx, ly):
         return 0, 0, 0, 0
-    light, dark = GROUND[tile]
-    edge = abs(lx + 0.5 - TILE_W / 2) / (TILE_W / 2) + abs(y + 0.5 - TILE_H / 2) / (TILE_H / 2) > 0.9
-    speck = (lx * 7 + y * 13) % 23 == 0
+    tile = row * GROUND_COLUMNS + column
+    block = _block_mask(tile)
+    if block is None:
+        kind = tile
+    else:
+        terrain, mask = block
+        f = _coverage(mask, lx, ly)
+        kind = terrain if f > 0.5 else SAND - 1 if terrain == WATER - 1 and f > 0.36 else GRASS - 1
+    light, dark = GROUND[kind]
+    edge = abs(lx + 0.5 - TILE_W / 2) / (TILE_W / 2) + abs(ly + 0.5 - TILE_H / 2) / (TILE_H / 2) > 0.9
+    speck = (lx * 7 + ly * 13) % 23 == 0
     return (*(dark if edge or speck else light), 255)
+
+
+def terrain_sets() -> list[WangSet]:
+    """Les deux terrains du sol : « Chemin » et « Eau » (fond : l'herbe).
+    Les tuiles pleines de la première ligne en font partie : peindre à côté
+    d'elles les change aussi."""
+    sets = []
+    for name, color, terrain, origin in (("Chemin", "#b07a46", PATH, PATH_BLOCK),
+                                         ("Eau", "#3f7fd0", WATER, WATER_BLOCK)):
+        tiles = corner_template(origin, GROUND_COLUMNS)
+        tiles[GRASS - 1] = full_wangid(CORNER, 1)
+        tiles[terrain - 1] = full_wangid(CORNER, 2)
+        colors = [WangColor("Herbe", "#5fa83a", GRASS - 1), WangColor(name, color, terrain - 1)]
+        sets.append(WangSet(name, CORNER, colors, tiles, terrain - 1))
+    return sets
 
 
 def _decor(x: int, y: int) -> tuple[int, int, int, int]:
@@ -101,10 +160,40 @@ def _person(color: tuple[int, int, int]):
 
 def write_images(root: Path) -> None:
     """Écrit les images des tuiles et des personnages dans le projet ``root``."""
-    write_png(root / GROUND_IMAGE, TILE_W * len(GROUND), TILE_H, _ground)
+    write_png(root / GROUND_IMAGE, TILE_W * GROUND_COLUMNS,
+              TILE_H * GROUND_COUNT // GROUND_COLUMNS, _ground)
     write_png(root / DECOR_IMAGE, TILE_W * 2, DECOR_H, _decor)
     write_png(root / PLAYER_IMAGE, 16, 30, _person((60, 90, 200)))
     write_png(root / NPC_IMAGE, 16, 30, _person((190, 80, 60)))
+
+
+def ground_cells() -> dict[tuple[int, int], int]:
+    """GID du sol de chaque case : chaque sommet de la grille a un terrain
+    (le chemin, la mare, sinon l'herbe), chaque case prend la tuile de ses
+    quatre coins."""
+    middle = MAP_SIZE // 2
+    vertex: dict[tuple[int, int], int] = {}
+    path = [(middle, j) for j in range(MAP_SIZE)] + [(i, middle) for i in range(middle)]
+    for cells, terrain in ((path, PATH), (POND, WATER)):
+        for i, j in cells:
+            for di, dj in CORNER_BITS:
+                vertex[(i + di, j + dj)] = terrain
+    cells = {}
+    for j in range(MAP_SIZE):
+        for i in range(MAP_SIZE):
+            terrains = {vertex.get((i + di, j + dj), GRASS) for di, dj in CORNER_BITS}
+            other = terrains - {GRASS}
+            if not other:
+                cells[(i, j)] = GRASS
+                continue
+            terrain = other.pop()                      # le chemin et la mare ne se touchent pas
+            mask = sum(bit for (di, dj), bit in CORNER_BITS.items()
+                       if vertex.get((i + di, j + dj)) == terrain)
+            if mask == 15:
+                cells[(i, j)] = terrain
+            else:
+                cells[(i, j)] = 1 + (PATH_BLOCK if terrain == PATH else WATER_BLOCK) + mask
+    return cells
 
 
 def build_map() -> TilemapDocument:
@@ -113,26 +202,24 @@ def build_map() -> TilemapDocument:
     doc.orientation = ISOMETRIC
     doc.add_tileset(TilesetRef(first_gid=1, name="sol", image="../" + GROUND_IMAGE,
                                tile_width=TILE_W, tile_height=TILE_H,
-                               image_width=TILE_W * len(GROUND), image_height=TILE_H))
-    doc.add_tileset(TilesetRef(first_gid=1 + len(GROUND), name="decor", image="../" + DECOR_IMAGE,
+                               image_width=TILE_W * GROUND_COLUMNS,
+                               image_height=TILE_H * GROUND_COUNT // GROUND_COLUMNS))
+    doc.add_tileset(TilesetRef(first_gid=TREE, name="decor", image="../" + DECOR_IMAGE,
                                tile_width=TILE_W, tile_height=DECOR_H,
                                image_width=TILE_W * 2, image_height=DECOR_H))
-    set_solidity(doc.tilesets[0], WATER - 1, 1.0)
-    set_solidity(doc.tilesets[1], TREE - 5, TRUNK)
-    set_solidity(doc.tilesets[1], ROCK - 5, 1.0)
+    ground_set = doc.tilesets[0]
+    ground_set.wangsets.extend(terrain_sets())
+    set_solidity(ground_set, WATER - 1, 1.0)
+    for mask in range(16):                             # la rive : l'eau là où elle couvre le milieu
+        water = bin(mask).count("1")
+        if water >= 3:
+            set_solidity(ground_set, WATER_BLOCK + mask, 1.0 if water == 4 else 0.5)
+    set_solidity(doc.tilesets[1], TREE - TREE, TRUNK)
+    set_solidity(doc.tilesets[1], ROCK - TREE, 1.0)
     ground = doc.layers[0]
     ground.name = "Sol"
-    middle = MAP_SIZE // 2
-    for j in range(MAP_SIZE):
-        for i in range(MAP_SIZE):
-            gid = GRASS
-            if i == middle or (j == middle and i < middle):
-                gid = PATH
-            if (i, j) in POND:
-                gid = WATER
-            elif any(abs(i - a) + abs(j - b) == 1 for a, b in POND) and gid == GRASS:
-                gid = SAND
-            ground.set(i, j, gid)
+    for (i, j), gid in ground_cells().items():
+        ground.set(i, j, gid)
     decor = doc.add_tile_layer("Décor")
     for i, j in TREES:
         decor.set(i, j, TREE)

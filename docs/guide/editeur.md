@@ -282,6 +282,11 @@ transitions avec l'herbe suivent.
    tuiles** : la tuile de la ligne *r*, colonne *c* du bloc a le terrain aux
    coins du masque 4*r* + *c* (1 haut gauche, 2 haut droit, 4 bas droit,
    8 bas gauche). La première tuile est tout fond, la dernière tout terrain.
+   En isométrique, les coins sont les sommets du losange : haut gauche est
+   celui du haut, haut droit celui de droite, bas droit celui du bas et bas
+   gauche celui de gauche. Un projet isométrique a déjà deux terrains
+   dans son sol, « Chemin » et « Eau » (avec une rive de sable) : passez
+   directement à l'étape 4.
    Si vous agrandissez l'image du jeu de tuiles, TileMapEd voit les nouvelles
    tuiles à sa réouverture.
 2. Choisissez la première tuile du bloc dans **Tilesets**, puis `+` dans
