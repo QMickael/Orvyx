@@ -134,7 +134,11 @@ class EntityManager(Manager):
             if actor.drawable is not None:
                 sync_sprite(actor.drawable, actor.entity, self.engine)
             if actor.shadow is not None:
-                actor.shadow.place(actor.entity.x, actor.entity.y)
+                lift = actor.drawable.lift if actor.drawable is not None else 0.0
+                actor.shadow.place(actor.entity.x, actor.entity.y, lift=lift)
+                # Sur une estrade, juste sous lui (au-dessus du bloc qui le porte).
+                actor.shadow.set_layer(actor.drawable.layer - 1 if lift and actor.drawable
+                                       else SPRITE_LAYER_BASE - 1)
 
     # --- API --------------------------------------------------------------
 
@@ -298,7 +302,18 @@ class EntityManager(Manager):
         if not inp.clicked or inp.mouse is None or camera is None:
             return
         mx, my = inp.mouse
-        self.go_to(actor, *camera.screen_to_world(mx, self.engine.view_size[1] - my))
+        self.go_to(actor, *self._clicked_point(camera, mx, self.engine.view_size[1] - my))
+
+    def _clicked_point(self, camera, mx: float, my: float) -> tuple[float, float]:
+        """Point du monde sous la souris : sur une carte à estrades, le dessus
+        de l'estrade la plus haute qui est là, sinon le sol."""
+        world = getattr(self.engine, "world", None)
+        if world is not None and world.has_levels:
+            for floor, lift in world.floor_lifts():
+                point = camera.screen_to_world(mx, my, lift)
+                if world.floor_at(*point) == floor:
+                    return point
+        return camera.screen_to_world(mx, my)
 
     def _route_step(self, actor: Actor, speed: float, dt: float) -> tuple[float, float]:
         """Direction (espace de la carte) vers le prochain point du chemin,

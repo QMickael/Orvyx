@@ -721,6 +721,7 @@ class TilemapEditorTab(BaseEditorTab):
             self._canvas.refresh_objects()
             self._terrains.refresh()
             self._tileset_panel.refresh_solid()
+            self._layers_panel.refresh_items()
             self._refresh_undo_redo()
 
     def _on_redo(self) -> None:
@@ -729,6 +730,7 @@ class TilemapEditorTab(BaseEditorTab):
             self._canvas.refresh_objects()
             self._terrains.refresh()
             self._tileset_panel.refresh_solid()
+            self._layers_panel.refresh_items()
             self._refresh_undo_redo()
 
     def _on_solid_edited(self) -> None:

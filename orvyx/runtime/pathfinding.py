@@ -9,6 +9,10 @@ Les déplacements se font dans les huit directions ; une diagonale n'est
 permise que si les deux cases qu'elle longe sont libres (pas de coin coupé).
 Le chemin trouvé est ensuite lissé : un point est sauté quand la ligne droite
 entre ses voisins ne traverse que des cases libres.
+
+Sur une carte à estrades (voir :mod:`orvyx.core.levels`), chaque case a son
+**étage** : on ne passe d'une case à sa voisine que si leurs étages diffèrent
+d'au plus 1 (par les escaliers).
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ class Grid:
         cols: nombre de colonnes.
         rows: nombre de lignes.
         blocked: ``True`` pour chaque case bloquée, ligne par ligne.
+        floors: étage de chaque case, ligne par ligne (vide : tout au même étage).
     """
 
     x: float
@@ -53,18 +58,34 @@ class Grid:
     cols: int
     rows: int
     blocked: list[bool] = field(default_factory=list)
+    floors: list[int] = field(default_factory=list)
 
     @classmethod
     def build(cls, bounds: tuple[float, float, float, float], cell: float,
-              is_blocked: Callable[[float, float], bool]) -> Grid:
+              is_blocked: Callable[[float, float], bool],
+              floor_of: Callable[[float, float], int] | None = None) -> Grid:
         """Grille qui couvre ``bounds`` (``x, y, largeur, hauteur``) ; une case est
-        bloquée si ``is_blocked(cx, cy)`` (son centre, dans le monde) le dit."""
+        bloquée si ``is_blocked(cx, cy)`` (son centre, dans le monde) le dit, et
+        à l'étage ``floor_of(cx, cy)``."""
         x, y, w, h = bounds
         cell = max(1.0, float(cell))
         cols, rows = max(1, math.ceil(w / cell)), max(1, math.ceil(h / cell))
         grid = cls(float(x), float(y), cell, cols, rows)
-        grid.blocked = [is_blocked(*grid.center((c, r))) for r in range(rows) for c in range(cols)]
+        centers = [grid.center((c, r)) for r in range(rows) for c in range(cols)]
+        grid.blocked = [is_blocked(*c) for c in centers]
+        if floor_of is not None:
+            grid.floors = [floor_of(*c) for c in centers]
         return grid
+
+    def floor(self, cell: Cell) -> int:
+        """Étage de la case (0 hors de la grille ou sans étages)."""
+        if not self.floors or not self.inside(cell):
+            return 0
+        return self.floors[cell[1] * self.cols + cell[0]]
+
+    def linked(self, a: Cell, b: Cell) -> bool:
+        """Passe-t-on de ``a`` à ``b`` (étages voisins) ?"""
+        return not self.floors or abs(self.floor(a) - self.floor(b)) <= 1
 
     def inside(self, cell: Cell) -> bool:
         """La case est-elle dans la grille ?"""
@@ -101,10 +122,13 @@ class Grid:
         cx, cy = cell
         for dx, dy, cost in NEIGHBOURS:
             other = (cx + dx, cy + dy)
-            if not self.free(other):
+            if not self.free(other) or not self.linked(cell, other):
                 continue
-            if dx and dy and not (self.free((cx + dx, cy)) and self.free((cx, cy + dy))):
-                continue
+            if dx and dy:
+                sides = ((cx + dx, cy), (cx, cy + dy))
+                if not all(self.free(s) and self.linked(cell, s) and self.linked(s, other)
+                           for s in sides):
+                    continue
             yield other, cost
 
     def clear_line(self, a: Cell, b: Cell) -> bool:
@@ -112,10 +136,13 @@ class Grid:
         et ``b`` sont-elles libres ? (Échantillonné au quart de case.)"""
         (ax, ay), (bx, by) = self.center(a), self.center(b)
         steps = max(1, math.ceil(math.hypot(bx - ax, by - ay) / (self.cell * 0.25)))
+        previous = a
         for i in range(steps + 1):
             t = i / steps
-            if not self.free(self.cell_of((ax + (bx - ax) * t, ay + (by - ay) * t))):
+            here = self.cell_of((ax + (bx - ax) * t, ay + (by - ay) * t))
+            if not self.free(here) or not self.linked(previous, here):
                 return False
+            previous = here
         return True
 
 

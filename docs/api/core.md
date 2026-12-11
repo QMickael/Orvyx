@@ -8,6 +8,7 @@
 ::: orvyx.core.iso_template
 ::: orvyx.core.solid_tiles
 ::: orvyx.core.tile_objects
+::: orvyx.core.levels
 ::: orvyx.core.language
 ::: orvyx.core.dialogue
 ::: orvyx.core.dialogue_graph

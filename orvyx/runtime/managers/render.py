@@ -58,6 +58,8 @@ class Drawable:
         visible: dessiné ou non.
         projected: position dans le monde, projetée en isométrique (``False`` :
             déjà à l'écran, comme les tuiles d'une carte isométrique).
+        lift: pixels du monde affiché dont l'image est montée (un personnage
+            sur une estrade, voir :mod:`orvyx.core.levels`).
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
     """
 
@@ -79,12 +81,19 @@ class Drawable:
         self.flip_x = self.flip_y = False
         self.color = (255, 255, 255)
         self.visible = True
+        self.lift = 0.0
         self.sprite = render._create_sprite(self)
 
     def move(self, x: float, y: float) -> None:
         """Place l'image en ``(x, y)`` (coordonnées du monde)."""
         self.x, self.y = float(x), float(y)
         self._sync_position()
+
+    def set_lift(self, lift: float) -> None:
+        """Monte l'image de ``lift`` pixels à l'écran, sans changer sa position."""
+        if float(lift) != self.lift:
+            self.lift = float(lift)
+            self._sync_position()
 
     def set_image(self, image: Path, region: Region | None = None,
                   size: tuple[float, float] | None = None) -> None:
@@ -142,11 +151,11 @@ class Drawable:
         la position, projetée en isométrique (une image centrée y a ses pieds)."""
         projection = self._render.projection if self.projected else None
         if projection is None:
-            return self.x, self.y
+            return self.x, self.y - self.lift
         sx, sy = projection.to_screen(self.x, self.y)
         if self.anchor == ANCHOR_CENTER:
             sy -= self.height / 2
-        return sx, sy
+        return sx, sy - self.lift
 
     # --- interne ----------------------------------------------------------
 
@@ -297,6 +306,7 @@ class Shadow:
         width: largeur de l'ellipse à l'écran (sa hauteur en est la moitié).
         color: ``(r, g, b, a)``.
         layer: ordre de dessin.
+        lift: pixels du monde affiché dont l'ombre est montée (sur une estrade).
         shape: l'objet pyglet (``None`` si le rendu est inactif).
     """
 
@@ -305,19 +315,30 @@ class Shadow:
         self._render = render
         self.owner = owner
         self.layer = layer
+        self.lift = 0.0
         self.x, self.y, self.width = x, y, width
         self.color = _rgba(color)
         self.shape = render._create_shadow(self)
 
-    def place(self, x: float, y: float, width: float | None = None) -> None:
-        """Déplace l'ombre sous les pieds ``(x, y)``."""
+    def place(self, x: float, y: float, width: float | None = None,
+              lift: float | None = None) -> None:
+        """Déplace l'ombre sous les pieds ``(x, y)``, montée de ``lift``."""
         self.x, self.y = x, y
         if width is not None:
             self.width = width
+        if lift is not None:
+            self.lift = float(lift)
         if self.shape is not None:
             sx, sy = self._render.to_screen(x, y)
-            self.shape.position = (sx, -sy)
+            self.shape.position = (sx, -(sy - self.lift))
             self.shape.a, self.shape.b = self.width / 2, self.width / 4
+
+    def set_layer(self, layer: int) -> None:
+        """Change l'ordre de dessin."""
+        if layer != self.layer:
+            self.layer = layer
+            if self.shape is not None:
+                self.shape.group = self._render._layer(layer)
 
     def delete(self) -> None:
         """Retire l'ombre."""

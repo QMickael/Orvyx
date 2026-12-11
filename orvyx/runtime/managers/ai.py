@@ -258,7 +258,8 @@ class AIManager(Manager):
              ) -> pathfinding.Grid | None:
         """Grille de recherche de chemin du monde : cases de ``cell`` pixels,
         bloquées quand une boîte de demi-côtés ``clearance`` posée sur leur
-        centre touche un mur. Gardée en cache ; ``None`` sans physique ni carte."""
+        centre touche un mur (sur une carte à estrades, un mur de l'étage de
+        la case). Gardée en cache ; ``None`` sans physique ni carte."""
         physics = getattr(self.engine, "physics", None)
         world = getattr(self.engine, "world", None)
         bounds = world.bounds if world is not None else None
@@ -271,11 +272,14 @@ class AIManager(Manager):
         if grid is None:
             near = [(x0 - hw, y0 - hh, x1 + hw, y1 + hh) for x0, y0, x1, y1 in physics.wall_bounds()]
 
+            floor_of = world.floor_at if world.has_levels else None
+
             def blocked(x: float, y: float) -> bool:       # loin de tout mur : libre, sans requête
                 return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in near) \
-                    and physics.wall_in_box(x, y, hw, hh)
+                    and physics.wall_in_box(x, y, hw, hh,
+                                            floor_of(x, y) if floor_of is not None else None)
 
-            grid = self._grids[key] = pathfinding.Grid.build(bounds, cell, blocked)
+            grid = self._grids[key] = pathfinding.Grid.build(bounds, cell, blocked, floor_of)
         return grid
 
     def find_path(self, brain: BrainState, goal: tuple[float, float]

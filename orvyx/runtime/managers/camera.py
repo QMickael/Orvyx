@@ -195,11 +195,16 @@ class CameraManager(Manager):
         bx, by, bw, bh = self.bounds
         return _clamp_axis(x, bx, bw, vw, sx), _clamp_axis(y, by, bh, vh, sy)
 
-    def screen_to_world(self, sx: float, sy: float) -> Point:
-        """Point de la fenêtre (origine en bas à gauche, comme pyglet) vers le monde."""
+    def screen_to_world(self, sx: float, sy: float, lift: float = 0.0) -> Point:
+        """Point de la fenêtre (origine en bas à gauche, comme pyglet) vers le monde.
+
+        Args:
+            lift: hauteur du sol visé, en pixels du monde affiché (le dessus
+                d'une estrade, voir :mod:`orvyx.core.levels`).
+        """
         width, height = self.engine.view_size
         cx, cy = self.view_position
-        x, y = cx + (sx - width / 2) / self._zoom, cy - (sy - height / 2) / self._zoom
+        x, y = cx + (sx - width / 2) / self._zoom, cy - (sy - height / 2) / self._zoom + lift
         return self.projection.to_map(x, y) if self.projection is not None else (x, y)
 
     def world_to_screen(self, x: float, y: float, lift: float = 0.0) -> Point:
@@ -273,6 +278,10 @@ class CameraManager(Manager):
         self.projection = getattr(world, "projection", None)
         if self.projection is not None and bounds is not None:
             bounds = self.projection.screen_bounds(bounds)
+        if bounds is not None and world is not None and world.has_levels:
+            top = world.floor_lifts()[0][1]              # la plus haute estrade dépasse en haut
+            bx, by, bw, bh = bounds
+            bounds = (bx, by - top, bw, bh + top)
         self.bounds = bounds
 
 

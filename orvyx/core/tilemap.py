@@ -404,7 +404,7 @@ class TileLayer:
         c.locked     = self.locked
         c.offset_x   = self.offset_x
         c.offset_y   = self.offset_y
-        c.properties = dict(self.properties)
+        c.properties = copy.deepcopy(self.properties)
         c.data       = list(self.data)
         return c
 
@@ -489,7 +489,7 @@ class ObjectLayer:
         c = ObjectLayer(self.name, self.id, self.opacity, self.visible)
         c.locked     = self.locked
         c.color      = self.color
-        c.properties = dict(self.properties)
+        c.properties = copy.deepcopy(self.properties)
         c.objects    = [copy.deepcopy(o) for o in self.objects]
         return c
 
@@ -557,7 +557,7 @@ class ImageLayer:
         c.locked     = self.locked
         c.offset_x   = self.offset_x
         c.offset_y   = self.offset_y
-        c.properties = dict(self.properties)
+        c.properties = copy.deepcopy(self.properties)
         return c
 
 
@@ -1020,6 +1020,38 @@ class TilemapDocument:
 
         put(new)
         self._undo.push(UndoCommand(f"Solid tile {local}", lambda: put(old), lambda: put(new)))
+
+    def set_tile_stairs(self, tileset: TilesetRef, local: int, stairs: bool) -> None:
+        """Fait de la tuile ``local`` de ``tileset`` un escalier ou non (voir
+        :mod:`orvyx.core.levels`) ; annulable."""
+        from orvyx.core import levels
+        old, new = levels.is_stairs(tileset, local), bool(stairs)
+        if old == new:
+            return
+
+        def put(v):
+            levels.set_stairs(tileset, local, v)
+            self._mark_modified()
+
+        put(new)
+        self._undo.push(UndoCommand(f"Stairs tile {local}", lambda: put(old), lambda: put(new)))
+
+    def set_layer_level(self, layer, level: int) -> None:
+        """Donne au calque de tuiles ``layer`` le niveau ``level`` (estrades,
+        voir :mod:`orvyx.core.levels`) ; annulable."""
+        from orvyx.core import levels
+        old, new = copy.deepcopy(layer.properties), max(0, int(level))
+        if levels.layer_level(layer) == new:
+            return
+        levels.set_layer_level(layer, new)
+        after = copy.deepcopy(layer.properties)
+
+        def put(props):
+            layer.properties = copy.deepcopy(props)
+            self._mark_modified()
+
+        self._mark_modified()
+        self._undo.push(UndoCommand(f"Layer level {new}", lambda: put(old), lambda: put(after)))
 
     def remove_wangset(self, tileset: TilesetRef, wangset: WangSet) -> None:
         """Retire un ensemble de terrains du jeu de tuiles (annulable)."""

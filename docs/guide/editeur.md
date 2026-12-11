@@ -255,6 +255,16 @@ dans le jeu de tuiles ; sur la carte, leurs murs sont tracés en pointillés
 (des losanges en isométrique). Annulable ; c'est la propriété de tuile
 `solide` de Tiled, qui se règle aussi dans Tiled.
 
+### Estrades et escaliers
+
+Clic droit sur un calque de tuiles, **Niveau…** : 0 pour le sol, 1 et plus
+pour une **estrade** (chaque case peinte du calque est un sol à cette
+hauteur) ; le niveau s'affiche à côté du nom du calque. Sous **Tilesets**,
+**Escalier** fait de la tuile choisie un escalier, qui relie le niveau de
+son calque à celui du dessus. Les deux sont annulables, et ce sont les
+propriétés `niveau` (calque) et `escalier` (tuile) de Tiled. Ce que cela
+change en jeu : voir [Estrades et escaliers](moteur.md#cartes-isometriques).
+
 ### Objets tuiles
 
 L'outil **Objet tuile** (`J`) pose la tuile choisie dans **Tilesets** sur le

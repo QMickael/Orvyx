@@ -74,10 +74,21 @@ def set_solidity(tileset, local: int, value: float) -> None:
     solide). Écrit la propriété ``solide`` de Tiled, sans toucher le reste de
     la tuile (animation, autres propriétés…)."""
     value = max(0.0, min(1.0, float(value)))
+    prop = None
+    if value > 0.0:
+        prop = ({"name": SOLID_KEYS[0], "type": "bool", "value": True} if value >= 1.0
+                else {"name": SOLID_KEYS[0], "type": "float", "value": round(value, 3)})
+    set_tile_property(tileset, local, SOLID_KEYS, prop)
+
+
+def set_tile_property(tileset, local: int, keys: tuple[str, ...], prop: dict | None) -> None:
+    """Remplace les propriétés ``keys`` de la tuile ``local`` par ``prop``
+    (propriété de Tiled ``{"name", "type", "value"}`` ; ``None`` : les retire),
+    sans toucher le reste de la tuile. Une tuile qui n'a plus rien est retirée."""
     tiles = tileset.extra.setdefault("tiles", [])
     entry = _tile_entry(tileset, local)
     if entry is None:
-        if value <= 0.0:
+        if prop is None:
             if not tiles:
                 tileset.extra.pop("tiles", None)
             return
@@ -87,10 +98,9 @@ def set_solidity(tileset, local: int, value: float) -> None:
     raw = entry.get("properties") or []
     if isinstance(raw, dict):
         raw = [{"name": k, "type": "string", "value": v} for k, v in raw.items()]
-    raw = [p for p in raw if not (isinstance(p, dict) and p.get("name") in SOLID_KEYS)]
-    if value > 0.0:
-        raw.append({"name": SOLID_KEYS[0], "type": "bool", "value": True} if value >= 1.0
-                   else {"name": SOLID_KEYS[0], "type": "float", "value": round(value, 3)})
+    raw = [p for p in raw if not (isinstance(p, dict) and p.get("name") in keys)]
+    if prop is not None:
+        raw.append(prop)
     if raw:
         entry["properties"] = raw
     else:

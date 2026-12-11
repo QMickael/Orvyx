@@ -21,7 +21,12 @@ Chaque carte du monde apporte ses calques d'objets (voir :func:`is_collision_lay
   :mod:`orvyx.core.solid_tiles`) ;
 - les zones des autres calques deviennent des **zones** (capteurs), que le
   CollisionManager transforme en événements ; les points sont ignorés ;
-- le bord du monde (rectangle couvrant les cartes) est un mur.
+- le bord du monde (rectangle couvrant les cartes) est un mur ;
+- sur une carte à estrades (voir :mod:`orvyx.core.levels`), chaque **étage**
+  a ses murs : les cases où l'on ne va pas depuis lui. Ils ont leur catégorie
+  de filtre pymunk (:func:`floor_bit`) ; une entité ne heurte que ceux de son
+  étage (:meth:`PhysicsManager.set_floor`, que le WorldManager appelle quand
+  elle monte ou descend).
 
 Pour piloter un corps dynamique, :meth:`PhysicsManager.set_velocity` fixe sa
 vitesse *pendant* le pas, avant la résolution des contacts : imposée avant le
@@ -42,6 +47,7 @@ import pymunk
 from pymunk.autogeometry import convex_decomposition
 
 from orvyx.core import solid_tiles
+from orvyx.core.levels import MAX_FLOOR
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import ObjectLayer, TilemapObject
 from orvyx.runtime.managers.base import Manager
@@ -68,6 +74,28 @@ EDGE_THICKNESS = 32.0
 EDGE_NAME = "Bord du monde"
 #: Nom des murs des tuiles solides (calque et objet, dans les messages).
 SOLID_TILE_NAME = "Tuile solide"
+
+#: Nom des murs d'un étage (bord d'une estrade).
+LEVEL_WALL_NAME = "Niveau"
+#: Premier bit de catégorie des murs d'étage (les bits plus bas restent libres).
+FLOOR_SHIFT = 8
+#: Bits de tous les étages.
+ALL_FLOORS = ((1 << (MAX_FLOOR + 1)) - 1) << FLOOR_SHIFT
+
+
+def floor_bit(floor: int) -> int:
+    """Catégorie de filtre des murs de l'étage ``floor``."""
+    return 1 << (FLOOR_SHIFT + max(0, min(MAX_FLOOR, int(floor))))
+
+
+def floor_filter(floor: int | None) -> pymunk.ShapeFilter:
+    """Filtre d'une forme à l'étage ``floor`` : elle heurte les murs de cet
+    étage et pas ceux des autres (``None`` : d'aucun étage)."""
+    mask = pymunk.ShapeFilter.ALL_MASKS() & ~ALL_FLOORS
+    if floor is not None:
+        mask |= floor_bit(floor)
+    return pymunk.ShapeFilter(mask=mask)
+
 
 KIND_ENTITY = "entity"
 KIND_WALL = "wall"
@@ -285,11 +313,13 @@ class PhysicsManager(Manager):
 
     def obstacle(self, start: tuple[float, float], end: tuple[float, float],
                  radius: float = 0.0, *, ignore: tuple = (),
-                 kinds: tuple[str, ...] = (KIND_WALL, KIND_ENTITY)) -> Collidable | None:
+                 kinds: tuple[str, ...] = (KIND_WALL, KIND_ENTITY),
+                 floor: int | None = None) -> Collidable | None:
         """Premier obstacle sur le segment ``start`` → ``end`` (épaissi de
         ``radius``) : un mur ou une entité qui bloque, sauf les entités de
-        ``ignore`` ; ``None`` si la voie est libre. Les capteurs ne comptent pas."""
-        hits = self.space.segment_query(tuple(start), tuple(end), radius, pymunk.ShapeFilter())
+        ``ignore`` ; ``None`` si la voie est libre. Les capteurs ne comptent pas,
+        ni les murs d'étage, sauf ceux de ``floor``."""
+        hits = self.space.segment_query(tuple(start), tuple(end), radius, floor_filter(floor))
         for info in sorted(hits, key=lambda i: i.alpha):
             collidable = self._shapes.get(info.shape)
             if collidable is None or info.shape.sensor or collidable.kind not in kinds:
@@ -299,23 +329,28 @@ class PhysicsManager(Manager):
             return collidable
         return None
 
-    def line_of_sight(self, start: tuple[float, float], end: tuple[float, float]) -> bool:
-        """Aucun mur entre ``start`` et ``end`` ?"""
-        return self.obstacle(start, end, kinds=(KIND_WALL,)) is None
+    def line_of_sight(self, start: tuple[float, float], end: tuple[float, float],
+                      floor: int | None = None) -> bool:
+        """Aucun mur entre ``start`` et ``end`` (ni mur de l'étage ``floor``) ?"""
+        return self.obstacle(start, end, kinds=(KIND_WALL,), floor=floor) is None
 
     def wall_bounds(self) -> list[tuple[float, float, float, float]]:
-        """Rectangles englobants ``(gauche, haut, droite, bas)`` des murs."""
+        """Rectangles englobants ``(gauche, haut, droite, bas)`` des murs (ceux
+        des étages compris)."""
         return [(info.left, info.bottom, info.right, info.top)
                 for shape, collidable in self._shapes.items()
                 if collidable.kind == KIND_WALL and not shape.sensor
                 for info in (shape.cache_bb(),)]
 
-    def wall_in_box(self, x: float, y: float, half_width: float, half_height: float) -> bool:
+    def wall_in_box(self, x: float, y: float, half_width: float, half_height: float,
+                    floor: int | None = None) -> bool:
         """Un mur touche-t-il le rectangle centré sur ``(x, y)``, de demi-côtés
-        ``half_width`` et ``half_height`` ?"""
+        ``half_width`` et ``half_height`` ? Les murs d'étage ne comptent que
+        pour ``floor``."""
         body = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
         body.position = (x, y)
         box = pymunk.Poly.create_box(body, (2 * max(0.01, half_width), 2 * max(0.01, half_height)))
+        box.filter = floor_filter(floor)
         for info in self.space.shape_query(box):
             collidable = self._shapes.get(info.shape)
             if collidable is not None and collidable.kind == KIND_WALL and not info.shape.sensor:
@@ -330,6 +365,16 @@ class PhysicsManager(Manager):
             if collidable is not None and collidable not in found:
                 found.append(collidable)
         return found
+
+    def set_floor(self, entity: EntityData, floor: int) -> bool:
+        """Met l'entité à l'étage ``floor`` : elle ne heurte plus que les murs
+        de cet étage. ``False`` si elle n'a pas de corps."""
+        body = self.body_of(entity)
+        if body is None:
+            return False
+        for shape in body.shapes:
+            shape.filter = floor_filter(floor)
+        return True
 
     # --- entités ----------------------------------------------------------
 
@@ -383,6 +428,10 @@ class PhysicsManager(Manager):
             physics_body.shapes.append(self._configure(shape, circle.props, friction, elasticity))
         # Un capteur ne bloque rien : l'entité n'est un capteur que si tous ses colliders le sont.
         collidable.sensor = bool(physics_body.shapes) and all(s.sensor for s in physics_body.shapes)
+        world = getattr(self.engine, "world", None)
+        floor = world.floor_of(entity) if world is not None and world.has_levels else 0
+        for shape in physics_body.shapes:
+            shape.filter = floor_filter(floor)
         self.space.add(body, *physics_body.shapes)
         for shape in physics_body.shapes:
             self._shapes[shape] = collidable
@@ -398,10 +447,14 @@ class PhysicsManager(Manager):
 
     def _follow_entities(self) -> None:
         """Les entités déplacées hors de la physique (script, téléportation)
-        emmènent leur corps."""
+        emmènent leur corps (et changent d'étage si elles sont téléportées)."""
+        world = getattr(self.engine, "world", None)
         for physics_body in self.bodies.values():
             entity = physics_body.entity
             if (entity.x, entity.y) != physics_body.last:
+                floor = world.moved(entity, physics_body.last) if world is not None else None
+                if floor is not None:                   # téléportée sur une estrade, ou en bas
+                    self.set_floor(entity, floor)
                 physics_body.body.position = (entity.x, entity.y)
                 physics_body.last = (entity.x, entity.y)
                 if not physics_body.dynamic:
@@ -436,8 +489,21 @@ class PhysicsManager(Manager):
             for n, (x, y, w, h) in enumerate(solid_tiles.solid_rects(loaded.document), 1):
                 wall = TilemapObject(-n, SOLID_TILE_NAME, "rect", x, y, w, h)
                 self._add_map_object(wall, SOLID_TILE_NAME, True, loaded.to_world)
+            if loaded.levels is not None:
+                self._add_floor_walls(loaded)
         if bounds is not None:
             self._add_edges(bounds)
+        if world.has_levels:                           # les corps déjà là prennent leur étage
+            for body in self.bodies.values():
+                self.set_floor(body.entity, world.floor_of(body.entity))
+
+    def _add_floor_walls(self, loaded) -> None:
+        """Murs de chaque étage de la carte ``loaded`` (voir :mod:`orvyx.core.levels`)."""
+        for floor in range(loaded.levels.top + 2):
+            for n, (x, y, w, h) in enumerate(loaded.levels.blocked_rects(floor), 1):
+                wall = TilemapObject(-n, LEVEL_WALL_NAME, "rect", x, y, w, h)
+                for shape in self._add_map_object(wall, LEVEL_WALL_NAME, True, loaded.to_world):
+                    shape.filter = pymunk.ShapeFilter(categories=floor_bit(floor))
 
     def _add_edges(self, bounds) -> None:
         """Murs autour du rectangle ``bounds``, à l'extérieur."""
@@ -456,12 +522,13 @@ class PhysicsManager(Manager):
         self.map_collidables.append(collidable)
 
     def _add_map_object(self, obj: TilemapObject, layer: str, wall: bool,
-                        to_world: Callable[[float, float], tuple[float, float]]) -> None:
+                        to_world: Callable[[float, float], tuple[float, float]]
+                        ) -> list[pymunk.Shape]:
         """Mur ou zone pour ``obj`` ; ``to_world`` place un point de la carte
-        dans le monde (échelle et rotation de la carte)."""
+        dans le monde (échelle et rotation de la carte). Rend ses formes."""
         outline = _outline(obj)
         if outline is None:
-            return
+            return []
         points = [to_world(px, py) for px, py in outline]
         kind = KIND_WALL if wall else KIND_ZONE
         collidable = Collidable(kind, obj.name, map_object=obj, layer=layer, sensor=not wall)
@@ -473,6 +540,7 @@ class PhysicsManager(Manager):
         if shapes:
             self.space.add(*shapes)
             self.map_collidables.append(collidable)
+        return shapes
 
 
 def _outline(obj: TilemapObject) -> list[tuple[float, float]] | None:

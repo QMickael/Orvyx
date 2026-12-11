@@ -31,7 +31,7 @@ from orvyx.runtime.project import Project  # noqa: E402
 
 def test_proprietes_de_tuile_au_format_de_tiled():
     doc = iso_template.build_map()
-    sol, decor = doc.tilesets
+    sol, decor = doc.tilesets[:2]
     assert solid_tiles.solidity(sol, iso_template.WATER - 1) == 1.0
     assert solid_tiles.solidity(sol, iso_template.GRASS - 1) == 0.0
     assert solid_tiles.solidity(decor, 0) == iso_template.TRUNK
@@ -147,7 +147,7 @@ def test_le_decor_s_estompe_devant_le_heros(tmp_path):
     # Juste derrière l'arbre (3, 4) : son image le cache.
     engine = _engine(_projet(tmp_path, (3 * 32 + 10, 4 * 32 + 2)))
     x, y, _, _ = engine.render.projection.tile_image_rect(3, 4, 64, 96)
-    arbre = next(d for d, _ in engine.world.faders if (d.x, d.y) == (x, y))
+    arbre = next(d for d, _, _ in engine.world.faders if (d.x, d.y) == (x, y))
     _tick(engine, 0.5)
     assert arbre.opacity == pytest.approx(FADE_OPACITY)
     # Le héros s'éloigne (vers le haut de l'écran) : l'arbre revient.
@@ -157,14 +157,15 @@ def test_le_decor_s_estompe_devant_le_heros(tmp_path):
     _tick(engine, 0.5)
     assert arbre.opacity == pytest.approx(1.0)
     # Le sol ne s'estompe jamais.
-    assert all(d.layer >= 1000 for d, _ in engine.world.faders)
+    assert all(d.layer >= 1000 for d, _, _ in engine.world.faders)
 
 
 def test_estomper_se_coupe_par_calque(tmp_path):
     root = _projet(tmp_path, (3 * 32 + 10, 4 * 32 + 2))
     path = root / iso_template.MAP_FILE
     doc = TilemapDocument.load_file(path)
-    doc.layers[1].properties = [{"name": "estomper", "type": "bool", "value": False}]
+    for calque in doc.layers[1:3]:                           # l'estrade et le décor
+        calque.properties = [{"name": "estomper", "type": "bool", "value": False}]
     doc.save(path)
     engine = _engine(root)
     assert engine.world.faders == []
