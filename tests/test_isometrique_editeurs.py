@@ -56,7 +56,8 @@ def test_creer_un_projet_isometrique(tmp_path):
     assert data["engine"]["view"] == "isometric" and data["engine"]["gravity"] is False
     carte = TilemapDocument.load_file(root / iso_template.MAP_FILE)
     assert carte.orientation == "isometric" and (carte.width, carte.tile_width) == (16, 64)
-    assert [c.name for c in carte.layers] == ["Sol", "Décor", "Collisions", "Événements"]
+    assert [c.name for c in carte.layers] == ["Sol", "Estrade", "Décor", "Collisions",
+                                               "Événements"]
     for image in (iso_template.GROUND_IMAGE, iso_template.DECOR_IMAGE,
                   iso_template.PLAYER_IMAGE, iso_template.NPC_IMAGE):
         assert (root / image).is_file()

@@ -97,7 +97,7 @@ def test_objet_tuile_trie_selon_son_emprise(tmp_path):
     root = _projet(tmp_path, (3.2 * TH, 6.1 * TH))
     _avec_maison(root)
     engine = _engine(root)
-    (maison, emprise, defaut), = engine.world.footprints
+    (maison, emprise, defaut, _), = [f for f in engine.world.footprints if f[3] == 0]
     assert emprise == (3 * TH, 5 * TH, 3 * TH, TH)
     heros = _joueur(engine)
     _tick(engine, 1 / 60)

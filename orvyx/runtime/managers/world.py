@@ -26,6 +26,15 @@ tuiles posées dans les calques d'objets sont dessinées aussi. En orthogonal,
 à la place de leur calque, de haut en bas ; en isométrique, triées avec les
 entités selon leur **emprise au sol** : la profondeur du point de l'emprise
 le plus proche d'un personnage qu'elles recouvrent dit qui passe devant.
+
+**Hauteur** (voir :mod:`orvyx.core.levels`) : sur une carte qui a des
+estrades et des escaliers, le manager suit l'**étage** de chaque entité qui a
+un corps (:meth:`WorldManager.floor_of`) : il change quand elle passe sur une
+case d'un autre étage où elle peut aller, et la physique ne la laisse aller
+que là (ses murs suivent son étage). Son image monte de la hauteur de son
+niveau (:meth:`WorldManager.lift_of`) ; les tuiles des estrades et des
+escaliers sont triées comme les objets tuiles, et passent derrière un
+personnage qui se tient dessus.
 """
 
 from __future__ import annotations
@@ -36,6 +45,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from orvyx.core.isometric import IsoProjection, is_isometric
+from orvyx.core.levels import LevelMap, is_stairs, layer_level
+from orvyx.core.solid_tiles import solidity
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tile_objects import footprint, nearest_point
 from orvyx.core.tilemap import (
@@ -98,6 +109,9 @@ class TileDraw:
     fades: bool = False
     #: Objet tuile isométrique : son emprise au sol dans le monde (tri).
     footprint: Rect | None = None
+    #: Étage de la tuile (sol d'une estrade, escalier) : un personnage qui s'y
+    #: tient passe devant (voir :mod:`orvyx.core.levels`).
+    floor: int = 0
 
     @property
     def centered(self) -> bool:
@@ -121,6 +135,7 @@ class LoadedMap:
         scale: échelle ``(x, y)`` du Transform.
         rotation: degrés, sens horaire, autour de :attr:`origin`.
         projection: projection de l'écran (carte isométrique), ``None`` sinon.
+        levels: estrades et escaliers de la carte, ``None`` si elle n'en a pas.
     """
 
     entity: EntityData
@@ -132,6 +147,7 @@ class LoadedMap:
     scale: tuple[float, float] = (1.0, 1.0)
     rotation: float = 0.0
     projection: IsoProjection | None = None
+    levels: LevelMap | None = None
 
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         """Point ``(x, y)`` de la carte (pixels de la carte) → point du monde."""
@@ -142,6 +158,21 @@ class LoadedMap:
             cos, sin = math.cos(a), math.sin(a)
             px, py = px * cos - py * sin, px * sin + py * cos
         return self.origin[0] + px, self.origin[1] + py
+
+    def to_map(self, x: float, y: float) -> tuple[float, float]:
+        """Point du monde → point de la carte (inverse de :meth:`to_world`)."""
+        px, py = x - self.origin[0], y - self.origin[1]
+        if self.rotation:
+            a = math.radians(-self.rotation)
+            cos, sin = math.cos(a), math.sin(a)
+            px, py = px * cos - py * sin, px * sin + py * cos
+        sx, sy = self.scale
+        return px / (sx or 1.0), py / (sy or 1.0)
+
+    def contains(self, x: float, y: float) -> bool:
+        """Le point du monde ``(x, y)`` est-il sur la carte ?"""
+        bx, by, bw, bh = self.bounds
+        return bx <= x < bx + bw and by <= y < by + bh
 
     def object_center(self, obj: TilemapObject) -> tuple[float, float]:
         """Centre de ``obj`` dans le monde (un point : sa position). Comme
@@ -176,10 +207,12 @@ class WorldManager(Manager):
         self.maps: list[LoadedMap] = []
         self.draws: list[TileDraw] = []
         self.projection: IsoProjection | None = None
-        #: Tuiles qui peuvent s'estomper : (image, opacité du calque).
-        self.faders: list[tuple[object, float]] = []
-        #: Objets tuiles isométriques : (image, emprise dans le monde, ordre par défaut).
-        self.footprints: list[tuple[object, Rect, int]] = []
+        #: Tuiles qui peuvent s'estomper : (image, opacité du calque, étage).
+        self.faders: list[tuple[object, float, int]] = []
+        #: Objets tuiles isométriques : (image, emprise dans le monde, ordre par défaut, étage).
+        self.footprints: list[tuple[object, Rect, int, int]] = []
+        #: Étage de chaque entité qui a un corps, par uid (cartes à estrades).
+        self.floors: dict[str, int] = {}
 
     def setup(self) -> None:
         """S'abonne au chargement des scènes."""
@@ -198,6 +231,7 @@ class WorldManager(Manager):
         self.draws.clear()
         self.faders.clear()
         self.footprints.clear()
+        self.floors.clear()
         self.projection = None
         if render is not None:
             render.projection = None
@@ -238,25 +272,114 @@ class WorldManager(Manager):
                     drawable.set_style(rotation=draw.rotation)
                     drawable.set_flip(draw.flip_x, draw.flip_y)
                 if draw.fades:
-                    self.faders.append((drawable, draw.opacity))
+                    self.faders.append((drawable, draw.opacity, draw.floor))
                 if draw.footprint is not None:
-                    self.footprints.append((drawable, draw.footprint, draw.layer))
+                    self.footprints.append((drawable, draw.footprint, draw.layer, draw.floor))
         self.engine.events.emit("world.loaded", self.bounds)
+
+    # --- hauteur -------------------------------------------------------------
+
+    @property
+    def has_levels(self) -> bool:
+        """Une carte de la scène a-t-elle des estrades ou des escaliers ?"""
+        return any(m.levels is not None for m in self.maps)
+
+    def levels_at(self, x: float, y: float) -> tuple[LoadedMap, LevelMap] | None:
+        """Carte à estrades sous le point du monde ``(x, y)``, et ses étages."""
+        for loaded in self.maps:
+            if loaded.levels is not None and loaded.contains(x, y):
+                return loaded, loaded.levels
+        return None
+
+    def floor_at(self, x: float, y: float) -> int:
+        """Étage de la case sous le point du monde ``(x, y)`` (0 hors des estrades)."""
+        found = self.levels_at(x, y)
+        if found is None:
+            return 0
+        loaded, levels = found
+        return levels.floor_at(*loaded.to_map(x, y))
+
+    def floor_of(self, entity: EntityData) -> int:
+        """Étage de ``entity`` : celui où elle est montée, sinon celui de sa case."""
+        floor = self.floors.get(entity.uid)
+        if floor is None:
+            floor = self.floors[entity.uid] = self.floor_at(entity.x, entity.y)
+        return floor
+
+    def lift_of(self, entity: EntityData) -> float:
+        """Hauteur à l'écran de l'image de ``entity`` (pixels du monde affiché)."""
+        found = self.levels_at(entity.x, entity.y)
+        if found is None:
+            return 0.0
+        loaded, levels = found
+        return levels.lift(*loaded.to_map(entity.x, entity.y), self.floor_of(entity)) * loaded.scale[1]
+
+    def floor_lifts(self) -> list[tuple[int, float]]:
+        """Sols des estrades, du plus haut au plus bas : ``(étage, hauteur à
+        l'écran)`` ; le sol 0 en dernier."""
+        found = {0: 0.0}
+        for loaded in self.maps:
+            if loaded.levels is None:
+                continue
+            for floor in range(2, loaded.levels.top + 1, 2):
+                found.setdefault(floor, loaded.levels.height * floor / 2 * loaded.scale[1])
+        return sorted(found.items(), reverse=True)
+
+    def _climb(self) -> None:
+        """Change l'étage des entités passées sur une case d'un autre étage
+        où elles peuvent aller (la physique suit)."""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None:
+            return
+        for body in list(physics.bodies.values()):
+            entity = body.entity
+            current = self.floor_of(entity)
+            found = self.levels_at(entity.x, entity.y)
+            if found is None:
+                continue
+            loaded, levels = found
+            floor = levels.next_floor(*loaded.to_map(entity.x, entity.y), current)
+            if floor != current:
+                self.floors[entity.uid] = floor
+                physics.set_floor(entity, floor)
+
+    def moved(self, entity: EntityData, old: tuple[float, float]) -> int | None:
+        """Une entité a été déplacée hors de la physique (porte, script) depuis
+        ``old`` : plus d'une case d'un coup, c'est une téléportation, et elle
+        prend l'étage de sa nouvelle case. Rend son nouvel étage, ``None``
+        s'il ne change pas."""
+        found = self.levels_at(entity.x, entity.y) if self.has_levels else None
+        if found is None:
+            return None
+        loaded, levels = found
+        step = max(levels.cell) * max(abs(v) for v in loaded.scale)
+        if math.hypot(entity.x - old[0], entity.y - old[1]) <= step:
+            return None
+        floor = levels.floor_at(*loaded.to_map(entity.x, entity.y))
+        if floor == self.floor_of(entity):
+            return None
+        self.floors[entity.uid] = floor
+        return floor
 
     # --- tuiles estompées ---------------------------------------------------
 
     def update(self, dt: float) -> None:
-        """Trie les objets tuiles avec les personnages, estompe les tuiles
-        triées qui cachent un joueur (isométrique)."""
+        """Suit l'étage des entités (estrades), trie les objets tuiles avec les
+        personnages, estompe les tuiles triées qui cachent un joueur (isométrique)."""
+        if self.has_levels:
+            self._climb()
         if self.footprints:
             self._sort_footprints()
         if not self.faders:
             return
-        players = [_rect(actor.drawable) for actor in self._players()]
+        players = [(*_rect(actor.drawable), self.floors.get(actor.entity.uid, 0))
+                   for actor in self._players()]
         step = FADE_SPEED * max(0.0, dt)
-        for drawable, base in self.faders:
+        for drawable, base, floor in self.faders:
+            # Le sol d'une estrade ne s'estompe pas devant qui marche dessus.
             hides = any(_overlaps(_rect(drawable), rect) and drawable.layer > layer
-                        for rect, layer in players)
+                        and not (floor and standing >= floor)
+                        for rect, layer, standing in players)
             goal = base * FADE_OPACITY if hides else base
             if abs(drawable.opacity - goal) > 1e-6:
                 value = (min(goal, drawable.opacity + step) if goal > drawable.opacity
@@ -269,15 +392,15 @@ class WorldManager(Manager):
         from orvyx.runtime.sprites import sorted_layer
 
         entities = getattr(self.engine, "entities", None)
-        actors = [(_rect(a.drawable)[0], a.entity) for a in
+        actors = [(_rect(a.drawable)[0], a.entity, self.floors.get(a.entity.uid, 0)) for a in
                   sorted(entities.actors if entities is not None else (),
                          key=lambda a: a.kind != "player")      # le joueur d'abord
                   if a.drawable is not None]
         depth = self.projection.depth
-        for drawable, rect, default in self.footprints:
+        for drawable, rect, default, floor in self.footprints:
             order = default
             box = _rect(drawable)
-            for screen, entity in actors:
+            for screen, entity, standing in actors:
                 if not _overlaps(box, screen):
                     continue
                 px, py = float(entity.x), float(entity.y)
@@ -285,8 +408,8 @@ class WorldManager(Manager):
                 order, actor = sorted_layer(mine), sorted_layer(theirs)
                 if mine > theirs:
                     order = max(order, actor + 1)
-                elif mine < theirs:
-                    order = min(order, actor - 1)
+                elif mine < theirs or standing >= floor:     # il est dessus : devant
+                    order = min(order, actor - 2)            # (son ombre entre les deux)
                 break
             if drawable.layer != order:
                 drawable.set_layer(order)
@@ -321,6 +444,8 @@ class WorldManager(Manager):
             loaded.projection = IsoProjection(float(document.tile_width),
                                               float(document.tile_height))
             w, h = loaded.projection.map_size(document.width, document.height)
+        levels = LevelMap(document)
+        loaded.levels = levels if levels.active else None
         corners = [loaded.to_world(x, y) for x, y in ((0, 0), (w, 0), (w, h), (0, h))]
         x0, y0 = min(c[0] for c in corners), min(c[1] for c in corners)
         x1, y1 = max(c[0] for c in corners), max(c[1] for c in corners)
@@ -387,6 +512,7 @@ class WorldManager(Manager):
             if isinstance(lay, TileLayer):
                 sort = _sorted(lay, default=not first_tiles)
                 first_tiles = False
+                level = layer_level(lay)
                 for ty in range(lay.height):
                     for tx in range(lay.width):
                         raw = lay.get(tx, ty)
@@ -404,14 +530,19 @@ class WorldManager(Manager):
                             cx, cy = loaded.to_world((tx + 0.5) * iso.tile_height,
                                                      (ty + 0.5) * iso.tile_height)
                             order = sorted_layer(iso.depth(cx, cy))
+                        cell, floor = None, 0
+                        if sort and loaded.levels is not None:
+                            cell, floor = self._floor_tile(loaded, tileset, raw, level, tx, ty)
                         image = self.engine.resources.resolve(tileset.image, folder)
                         if angle or flip_x or flip_y:
                             self.draws.append(TileDraw(image, region, x + w / 2, y + h / 2, w, h,
                                                        order, opacity, angle, flip_x, flip_y,
-                                                       projected=False, fades=fades))
+                                                       projected=False, fades=fades,
+                                                       footprint=cell, floor=floor))
                         else:
                             self.draws.append(TileDraw(image, region, x, y, w, h, order, opacity,
-                                                       projected=False, fades=fades))
+                                                       projected=False, fades=fades,
+                                                       footprint=cell, floor=floor))
             elif isinstance(lay, ImageLayer) and lay.image:
                 image_path = self.engine.resources.resolve(lay.image, folder)
                 image = self.engine.resources.image(image_path)
@@ -422,6 +553,25 @@ class WorldManager(Manager):
                                            projected=False))
             layer += 1
         return layer
+
+    @staticmethod
+    def _floor_tile(loaded: LoadedMap, tileset, raw: int, level: int, tx: int,
+                    ty: int) -> tuple[Rect | None, int]:
+        """Emprise (sa case, dans le monde) et étage d'une tuile qui fait un
+        sol : un escalier, ou une tuile non solide d'un calque de niveau (le
+        dessus d'une estrade ; un arbre posé dessus reste trié par son centre).
+        ``(None, 0)`` pour les autres."""
+        local = tileset.gid_to_local(raw)
+        if is_stairs(tileset, local):
+            floor = 2 * level + 1
+        elif level and solidity(tileset, local) <= 0.0:
+            floor = 2 * level
+        else:
+            return None, 0
+        th = loaded.projection.tile_height
+        (x0, y0), (x1, y1) = loaded.to_world(tx * th, ty * th), loaded.to_world((tx + 1) * th,
+                                                                             (ty + 1) * th)
+        return (min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)), floor
 
     def _object_draws(self, loaded: LoadedMap, lay: ObjectLayer, layer: int) -> int:
         """Images des objets tuiles du calque ``lay`` ; renvoie leur nombre.

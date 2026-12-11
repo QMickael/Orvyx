@@ -406,6 +406,29 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   elle, à côté ou devant il passe devant, même quand l'emprise est longue et
   étroite. Ils s'estompent comme le décor.
 
+**Estrades et escaliers** (hauteur) : un calque de tuiles qui a la
+propriété `niveau` (entier, 1 et plus) est un **niveau** : chacune de ses
+cases peintes est un sol à cette hauteur (une estrade, un toit). Une tuile
+qui a la propriété `escalier` relie le niveau de son calque (0 sans
+propriété) à celui du dessus. Dans le jeu :
+
+- on ne monte et ne descend que par les escaliers : le bord d'une estrade
+  est un mur, d'en bas comme d'en haut ;
+- un personnage sur une estrade est dessiné plus haut (son ombre aussi), et
+  de plus en plus haut en montant l'escalier ; il passe devant le bloc qui
+  le porte, et ce bloc ne s'estompe pas sous ses pieds ;
+- la recherche de chemin (IA, déplacement à la souris) passe par les
+  escaliers, et un clic sur le dessus d'une estrade vise l'estrade ;
+- la hauteur d'un niveau à l'écran est la propriété de carte
+  `hauteur_niveau` (pixels), par défaut la hauteur d'une case : un bloc de
+  64 × 64 sur des cases de 64 × 32 a son dessus juste là.
+
+Le calque de niveau n'est pas décalé : ses tuiles se dessinent comme les
+autres (le bloc d'estrade porte lui-même ses côtés). Ce qui est posé *sur*
+l'estrade (un arbre) va dans un calque de même niveau, décalé vers le haut
+de la hauteur du niveau (décalage vertical du calque, comme dans Tiled).
+Le modèle isométrique a une petite estrade et son escalier.
+
 **Déplacement à la souris** (sur toute carte) : avec **Déplacement à la
 souris** (composant Contrôle du joueur, coché dans le modèle isométrique), un
 clic sur la carte y envoie le joueur, qui contourne les murs (la recherche de

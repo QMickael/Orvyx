@@ -113,6 +113,7 @@ ICONS: dict[str, str] = {
     "tool.point":     "mdi.map-marker-outline",
     "tool.polygon":   "mdi.vector-polygon",
     "tool.tile":      "mdi.image-plus",
+    "layer.level":    "mdi.stairs-up",
     "tool.selection": "mdi.selection",
     "tool.dither":    "fa5s.chess-board",
     "sym.horizontal": "fa5s.arrows-alt-h",

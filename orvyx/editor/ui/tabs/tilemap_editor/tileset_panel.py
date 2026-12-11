@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from orvyx.core import solid_tiles
+from orvyx.core import levels, solid_tiles
 from orvyx.editor.ui.common.metrics import Spacing
 
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
@@ -310,6 +310,9 @@ class TilesetPanel(OrvyxDockWidget):
         self.solid_size.valueChanged.connect(self._on_solid_edited)
         solid_row.addWidget(self.solid_check)
         solid_row.addWidget(self.solid_size)
+        self.stairs_check = QCheckBox()
+        self.stairs_check.toggled.connect(self._on_stairs_edited)
+        solid_row.addWidget(self.stairs_check)
         solid_row.addStretch(1)
         lo.addLayout(solid_row)
         self._solid_busy = False
@@ -350,6 +353,10 @@ class TilesetPanel(OrvyxDockWidget):
             self.solid_size.setToolTip(translate(
                 "TileMapEd", "Footprint: the side of the wall, centred in the cell "
                 "(100 %: the whole cell; less: a tree trunk)."))
+            self.stairs_check.setText(translate("TileMapEd", "Stairs"))
+            self.stairs_check.setToolTip(translate(
+                "TileMapEd", "The chosen tile is a staircase: it links the level of its "
+                "layer to the one above (layer menu: Level)."))
         for view in self._views:
             view.update()  # redessine « Aucun tileset chargé » si pertinent
 
@@ -376,6 +383,9 @@ class TilesetPanel(OrvyxDockWidget):
         self.solid_check.setChecked(value > 0.0)
         self.solid_size.setValue(round(value * 100) if value > 0.0 else 100)
         self.solid_size.setEnabled(value > 0.0)
+        self.stairs_check.setEnabled(local is not None)
+        self.stairs_check.setChecked(ts is not None and local is not None
+                                     and levels.is_stairs(ts, local))
         self._solid_busy = False
         for view in self._views:
             view.update()
@@ -395,6 +405,21 @@ class TilesetPanel(OrvyxDockWidget):
         if self._solid_busy:
             return
         self.set_solid(self.solid_size.value() / 100 if self.solid_check.isChecked() else 0.0)
+
+    def set_stairs(self, stairs: bool) -> bool:
+        """Fait de la tuile choisie un escalier ou non (voir
+        :mod:`orvyx.core.levels`) ; annulable. ``False`` sans tuile choisie."""
+        ts, local = self.current_tileset(), self.selected_local()
+        if ts is None or local is None:
+            return False
+        self._doc.set_tile_stairs(ts, local, stairs)
+        self.refresh_solid()
+        self.edited.emit()
+        return True
+
+    def _on_stairs_edited(self, checked: bool) -> None:
+        if not self._solid_busy:
+            self.set_stairs(checked)
 
     # ── document ──────────────────────────────────────────────────────────
 

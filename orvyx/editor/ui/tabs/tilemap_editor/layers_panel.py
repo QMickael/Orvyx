@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
     QSlider, QToolButton, QVBoxLayout, QWidget,
 )
 
+from orvyx.core.levels import MAX_FLOOR, layer_level
+from orvyx.core.tilemap import TileLayer
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
@@ -76,6 +78,7 @@ class LayerItem(QWidget):
     lock_toggled        = Signal(int)
     opacity_changed     = Signal(int, float)   # (layer_idx, opacity 0-1)
     rename_requested    = Signal(int)
+    level_requested     = Signal(int)
     item_clicked        = Signal(int)
     duplicate_requested = Signal(int)
     delete_requested    = Signal(int)
@@ -106,7 +109,7 @@ class LayerItem(QWidget):
         self._lock_btn = self._toggle_button(getattr(layer, "locked", False), self._on_lock)
         lo.addWidget(self._lock_btn)
 
-        self._name_lbl = QLabel(layer.name)
+        self._name_lbl = QLabel(self._label())
         self._name_lbl.setObjectName("layer_name")
         self._name_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         lo.addWidget(self._name_lbl, 1)
@@ -120,6 +123,14 @@ class LayerItem(QWidget):
 
         self.retranslate()
         self.apply_theme()
+
+    def _label(self) -> str:
+        """Nom affiché : celui du calque, et son niveau s'il en a un (estrades)."""
+        level = layer_level(self._layer)
+        if not level:
+            return self._layer.name
+        return translate("TileMapEd", "{name} (level {level})").format(
+            name=self._layer.name, level=level)
 
     def _toggle_button(self, checked: bool, slot) -> QToolButton:
         btn = QToolButton()
@@ -187,8 +198,8 @@ class LayerItem(QWidget):
         self.apply_theme()
 
     def refresh(self) -> None:
-        """Relit le calque : nom, visibilité, verrou, opacité."""
-        self._name_lbl.setText(self._layer.name)
+        """Relit le calque : nom (et niveau), visibilité, verrou, opacité."""
+        self._name_lbl.setText(self._label())
         self._vis_btn.setChecked(self._layer.visible)
         self._lock_btn.setChecked(getattr(self._layer, "locked", False))
         self._opacity_slider.setValue(int(self._layer.opacity * 100))
@@ -228,6 +239,9 @@ class LayerItem(QWidget):
         menu.setStyleSheet(context_menu_css(t))
         act_rename = menu.addAction(t.get_icon("item.rename"), translate("TileMapEd", "Rename"))
         act_dup    = menu.addAction(t.get_icon("file.copy"), translate("TileMapEd", "Duplicate"))
+        act_level = None
+        if isinstance(self._layer, TileLayer):
+            act_level = menu.addAction(t.get_icon("layer.level"), translate("TileMapEd", "Level…"))
         menu.addSeparator()
         act_del    = menu.addAction(t.get_icon("edit.delete", "danger"), translate("TileMapEd", "Delete"))
         action = menu.exec(self.mapToGlobal(event.pos()))
@@ -235,6 +249,8 @@ class LayerItem(QWidget):
             self.rename_requested.emit(self.layer_idx)
         elif action is act_dup:
             self.duplicate_requested.emit(self.layer_idx)
+        elif action is not None and action is act_level:
+            self.level_requested.emit(self.layer_idx)
         elif action is act_del:
             self.delete_requested.emit(self.layer_idx)
 
@@ -342,6 +358,7 @@ class LayersPanel(OrvyxDockWidget):
                 item.lock_toggled.connect(lambda i: self.layers_changed.emit())
                 item.opacity_changed.connect(lambda i, v: self.layers_changed.emit())
                 item.rename_requested.connect(self._on_rename)
+                item.level_requested.connect(self._on_level)
                 item.item_clicked.connect(self._select)
                 item.duplicate_requested.connect(self._on_duplicate_layer)
                 item.delete_requested.connect(self._on_del_layer)
@@ -436,6 +453,34 @@ class LayersPanel(OrvyxDockWidget):
             layer.name = name.strip()
             self._items[idx].refresh()
             self.layers_changed.emit()
+
+    def refresh_items(self) -> None:
+        """Relit chaque calque (après une annulation : nom, niveau…)."""
+        for item in self._items:
+            item.refresh()
+
+    def _on_level(self, idx: int) -> None:
+        """Demande le niveau du calque (estrades, voir :mod:`orvyx.core.levels`)."""
+        if self._doc is None:
+            return
+        layer = self._doc.layer_at(idx)
+        if not isinstance(layer, TileLayer):
+            return
+        level, ok = QInputDialog.getInt(
+            self, translate("TileMapEd", "Layer level"),
+            translate("TileMapEd", "Level (0: the ground; 1 and more: a platform):"),
+            layer_level(layer), 0, MAX_FLOOR // 2)
+        if ok:
+            self.set_level(idx, level)
+
+    def set_level(self, idx: int, level: int) -> None:
+        """Donne au calque ``idx`` le niveau ``level`` (annulable)."""
+        layer = self._doc.layer_at(idx) if self._doc is not None else None
+        if not isinstance(layer, TileLayer):
+            return
+        self._doc.set_layer_level(layer, level)
+        self._items[idx].refresh()
+        self.layers_changed.emit()
 
     def _on_move_up(self) -> None:
         idx = self._active_idx

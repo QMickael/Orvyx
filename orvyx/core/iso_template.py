@@ -10,8 +10,12 @@ on choisit la vue isométrique (pur Python, sans Qt).
   (herbe et eau, avec une rive de sable). Les coins d'une case sont ses
   sommets : haut, droite, bas, gauche du losange. Le pinceau de terrain de
   TileMapEd s'en sert dès l'ouverture du projet ;
+- un jeu de tuiles de **relief** (64 × 64) : un bloc d'estrade et un
+  escalier (propriété ``escalier``, voir :mod:`orvyx.core.levels`) ;
 - une carte ``maps/main.tmj`` de 16 × 16 cases d'orientation ``isometric`` :
-  calques « Sol » (le chemin et la mare sont peints avec les terrains) et « Décor », « Collisions » et « Événements » (vides).
+  calques « Sol » (le chemin et la mare sont peints avec les terrains),
+  « Estrade » (niveau 1 : une estrade de 3 × 3 cases, son escalier est dans
+  « Décor ») et « Décor », « Collisions » et « Événements » (vides).
   Les murs viennent des **tuiles solides** (voir :mod:`orvyx.core.solid_tiles`) :
   l'eau et les pierres bloquent toute leur case, un arbre son tronc ;
 - dans la scène, la carte, puis selon le modèle le joueur (au milieu de la
@@ -27,6 +31,7 @@ from pathlib import Path
 
 from orvyx.core.autotile import CORNER, WangColor, WangSet, corner_template, full_wangid
 from orvyx.core.isometric import ISOMETRIC
+from orvyx.core.levels import LEVEL_KEYS, STAIR_KEYS
 from orvyx.core.parallax import write_png
 from orvyx.core.solid_tiles import set_solidity
 from orvyx.core.scene import EntityData, SceneDocument
@@ -43,6 +48,7 @@ MAP_SIZE = 16
 MAP_FILE = "maps/main.tmj"
 GROUND_IMAGE = "assets/tilemaps/iso_sol.png"
 DECOR_IMAGE = "assets/tilemaps/iso_decor.png"
+RELIEF_IMAGE = "assets/tilemaps/iso_relief.png"
 PLAYER_IMAGE = "assets/sprites/joueur_iso.png"
 NPC_IMAGE = "assets/sprites/pnj_iso.png"
 
@@ -58,6 +64,8 @@ GROUND_COLUMNS = 4
 PATH_BLOCK, WATER_BLOCK = 4, 20                 # numéros locaux du début des blocs
 GROUND_COUNT = 36
 TREE, ROCK = GROUND_COUNT + 1, GROUND_COUNT + 2  # GID du décor
+BLOCK, STAIRS = ROCK + 1, ROCK + 2              # GID du relief
+RELIEF_H = 64
 #: Coins d'une case → bit du masque de :func:`orvyx.core.autotile.corner_wangid`.
 CORNER_BITS = {(0, 0): 1, (1, 0): 2, (1, 1): 4, (0, 1): 8}
 TRUNK = 0.4                                     # emprise au sol d'un arbre (côté de la case)
@@ -65,6 +73,9 @@ TRUNK = 0.4                                     # emprise au sol d'un arbre (cô
 TREES = ((3, 4), (4, 11), (11, 3), (12, 12), (6, 13))
 ROCKS = ((10, 9), (10, 10))
 POND = ((12, 6), (13, 6), (12, 7), (13, 7))
+#: L'estrade (niveau 1), et son escalier qui y monte depuis la droite de l'écran.
+PLATFORM = tuple((i, j) for j in (0, 1, 2) for i in (1, 2, 3))
+STAIRS_CELL = (4, 1)
 
 
 def _in_diamond(x: float, y: float) -> bool:
@@ -146,6 +157,43 @@ def _decor(x: int, y: int) -> tuple[int, int, int, int]:
     return (128, 128, 138, 255) if lx < 32 else (104, 104, 114, 255)
 
 
+def _relief() -> list[list[tuple[int, int, int, int]]]:
+    """Image du relief (128 × 64) : un bloc d'estrade, puis un escalier qui
+    monte vers le ``x`` décroissant de la carte (le haut gauche de l'écran),
+    dessinés en boîtes, du fond vers l'avant."""
+    pixels = [[(0, 0, 0, 0)] * (2 * TILE_W) for _ in range(RELIEF_H)]
+
+    def point(tile: int, u: float, v: float, z: float) -> tuple[float, float]:
+        return (tile * TILE_W + TILE_W / 2 + (u - v) * TILE_W / 2,
+                RELIEF_H - TILE_H + (u + v) * TILE_H / 2 - z)
+
+    def fill(polygon, color) -> None:
+        xs, ys = [p[0] for p in polygon], [p[1] for p in polygon]
+        for y in range(max(0, math.floor(min(ys))), min(RELIEF_H, math.ceil(max(ys)))):
+            for x in range(max(0, math.floor(min(xs))), min(2 * TILE_W, math.ceil(max(xs)))):
+                px, py, inside = x + 0.5, y + 0.5, False
+                for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
+                    if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
+                        inside = not inside
+                if inside:
+                    pixels[y][x] = (*color, 255)
+
+    def box(tile, u0, u1, v0, v1, h, top, left, right) -> None:
+        fill([point(tile, u0, v1, 0), point(tile, u1, v1, 0), point(tile, u1, v1, h),
+              point(tile, u0, v1, h)], left)
+        fill([point(tile, u1, v0, 0), point(tile, u1, v1, 0), point(tile, u1, v1, h),
+              point(tile, u1, v0, h)], right)
+        fill([point(tile, u0, v0, h), point(tile, u1, v0, h), point(tile, u1, v1, h),
+              point(tile, u0, v1, h)], top)
+
+    box(0, 0, 1, 0, 1, TILE_H, GROUND[0][0], (150, 112, 72), (120, 88, 56))
+    steps = 4
+    for k in range(steps):                               # la plus haute marche au fond
+        box(1, k / steps, (k + 1) / steps, 0, 1, TILE_H * (steps - k) / steps,
+            (176, 176, 184), (136, 136, 146), (112, 112, 122))
+    return pixels
+
+
 def _person(color: tuple[int, int, int]):
     def pixel(x: int, y: int) -> tuple[int, int, int, int]:
         if (x - 8) ** 2 + (y - 6) ** 2 <= 30:          # tête
@@ -163,6 +211,8 @@ def write_images(root: Path) -> None:
     write_png(root / GROUND_IMAGE, TILE_W * GROUND_COLUMNS,
               TILE_H * GROUND_COUNT // GROUND_COLUMNS, _ground)
     write_png(root / DECOR_IMAGE, TILE_W * 2, DECOR_H, _decor)
+    relief = _relief()
+    write_png(root / RELIEF_IMAGE, TILE_W * 2, RELIEF_H, lambda x, y: relief[y][x])
     write_png(root / PLAYER_IMAGE, 16, 30, _person((60, 90, 200)))
     write_png(root / NPC_IMAGE, 16, 30, _person((190, 80, 60)))
 
@@ -216,11 +266,21 @@ def build_map() -> TilemapDocument:
             set_solidity(ground_set, WATER_BLOCK + mask, 1.0 if water == 4 else 0.5)
     set_solidity(doc.tilesets[1], TREE - TREE, TRUNK)
     set_solidity(doc.tilesets[1], ROCK - TREE, 1.0)
+    doc.add_tileset(TilesetRef(first_gid=BLOCK, name="relief", image="../" + RELIEF_IMAGE,
+                               tile_width=TILE_W, tile_height=RELIEF_H,
+                               image_width=TILE_W * 2, image_height=RELIEF_H))
+    doc.tilesets[2].extra["tiles"] = [{"id": STAIRS - BLOCK, "properties": [
+        {"name": STAIR_KEYS[0], "type": "bool", "value": True}]}]
     ground = doc.layers[0]
     ground.name = "Sol"
     for (i, j), gid in ground_cells().items():
         ground.set(i, j, gid)
+    platform = doc.add_tile_layer("Estrade")
+    platform.properties = [{"name": LEVEL_KEYS[0], "type": "int", "value": 1}]
+    for i, j in PLATFORM:
+        platform.set(i, j, BLOCK)
     decor = doc.add_tile_layer("Décor")
+    decor.set(*STAIRS_CELL, STAIRS)
     for i, j in TREES:
         decor.set(i, j, TREE)
     for i, j in ROCKS:

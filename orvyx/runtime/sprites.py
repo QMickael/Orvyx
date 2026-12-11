@@ -83,8 +83,12 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable
 
 
 def sync_sprite(drawable: Drawable, entity: EntityData, engine: Engine | None = None) -> None:
-    """Remet ``drawable`` à la position de ``entity`` et à son rang de tri."""
+    """Remet ``drawable`` à la position de ``entity``, à sa hauteur (estrades)
+    et à son rang de tri."""
     if (drawable.x, drawable.y) != (entity.x, entity.y):
         drawable.move(entity.x, entity.y)
+    world = getattr(engine, "world", None) if engine is not None else None
+    if world is not None and world.has_levels:
+        drawable.set_lift(world.lift_of(entity))
     drawable.set_layer(entity_layer(engine, entity) if engine is not None
                        else sorted_layer(entity.y))
