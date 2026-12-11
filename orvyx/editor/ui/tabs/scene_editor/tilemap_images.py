@@ -15,6 +15,9 @@ change sur le disque (carte modifiée puis enregistrée dans TileMapEd).
 Une carte isométrique est rendue en losanges (voir
 :class:`orvyx.core.isometric.MapGeometry`), avec une marge en haut pour les
 tuiles plus hautes qu'une case : :meth:`TilemapImageCache.geometry` la donne.
+Une carte décalée (``staggered``) est montrée, comme dans le jeu, par la carte
+isométrique qui la joue (voir :func:`orvyx.core.staggered.to_isometric`) : les
+entités de la scène sont dans l'espace de celle-ci.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 
 from orvyx.core.isometric import MapGeometry
+from orvyx.core.staggered import is_staggered, to_isometric
 from orvyx.core.tilemap import ImageLayer, ObjectLayer, TileLayer, TilemapDocument, split_gid
 from orvyx.editor.ui.common.tile_flip import draw_flipped
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import resolve_asset
@@ -81,15 +85,15 @@ def render_tilemap(doc: TilemapDocument, map_path: Path) -> tuple[QImage, list[P
             continue
         painter.setOpacity(max(0.0, min(1.0, float(layer.opacity))))
         if isinstance(layer, TileLayer):
-            for ty in range(layer.height):
-                for tx in range(layer.width):
+            for tx, ty in geometry.draw_order():
+                if tx < layer.width and ty < layer.height:
                     gid = layer.get(tx, ty)
                     ts = doc.tileset_for_gid(gid) if gid else None
                     src = sheet(ts.image) if ts else None
                     if ts is None or src is None:
                         continue
                     source = QRect(*ts.tile_rect(ts.gid_to_local(gid)))
-                    if geometry.isometric:
+                    if geometry.diamonds:
                         x, y, w, h = geometry.tile_rect(tx, ty, source.width(), source.height())
                         dest = QRectF(layer.offset_x + x, layer.offset_y + y + top, w, h)
                     else:
@@ -151,6 +155,8 @@ class TilemapImageCache:
                 or any(_mtime(p) != t for p, t in cached[1].items())):
             try:
                 doc = TilemapDocument.load_file(real)
+                if is_staggered(doc.orientation):
+                    doc = to_isometric(doc)
                 img, deps = render_tilemap(doc, real)
                 cached = (mtime, {p: _mtime(p) for p in deps}, img,
                           (MapGeometry.of(doc), top_margin(doc)))

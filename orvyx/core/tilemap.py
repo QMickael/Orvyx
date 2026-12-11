@@ -709,6 +709,9 @@ class TilemapDocument:
         self.tile_width   = tile_width
         self.tile_height  = tile_height
         self.orientation  = "orthogonal"
+        #: Cartes décalées (``staggered``) : axe et rangées décalés (voir orvyx.core.staggered).
+        self.stagger_axis  = "y"
+        self.stagger_index = "odd"
         self.render_order = "right-down"
         self.infinite     = False
         self.background_color = ""
@@ -1251,6 +1254,13 @@ class TilemapDocument:
 
     def to_tiled_dict(self) -> dict:
         """Carte au format JSON de Tiled (``.tmj``)."""
+        data = self._tiled_dict()
+        if self.orientation in ("staggered", "hexagonal"):
+            data["staggeraxis"] = self.stagger_axis
+            data["staggerindex"] = self.stagger_index
+        return data
+
+    def _tiled_dict(self) -> dict:
         return {
             "tiledversion":    self.TILED_VERSION,
             "version":         "1.10",
@@ -1318,6 +1328,8 @@ class TilemapDocument:
         self.tile_width       = raw.get("tilewidth",  16)
         self.tile_height      = raw.get("tileheight", 16)
         self.orientation      = raw.get("orientation",  "orthogonal")
+        self.stagger_axis     = raw.get("staggeraxis",  "y")
+        self.stagger_index    = raw.get("staggerindex", "odd")
         self.render_order     = raw.get("renderorder",  "right-down")
         self.infinite         = raw.get("infinite",     False)
         self.background_color = raw.get("backgroundcolor", "")

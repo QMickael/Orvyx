@@ -115,6 +115,11 @@ Les tests veillent aussi sur les règles du projet : pas de couleur en dur
 (tout passe par le thème), textes traduits, docstrings (style Google) sur tout
 élément public. Voir [Tests et contributions](https://orvyx.readthedocs.io/dev/tests/).
 
+## Feuille de route
+
+Ce qui est fait et ce qui vient : [ROADMAP.md](https://github.com/QMickael/orvyx/blob/main/orvyx/editor/assets/ROADMAP.md)
+(aussi dans l'éditeur : Aide → À propos → Feuille de route).
+
 ## Licence
 
 MIT — voir [LICENSE.md](https://github.com/QMickael/orvyx/blob/main/LICENSE.md).

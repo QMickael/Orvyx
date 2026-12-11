@@ -162,7 +162,8 @@ def is_isometric(orientation: str) -> bool:
 
 
 class MapGeometry:
-    """Géométrie d'une carte à l'écran des éditeurs, orthogonale ou isométrique.
+    """Géométrie d'une carte à l'écran des éditeurs : orthogonale, isométrique
+    ou isométrique décalée (``staggered``, voir :mod:`orvyx.core.staggered`).
 
     Trois espaces :
 
@@ -176,21 +177,32 @@ class MapGeometry:
       ``(colonnes + lignes) × tile_height / 2`` ; le sommet du haut de la case
       ``(0, 0)`` est en ``(lignes × tile_width / 2, 0)``.
 
-    En orthogonal, la carte et l'affichage sont le même espace.
+    En orthogonal, la carte et l'affichage sont le même espace. Une carte
+    décalée aussi (ses objets sont en pixels de l'écran, comme dans Tiled) ;
+    ses cases sont des losanges en quinconce, et l'aimant des objets va de
+    demi-case en demi-case.
     """
 
     def __init__(self, orientation: str, columns: int, rows: int,
-                 tile_width: float, tile_height: float, tallest: float = 0.0) -> None:
+                 tile_width: float, tile_height: float, tallest: float = 0.0,
+                 stagger_axis: str = "y", stagger_index: str = "odd") -> None:
+        from orvyx.core.staggered import StaggerGrid, is_staggered
+
         self.columns, self.rows = int(columns), int(rows)
         self.tile_width, self.tile_height = float(tile_width), float(tile_height)
         self.isometric = is_isometric(orientation)
         self.projection = IsoProjection(self.tile_width, self.tile_height) \
             if self.isometric else None
+        #: Carte décalée : sa grille en quinconce, ``None`` sinon.
+        self.stagger = StaggerGrid(columns, rows, tile_width, tile_height, stagger_axis,
+                                   stagger_index) if is_staggered(orientation) else None
+        #: Cases en losanges (isométrique ou décalée) : tuiles calées sur le bas du losange.
+        self.diamonds = self.isometric or self.stagger is not None
         #: Décalage de l'origine de la carte dans l'espace affiché.
         self.origin_x = self.rows * self.tile_width / 2.0 if self.isometric else 0.0
         #: Marge au-dessus de l'image de la carte : les tuiles plus hautes qu'une
-        #: case (``tallest`` pixels) dépassent de la première rangée (isométrique).
-        self.top = max(0.0, float(tallest) - self.tile_height) if self.isometric else 0.0
+        #: case (``tallest`` pixels) dépassent de la première rangée (losanges).
+        self.top = max(0.0, float(tallest) - self.tile_height) if self.diamonds else 0.0
 
     @classmethod
     def of(cls, document) -> MapGeometry:
@@ -198,20 +210,26 @@ class MapGeometry:
         tallest = max((ts.tile_height for ts in getattr(document, "tilesets", ())),
                       default=document.tile_height)
         return cls(document.orientation, document.width, document.height,
-                   document.tile_width, document.tile_height, tallest)
+                   document.tile_width, document.tile_height, tallest,
+                   getattr(document, "stagger_axis", "y"), getattr(document, "stagger_index", "odd"))
 
     # --- tailles ----------------------------------------------------------
 
     @property
     def cell_size(self) -> Point:
-        """Taille d'une case dans l'espace de la carte (pas de l'aimant)."""
+        """Taille d'une case dans l'espace de la carte (pas de l'aimant ; une
+        demi-case pour une carte décalée)."""
         if self.isometric:
             return self.tile_height, self.tile_height
+        if self.stagger is not None:
+            return self.tile_width / 2, self.tile_height / 2
         return self.tile_width, self.tile_height
 
     @property
     def map_size(self) -> Point:
         """Taille de la carte dans l'espace de la carte."""
+        if self.stagger is not None:
+            return self.stagger.size
         cw, ch = self.cell_size
         return self.columns * cw, self.rows * ch
 
@@ -227,6 +245,8 @@ class MapGeometry:
         if self.isometric:
             n = self.columns + self.rows
             return n * self.tile_width / 2.0, n * self.tile_height / 2.0
+        if self.stagger is not None:
+            return self.stagger.size
         return self.columns * self.tile_width, self.rows * self.tile_height
 
     # --- points -------------------------------------------------------------
@@ -248,6 +268,8 @@ class MapGeometry:
 
     def cell_at(self, x: float, y: float) -> tuple[int, int]:
         """Case qui contient le point de la carte ``(x, y)``."""
+        if self.stagger is not None:
+            return self.stagger.cell_at(x, y)
         cw, ch = self.cell_size
         return math.floor(x / cw), math.floor(y / ch)
 
@@ -256,13 +278,26 @@ class MapGeometry:
         return self.cell_at(*self.to_map(x, y))
 
     def cell_origin(self, i: float, j: float) -> Point:
-        """Coin ``(i, j)`` de la grille dans l'espace de la carte."""
+        """Coin ``(i, j)`` de la grille dans l'espace de la carte (carte
+        décalée : le sommet du haut du losange de la case)."""
+        if self.stagger is not None:
+            return self.stagger.diamond(int(i), int(j))[0]
         cw, ch = self.cell_size
         return i * cw, j * ch
 
     def cell_polygon(self, i: float, j: float, w: float = 1, h: float = 1) -> list[Point]:
         """Contour affiché des cases ``(i, j)`` à ``(i + w, j + h)`` : un rectangle,
-        ou un losange (haut, droite, bas, gauche)."""
+        ou un losange (haut, droite, bas, gauche). Carte décalée : le losange
+        d'une case, ou le rectangle qui contient ceux de plusieurs."""
+        if self.stagger is not None:
+            if w == 1 and h == 1:
+                return self.stagger.diamond(int(i), int(j))
+            corners = [p for a in (int(i), int(i + w) - 1) for b in (int(j), int(j + h) - 1)
+                       for p in self.stagger.diamond(a, b)]
+            if (i, j, w, h) == (0, 0, self.columns, self.rows):
+                corners = [(0.0, 0.0), self.stagger.size]
+            xs, ys = [p[0] for p in corners], [p[1] for p in corners]
+            return [(min(xs), min(ys)), (max(xs), min(ys)), (max(xs), max(ys)), (min(xs), max(ys))]
         return [self.to_display(*self.cell_origin(a, b))
                 for a, b in ((i, j), (i + w, j), (i + w, j + h), (i, j + h))]
 
@@ -276,10 +311,18 @@ class MapGeometry:
         """Où dessiner l'image d'une tuile posée sur la case ``(i, j)`` : la case
         en orthogonal (l'image y est étirée) ; en isométrique, l'image à sa
         taille, son bas sur le bas du losange (comme Tiled)."""
+        if self.stagger is not None:
+            return self.stagger.tile_rect(int(i), int(j), width, height)
         if self.projection is None:
             return i * self.tile_width, j * self.tile_height, self.tile_width, self.tile_height
         x, y, w, h = self.projection.tile_image_rect(i, j, width, height)
         return x + self.origin_x, y, w, h
+
+    def draw_order(self) -> list[tuple[int, int]]:
+        """Cases de la carte dans l'ordre de dessin (du fond vers l'avant)."""
+        if self.stagger is not None:
+            return self.stagger.draw_order()
+        return [(i, j) for j in range(self.rows) for i in range(self.columns)]
 
     def snap(self, x: float, y: float, centre: bool = False) -> Point:
         """Point de la carte posé sur la grille : au coin le plus proche, ou

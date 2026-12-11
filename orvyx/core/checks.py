@@ -63,9 +63,8 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 #: Gravité d'un problème : le jeu se trompera (erreur), ou c'est sans doute un
 #: oubli (avertissement : traduction manquante, état jamais atteint…).
 ERROR, WARNING = "error", "warning"
-#: Orientations de carte Tiled que le moteur dessine (« staggered » et
-#: « hexagonal » : plus tard).
-SUPPORTED_ORIENTATIONS = ("orthogonal", "isometric")
+#: Orientations de carte Tiled que le moteur dessine (« hexagonal » : plus tard).
+SUPPORTED_ORIENTATIONS = ("orthogonal", "isometric", "staggered")
 
 # Propriétés des objets de carte lues par le moteur (voir les managers).
 TARGET_KEYS = ("cible", "target", "scene")

@@ -375,7 +375,8 @@ def test_le_paquet_contient_les_ressources(tmp_path):
     roue = next(tmp_path.glob("orvyx-*.whl"))
     noms = set(zipfile.ZipFile(roue).namelist())
     attendus = {"orvyx/editor/i18n/orvyx_fr.qm", "orvyx/cli/templates/main.py.tpl",
-                "orvyx/editor/assets/icons/orvyx_256.png"}
+                "orvyx/editor/assets/icons/orvyx_256.png",
+                "orvyx/editor/assets/ROADMAP.md"}                          # « À propos »
     assert attendus <= noms
     assert any(n.endswith("licenses/LICENSE.md") for n in noms)     # fenêtre « À propos »
 
@@ -387,6 +388,23 @@ def test_a_propos_trouve_la_licence_hors_du_depot(monkeypatch, tmp_path):
     assert "Licence" in (about_dialog.read_project_file("LICENSE.md") or "")
     monkeypatch.setattr(about_dialog, "SOURCE_ROOT", tmp_path)      # comme après pip install
     assert "Licence" in (about_dialog.read_project_file("LICENSE.md") or "")
+
+
+def test_a_propos_licence_et_feuille_de_route(tab):
+    """La licence est celle du projet (MIT) et cite les vraies bibliothèques ;
+    la feuille de route est livrée avec l'éditeur."""
+    from PySide6.QtWidgets import QTextBrowser
+
+    from orvyx.editor.ui.dialogs.about_dialog import AboutDialog
+    dialog = AboutDialog(tab.app)
+    pages = [dialog.menu.item(i).text() for i in range(dialog.menu.count())]
+    assert pages == ["General", "License", "Roadmap", "Command Line"]
+    textes = [dialog.stack.widget(i).findChild(QTextBrowser) for i in (1, 2)]
+    licence, route = (t.toPlainText() for t in textes)
+    assert "MIT" in licence and "PySide6" in licence and "PyQt6" not in licence
+    assert "Feuille de route" in route and "isométriques" in route
+    assert "File not found" not in route
+    dialog.deleteLater()
 
 
 def test_fermer_pendant_le_formatage(tab, tmp_path):

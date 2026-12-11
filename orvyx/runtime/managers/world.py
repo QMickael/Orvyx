@@ -27,6 +27,11 @@ tuiles posées dans les calques d'objets sont dessinées aussi. En orthogonal,
 entités selon leur **emprise au sol** : la profondeur du point de l'emprise
 le plus proche d'un personnage qu'elles recouvrent dit qui passe devant.
 
+**Cartes décalées** (orientation ``staggered`` de Tiled, voir
+:mod:`orvyx.core.staggered`) : chargées comme la carte isométrique qui les
+joue (:func:`~orvyx.core.staggered.to_isometric`) ; la caméra reste dans
+leur rectangle (:attr:`WorldManager.display_bounds`).
+
 **Hauteur** (voir :mod:`orvyx.core.levels`) : sur une carte qui a des
 estrades et des escaliers, le manager suit l'**étage** de chaque entité qui a
 un corps (:meth:`WorldManager.floor_of`) : il change quand elle passe sur une
@@ -47,6 +52,7 @@ from pathlib import Path
 from orvyx.core.isometric import IsoProjection, is_isometric
 from orvyx.core.levels import LevelMap, is_stairs, layer_level
 from orvyx.core.solid_tiles import solidity
+from orvyx.core.staggered import StaggerGrid, is_staggered, to_isometric
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tile_objects import footprint, nearest_point
 from orvyx.core.tilemap import (
@@ -136,6 +142,8 @@ class LoadedMap:
         rotation: degrés, sens horaire, autour de :attr:`origin`.
         projection: projection de l'écran (carte isométrique), ``None`` sinon.
         levels: estrades et escaliers de la carte, ``None`` si elle n'en a pas.
+        screen_rect: carte décalée : son rectangle à l'écran (pixels du monde
+            affiché), ``None`` sinon.
     """
 
     entity: EntityData
@@ -148,6 +156,7 @@ class LoadedMap:
     rotation: float = 0.0
     projection: IsoProjection | None = None
     levels: LevelMap | None = None
+    screen_rect: Rect | None = None
 
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         """Point ``(x, y)`` de la carte (pixels de la carte) → point du monde."""
@@ -276,6 +285,25 @@ class WorldManager(Manager):
                 if draw.footprint is not None:
                     self.footprints.append((drawable, draw.footprint, draw.layer, draw.floor))
         self.engine.events.emit("world.loaded", self.bounds)
+
+    @property
+    def display_bounds(self) -> Rect | None:
+        """Rectangle affiché qui contient les cartes (pixels du monde affiché :
+        projeté en isométrique ; le rectangle d'une carte décalée), ``None``
+        sans carte."""
+        rects = []
+        for loaded in self.maps:
+            if loaded.screen_rect is not None:
+                rects.append(loaded.screen_rect)
+            elif self.projection is not None:
+                rects.append(self.projection.screen_bounds(loaded.bounds))
+            else:
+                rects.append(loaded.bounds)
+        if not rects:
+            return None
+        x0, y0 = min(r[0] for r in rects), min(r[1] for r in rects)
+        x1, y1 = max(r[0] + r[2] for r in rects), max(r[1] + r[3] for r in rects)
+        return x0, y0, x1 - x0, y1 - y0
 
     # --- hauteur -------------------------------------------------------------
 
@@ -432,6 +460,10 @@ class WorldManager(Manager):
         except Exception as e:  # noqa: BLE001 — une carte abîmée ne doit pas arrêter le jeu
             log.warning("Carte illisible (%s) : %s", path, e)
             return None
+        stagger = None
+        if is_staggered(document.orientation):          # jouée comme sa carte isométrique
+            stagger = StaggerGrid.of(document)
+            document = to_isometric(document)
         objects = [lay for lay in document.layers if isinstance(lay, ObjectLayer)]
         loaded = LoadedMap(entity, path, document, (entity.x, entity.y, 0.0, 0.0), objects,
                            origin=(float(entity.x), float(entity.y)), scale=_scale(entity),
@@ -444,6 +476,11 @@ class WorldManager(Manager):
             loaded.projection = IsoProjection(float(document.tile_width),
                                               float(document.tile_height))
             w, h = loaded.projection.map_size(document.width, document.height)
+            if stagger is not None:
+                (_, _, (dx, dy)), (sw, sh) = stagger.iso_layout(), stagger.size
+                ox, oy = loaded.projection.to_screen(*loaded.origin)
+                sx, sy = loaded.scale
+                loaded.screen_rect = (ox - dx * sx, oy - dy * sy, sw * sx, sh * sy)
         levels = LevelMap(document)
         loaded.levels = levels if levels.active else None
         corners = [loaded.to_world(x, y) for x, y in ((0, 0), (w, 0), (w, h), (0, h))]
@@ -548,7 +585,10 @@ class WorldManager(Manager):
                 image = self.engine.resources.image(image_path)
                 if image is None:
                     continue
-                self.draws.append(TileDraw(image_path, None, ox + offset[0], oy + offset[1],
+                # Comme dans Tiled : (0, 0) est le coin haut-gauche du rectangle
+                # qui contient le losange de la carte.
+                left = ox - doc.height * iso.tile_width / 2 * sx
+                self.draws.append(TileDraw(image_path, None, left + offset[0], oy + offset[1],
                                            image.width * sx, image.height * sy, layer, opacity,
                                            projected=False))
             layer += 1

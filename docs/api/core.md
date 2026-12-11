@@ -9,6 +9,7 @@
 ::: orvyx.core.solid_tiles
 ::: orvyx.core.tile_objects
 ::: orvyx.core.levels
+::: orvyx.core.staggered
 ::: orvyx.core.language
 ::: orvyx.core.dialogue
 ::: orvyx.core.dialogue_graph

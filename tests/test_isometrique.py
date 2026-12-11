@@ -350,7 +350,7 @@ def test_verification_du_projet(tmp_path):
     root = _projet(tmp_path)
     assert [p for p in check_project(root) if "orientation" in p.message] == []
     carte = TilemapDocument.load_file(root / "maps" / "jardin.tmj")
-    carte.orientation = "staggered"
+    carte.orientation = "hexagonal"
     carte.save(root / "maps" / "jardin.tmj")
     (probleme,) = [p for p in check_project(root) if "orientation" in p.message]
-    assert probleme.severity == "warning" and "staggered" in probleme.message
+    assert probleme.severity == "warning" and "hexagonal" in probleme.message

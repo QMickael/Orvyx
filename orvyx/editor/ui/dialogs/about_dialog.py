@@ -1,4 +1,4 @@
-"""Fenêtre « À propos » : version, liens, crédits, ligne de commande, licence, journal des modifications."""
+"""Fenêtre « À propos » : version et liens, licence, feuille de route, ligne de commande."""
 
 from orvyx.editor.i18n import translate
 from PySide6.QtWidgets import (
@@ -17,6 +17,8 @@ from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPOSITORY_URL = "https://github.com/QMickael/orvyx"
+#: Feuille de route affichée : livrée avec l'éditeur (données du paquet).
+ROADMAP_FILE = Path(__file__).resolve().parents[2] / "assets" / "ROADMAP.md"
 #: Racine du dépôt quand l'éditeur tourne depuis les sources
 SOURCE_ROOT = Path(__file__).resolve().parents[4]
 
@@ -66,9 +68,8 @@ class AboutDialog(QDialog):
         self.menu.addItems([
             translate("About", "General"),
             translate("About", "License"),
-            translate("About", "Credits"),
+            translate("About", "Roadmap"),
             translate("About", "Command Line"),
-            translate("About", "Update")
         ])
         self.menu.setFixedWidth(180)
         self.menu.setSpacing(8)
@@ -78,9 +79,8 @@ class AboutDialog(QDialog):
 
         self.stack.addWidget(self.general_page())
         self.stack.addWidget(self.license_page())
-        self.stack.addWidget(self.credits_page())
+        self.stack.addWidget(self.roadmap_page())
         self.stack.addWidget(self.cli_page())
-        self.stack.addWidget(self.changelog_page())
 
         # Connexion menu → pages
         self.menu.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -106,7 +106,7 @@ class AboutDialog(QDialog):
     # charger fichier license et changelog
     
     def load_file(self, name: str) -> str:
-        """``LICENSE.md`` ou ``CHANGELOG.md`` : voir :func:`read_project_file`."""
+        """``LICENSE.md`` : voir :func:`read_project_file`."""
         text = read_project_file(name)
         if text is None:
             return translate("About", "File not found. See {url}").format(url=REPOSITORY_URL)
@@ -168,14 +168,6 @@ class AboutDialog(QDialog):
         page.setLayout(layout)
         return page
 
-    def credits_page(self):
-        """Page « Crédits »."""
-        page = QWidget()
-        layout = QVBoxLayout()
-        layout.addWidget(QLabel("Développé par toi"))
-        layout.addStretch()
-        page.setLayout(layout)
-        return page
 
     def cli_page(self):
         """Page « Ligne de commande » : options de ``orvyx``."""
@@ -191,32 +183,27 @@ class AboutDialog(QDialog):
 
     def license_page(self):
         """Page « Licence » (``LICENSE.md``, voir :func:`read_project_file`)."""
+        return self._markdown_page(self.load_file("LICENSE.md"))
+
+    def roadmap_page(self):
+        """Page « Feuille de route » (:data:`ROADMAP_FILE`) : ce qui est fait,
+        ce qui vient."""
+        try:
+            content = ROADMAP_FILE.read_text(encoding="utf-8")
+        except OSError:
+            content = translate("About", "File not found. See {url}").format(url=REPOSITORY_URL)
+        return self._markdown_page(content)
+
+    @staticmethod
+    def _markdown_page(content: str) -> QWidget:
+        """Page qui affiche un texte Markdown (liens cliquables), lue depuis le début."""
         page = QWidget()
         layout = QVBoxLayout()
-
         text = QTextBrowser()
         text.setReadOnly(True)
-
-        content = self.load_file("LICENSE.md")
+        text.setOpenExternalLinks(True)
         text.setMarkdown(content)
         text.moveCursor(QTextCursor.MoveOperation.Start)
-
-        layout.addWidget(text)
-        page.setLayout(layout)
-        return page
-
-    def changelog_page(self):
-        """Page « Journal des modifications » (``CHANGELOG.md``)."""
-        page = QWidget()
-        layout = QVBoxLayout()
-
-        text = QTextEdit()
-        text.setReadOnly(True)
-        text.moveCursor(QTextCursor.MoveOperation.Start)
-
-        content = self.load_file("CHANGELOG.md")
-        text.setMarkdown(content)
-
         layout.addWidget(text)
         page.setLayout(layout)
         return page
