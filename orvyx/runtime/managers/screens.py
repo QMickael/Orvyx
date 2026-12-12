@@ -788,6 +788,8 @@ class ScreenManager(Manager):
         top = self.top
         if top is not None:
             top.update(dt)
+            if top.pauses_game:                 # ce qu'il a lu ne sert pas aussi au jeu
+                self.engine.input.consume()
         if self._defeat is not None and not self.engine.paused:
             self._defeat -= dt
             if self._defeat <= 0.0:

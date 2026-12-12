@@ -103,6 +103,22 @@ PAD_LABELS = {
 #: les partager avec une action du jeu sans conflit (« cancel » et « dash » sur B).
 MENU_ACTIONS = frozenset({"cancel"})
 
+#: Paires d'actions du jeu qui partagent une touche sans conflit : « confirm »
+#: parle à qui est à portée, sinon « jump » saute (Espace et A, comme dans
+#: la plupart des jeux de plateforme).
+SHARED_ACTIONS = frozenset({frozenset({"confirm", "jump"})})
+
+
+def compatible(first: str, second: str) -> bool:
+    """``first`` et ``second`` peuvent-elles partager une touche ?
+
+    Oui si l'une ne sert qu'aux menus et l'autre au jeu (:data:`MENU_ACTIONS`),
+    ou si elles forment une paire de :data:`SHARED_ACTIONS`.
+    """
+    if (first in MENU_ACTIONS) != (second in MENU_ACTIONS):
+        return True
+    return frozenset({first, second}) in SHARED_ACTIONS
+
 
 @dataclass
 class Control:
@@ -149,6 +165,7 @@ DEFAULT_CONTROLS: dict[str, dict] = {
     "confirm": _c(("ENTER", "SPACE"), ("a",)),
     "cancel": _c(("BACKSPACE", "X"), ("b",)),
     "attack": _c(("J", "C"), ("x",)),
+    "jump": _c(("SPACE",), ("a",)),
     "inventory": _c(("I", "TAB"), ("y",)),
     "quests": _c(("L",), ("back",)),
     "pause": _c(("P", "ESCAPE"), ("start",)),
@@ -274,7 +291,8 @@ def conflicts(controls: dict[str, Control]) -> dict[tuple[str, str], list[str]]:
     """Touches, boutons et axes liés à plusieurs actions du jeu.
 
     Une action des menus (:data:`MENU_ACTIONS`) peut partager une touche avec
-    une action du jeu : elles ne servent jamais en même temps.
+    une action du jeu : elles ne servent jamais en même temps ; de même pour
+    les paires de :data:`SHARED_ACTIONS` (voir :func:`compatible`).
 
     Returns:
         ``{(champ, nom): [actions]}``, seulement pour les liaisons en conflit.
@@ -285,9 +303,7 @@ def conflicts(controls: dict[str, Control]) -> dict[tuple[str, str], list[str]]:
             users.setdefault(entry, []).append(name)
     out = {}
     for entry, names in users.items():
-        game = [n for n in names if n not in MENU_ACTIONS]
-        menu = [n for n in names if n in MENU_ACTIONS]
-        if len(game) > 1 or len(menu) > 1:
+        if any(not compatible(a, b) for i, a in enumerate(names) for b in names[i + 1:]):
             out[entry] = names
     return out
 

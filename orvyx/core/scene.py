@@ -276,6 +276,8 @@ ComponentData.register_builtin("Animation", [
     {"key": "idle",       "label": QT_TRANSLATE_NOOP("Components", "Idle frames"), "type": "str", "default": "0"},
     {"key": "walk",       "label": QT_TRANSLATE_NOOP("Components", "Walk frames"), "type": "str", "default": "1,2"},
     {"key": "attack",     "label": QT_TRANSLATE_NOOP("Components", "Attack frames"), "type": "str", "default": ""},
+    {"key": "jump",       "label": QT_TRANSLATE_NOOP("Components", "Jump frames"), "type": "str", "default": ""},
+    {"key": "fall",       "label": QT_TRANSLATE_NOOP("Components", "Fall frames"), "type": "str", "default": ""},
 ])
 
 ComponentData.register_builtin("PlayerController", [
@@ -287,6 +289,11 @@ ComponentData.register_builtin("PlayerController", [
     # Un clic sur la carte : il y va, en contournant les murs.
     {"key": "click_to_move", "label": QT_TRANSLATE_NOOP("Components", "Click to move"),
      "type": "bool", "default": False},
+    # Jeu de plateforme (gravité du projet) : hauteur du saut et sauts en l'air.
+    {"key": "jump_height", "label": QT_TRANSLATE_NOOP("Components", "Jump height"),
+     "type": "float", "default": 72.0, "min": 0.0, "step": 4.0},
+    {"key": "air_jumps", "label": QT_TRANSLATE_NOOP("Components", "Jumps in the air"),
+     "type": "int", "default": 0, "min": 0},
 ])
 
 ComponentData.register_builtin("Health", [
