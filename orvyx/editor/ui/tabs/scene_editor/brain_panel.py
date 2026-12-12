@@ -61,6 +61,7 @@ BEHAVIOUR_LABELS = {
     "idle": QT_TRANSLATE_NOOP("Components", "Stand still"),
     "wander": QT_TRANSLATE_NOOP("Components", "Wander"),
     "patrol": QT_TRANSLATE_NOOP("Components", "Patrol a path"),
+    "pace": QT_TRANSLATE_NOOP("Components", "Walk back and forth"),
     "chase": QT_TRANSLATE_NOOP("Components", "Chase the player"),
     "flee": QT_TRANSLATE_NOOP("Components", "Flee the player"),
     "return": QT_TRANSLATE_NOOP("Components", "Go back to its post"),
@@ -399,7 +400,7 @@ class BrainPanel(OrvyxDockWidget):
         self.behaviour.currentIndexChanged.connect(
             lambda _i: self._set_setting("behaviour", self.behaviour.currentData()))
         self.calm = QComboBox()
-        for key in ("", "idle", "wander", "patrol", "return"):
+        for key in ("", *fmt.CALM_BEHAVIOURS):
             self.calm.addItem("", key)
         self.calm.currentIndexChanged.connect(
             lambda _i: self._set_setting("calm", self.calm.currentData() or None))

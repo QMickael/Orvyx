@@ -99,7 +99,7 @@ def test_le_composant_brain():
     comp = ComponentData.make("Brain")
     assert comp.props["behaviour"] == "wander" and comp.props["sight"] == 80.0
     choix = [c for c, _ in next(f for f in comp.editor_fields if f["key"] == "behaviour")["choices"]]
-    assert choix == ["idle", "wander", "patrol", "chase", "flee", "return"]
+    assert choix == ["idle", "wander", "patrol", "pace", "chase", "flee", "return"]
     bete = EntityData.create("Loup")
     bete.add_component("Brain")
     assert roles.is_actor(bete) and roles.kind(bete) == "npc"

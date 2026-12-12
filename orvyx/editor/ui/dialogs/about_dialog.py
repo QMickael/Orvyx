@@ -137,7 +137,7 @@ class AboutDialog(QDialog):
         row += 1
 
         layout.addWidget(QLabel("Date"), row, 0)
-        layout.addWidget(QLabel("24 avril 2026"), row, 1)
+        layout.addWidget(QLabel("10 décembre 2026"), row, 1)
         row += 1
 
         layout.addWidget(QLabel("Website"), row, 0)

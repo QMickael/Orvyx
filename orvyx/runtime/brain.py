@@ -39,10 +39,12 @@ from typing import Any
 from orvyx.runtime import actions as fmt
 
 #: Comportements d'un état (ceux du composant ``Brain``).
-BEHAVIOURS = ("idle", "wander", "patrol", "chase", "flee", "return")
+BEHAVIOURS = ("idle", "wander", "patrol", "pace", "chase", "flee", "return")
+#: Comportements qu'on peut avoir au calme (réglage ``calm``).
+CALM_BEHAVIOURS = ("idle", "wander", "patrol", "pace", "return")
 #: Réglages qu'un état peut changer (les autres sont ceux du composant).
 SETTINGS = ("calm", "speed", "run_speed", "sight", "give_up", "pause", "radius",
-            "zone", "path", "turn", "look")
+            "zone", "path", "turn", "look", "ledges")
 #: Clés d'un état.
 STATE_KEYS = ("name", "behaviour", "enter", "exit", "transitions", "x", "y", *SETTINGS)
 
