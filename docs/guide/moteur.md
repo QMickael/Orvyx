@@ -42,6 +42,11 @@ murs de la carte (calque de collisions) et autres corps. Donner au joueur un
 L'animation joue `jump` à la montée et `fall` à la chute, si la planche les
 a (sinon `walk` ou `idle`).
 
+**Écraser un ennemi** : le joueur qui retombe sur un ennemi doté d'une Santé
+lui retire **Dégâts en retombant sur un ennemi** points (1 par défaut) et
+rebondit, sans être blessé par ses dégâts au contact. À 0, l'ennemi le
+blesse comme d'habitude. Le moteur publie `health.stomp` (joueur, ennemi).
+
 Les murs dont la carte dit `traversable` sont des plateformes qu'on traverse
 par-dessous (voir [Murs, zones et portes](#murs-zones-et-portes-tilemaped)).
 
@@ -759,7 +764,25 @@ sur la fenêtre) ; `opaque` cache le jeu, sinon il reste visible, assombri.
 **Textes** : un texte est une clé de `texts` du fichier de langue (ou le
 texte lui-même), traduit dans la langue du jeu ; `{title}` est le titre du
 jeu, `{value}` la valeur d'un curseur, d'une case ou d'un choix
-(`"options.music"` : « Musique : {value} % »).
+(`"options.music"` : « Musique : {value} % »), et `{nom}` la variable de
+partie `nom` (« Pièces : {pieces} » ; 0 tant qu'elle n'existe pas).
+
+**HUD** : un menu `menus/hud.json` est dessiné par-dessus le jeu pendant
+qu'on joue, sans le mettre en pause ni prendre les touches : des textes et
+des images placés par ancrage, par exemple une icône de pièce et
+« × {pieces} » en haut à droite. Ses textes suivent les variables de la
+partie. `"health_bar": false` y cache la barre de vie du moteur.
+
+```json
+{
+  "health_bar": true,
+  "elements": [
+    {"type": "image", "image": "assets/ui/piece.png", "anchor": "top_right",
+     "x": -90, "y": 24, "width": 16, "height": 16},
+    {"type": "text", "text": "× {pieces}", "anchor": "top_right", "x": -50, "y": 24}
+  ]
+}
+```
 
 **Conditions et navigation** : `if` n'affiche un élément que si sa condition
 est vraie (`{"check": "saved"}` : il y a une sauvegarde ;

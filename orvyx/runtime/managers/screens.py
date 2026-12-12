@@ -36,6 +36,7 @@ from orvyx.runtime import actions as actions_format
 from orvyx.runtime import menus, roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.language import builtin_text
+from orvyx.runtime.texts import format_text
 
 #: Dossier des menus, dans le projet.
 MENUS_FOLDER = "menus"
@@ -139,6 +140,21 @@ class Screen:
             self.manager.pop()
 
 
+class GameValues(dict):
+    """Valeurs des ``{nom}`` d'un texte de menu : les variables de la partie
+    (``{pieces}``, ``{argent}``), 0 pour une variable pas encore créée."""
+
+    def __init__(self, engine) -> None:
+        super().__init__()
+        scripts = getattr(engine, "scripts", None)
+        for name, value in (scripts.game.items() if scripts is not None else ()):
+            if isinstance(name, str) and isinstance(value, (int, float, str, bool)):
+                self[name] = value
+
+    def __missing__(self, key: str):
+        return 0
+
+
 class GameScreen(Screen):
     """Le jeu lui-même : toujours au fond de la pile ; ``pause`` ouvre la pause."""
 
@@ -221,10 +237,11 @@ class MenuScreen(Screen):
             text = str(after.get("ok" if self._after[index] else "failed", text))
         if not text:
             return ""
-        values = {"title": self.text(self.engine.project.title)}
+        values = GameValues(self.engine)
+        values["title"] = self.text(self.engine.project.title)
         if element.get("type") in menus.BINDINGS:
             values["value"] = self._value_text(element)
-        return self.text(text, **values)
+        return format_text(self.text(text), values)
 
     def element_of(self, item: int) -> int:
         """Index de l'élément de la ligne ``item``."""

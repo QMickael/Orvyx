@@ -615,3 +615,117 @@ def test_la_verification_lit_les_objets_a_ramasser(tmp_path):
                  if p.severity == ERROR]
     assert any("rubis" in m for m in problemes)
     assert any("volerr" in m for m in problemes)
+
+
+# --- HUD du projet --------------------------------------------------------------------------
+
+def _hud(root, **menu):
+    (root / "menus").mkdir(exist_ok=True)
+    (root / "menus" / "hud.json").write_text(json.dumps({
+        "elements": [{"type": "text", "text": "Pièces : {pieces}", "anchor": "top_right",
+                      "x": -60, "y": 20}], **menu}), encoding="utf-8")
+
+
+def _textes_du_hud(engine):
+    return [p.label for p in engine.ui.hud_placed]
+
+
+def test_le_hud_montre_les_variables(tmp_path):
+    root = _projet(tmp_path, entites=[_piece(270)], vie=5)
+    _hud(root)
+    engine = _engine(root)
+    _images(engine, 3)
+    assert _textes_du_hud(engine) == ["Pièces : 0"]                 # variable pas encore créée
+    assert not engine.paused and engine.ui.health == (5, 5)         # le jeu tourne, barre de vie
+    _marcher(engine, key.RIGHT, 30)
+    assert _textes_du_hud(engine) == ["Pièces : 1"]
+
+
+def test_le_hud_peut_cacher_la_barre_de_vie(tmp_path):
+    root = _projet(tmp_path, vie=5)
+    _hud(root, health_bar=False)
+    engine = _engine(root)
+    _images(engine, 3)
+    assert engine.ui.health is None
+    assert _textes_du_hud(engine) == ["Pièces : 0"]
+
+
+def test_sans_hud_rien_de_plus(tmp_path):
+    engine = _engine(_projet(tmp_path))
+    _images(engine, 3)
+    assert engine.ui.hud_placed == []
+
+
+def test_les_variables_dans_un_menu(tmp_path):
+    root = _projet(tmp_path)
+    (root / "menus").mkdir()
+    (root / "menus" / "score.json").write_text(json.dumps({"elements": [
+        {"type": "text", "text": "Score : {score} / {title}"}]}), encoding="utf-8")
+    engine = _engine(root)
+    engine.scripts.game["score"] = 12
+    engine.screens.open_menu("score")
+    _images(engine, 2)
+    assert engine.ui.placed[0].label == "Score : 12 / Plateforme"
+
+
+# --- écraser un ennemi --------------------------------------------------------------------
+
+def _ennemi_dangereux(root, x, vie=1):
+    _ennemi(root, x, SOL - 6.5, behaviour="idle")
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    limace = next(e for e in scene.all_entities() if e.name == "Limace")
+    limace.add_component("Health").props.update(maximum=vie, current=vie)
+    limace.add_component("Damage").props.update(amount=1, knockback=0.0)
+    scene.save(root / core_project.MAIN_SCENE)
+
+
+def test_retomber_sur_un_ennemi_l_ecrase(tmp_path):
+    root = _projet(tmp_path, y=100.0, vie=5)
+    _ennemi_dangereux(root, 240)
+    engine = _engine(root)
+    heros = _heros(engine)
+    ecrases = []
+    engine.events.subscribe("health.stomp", lambda j, e: ecrases.append(e.name))
+    plus_bas_apres = None
+    for _ in range(60):
+        engine.update(1 / 60)
+        if ecrases and plus_bas_apres is None:
+            plus_bas_apres = heros.entity.y
+    assert ecrases == ["Limace"]
+    assert engine.health.health(heros.entity) == (5, 5)             # pas blessé
+    assert all(e.name != "Limace" for e in engine.scene.all_entities())   # vaincu
+
+
+def test_le_rebond_apres_l_ecrasement(tmp_path):
+    root = _projet(tmp_path, y=100.0, vie=5)
+    _ennemi_dangereux(root, 240, vie=3)
+    engine = _engine(root)
+    heros = _heros(engine)
+    ecrases = []
+    engine.events.subscribe("health.stomp", lambda j, e: ecrases.append(heros.entity.y))
+    while not ecrases:
+        engine.update(1 / 60)
+    _images(engine, 10)
+    assert heros.entity.y < ecrases[0] - 10                         # il est remonté
+
+
+def test_sans_ecrasement_l_ennemi_blesse(tmp_path):
+    root = _projet(tmp_path, y=100.0, vie=5)
+    _ennemi_dangereux(root, 240)
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    heros = next(e for e in scene.all_entities() if e.name == "Héros")
+    heros.get_component("PlayerController").props["stomp"] = 0
+    scene.save(root / core_project.MAIN_SCENE)
+    engine = _engine(root)
+    _images(engine, 60)
+    assert engine.health.health(_heros(engine).entity)[0] < 5
+
+
+def test_toucher_un_ennemi_de_cote_blesse(tmp_path):
+    root = _projet(tmp_path, x=200.0, vie=5)
+    _ennemi_dangereux(root, 240)
+    engine = _engine(root)
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 30)
+    assert engine.health.health(_heros(engine).entity)[0] < 5
+    assert any(e.name == "Limace" for e in engine.scene.all_entities())
