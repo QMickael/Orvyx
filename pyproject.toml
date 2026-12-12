@@ -75,6 +75,7 @@ orvyx = [
     "editor/assets/**/*",
     "editor/i18n/*.qm",
     "cli/templates/*.tpl",
+    "examples/**/*",
 ]
 
 [tool.ruff.lint.pydocstyle]

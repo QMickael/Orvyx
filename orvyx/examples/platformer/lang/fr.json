@@ -1,0 +1,8 @@
+{
+  "language": "Français",
+  "texts": {
+    "victory.title": "Bravo !",
+    "victory.coins": "Pièces ramassées : {pieces}",
+    "victory.again": "Rejouer"
+  }
+}

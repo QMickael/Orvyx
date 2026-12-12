@@ -164,6 +164,7 @@ def test_physique_gravite_et_pas_fixe(projet):
     assert tuple(physique.space.gravity) == (0.0, 900.0)   # y vers le bas
 
     corps = pymunk.Body(1, 10)
+    corps.position = (100, 40)  # dans le ciel du niveau du modèle, loin des murs
     physique.space.add(corps, pymunk.Circle(corps, 5))
     engine.update(0.03)         # 1 pas de 0,02 s, reste 0,01 s
     assert corps.velocity.y == pytest.approx(900 * 0.02)

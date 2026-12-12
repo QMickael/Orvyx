@@ -69,6 +69,22 @@ qu'elle aille de côté, monte ou descende. Ses sous-entités (son image) la
 suivent. La [vérification du projet](editeur.md#verifier-le-projet) signale
 un chemin introuvable dans les cartes.
 
+### La démo « Hop Hop »
+
+Orvyx est livré avec une démo de plateforme, dans le dossier
+`orvyx/examples/platformer` du paquet installé : trois niveaux, un menu
+titre, un HUD qui compte les pièces (`menus/hud.json`) et un écran de
+victoire (`menus/victory.json`). On y trouve tout ce qui précède : saut,
+planches traversables, plateformes mobiles (dont un ascenseur), pics, vide,
+drapeaux de reprise, limaces qu'on écrase, pièces et cœurs. Ouvrez-la dans
+l'éditeur pour voir comment elle est faite, ou copiez-la pour partir d'elle.
+
+Ses niveaux sont décrits en texte, avec les briques du modèle **Platformer**
+(module `orvyx.core.platformer_template`) : un caractère par case (`#` sol,
+`=` planche, `^` pics, `o` pièce, `E` limace, `M` plateforme mobile,
+`C` drapeau, `D` porte, `P` départ). La même fonction écrit le premier
+niveau d'un nouveau projet Platformer.
+
 ## Animations
 
 Le composant **Animation** choisit l'image affichée d'une entité selon ce

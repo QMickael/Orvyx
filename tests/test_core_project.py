@@ -63,8 +63,12 @@ def test_runtime_charge_un_projet_cree(tmp_path):
 
     scene = SceneDocument.load(projet.scene_path())
     assert scene.name == "main"
-    assert [e.name for e in scene.entities] == ["Sky", "Hills", "Player", "Camera"]
-    assert scene.entities[2].has_component("RigidBody")
+    noms = [e.name for e in scene.entities]
+    assert noms[:3] == ["Sky", "Hills", "Map"] and noms[-1] == "Player"
+    joueur = scene.entities[-1]
+    assert joueur.has_component("RigidBody") and joueur.has_component("PlayerController")
+    assert [c.name for c in joueur.children] == ["Camera"]               # la caméra le suit
+    assert projet.gravity_enabled                                        # forcée en plateforme
 
 
 def test_runtime_projet_introuvable(tmp_path):

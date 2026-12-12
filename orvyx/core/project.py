@@ -12,7 +12,6 @@ import json
 from pathlib import Path
 
 from orvyx.core.fileio import atomic_write_json
-from orvyx.core.parallax import write_template_images
 from orvyx.core.scene import SceneDocument
 
 PROJECT_EXTENSION = ".orvyx"
@@ -96,7 +95,7 @@ def create_project(name: str, location: str | Path, *,
         ValueError: si ``template`` n'est pas dans :data:`TEMPLATES`, ou si
             ``view`` est inconnue ou impossible avec ce modèle.
     """
-    from orvyx.core import iso_template
+    from orvyx.core import iso_template, platformer_template
 
     if template not in TEMPLATES:
         raise ValueError(f"Template inconnu : {template!r} (attendu : {', '.join(TEMPLATES)})")
@@ -114,11 +113,13 @@ def create_project(name: str, location: str | Path, *,
     if isometric:
         iso_template.write_project_files(root, template, "main", width, height)
         gravity = False
+    elif template == "Platformer":
+        # Ciel et collines en parallaxe, tuiles, héros, un premier niveau.
+        platformer_template.write_project_files(root, "main", width, height)
+        gravity = True                               # sans gravité, pas de plateforme
     else:
         SceneDocument.from_template(template, name="main", width=width, height=height) \
             .save(root / MAIN_SCENE)
-    if template == "Platformer":
-        write_template_images(root)                  # ciel et collines en parallaxe
 
     (root / "main.py").write_text(_MAIN_PY_TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
 

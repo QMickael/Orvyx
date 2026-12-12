@@ -20,7 +20,8 @@ def test_tout_le_code_est_documente():
             [sys.executable, "-m", "ruff", "--version"], capture_output=True).returncode != 0:
         pytest.skip("ruff introuvable")
     r = subprocess.run([sys.executable, "-m", "ruff", "check", "orvyx", "--select", "D1",
-                        "--ignore", "D105,D107", "--output-format", "json", "-q"],
+                        "--ignore", "D105,D107", "--output-format", "json", "-q",
+                        "--extend-exclude", "orvyx/examples"],     # jeux d'exemple, pas le moteur
                        cwd=RACINE, capture_output=True, text=True)
     manquants = [f"{Path(e['filename']).relative_to(RACINE)}:{e['location']['row']} {e['code']}"
                  for e in json.loads(r.stdout or "[]")]
