@@ -32,6 +32,7 @@ from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
 from orvyx.editor.ui.common.confirm import confirm_delete
 from orvyx.editor.ui.common.undo_keys import UndoKeys
+from orvyx.editor.backend.settings import WHEEL_ZOOM
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
 from orvyx.editor.ui.common.toolbar import OrvyxToolBar
@@ -53,14 +54,18 @@ TOOLS = {
     "zoom":   (QT_TRANSLATE_NOOP("SceneEd", "Zoom"),   "tool.zoom",   "Z"),
 }
 
-#: Options d'affichage : action → (réglage du canevas, valeur par défaut)
+#: Options d'affichage : action → (méthode du canevas, réglage de l'éditeur).
+#: Le réglage est la seule source : la barre d'outils et les Préférences le
+#: changent, ScenEd le suit.
 VIEW_OPTIONS = {
-    "view.grid":      ("set_grid",           True),
-    "view.snap":      ("set_snap",           False),
-    "view.colliders": ("set_show_colliders", True),
-    "view.cameras":   ("set_show_cameras",   True),
-    "view.labels":    ("set_show_all_labels", True),
+    "view.grid":      ("set_grid",            "scened.show_grid"),
+    "view.snap":      ("set_snap",            "scened.snap"),
+    "view.colliders": ("set_show_colliders",  "scened.show_colliders"),
+    "view.cameras":   ("set_show_cameras",    "scened.show_cameras"),
+    "view.labels":    ("set_show_all_labels", "scened.show_all_names"),
 }
+#: Réglage → action de la barre d'outils.
+VIEW_SETTINGS = {key: action for action, (_setter, key) in VIEW_OPTIONS.items()}
 
 
 #: Durée du message « Annulé : … » dans la barre d'état (ms).
@@ -115,8 +120,12 @@ class SceneEditorTab(BaseEditorTab):
         # Ctrl+Z / Ctrl+Y défont la scène, même depuis un champ de l'inspecteur
         self._undo_keys = UndoKeys(self, self._on_undo, self._on_redo)
         self._set_tool("select")
-        for action_id, (_setter, default) in VIEW_OPTIONS.items():
-            self._set_view_option(action_id, default)
+        settings = app.settings
+        for action_id, (_setter, key) in VIEW_OPTIONS.items():
+            self._show_view_option(action_id, settings.get(key))
+        for key in ("scened.grid_size", "scened.grid_color", "scened.background", "editor.wheel_zoom"):
+            self._on_setting_changed(key, settings.get(key))
+        settings.changed.connect(self._on_setting_changed)
         self._refresh_toolbar_state()
         self._update_scene_label()
         self.apply_theme()
@@ -362,9 +371,32 @@ class SceneEditorTab(BaseEditorTab):
         self._status.set_field("tool", translate("SceneEd", TOOLS[tool_id][0]))
 
     def _set_view_option(self, action_id: str, on: bool) -> None:
-        setter, _default = VIEW_OPTIONS[action_id]
-        self._toolbar.action(action_id).setChecked(on)
-        getattr(self._canvas, setter)(on)
+        """Bouton de la barre d'outils : change le réglage (ScenEd le suit)."""
+        self.app.settings.set(VIEW_OPTIONS[action_id][1], bool(on))
+        self._show_view_option(action_id, on)
+
+    def _show_view_option(self, action_id: str, on: bool) -> None:
+        setter, _key = VIEW_OPTIONS[action_id]
+        action = self._toolbar.action(action_id)
+        action.blockSignals(True)
+        action.setChecked(on)
+        action.blockSignals(False)
+        if setter == "set_grid":
+            self._canvas.set_grid(on, self.app.settings.get("scened.grid_size"))
+        else:
+            getattr(self._canvas, setter)(on)
+
+    def _on_setting_changed(self, key: str, value) -> None:
+        if key in VIEW_SETTINGS:
+            self._show_view_option(VIEW_SETTINGS[key], value)
+        elif key == "scened.grid_size":
+            self._canvas.set_grid_size(value)
+        elif key == "scened.grid_color":
+            self._canvas.set_grid_color(value)
+        elif key == "scened.background":
+            self._canvas.set_background(value)
+        elif key == "editor.wheel_zoom":
+            self._canvas.wheel_factor = WHEEL_ZOOM.get(value, WHEEL_ZOOM["normal"])
 
     def view_options(self) -> dict[str, bool]:
         """Options d'affichage : identifiant d'action → coché (grille, aimant…)."""
@@ -642,10 +674,10 @@ class SceneEditorTab(BaseEditorTab):
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_state(self) -> dict:
-        """Scène ouverte, disposition des panneaux et options d'affichage."""
+        """Scène ouverte et disposition des panneaux (les options d'affichage
+        sont des réglages de l'éditeur, voir :data:`VIEW_OPTIONS`)."""
         return {**super().session_state(), "scene": self._scene_path or "",
-                "docks": encode_bytes(self._window.saveState()),
-                "view": self.view_options()}
+                "docks": encode_bytes(self._window.saveState())}
 
     def restore_session_state(self, state: dict) -> None:
         """Rouvre la scène de la session précédente si elle appartient au
@@ -656,11 +688,6 @@ class SceneEditorTab(BaseEditorTab):
             self._window.restoreState(docks)
             if self.console.objectName().encode() not in bytes(docks):
                 QTimer.singleShot(0, self, self._tabify_console)   # disposition d'avant la console
-        view = state.get("view")
-        if isinstance(view, dict):
-            for action_id, on in view.items():
-                if action_id in VIEW_OPTIONS and isinstance(on, bool):
-                    self._set_view_option(action_id, on)
         pm, scene = self.app.project_manager, state.get("scene")
         if not (pm.is_open and isinstance(scene, str) and scene):
             return

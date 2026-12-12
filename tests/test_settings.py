@@ -230,7 +230,7 @@ def test_dialogue_affiche_les_reglages(app):
         if cle != "coded.font":                     # QFontComboBox peut substituer la famille
             assert valeur == app.settings.get(cle), cle
     assert dlg.fields["coded.font_size"].widget.suffix() == " pt"
-    assert "tilemap.snap" not in valeurs and "project.recent" not in valeurs     # internes
+    assert "files.last_dirs" not in valeurs and "project.recent" not in valeurs  # internes
 
 
 def test_dialogue_enregistrer(app, fichier):

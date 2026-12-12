@@ -114,6 +114,10 @@ class SceneCanvasWidget(QWidget):
         self._show_grid      = True
         self._snap_to_grid   = False
         self._grid_size      = GRID_BASE
+        self._grid_color     = QColor()        # invalide : automatique (selon le fond)
+        self._background     = QColor()        # invalide : couleur du thème
+        #: Facteur de zoom par cran de molette (réglage « Zoom à la molette »).
+        self.wheel_factor    = 1.15
         self._show_colliders = True
         self._show_cameras   = True
         self._show_all_labels = True     # sinon : survol et sélection seulement
@@ -220,6 +224,21 @@ class SceneCanvasWidget(QWidget):
         self._grid_size = max(4, size)
         self.update()
 
+    def set_grid_size(self, size: int) -> None:
+        """Pas de la grille et de l'aimant (px monde, 4 minimum)."""
+        self._grid_size = max(4, int(size))
+        self.update()
+
+    def set_grid_color(self, color: str) -> None:
+        """Couleur de la grille (``""`` : automatique, lisible sur le fond de la scène)."""
+        self._grid_color = QColor(color) if color else QColor()
+        self.update()
+
+    def set_background(self, color: str) -> None:
+        """Couleur autour de la scène (``""`` : celle du thème)."""
+        self._background = QColor(color) if color else QColor()
+        self.update()
+
     def set_snap(self, enabled: bool) -> None:
         """Active l'aimantation des déplacements et redimensionnements à la grille."""
         self._snap_to_grid = enabled
@@ -294,6 +313,15 @@ class SceneCanvasWidget(QWidget):
         if self._scene_is_dark():
             return c.lighter(150) if c.lightnessF() < 0.55 else c
         return c.darker(160) if c.lightnessF() > 0.45 else c
+
+    def _grid_pens(self) -> tuple[QColor, QColor]:
+        """Couleurs des lignes de la grille : ordinaire et accentuée (une sur quatre)."""
+        if self._grid_color.isValid():
+            line, accent = QColor(self._grid_color), QColor(self._grid_color)
+            line.setAlpha(70)
+            accent.setAlpha(150)
+            return line, accent
+        return self._grid_ink(22), self._grid_ink(48)
 
     def _grid_ink(self, alpha: int) -> QColor:
         c = QColor(self._ink_light if self._scene_is_dark() else self._ink_dark)
@@ -902,7 +930,7 @@ class SceneCanvasWidget(QWidget):
     def wheelEvent(self, event) -> None:
         """Qt : zoom sous le curseur."""
         delta  = event.angleDelta().y()
-        factor = 1.15 if delta > 0 else (1 / 1.15)
+        factor = self.wheel_factor if delta > 0 else (1 / self.wheel_factor)
         self._apply_zoom(self._zoom * factor,
                          QPointF(event.position()))
 
@@ -975,7 +1003,7 @@ class SceneCanvasWidget(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         # Autour de la scène
-        painter.fillRect(self.rect(), self._bg_color)
+        painter.fillRect(self.rect(), self._background if self._background.isValid() else self._bg_color)
 
         if self._doc is None:
             self._draw_no_scene(painter)
@@ -1047,7 +1075,7 @@ class SceneCanvasWidget(QWidget):
             return
 
         accent_every = 4   # une ligne accentuée toutes les N cases
-        line, accent = self._grid_ink(22), self._grid_ink(48)
+        line, accent = self._grid_pens()
 
         x0 = scene_rect.left()
         y0 = scene_rect.top()
@@ -1086,7 +1114,7 @@ class SceneCanvasWidget(QWidget):
         xs, ys = [p.x() for p in corners], [p.y() for p in corners]
         i0, i1 = math.floor(min(xs) / c), math.ceil(max(xs) / c)
         j0, j1 = math.floor(min(ys) / c), math.ceil(max(ys) / c)
-        line, accent = self._grid_ink(22), self._grid_ink(48)
+        line, accent = self._grid_pens()
         for i in range(i0, i1 + 1):
             painter.setPen(QPen(accent if i % 4 == 0 else line, 1))
             painter.drawLine(self.world_to_screen(i * c, j0 * c), self.world_to_screen(i * c, j1 * c))

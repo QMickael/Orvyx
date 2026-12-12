@@ -50,7 +50,12 @@ class PalettePanel(OrvyxDockWidget):
         self._colors: list[str | None] = []
         super().__init__("sprite.palette", QT_TRANSLATE_NOOP("SpritEd", "Favorite colors"), parent,
                          tr_context="SpritEd", floatable=True, movable=True)
+        self._build_slots()
+
+    def _build_slots(self) -> None:
+        """(Re)crée les :attr:`MAX_COLORS` cases (couleurs relues du fichier)."""
         self._colors = self._load()
+        self._btns = []
         content = QWidget()
         content.setObjectName("sprite_palette_content")
         grid = QGridLayout(content)
@@ -63,10 +68,21 @@ class PalettePanel(OrvyxDockWidget):
             grid.addWidget(btn, idx // COLUMNS, idx % COLUMNS)
             self._btns.append(btn)
         grid.setColumnStretch(COLUMNS, 1)
-        grid.setRowStretch(self.MAX_COLORS // COLUMNS, 1)
-        content.setMinimumHeight(2 * Metrics.SWATCH + Spacing.SM + 2 * Spacing.MD)
+        rows = -(-self.MAX_COLORS // COLUMNS)
+        grid.setRowStretch(rows, 1)
+        content.setMinimumHeight(rows * Metrics.SWATCH + (rows - 1) * Spacing.SM + 2 * Spacing.MD)
+        old = self.widget()
         self.setWidget(content)
+        if old is not None:
+            old.deleteLater()
         self._apply_theme()
+
+    def set_slot_count(self, count: int) -> None:
+        """Nombre de cases (réglage « Couleurs favorites ») ; les couleurs au-delà
+        restent dans le fichier et reviennent si les cases reviennent."""
+        if count != self.MAX_COLORS:
+            self.MAX_COLORS = int(count)
+            self._build_slots()
 
     def _load(self) -> list[str | None]:
         colors = load_favorites()
@@ -120,5 +136,6 @@ class PalettePanel(OrvyxDockWidget):
     def set_color(self, idx: int, color: str) -> None:
         """Range ``color`` dans la case ``idx`` et enregistre les favoris."""
         self._colors[idx] = color
-        save_favorites([c for c in self._colors if c])
+        kept = load_favorites()[len([c for c in self._colors if c]):]     # au-delà des cases
+        save_favorites([c for c in self._colors if c] + kept)
         self._apply_theme()

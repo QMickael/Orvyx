@@ -74,6 +74,12 @@ class CanvasWidget(QWidget):
         self._tile_grid_color:   QColor | None = None     # None : rôle du thème
 
         self._onion_skin: bool = False
+        #: Zoom d'un sprite ouvert (réglage « Zoom à l'ouverture ») ; ``None`` : remplir la vue.
+        self.open_zoom: int | None = None
+        # Réglages de l'éditeur (couleur invalide : celle du thème)
+        self._checker_size = CHECKER_SIZE
+        self._checker_colors = (QColor(), QColor())
+        self._grid_override = QColor()
         self.apply_theme()
 
     def apply_theme(self, theme=None):
@@ -81,9 +87,11 @@ class CanvasWidget(QWidget):
         t = ThemeManager.instance()
         self._canvas_bg     = t.get_color("window.bg")
         self._canvas_border = t.get_color("pixel.border")
-        self._checker_a     = t.get_color("pixel.checker.a")
-        self._checker_b     = t.get_color("pixel.checker.b")
-        self._grid_color    = t.get_color("pixel.grid")
+        light, dark = self._checker_colors
+        self._checker_a     = QColor(light) if light.isValid() else t.get_color("pixel.checker.a")
+        self._checker_b     = QColor(dark) if dark.isValid() else t.get_color("pixel.checker.b")
+        self._grid_color    = (QColor(self._grid_override) if self._grid_override.isValid()
+                               else t.get_color("pixel.grid"))
         self._theme_tile_grid = t.get_color("palette.red")
         self._theme_tile_grid.setAlpha(120)
         self._ants_light    = t.get_color("canvas.ants.light")
@@ -95,11 +103,25 @@ class CanvasWidget(QWidget):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def set_document(self, doc: SpriteDocument):
-        """Affiche ``doc`` ; la vue repasse en « remplir la vue »."""
+        """Affiche ``doc`` : il remplit la vue, ou au zoom :attr:`open_zoom`."""
         self._doc = doc
         self._offset_initialized = False
-        self._auto_fit = True                 # nouveau document : remplir la vue
+        self._auto_fit = self.open_zoom not in ZOOM_LEVELS
+        if not self._auto_fit:
+            self._set_zoom_idx(ZOOM_LEVELS.index(self.open_zoom))
         self.update()
+
+    def set_checker(self, size: int, light: str = "", dark: str = "") -> None:
+        """Damier de transparence : taille d'une case (px écran) et couleurs
+        (``""`` : celles du thème)."""
+        self._checker_size = max(1, int(size))
+        self._checker_colors = (QColor(light) if light else QColor(), QColor(dark) if dark else QColor())
+        self.apply_theme()
+
+    def set_grid_color(self, color: str) -> None:
+        """Couleur de la grille des pixels (``""`` : celle du thème)."""
+        self._grid_override = QColor(color) if color else QColor()
+        self.apply_theme()
 
     def set_frame(self, idx: int):
         """Image de l'animation affichée et dessinée."""
@@ -231,8 +253,11 @@ class CanvasWidget(QWidget):
         self._view_size = size
         if self._doc is None:
             return
-        if self._auto_fit or old is None:
+        if self._auto_fit:
             self._fit()
+            return
+        if old is None:
+            self._center_canvas()
             return
         self._ox += (size.width()  - old.width())  // 2
         self._oy += (size.height() - old.height()) // 2
@@ -246,11 +271,12 @@ class CanvasWidget(QWidget):
     # ── Checker tile ──────────────────────────────────────────────────────────
 
     def _make_checker(self) -> QPixmap:
-        cs = CHECKER_SIZE * 2
+        size = getattr(self, "_checker_size", CHECKER_SIZE)
+        cs = size * 2
         img = QImage(cs, cs, FMT)
         for y in range(cs):
             for x in range(cs):
-                even = ((x // CHECKER_SIZE) + (y // CHECKER_SIZE)) % 2 == 0
+                even = ((x // size) + (y // size)) % 2 == 0
                 img.setPixel(x, y,
                              self._checker_a.rgba() if even else self._checker_b.rgba())
         return QPixmap.fromImage(img)

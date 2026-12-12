@@ -140,6 +140,10 @@ class TilemapCanvas(QWidget):
 
         self._doc:         "TilemapDocument | None" = None
         self._layer_idx:   int   = 0       # couche active
+        #: Opacité des calques autres que l'actif (réglage « Opacité des autres calques »).
+        self.other_layers_opacity = 1.0
+        #: Facteur de zoom par cran de molette (réglage « Zoom à la molette »).
+        self.wheel_factor = 1 + ZOOM_STEP
         self._current_gid: int   = 1       # GID à peindre
         self._tool:        str   = TOOL_PENCIL
         self._stamp:       list[list[int]] = [[1]]  # grille stamp
@@ -193,6 +197,12 @@ class TilemapCanvas(QWidget):
     def set_active_layer(self, idx: int) -> None:
         """Calque sur lequel dessinent les outils."""
         self._layer_idx = idx
+        self.update()
+
+    def set_other_layers_opacity(self, opacity: float) -> None:
+        """Opacité des calques autres que l'actif (1 : tous pareils ; moins :
+        le calque actif ressort)."""
+        self.other_layers_opacity = max(0.0, min(1.0, float(opacity)))
         self.update()
 
     def set_tool(self, tool: str) -> None:
@@ -518,10 +528,11 @@ class TilemapCanvas(QWidget):
         self._objects.paint(painter, self._tool)
 
     def _draw_layers(self, painter: QPainter, tw: float, th: float) -> None:
-        for layer in self._doc.layers:
+        for index, layer in enumerate(self._doc.layers):
             if not layer.visible:
                 continue
-            painter.setOpacity(layer.opacity)
+            dim = 1.0 if index == self._layer_idx else self.other_layers_opacity
+            painter.setOpacity(layer.opacity * dim)
             if hasattr(layer, "data"):           # TileLayer
                 self._draw_tile_layer(painter, layer, tw, th)
             elif hasattr(layer, "objects"):      # ObjectLayer
@@ -1014,7 +1025,7 @@ class TilemapCanvas(QWidget):
         if self._doc is None:
             return
         delta  = event.angleDelta().y()
-        factor = (1 + ZOOM_STEP) if delta > 0 else (1 - ZOOM_STEP)
+        factor = self.wheel_factor if delta > 0 else 1 / self.wheel_factor
         new_zoom = max(ZOOM_MIN, min(ZOOM_MAX, self._zoom * factor))
         if new_zoom == self._zoom:
             return

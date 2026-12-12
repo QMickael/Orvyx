@@ -187,6 +187,10 @@ def _normalize_dirs(value: Any) -> Any:
     return {k: v for k, v in value.items() if isinstance(k, str) and isinstance(v, str) and v}
 
 
+#: Vitesse du zoom à la molette (réglage ``editor.wheel_zoom``) → facteur par cran.
+WHEEL_ZOOM = {"slow": 1.07, "normal": 1.15, "fast": 1.3}
+
+
 def _build_schema() -> dict[str, Setting]:
     return {
         # ── Général ───────────────────────────────────────────────────────
@@ -210,6 +214,11 @@ def _build_schema() -> dict[str, Setting]:
         "editor.confirm_delete": Setting(False, section="general",
                                          label=QT_TRANSLATE_NOOP("Settings", "Ask before deleting entities and layers"),
                                          doc="Confirmer les suppressions (annulables)"),
+        "editor.wheel_zoom":     Setting("normal", choices=tuple(WHEEL_ZOOM), section="general",
+                                         labels=(QT_TRANSLATE_NOOP("Settings", "Slow"), QT_TRANSLATE_NOOP("Settings", "Normal"), QT_TRANSLATE_NOOP("Settings", "Fast")),
+                                         label=QT_TRANSLATE_NOOP("Settings", "Mouse wheel zoom"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Zoom speed of ScenEd and TileMapEd"),
+                                         doc="Vitesse du zoom à la molette"),
         "project.recent":        Setting([], normalize=_normalize_recent,
                                          doc="Projets récents : [{path, name, opened}], "
                                              "le plus récent d'abord"),
@@ -250,6 +259,29 @@ def _build_schema() -> dict[str, Setting]:
                                                           "sharp; the game itself keeps its size"),
                                     doc="Agrandissement de la fenêtre du jeu"),
 
+        # ── ScenEd ────────────────────────────────────────────────────────
+        "scened.show_grid":      Setting(True, section="scened", label=QT_TRANSLATE_NOOP("Settings", "Show the grid"),
+                                         doc="Grille de la vue"),
+        "scened.grid_size":      Setting(32, minimum=4, maximum=256, suffix=" px", section="scened",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Grid step"), requires="scened.show_grid",
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Also the step of the magnet"),
+                                         doc="Pas de la grille et de l'aimant"),
+        "scened.grid_color":     Setting("", check=_is_color_or_auto, kind="color", section="scened",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Grid color"), requires="scened.show_grid",
+                                         doc="Couleur de la grille ; \"\" = automatique"),
+        "scened.snap":           Setting(False, section="scened", label=QT_TRANSLATE_NOOP("Settings", "Snap to the grid"),
+                                         doc="Aimant : déplacements calés sur la grille"),
+        "scened.show_colliders": Setting(True, section="scened", label=QT_TRANSLATE_NOOP("Settings", "Show colliders"),
+                                         doc="Afficher les colliders"),
+        "scened.show_cameras":   Setting(True, section="scened", label=QT_TRANSLATE_NOOP("Settings", "Show cameras"),
+                                         doc="Afficher le cadre des caméras"),
+        "scened.show_all_names": Setting(True, section="scened", label=QT_TRANSLATE_NOOP("Settings", "Show all names"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Otherwise: the hovered and selected entities only"),
+                                         doc="Nom de chaque entité"),
+        "scened.background":     Setting("", check=_is_color_or_auto, kind="color", section="scened",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Background around the scene"),
+                                         doc="Fond autour de la scène ; \"\" = thème"),
+
         # ── TileMapEd ─────────────────────────────────────────────────────
         "tilemap.tile_size":     Setting(16, choices=(16, 32, 64), labels=("16 × 16", "32 × 32", "64 × 64"),
                                          section="tilemaped", label=QT_TRANSLATE_NOOP("Settings", "Tile Size"),
@@ -261,7 +293,47 @@ def _build_schema() -> dict[str, Setting]:
                                          section="tilemaped", label=QT_TRANSLATE_NOOP("Settings", "Grid Color"),
                                          requires="tilemap.show_grid",
                                          doc="Couleur de la grille ; \"\" = automatique (thème)"),
-        "tilemap.snap":          Setting(True, doc="Objets calés sur la grille des tuiles"),
+        "tilemap.snap":          Setting(True, section="tilemaped",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Snap objects to the tile grid"),
+                                         doc="Objets calés sur la grille des tuiles"),
+        "tilemap.default_tool":  Setting("pencil", choices=("pencil", "eraser", "fill", "select", "stamp"),
+                                         labels=(QT_TRANSLATE_NOOP("Settings", "Pencil"), QT_TRANSLATE_NOOP("Settings", "Eraser"), QT_TRANSLATE_NOOP("Settings", "Fill"),
+                                                 QT_TRANSLATE_NOOP("Settings", "Select"), QT_TRANSLATE_NOOP("Settings", "Stamp")),
+                                         section="tilemaped", label=QT_TRANSLATE_NOOP("Settings", "Tool at startup"),
+                                         doc="Outil choisi à l'ouverture"),
+        "tilemap.other_layers":  Setting(100, minimum=10, maximum=100, suffix=" %", section="tilemaped",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Opacity of the other layers"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Dims the layers other than the one being edited"),
+                                         doc="Opacité des calques autres que l'actif"),
+
+        # ── SpritEd ───────────────────────────────────────────────────────
+        "sprite.new_width":      Setting(16, minimum=1, maximum=1024, suffix=" px", section="sprited",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Width of a new sprite"),
+                                         doc="Largeur proposée pour un nouveau sprite"),
+        "sprite.new_height":     Setting(16, minimum=1, maximum=1024, suffix=" px", section="sprited",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Height of a new sprite"),
+                                         doc="Hauteur proposée pour un nouveau sprite"),
+        "sprite.open_zoom":      Setting("fit", choices=("fit", "1", "2", "4", "8", "16"),
+                                         labels=(QT_TRANSLATE_NOOP("Settings", "Fill the view"), "× 1", "× 2", "× 4", "× 8", "× 16"),
+                                         section="sprited", label=QT_TRANSLATE_NOOP("Settings", "Zoom when opening"),
+                                         doc="Zoom d'un sprite ouvert"),
+        "sprite.pixel_grid":     Setting(True, section="sprited", label=QT_TRANSLATE_NOOP("Settings", "Show the pixel grid"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "From × 3 zoom"),
+                                         doc="Grille des pixels"),
+        "sprite.pixel_grid_color": Setting("", check=_is_color_or_auto, kind="color", section="sprited",
+                                           label=QT_TRANSLATE_NOOP("Settings", "Pixel grid color"), requires="sprite.pixel_grid",
+                                           doc="Couleur de la grille des pixels"),
+        "sprite.checker_size":   Setting(4, minimum=2, maximum=32, suffix=" px", section="sprited",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Transparency squares"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Size of the checkerboard behind transparent pixels"),
+                                         doc="Taille du damier de transparence"),
+        "sprite.checker_light":  Setting("", check=_is_color_or_auto, kind="color", section="sprited",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Light squares"), doc="Couleur claire du damier"),
+        "sprite.checker_dark":   Setting("", check=_is_color_or_auto, kind="color", section="sprited",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Dark squares"), doc="Couleur sombre du damier"),
+        "sprite.favorites":      Setting(10, choices=(10, 20, 30, 40), section="sprited",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Favorite colors"),
+                                         doc="Nombre de cases de couleurs favorites"),
 
         # ── CodEd ─────────────────────────────────────────────────────────
         "coded.font":             Setting("Monospace", kind="font", section="coded",
