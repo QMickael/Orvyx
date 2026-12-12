@@ -284,3 +284,79 @@ def test_espace_qui_ferme_la_pause_ne_fait_pas_sauter(tmp_path):
     _images(engine, 3)
     assert not engine.paused
     assert sauts == []
+
+
+# --- ennemis soumis à la gravité ---------------------------------------------------------
+
+def _ennemi(root, x, y, **brain):
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    scene.add_entity(_entite("Limace", x, y, {
+        "BoxCollider": {"width": 16.0, "height": 12.0},
+        "RigidBody": {"friction": 0.0},
+        "Brain": {"speed": 40.0, **brain},
+    }, tags=["ennemi"]))
+    scene.save(root / core_project.MAIN_SCENE)
+
+
+def _limace(engine):
+    return next(a for a in engine.entities.actors if a.entity.name == "Limace").entity
+
+
+def test_l_ennemi_tombe_et_reste_au_sol(tmp_path):
+    root = _projet(tmp_path)
+    _ennemi(root, 280, 100, behaviour="wander", radius=30.0)
+    engine = _engine(root)
+    _images(engine, 240)
+    limace = _limace(engine)
+    assert limace.y == pytest.approx(SOL - 6, abs=1.0)            # il ne vole pas vers son but
+    assert engine.ai.brains[limace.uid].side
+
+
+def test_aller_retour_sans_tomber_de_la_corniche(tmp_path):
+    root = _projet(tmp_path)
+    _ennemi(root, 100, 120 - 6.5, behaviour="pace")
+    engine = _engine(root)
+    limace = _limace(engine)
+    xs = []
+    for _ in range(600):                                           # 10 s : plusieurs allers-retours
+        engine.update(1 / 60)
+        xs.append(limace.x)
+    assert limace.y == pytest.approx(120 - 6, abs=1.0)            # toujours sur la corniche
+    assert max(xs) > BORD - 20 and max(xs) <= BORD + 2             # jusqu'au bord, pas au-delà
+    assert min(xs) < 20                                            # et jusqu'au bord du monde
+
+
+def test_sans_ledges_il_tombe_du_bord(tmp_path):
+    root = _projet(tmp_path)
+    _ennemi(root, 140, 120 - 6.5, behaviour="pace", ledges=False)
+    engine = _engine(root)
+    _images(engine, 120)
+    assert _limace(engine).y == pytest.approx(SOL - 6, abs=1.0)   # tombé au sol
+
+
+def test_aller_retour_en_vue_de_dessus(tmp_path):
+    root, _ = core_project.create_project("Dessus", tmp_path, template="Empty",
+                                          width=320, height=240, fps=60, gravity=False)
+    _carte(root)
+    scene = SceneDocument.blank("test", 320, 240)
+    scene.add_entity(_entite("Carte", 0, 0, {"TilemapRenderer": {"asset": "maps/test.tmj"}}))
+    scene.save(root / core_project.MAIN_SCENE)
+    _ennemi(root, 200, 160, behaviour="pace")
+    engine = _engine(root)
+    limace = _limace(engine)
+    xs = []
+    for _ in range(900):
+        engine.update(1 / 60)
+        xs.append(limace.x)
+    assert limace.y == pytest.approx(160, abs=0.5)
+    assert max(xs) > 300 and min(xs) < 20                          # d'un bord du monde à l'autre
+
+
+def test_poursuite_a_l_horizontale(tmp_path):
+    root = _projet(tmp_path)
+    _ennemi(root, 300, SOL - 6.5, behaviour="chase", calm="idle", sight=200.0, run_speed=60.0)
+    engine = _engine(root)
+    limace = _limace(engine)
+    _images(engine, 60)
+    assert limace.x < 290                                          # il vient vers le héros (x 240)
+    assert limace.y == pytest.approx(SOL - 6, abs=1.0)

@@ -15,6 +15,9 @@ Chaque entité qui a un composant ``Brain`` agit seule, sans script :
                ``give_up`` pixels ; sinon, fait ce que dit ``calm`` ;
 ``flee``       fuit le joueur qu'il voit, jusqu'à ``give_up`` pixels ;
                sinon, ``calm`` ;
+``pace``       va et vient : marche droit devant elle (à droite au départ,
+               à gauche si elle regarde à gauche) et fait demi-tour contre
+               un mur, une autre entité ou, en plateforme, au bord du vide ;
 ``return``     retourne à son poste (sa position de départ) et y reste.
 =============  =============================================================
 
@@ -39,6 +42,12 @@ libre la plus proche de celle qu'elle voulait (c'est ainsi qu'elle contourne
 les autres entités) ; bloquée, elle choisit un autre but. Avec un
 ``RigidBody`` dynamique, c'est sa vitesse qui est réglée (comme le joueur) ;
 sinon elle est déplacée directement.
+
+**Jeu de plateforme** : quand la gravité s'applique à son corps (gravité du
+projet, corps dynamique, vue de côté), l'entité ne règle que sa vitesse
+horizontale et reste au sol : elle vise seulement l'abscisse de son but, sans
+recherche de chemin, s'arrête contre un mur et, avec ``ledges`` (oui par
+défaut), au bord du vide plutôt que d'y tomber.
 
 Pendant un dialogue avec elle, l'entité s'arrête. ``look`` : immobile, elle
 se tourne vers le joueur quand il est à portée de vue.
@@ -76,7 +85,7 @@ from orvyx.runtime.tree import translate
 
 #: Comportements, et ceux qu'on peut faire au calme.
 BEHAVIOURS = fmt.BEHAVIOURS
-CALM_BEHAVIOURS = ("idle", "wander", "patrol", "return")
+CALM_BEHAVIOURS = fmt.CALM_BEHAVIOURS
 
 #: Tests des conditions ajoutés par l'IA (voir :data:`orvyx.runtime.actions.CHECKS`).
 CHECKS = ("sees_player", "timer", "event")
@@ -97,6 +106,8 @@ ROUTE_INTERVAL = 0.3
 ROUTE_RETRY = 1.0
 #: Marge (pixels) ajoutée au demi-côté du collider pour se tenir loin des murs.
 CLEARANCE_MARGIN = 0.5
+#: Plateforme : profondeur sondée sous le pied de devant pour voir le vide (pixels).
+LEDGE_DEPTH = 8.0
 #: Couleur et espacement (pixels) des points du chemin (option de débogage ``ai``).
 ROUTE_COLOR = (90, 220, 255, 220)
 ROUTE_DOTS = 6.0
@@ -123,6 +134,8 @@ class BrainState:
             ``clearance`` : demi-largeur et demi-hauteur de la boîte qui doit
             tenir dans une case libre pour la recherche de chemin (celles du
             collider, plus :data:`CLEARANCE_MARGIN`).
+        heading: sens de marche de ``pace`` (1 : droite, -1 : gauche).
+        side: vue de côté (plateforme) pendant cette image.
         route: chemin trouvé par la recherche de chemin (points du monde, pour
             le centre de l'entité), vide quand elle va tout droit ;
             ``route_goal`` : le but pour lequel il a été calculé.
@@ -145,6 +158,8 @@ class BrainState:
     heard: set[str] = field(default_factory=set)
     route: list[tuple[float, float]] = field(default_factory=list)
     route_goal: tuple[float, float] | None = None
+    heading: float = 0.0
+    side: bool = False
     _route_clock: float = 0.0
     _stuck: float = 0.0
     _last: tuple[float, float] = (0.0, 0.0)
@@ -359,7 +374,50 @@ class AIManager(Manager):
 
     # --- décision -----------------------------------------------------------
 
+    def _side_view(self, brain: BrainState) -> bool:
+        """La gravité s'applique-t-elle au corps de l'entité (vue de côté) ?"""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None or getattr(getattr(self.engine, "world", None), "projection", None):
+            return False
+        body = physics.body_of(brain.entity)
+        return body is not None and body.dynamic and physics.gravity_of(brain.entity) > 0.0
+
+    def _blocked_ahead(self, brain: BrainState, direction: float, speed: float,
+                       ignore: tuple = ()) -> bool:
+        """En marchant à l'horizontale dans le sens ``direction`` (±1) : un mur
+        ou une entité juste devant, ou (plateforme, ``ledges``) le vide sous le
+        pied de devant ?"""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None:
+            return False
+        cx, cy = self._center(brain)
+        hw = max(1.0, brain.clearance[0] - CLEARANCE_MARGIN)
+        hh = max(1.0, brain.clearance[1] - CLEARANCE_MARGIN)
+        ahead = max(6.0, speed * 0.15)
+        if physics.obstacle((cx + direction * (hw + 1.0), cy),
+                            (cx + direction * (hw + ahead), cy), hh * 0.6,
+                            ignore=(brain.entity, *ignore)) is not None:
+            return True
+        if not (brain.side and brain.get("ledges", True) and physics.on_ground(brain.entity)):
+            return False
+        foot = cx + direction * (hw + 2.0)
+        return not physics.wall_in_box(foot, cy + hh + LEDGE_DEPTH / 2, 1.5, LEDGE_DEPTH / 2)
+
+    def _pace(self, brain: BrainState, speed: float, dt: float) -> None:
+        """Va et vient : tout droit, demi-tour devant un obstacle ou le vide."""
+        if brain.heading == 0.0:
+            entities = getattr(self.engine, "entities", None)
+            actor = entities.find(brain.entity.uid) if entities is not None else None
+            brain.heading = -1.0 if actor is not None and actor.facing == "left" else 1.0
+        if self._blocked_ahead(brain, brain.heading, speed):
+            brain.heading = -brain.heading
+            if self._blocked_ahead(brain, brain.heading, speed):
+                self._walk(brain, 0.0, 0.0, dt)                # coincé des deux côtés
+                return
+        self._walk(brain, brain.heading * speed, 0.0, dt)
+
     def _think(self, brain: BrainState, dt: float) -> None:
+        brain.side = self._side_view(brain)
         dialog = getattr(self.engine, "dialog", None)
         if dialog is not None and dialog.active and dialog.current.entity is brain.entity:
             self._walk(brain, 0.0, 0.0, dt)                   # il écoute
@@ -397,6 +455,9 @@ class AIManager(Manager):
             return
         if what == "return":
             self._go(brain, brain.home, speed, dt)
+            return
+        if what == "pace":
+            self._pace(brain, speed, dt)
             return
         if brain.wait > 0:                                    # pause
             brain.wait -= dt
@@ -585,6 +646,8 @@ class AIManager(Manager):
         """Va vers ``goal`` ; ``True`` si on y est (à ``stop`` près). Avec
         ``route``, contourne les murs par la recherche de chemin."""
         entity = brain.entity
+        if brain.side:
+            return self._go_side(brain, goal, speed, dt, stop=stop, ignore=ignore)
         distance = math.hypot(goal[0] - entity.x, goal[1] - entity.y)
         if distance <= max(stop, ARRIVE):
             self._drop_route(brain)
@@ -603,6 +666,22 @@ class AIManager(Manager):
             return False
         step = min(speed, distance / dt) if dt > 0 else speed
         self._walk(brain, direction[0] * step, direction[1] * step, dt)
+        return False
+
+    def _go_side(self, brain: BrainState, goal: tuple[float, float], speed: float,
+                 dt: float, *, stop: float, ignore: tuple) -> bool:
+        """Vue de côté : va vers l'abscisse de ``goal``, au sol ; ``True`` si on y est."""
+        dx = goal[0] - brain.entity.x
+        if abs(dx) <= max(stop, ARRIVE):
+            self._walk(brain, 0.0, 0.0, dt)
+            return True
+        direction = 1.0 if dx > 0 else -1.0
+        if self._blocked_ahead(brain, direction, speed, ignore):
+            brain._stuck += dt
+            self._walk(brain, 0.0, 0.0, dt)
+            return False
+        step = min(speed, abs(dx) / dt) if dt > 0 else speed
+        self._walk(brain, direction * step, 0.0, dt)
         return False
 
     def _waypoint(self, brain: BrainState, goal: tuple[float, float],
@@ -668,7 +747,12 @@ class AIManager(Manager):
         entity = brain.entity
         moving = (vx, vy) != (0.0, 0.0)
         physics = getattr(self.engine, "physics", None)
-        if physics is None or not physics.set_velocity(entity, vx, vy):
+        if brain.side:
+            vy = 0.0                                           # la gravité s'en charge
+            driven = physics.set_run(entity, vx)
+        else:
+            driven = physics is not None and physics.set_velocity(entity, vx, vy)
+        if not driven:
             if moving:
                 translate(entity, vx * dt, vy * dt)
         entities = getattr(self.engine, "entities", None)

@@ -425,6 +425,7 @@ ComponentData.register_builtin("Brain", [
          ("idle",   QT_TRANSLATE_NOOP("Components", "Stand still")),
          ("wander", QT_TRANSLATE_NOOP("Components", "Wander")),
          ("patrol", QT_TRANSLATE_NOOP("Components", "Patrol a path")),
+         ("pace",   QT_TRANSLATE_NOOP("Components", "Walk back and forth")),
          ("chase",  QT_TRANSLATE_NOOP("Components", "Chase the player")),
          ("flee",   QT_TRANSLATE_NOOP("Components", "Flee the player")),
          ("return", QT_TRANSLATE_NOOP("Components", "Go back to its post")),
@@ -434,6 +435,7 @@ ComponentData.register_builtin("Brain", [
          ("idle",   QT_TRANSLATE_NOOP("Components", "Stand still")),
          ("wander", QT_TRANSLATE_NOOP("Components", "Wander")),
          ("patrol", QT_TRANSLATE_NOOP("Components", "Patrol a path")),
+         ("pace",   QT_TRANSLATE_NOOP("Components", "Walk back and forth")),
          ("return", QT_TRANSLATE_NOOP("Components", "Go back to its post")),
      ]},
     {"key": "speed", "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
@@ -456,6 +458,9 @@ ComponentData.register_builtin("Brain", [
      "type": "float", "default": 8.0, "min": 0.0, "step": 4.0},
     {"key": "turn", "label": QT_TRANSLATE_NOOP("Components", "Mirror when walking left"),
      "type": "bool", "default": False},
+    # Jeu de plateforme : fait demi-tour au bord du vide au lieu d'y tomber.
+    {"key": "ledges", "label": QT_TRANSLATE_NOOP("Components", "Turn back at ledges"),
+     "type": "bool", "default": True},
 ])
 ComponentData.LINKED["ParticleEmitter"] = (
     "effect", lambda props: _particles.settings_of(str(props.get("effect", "smoke"))))

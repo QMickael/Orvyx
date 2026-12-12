@@ -644,8 +644,8 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
     <message>
         <location filename="../../core/scene.py" line="284"/>
         <location filename="../../core/scene.py" line="392"/>
-        <location filename="../../core/scene.py" line="439"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="76"/>
+        <location filename="../../core/scene.py" line="441"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="77"/>
         <source>Speed</source>
         <translation>Vitesse</translation>
     </message>
@@ -974,194 +974,206 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
     </message>
     <message>
         <location filename="../../core/scene.py" line="423"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="506"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="507"/>
         <source>Behaviour</source>
         <translation>Comportement</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="425"/>
-        <location filename="../../core/scene.py" line="434"/>
+        <location filename="../../core/scene.py" line="435"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="61"/>
         <source>Stand still</source>
         <translation>Rester immobile</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="426"/>
-        <location filename="../../core/scene.py" line="435"/>
+        <location filename="../../core/scene.py" line="436"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="62"/>
         <source>Wander</source>
         <translation>Errer</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="427"/>
-        <location filename="../../core/scene.py" line="436"/>
+        <location filename="../../core/scene.py" line="437"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="63"/>
         <source>Patrol a path</source>
         <translation>Faire une ronde</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="428"/>
+        <location filename="../../core/scene.py" line="438"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="64"/>
-        <source>Chase the player</source>
-        <translation>Poursuivre le joueur</translation>
+        <source>Walk back and forth</source>
+        <translation>Aller-retour</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="429"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="65"/>
+        <source>Chase the player</source>
+        <translation>Poursuivre le joueur</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="430"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="66"/>
         <source>Flee the player</source>
         <translation>Fuir le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="430"/>
-        <location filename="../../core/scene.py" line="437"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="66"/>
+        <location filename="../../core/scene.py" line="431"/>
+        <location filename="../../core/scene.py" line="439"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="67"/>
         <source>Go back to its post</source>
         <translation>Retourner au poste</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="432"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="507"/>
+        <location filename="../../core/scene.py" line="433"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="508"/>
         <source>When calm</source>
         <translation>Au calme</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="441"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="77"/>
+        <location filename="../../core/scene.py" line="443"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="78"/>
         <source>Running speed</source>
         <translation>Vitesse de course</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="443"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="78"/>
+        <location filename="../../core/scene.py" line="445"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="79"/>
         <source>Sight range</source>
         <translation>Portée de vue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="445"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="79"/>
+        <location filename="../../core/scene.py" line="447"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="80"/>
         <source>Gives up beyond</source>
         <translation>Abandonne au-delà</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="447"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="80"/>
+        <location filename="../../core/scene.py" line="449"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="81"/>
         <source>Pause (s)</source>
         <translation>Pause (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="449"/>
+        <location filename="../../core/scene.py" line="451"/>
         <source>Wander radius</source>
         <translation>Rayon d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="451"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="71"/>
+        <location filename="../../core/scene.py" line="453"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="72"/>
         <source>Wander zone</source>
         <translation>Zone d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="453"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="70"/>
+        <location filename="../../core/scene.py" line="455"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="71"/>
         <source>Patrol path</source>
         <translation>Chemin de ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="455"/>
+        <location filename="../../core/scene.py" line="457"/>
         <source>Pathfinding cell (px)</source>
         <translation>Case de recherche de chemin (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="457"/>
+        <location filename="../../core/scene.py" line="459"/>
         <source>Mirror when walking left</source>
         <translation>Miroir vers la gauche</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="465"/>
+        <location filename="../../core/scene.py" line="462"/>
+        <source>Turn back at ledges</source>
+        <translation>Demi-tour au bord du vide</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="470"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="466"/>
+        <location filename="../../core/scene.py" line="471"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="467"/>
+        <location filename="../../core/scene.py" line="472"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="468"/>
+        <location filename="../../core/scene.py" line="473"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="469"/>
+        <location filename="../../core/scene.py" line="474"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="470"/>
+        <location filename="../../core/scene.py" line="475"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="471"/>
+        <location filename="../../core/scene.py" line="476"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="472"/>
+        <location filename="../../core/scene.py" line="477"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="473"/>
+        <location filename="../../core/scene.py" line="478"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="474"/>
+        <location filename="../../core/scene.py" line="479"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="475"/>
+        <location filename="../../core/scene.py" line="480"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="476"/>
+        <location filename="../../core/scene.py" line="481"/>
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="477"/>
+        <location filename="../../core/scene.py" line="482"/>
         <source>Contact damage</source>
         <translation>Dégâts au contact</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="478"/>
+        <location filename="../../core/scene.py" line="483"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="479"/>
+        <location filename="../../core/scene.py" line="484"/>
         <source>Dialogue</source>
         <translation>Dialogue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="480"/>
+        <location filename="../../core/scene.py" line="485"/>
         <source>Particle Emitter</source>
         <translation>Particules</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="481"/>
+        <location filename="../../core/scene.py" line="486"/>
         <source>Brain</source>
         <translation>Cerveau</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="482"/>
+        <location filename="../../core/scene.py" line="487"/>
         <source>Parallax</source>
         <translation>Parallaxe</translation>
     </message>
@@ -3584,7 +3596,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Modifier « {field} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="505"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="506"/>
         <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="633"/>
         <source>Name</source>
         <translation>Nom</translation>
@@ -3916,161 +3928,161 @@ Drag an image or a sprite into the view to add it to the scene.</source>
 Glisser une image ou un sprite dans la vue pour l&apos;ajouter à la scène.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="185"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="186"/>
         <source>in game</source>
         <translation>en jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="320"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="321"/>
         <source>AI states</source>
         <extracomment>État de chaque IA dans le jeu lancé : uid → nom de l&apos;état. Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).</extracomment>
         <translation>États de l&apos;IA</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="493"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="494"/>
         <source>Select an entity with a Brain component to edit its states.</source>
         <translation>Choisissez une entité qui a un composant Cerveau pour modifier ses états.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="495"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="561"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="496"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="562"/>
         <source>State</source>
         <translation>État</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="496"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="497"/>
         <source>Add a state</source>
         <translation>Ajouter un état</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="497"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="498"/>
         <source>Remove the state</source>
         <translation>Retirer l&apos;état</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="498"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="499"/>
         <source>Start in this state</source>
         <translation>Commencer dans cet état</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="499"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="500"/>
         <source>Add a transition to…</source>
         <translation>Ajouter une transition vers…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="500"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="501"/>
         <source>Remove the transition</source>
         <translation>Retirer la transition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="508"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="509"/>
         <source>Look at the player</source>
         <translation>Regarder le joueur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="177"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="509"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="178"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="510"/>
         <source>On enter</source>
         <translation>À l&apos;entrée</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="160"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="161"/>
         <source>Action</source>
         <extracomment>État où est l&apos;entité dans le jeu lancé (``&quot;&quot;`` : le jeu ne tourne pas).</extracomment>
         <translation>Action</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="178"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="510"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="179"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="511"/>
         <source>On exit</source>
         <translation>À la sortie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="501"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="502"/>
         <source>No states: the Brain always does its behaviour.
 Add states to switch between behaviours on conditions; drag from the + of a state to another to add a transition.</source>
         <translation>Pas d&apos;états : le Cerveau fait toujours son comportement.
 Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous conditions ; tirez le + d&apos;un état vers un autre pour ajouter une transition.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="511"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="512"/>
         <source>Transitions</source>
         <translation>Transitions</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="519"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="520"/>
         <source>(as the component)</source>
         <translation>(comme le composant)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="523"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="524"/>
         <source>To</source>
         <translation>Vers</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="524"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="525"/>
         <source>When</source>
         <translation>Quand</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="564"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="565"/>
         <source>Add state</source>
         <translation>Ajouter un état</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="573"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="574"/>
         <source>Remove state {name}</source>
         <translation>Retirer l&apos;état {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="581"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="582"/>
         <source>Make {name} the start state</source>
         <translation>Faire de {name} l&apos;état de départ</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="589"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="590"/>
         <source>Rename state {name}</source>
         <translation>Renommer l&apos;état {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="599"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="600"/>
         <source>Add transition {source} → {target}</source>
         <translation>Ajouter la transition {source} → {target}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="623"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="624"/>
         <source>Remove transition of {name}</source>
         <translation>Retirer une transition de {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="637"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="638"/>
         <source>Reorder transitions of {name}</source>
         <translation>Réordonner les transitions de {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="674"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="675"/>
         <source>Change {setting} of {name}</source>
         <translation>Modifier « {setting} » de l&apos;état {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="676"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="677"/>
         <source>Change state {name}</source>
         <translation>Modifier l&apos;état {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="698"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="699"/>
         <source>Move state {name}</source>
         <translation>Déplacer l&apos;état {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="615"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="736"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="616"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="737"/>
         <source>Change transition of {name}</source>
         <translation>Modifier une transition de {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="191"/>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="766"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="192"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="767"/>
         <source>Never reached: {states}</source>
         <translation>Jamais atteint : {states}</translation>
     </message>

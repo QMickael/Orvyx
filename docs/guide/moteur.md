@@ -122,12 +122,14 @@ son comportement dans l'inspecteur :
 | Rester immobile | rien |
 | Errer | va vers un point au hasard de sa **zone d'errance** (un objet de la carte, nommé dans le champ), sinon d'un cercle de **rayon d'errance** autour de son poste ; s'arrête **Pause** secondes, recommence |
 | Faire une ronde | suit le **chemin de ronde** : un polygone de la carte (ses sommets dans l'ordre), ou des points nommés « Ronde 1 », « Ronde 2 »… (le champ vaut alors « Ronde ») ; pause à chaque point |
+| Aller-retour | marche droit devant elle (vers la droite, ou la gauche si elle regarde à gauche) et fait demi-tour contre un mur, une autre entité ou, dans un jeu de plateforme, au bord du vide |
 | Poursuivre le joueur | quand elle le voit (à moins de **Portée de vue**, sans mur entre eux), court vers lui ; abandonne quand il est à plus de **Abandonne au-delà** |
 | Fuir le joueur | quand elle le voit, s'enfuit jusqu'à **Abandonne au-delà** |
 | Retourner au poste | revient à sa position de départ et y reste |
 
 **Au calme** dit ce que fait une entité qui poursuit ou fuit quand le joueur
-n'est pas en vue : rester immobile, errer, faire sa ronde ou retourner au poste.
+n'est pas en vue : rester immobile, errer, faire sa ronde, aller et venir ou
+retourner au poste.
 Elle marche à **Vitesse** et court à **Vitesse de course** (pixels par seconde).
 **Miroir vers la gauche** retourne son image quand elle va vers la gauche
 (image dessinée tournée vers la droite).
@@ -150,6 +152,14 @@ Les murs sont contournés de deux façons :
 
 Avec un « Corps rigide » et un collider, la physique l'arrête aussi contre les
 murs, comme le joueur. Pendant un dialogue avec elle, elle s'arrête.
+
+**Dans un jeu de plateforme** (gravité du projet, « Corps rigide » non
+statique), l'entité tombe et reste au sol : elle ne vise que la position
+horizontale de son but (le joueur, son poste, un point de sa ronde), sans
+recherche de chemin, et s'arrête contre un mur. **Demi-tour au bord du vide**
+(coché par défaut) l'arrête au bord d'une plateforme au lieu de la laisser
+tomber ; « Aller-retour » y fait demi-tour, comme les ennemis qui arpentent
+une plateforme.
 
 Pour voir ce que pense chaque IA, lancer le jeu avec la variable
 d'environnement `ORVYX_DEBUG=ai` : son état est écrit au-dessus d'elle et le
