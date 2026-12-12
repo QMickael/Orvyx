@@ -15,6 +15,7 @@ Un réglage modifié (dialogue des réglages, ``app.set_theme``…) passe par
 prévient l'interface. ``app.signals`` relaie ces notifications pour le code
 existant.
 """
+import os
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
@@ -31,6 +32,14 @@ from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 base_dir  = Path(__file__).resolve().parent
 icon_path = base_dir / "assets" / "icons" / "orvyx_256.png"
+
+
+def apply_ui_scale(scale: str) -> None:
+    """Échelle de l'interface (réglage ``ui.scale``) : à appliquer avant de
+    créer l'application Qt. « auto », ou ``QT_SCALE_FACTOR`` déjà défini dans
+    l'environnement : Qt suit le système."""
+    if scale and scale != "auto" and "QT_SCALE_FACTOR" not in os.environ:
+        os.environ["QT_SCALE_FACTOR"] = scale
 
 
 class _AppSignals(QObject):
@@ -57,6 +66,8 @@ class OrvyxApp:
         argv: arguments de la ligne de commande, transmis à Qt.
     """
     def __init__(self, argv):
+        if QApplication.instance() is None:
+            apply_ui_scale(SettingsManager().get("ui.scale"))   # avant de créer l'application Qt
         self.qt_app = QApplication.instance() or QApplication(argv)
         icon = QIcon(str(icon_path))
         self.qt_app.setWindowIcon(icon)

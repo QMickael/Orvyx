@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QDialog
 from orvyx.editor.app import OrvyxApp
 from orvyx.editor.ui.launcher import ProjectLauncher
 from orvyx.editor.ui.main_window import MainWindow
+from orvyx.editor.ui.update_notice import start_update_check
 
 ICON_PATH = Path(__file__).parent / "assets" / "icons" / "orvyx_256.png"
 
@@ -33,6 +34,7 @@ def main():
     window = MainWindow(app)
     window.setWindowIcon(icon)
     window.show()
+    start_update_check(app, window)          # si coché dans les Préférences (non par défaut)
     sys.exit(app.exec())
 
 if __name__ == "__main__":

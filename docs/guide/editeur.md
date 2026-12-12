@@ -597,8 +597,14 @@ explique les réglages qui le demandent.
   documents modifiés qui ont déjà un fichier sont enregistrés, sans aucun
   dialogue (un fichier « Sans titre » attend qu'on l'enregistre) ;
   **demander avant de supprimer** des entités et des calques (sinon, ces
-  suppressions s'annulent avec Ctrl+Z).
-- **Interface** : langue, thème, taille du texte.
+  suppressions s'annulent avec Ctrl+Z) ; **chercher les mises à jour**
+  (désactivé par défaut) : une fois par jour au plus, Orvyx demande à PyPI
+  sa dernière version et annonce, une seule fois, une version plus récente
+  avec la commande pour l'installer. Rien d'autre n'est envoyé.
+- **Interface** : langue, thème, taille du texte, **échelle de
+  l'interface** (automatique, ou de 100 % à 200 % pour un écran à haute
+  densité ; appliquée au prochain lancement — la variable
+  d'environnement `QT_SCALE_FACTOR`, si elle est définie, l'emporte).
 - **Lancer le jeu** : **avant de lancer**, tout enregistrer (par défaut),
   demander, ou ne rien enregistrer — le jeu lit les fichiers ; **vérifier le
   projet** d'abord (s'il y a une erreur, les problèmes s'affichent au lieu du
