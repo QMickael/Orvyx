@@ -620,6 +620,8 @@ explique les réglages qui le demandent.
   **analyse du Python** (pyright : complétion, erreurs, définitions ; à
   couper sur une petite machine), shell et taille du texte du terminal.
 
+- **Raccourcis clavier** : voir [Raccourcis clavier](raccourcis.md).
+
 Le **zoom à la molette** (Général) règle la vitesse du zoom de ScenEd et de
 TileMapEd. Une couleur « Auto » suit le thème.
 

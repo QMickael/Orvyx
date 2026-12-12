@@ -23,6 +23,7 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QAction, QKeySequence
 
 from orvyx.editor.commands.base import Command, CommandContext
+from orvyx.editor.backend.shortcuts import GLOBAL_GROUP, ShortcutRegistry
 from orvyx.editor.i18n import translate
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 
@@ -42,6 +43,7 @@ class CommandManager(QObject):
         self._actions: dict[str, QAction] = {}
         ThemeManager.instance().theme_changed.connect(lambda _n: self._restyle())
         app.signals.language_changed.connect(lambda _l: self._restyle())
+        ShortcutRegistry.instance().changed.connect(self._restyle)      # infobulles
 
     # ── Registre ──────────────────────────────────────────────────────────
 
@@ -116,7 +118,11 @@ class CommandManager(QObject):
             action.setData(command_id)
             if command.shortcut:
                 action.setShortcut(QKeySequence(command.shortcut))
-                action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+            action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+            if command.text:                     # raccourci modifiable (Préférences)
+                ShortcutRegistry.instance().register(action, f"{GLOBAL_GROUP}/{command_id}",
+                                                     command.shortcut, GLOBAL_GROUP, command.text,
+                                                     command.tr_context)
             action.triggered.connect(self.slot(command_id))
             self._actions[command_id] = action
             self._style(command, action)

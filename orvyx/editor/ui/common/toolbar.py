@@ -32,6 +32,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import QSizePolicy, QToolBar, QWidget
 
+from orvyx.editor.backend.shortcuts import ShortcutRegistry
 from orvyx.editor.ui.common._themed import (
     ThemedMixin, configure_action, recolor_action, retranslate_action,
 )
@@ -60,6 +61,7 @@ class OrvyxToolBar(ThemedMixin, QToolBar):
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.setMinimumHeight(Metrics.TOOLBAR_HEIGHT)
         self._init_themed(tr_context)
+        ShortcutRegistry.instance().changed.connect(self._retranslate)     # infobulles
 
     # ── Construction ──────────────────────────────────────────────────────
 
@@ -87,8 +89,11 @@ class OrvyxToolBar(ThemedMixin, QToolBar):
         action.setData(action_id)
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
-            # Le raccourci ne vaut que dans la fenêtre de la barre (onglet actif)
-            action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        # Le raccourci ne vaut que dans la fenêtre de la barre (onglet actif)
+        action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        if self.tr_context and text:                    # raccourci modifiable (Préférences)
+            ShortcutRegistry.instance().register(action, f"{self.tr_context}/{action_id}", shortcut,
+                                                 self.tr_context, text)
         action.setCheckable(checkable)
         action.setChecked(checked)
         configure_action(action, self, text, icon=icon, icon_role=icon_role, tooltip=tooltip)

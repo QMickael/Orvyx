@@ -13,6 +13,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QMessageBox, QSplitter, QWidget
 
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.backend.shortcuts import ShortcutRegistry
 from orvyx.editor.i18n import translate
 
 
@@ -76,7 +77,9 @@ class BaseEditorTab(QWidget):
         action = QAction(translate(self.tr_context, text), self)
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
-            action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        ShortcutRegistry.instance().register(action, f"{self.tr_context}/menu.{text}", shortcut,
+                                             self.tr_context, text)
         action.setCheckable(checkable)
         action.triggered.connect(slot)
         self.addAction(action)

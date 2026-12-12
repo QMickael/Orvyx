@@ -25,6 +25,7 @@ from orvyx.editor.backend.file_manager import FileManager
 from orvyx.editor.backend.project_manager import ProjectManager
 from orvyx.editor.backend.session import SessionManager
 from orvyx.editor.backend.settings import SettingsManager
+from orvyx.editor.backend.shortcuts import ShortcutRegistry
 from orvyx.editor.i18n.language import LanguageManager
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 
@@ -65,6 +66,7 @@ class OrvyxApp:
 
         self.settings = SettingsManager()
         s = self.settings
+        ShortcutRegistry.instance().bind(s)          # raccourcis choisis (Préférences)
 
         self.theme = ThemeManager.instance()
         self.theme.set_theme(s.get("ui.theme"))
