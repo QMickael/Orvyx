@@ -49,6 +49,7 @@ class PickupManager(Manager):
         events = self.engine.events
         events.subscribe("scene.loaded", self._on_scene_loaded)
         events.subscribe("entity.removed", self._on_removed)
+        events.subscribe("entity.added", self._on_added)
 
     def shutdown(self) -> None:
         """Oublie les objets."""
@@ -112,6 +113,10 @@ class PickupManager(Manager):
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.pickups = [e for e in scene.all_entities() if e.has_component("Pickup")]
+
+    def _on_added(self, entity: EntityData) -> None:
+        if entity.has_component("Pickup") and entity not in self.pickups:
+            self.pickups.append(entity)
 
     def _on_removed(self, entity: EntityData) -> None:
         if entity in self.pickups:

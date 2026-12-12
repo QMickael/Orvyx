@@ -33,6 +33,7 @@ NEW_ELEMENTS: dict[str, dict] = {
     "slider": {"type": "slider", "text": "options.music", "value": "music_volume"},
     "checkbox": {"type": "checkbox", "text": "options.fullscreen", "value": "fullscreen"},
     "choice": {"type": "choice", "text": "options.language", "value": "language"},
+    "bar": {"type": "bar", "entity": "player", "anchor": "top", "y": 16},
 }
 
 

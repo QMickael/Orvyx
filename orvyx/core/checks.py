@@ -454,6 +454,10 @@ class _Checker:
                         and not has_path(context.objects, str(props["path"])):
                     self.add(ERROR, path, here, "chemin de plateforme mobile introuvable dans "
                              f"les cartes : « {props['path']} »", ref)
+                elif component.type_id == "Wave" and context.objects is not None \
+                        and str(props.get("arena") or "") not in context.objects:
+                    self.add(ERROR, path, here, "arène de la vague introuvable dans les "
+                             f"cartes : « {props.get('arena') or ''} »", ref)
                 elif component.type_id == "Logic" and props.get("graph"):
                     self.check_logic(path, here, ref, str(props["graph"]), context)
                 elif component.type_id == "Health" and props.get("on_death"):

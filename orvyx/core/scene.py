@@ -490,6 +490,23 @@ ComponentData.register_builtin("Mover", [
      ]},
 ])
 
+# Vague d'une arène (WaveManager) : l'entité attend hors du jeu que le joueur entre
+# dans la zone « arena » (propriété arene), puis arrive avec la vague « wave ».
+ComponentData.register_builtin("Wave", [
+    {"key": "arena", "label": QT_TRANSLATE_NOOP("Components", "Arena zone"), "type": "str",
+     "default": "", "source": "object"},
+    {"key": "wave",  "label": QT_TRANSLATE_NOOP("Components", "Wave"), "type": "int",
+     "default": 1, "min": 1},
+    {"key": "delay", "label": QT_TRANSLATE_NOOP("Components", "Delay after the wave starts (s)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 0.5},
+    {"key": "enter", "label": QT_TRANSLATE_NOOP("Components", "Arrives"), "type": "choice",
+     "default": "here", "choices": [
+         ("here",  QT_TRANSLATE_NOOP("Components", "At its place")),
+         ("left",  QT_TRANSLATE_NOOP("Components", "From the left of the screen")),
+         ("right", QT_TRANSLATE_NOOP("Components", "From the right of the screen")),
+     ]},
+])
+
 ComponentData.register_builtin("Brain", [
     {"key": "behaviour", "label": QT_TRANSLATE_NOOP("Components", "Behaviour"), "type": "choice",
      "default": "wander", "choices": [
@@ -558,6 +575,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
     "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
     "Pickup":          QT_TRANSLATE_NOOP("Components", "Pickup"),
+    "Wave":            QT_TRANSLATE_NOOP("Components", "Enemy wave"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)

@@ -26,7 +26,11 @@ ajoute un, ou remplace celui qui a le même nom.
   :mod:`orvyx.runtime.actions` ; ``open_menu`` ouvre un autre menu) ;
 - ``slider`` : un curseur (``value`` : ``music_volume`` ou ``sound_volume``) ;
 - ``checkbox`` : une case à cocher (``value`` : ``fullscreen``) ;
-- ``choice`` : une valeur qu'on fait défiler (``value`` : ``language``).
+- ``choice`` : une valeur qu'on fait défiler (``value`` : ``language``) ;
+- ``bar`` : la barre de vie de l'entité nommée ``entity`` (``player`` : le
+  joueur), de ``width`` × ``height`` pixels (160 × 10), ``color`` et
+  ``back`` (le fond) ; cachée quand l'entité n'est pas là ou qu'elle est
+  morte : la vie d'un boss, au HUD.
 
 Placement : ``anchor`` (``top_left``, ``top``, ``top_right``, ``left``,
 ``center``, ``right``, ``bottom_left``, ``bottom``, ``bottom_right``) et un
@@ -59,7 +63,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 #: Sortes d'éléments, et celles qu'on peut choisir (clavier, manette, souris).
-ELEMENT_TYPES = ("text", "image", "button", "slider", "checkbox", "choice")
+ELEMENT_TYPES = ("text", "image", "button", "slider", "checkbox", "choice", "bar")
 FOCUSABLE = ("button", "slider", "checkbox", "choice")
 
 #: Valeurs réglables par un curseur, une case ou un choix.
@@ -78,7 +82,12 @@ MENU_KEYS = ("name", "background", "opaque", "pauses_game", "back", "close_on_pa
              "elements", "size", "color", "selected_color", "font", "health_bar")
 ELEMENT_KEYS = ("type", "id", "text", "image", "action", "value", "anchor", "x", "y", "width",
                 "height", "size", "color", "selected_color", "font", "if", "order", "margin",
-                "after", "hide_if_failed", "step")
+                "after", "hide_if_failed", "step", "entity", "back")
+
+#: Barre de vie (``bar``) : taille et couleurs par défaut.
+BAR_SIZE = (160.0, 10.0)
+BAR_COLOR = (220, 60, 60, 255)
+BAR_BACK = (0, 0, 0, 150)
 
 #: Icône d'un bouton (réglage ``image``) : côté (part de la taille du texte), écart au texte.
 ICON_RATIO = 1.4
@@ -270,6 +279,8 @@ def validate(menu: Any, *, check_actions: Callable[[Any], list[str]] | None = No
             problems.append(f"{where} : ancrage inconnu « {element['anchor']} »")
         if kind == "image" and not element.get("image"):
             problems.append(f"{where} : image sans fichier")
+        if kind == "bar" and not element.get("entity"):
+            problems.append(f"{where} : barre sans entité (« entity »)")
         if kind in BINDINGS and element.get("value") not in BINDINGS[kind]:
             problems.append(f"{where} : « value » doit être "
                             + " ou ".join(BINDINGS[kind]))
@@ -356,6 +367,9 @@ def element_size(menu: dict, element: dict, label: str,
         if want_h and h:
             return w * float(want_h) / h, float(want_h)
         return w, h
+    if kind == "bar":
+        return (length(element.get("width") or BAR_SIZE[0], 0.0),
+                length(element.get("height") or BAR_SIZE[1], 0.0))
     size = float(style(menu, element, "size", TEXT_SIZE))
     w, h = measure(label, size, style(menu, element, "font", None))
     if kind == "button" and element.get("image"):          # icône devant le texte

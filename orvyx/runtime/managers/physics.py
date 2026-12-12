@@ -289,6 +289,7 @@ class PhysicsManager(Manager):
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("world.loaded", self._on_world_loaded)
         self.engine.events.subscribe("entity.removed", self._on_removed)
+        self.engine.events.subscribe("entity.added", self._on_added)
 
     def update(self, dt: float) -> None:
         """Suit les entités déplacées, consomme ``dt`` par pas fixes de
@@ -583,6 +584,12 @@ class PhysicsManager(Manager):
             if body is not None:
                 self.bodies[entity.uid] = body
 
+    def _on_added(self, entity: EntityData) -> None:
+        if entity.uid not in self.bodies:
+            body = self._entity_body(entity)
+            if body is not None:
+                self.bodies[entity.uid] = body
+
     def _on_removed(self, entity: EntityData) -> None:
         """Retire le corps d'une entité qui quitte le jeu (le registre d'abord :
         les fins de contact signalées pendant le retrait sont ignorées)."""
@@ -719,6 +726,23 @@ class PhysicsManager(Manager):
             self._shapes[shape] = collidable
         self.space.add(*shapes)
         self.map_collidables.append(collidable)
+
+    def add_barrier(self, x: float, y: float, width: float, height: float,
+                    name: str = "Barrier") -> list[pymunk.Shape]:
+        """Mur invisible ``(x, y, width, height)`` (monde), ajouté en jeu (une
+        arène qui retient le joueur) ; rend ses formes, pour :meth:`remove_barrier`."""
+        shape = pymunk.Poly(self.space.static_body, [(x, y), (x + width, y),
+                                                     (x + width, y + height), (x, y + height)])
+        shape.friction = WALL_FRICTION
+        self._shapes[shape] = Collidable(KIND_WALL, name)
+        self.space.add(shape)
+        return [shape]
+
+    def remove_barrier(self, shapes: list[pymunk.Shape]) -> None:
+        """Retire un mur ajouté par :meth:`add_barrier` (rien s'il n'y est plus)."""
+        for shape in shapes:
+            if self._shapes.pop(shape, None) is not None and shape in self.space.shapes:
+                self.space.remove(shape)
 
     def _add_map_object(self, obj: TilemapObject, layer: str, wall: bool,
                         to_world: Callable[[float, float], tuple[float, float]]

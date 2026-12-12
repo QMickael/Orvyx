@@ -46,7 +46,8 @@ CTX = "ScreenEd"
 
 #: Palette : type d'élément → icône.
 PALETTE = {"text": "dialog.line", "image": "layer.image", "button": "game.play",
-           "slider": "audio.volume", "checkbox": "item.visible", "choice": "lang.add"}
+           "slider": "audio.volume", "checkbox": "item.visible", "choice": "lang.add",
+           "bar": "ui.health"}
 
 
 class ScreenStatusBar(OrvyxStatusBar):

@@ -206,6 +206,7 @@ class HealthManager(Manager):
         """S'abonne au chargement des scènes et aux retraits d'entités."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", self._on_removed)
+        self.engine.events.subscribe("entity.added", self._on_added)
 
     def update(self, dt: float) -> None:
         """Fait passer les temps d'invulnérabilité et de recharge, fait
@@ -462,6 +463,12 @@ class HealthManager(Manager):
             return
         if self.engine.input.pressed("attack"):
             self.attack(player.entity)
+
+    def _on_added(self, entity: EntityData) -> None:
+        if entity.has_component("Damage") and entity not in self._dealers:
+            self._dealers.append(entity)
+        if entity.has_component("Health") and entity not in self._victims:
+            self._victims.append(entity)
 
     def _on_removed(self, entity: EntityData) -> None:
         self._dealers = [e for e in self._dealers if e is not entity]

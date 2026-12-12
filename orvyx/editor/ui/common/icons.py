@@ -91,6 +91,7 @@ ICONS: dict[str, str] = {
     "dialog.actions": "fa5s.bolt",
     "dialog.graph":   "fa5s.project-diagram",
     "audio.volume":   "fa5s.volume-up",
+    "ui.health":      "fa5s.heart",
     "media.pause":    "fa5s.pause",
     "media.restart":  "fa5s.redo-alt",
     "media.burst":    "fa5s.bahai",

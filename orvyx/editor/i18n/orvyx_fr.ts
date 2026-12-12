@@ -645,7 +645,7 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <location filename="../../core/scene.py" line="291"/>
         <location filename="../../core/scene.py" line="418"/>
         <location filename="../../core/scene.py" line="481"/>
-        <location filename="../../core/scene.py" line="512"/>
+        <location filename="../../core/scene.py" line="529"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="77"/>
         <source>Speed</source>
         <translation>Vitesse</translation>
@@ -1101,218 +1101,258 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</transla
         <translation>S&apos;arrêter</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="494"/>
+        <location filename="../../core/scene.py" line="496"/>
+        <source>Arena zone</source>
+        <translation>Zone de l&apos;arène</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="498"/>
+        <source>Wave</source>
+        <translation>Vague</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="500"/>
+        <source>Delay after the wave starts (s)</source>
+        <translation>Délai après le début de la vague (s)</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="502"/>
+        <source>Arrives</source>
+        <translation>Arrive</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="504"/>
+        <source>At its place</source>
+        <translation>À sa place</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="505"/>
+        <source>From the left of the screen</source>
+        <translation>Par la gauche de l&apos;écran</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="506"/>
+        <source>From the right of the screen</source>
+        <translation>Par la droite de l&apos;écran</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="511"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="507"/>
         <source>Behaviour</source>
         <translation>Comportement</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="496"/>
-        <location filename="../../core/scene.py" line="506"/>
+        <location filename="../../core/scene.py" line="513"/>
+        <location filename="../../core/scene.py" line="523"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="61"/>
         <source>Stand still</source>
         <translation>Rester immobile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="497"/>
-        <location filename="../../core/scene.py" line="507"/>
+        <location filename="../../core/scene.py" line="514"/>
+        <location filename="../../core/scene.py" line="524"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="62"/>
         <source>Wander</source>
         <translation>Errer</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="498"/>
-        <location filename="../../core/scene.py" line="508"/>
+        <location filename="../../core/scene.py" line="515"/>
+        <location filename="../../core/scene.py" line="525"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="63"/>
         <source>Patrol a path</source>
         <translation>Faire une ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="499"/>
-        <location filename="../../core/scene.py" line="509"/>
+        <location filename="../../core/scene.py" line="516"/>
+        <location filename="../../core/scene.py" line="526"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="64"/>
         <source>Walk back and forth</source>
         <translation>Aller-retour</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="500"/>
+        <location filename="../../core/scene.py" line="517"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="65"/>
         <source>Chase the player</source>
         <translation>Poursuivre le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="501"/>
+        <location filename="../../core/scene.py" line="518"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="66"/>
         <source>Flee the player</source>
         <translation>Fuir le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="502"/>
-        <location filename="../../core/scene.py" line="510"/>
+        <location filename="../../core/scene.py" line="519"/>
+        <location filename="../../core/scene.py" line="527"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="67"/>
         <source>Go back to its post</source>
         <translation>Retourner au poste</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="504"/>
+        <location filename="../../core/scene.py" line="521"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="508"/>
         <source>When calm</source>
         <translation>Au calme</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="514"/>
+        <location filename="../../core/scene.py" line="531"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="78"/>
         <source>Running speed</source>
         <translation>Vitesse de course</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="516"/>
+        <location filename="../../core/scene.py" line="533"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="79"/>
         <source>Sight range</source>
         <translation>Portée de vue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="518"/>
+        <location filename="../../core/scene.py" line="535"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="80"/>
         <source>Gives up beyond</source>
         <translation>Abandonne au-delà</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="559"/>
+        <location filename="../../core/scene.py" line="576"/>
         <source>Moving platform</source>
         <translation>Plateforme mobile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="560"/>
+        <location filename="../../core/scene.py" line="577"/>
         <source>Pickup</source>
         <translation>Objet à ramasser</translation>
     </message>
     <message>
+        <location filename="../../core/scene.py" line="578"/>
+        <source>Enemy wave</source>
+        <translation>Vague d&apos;ennemis</translation>
+    </message>
+    <message>
         <location filename="../../core/scene.py" line="483"/>
-        <location filename="../../core/scene.py" line="520"/>
+        <location filename="../../core/scene.py" line="537"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="81"/>
         <source>Pause (s)</source>
         <translation>Pause (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="522"/>
+        <location filename="../../core/scene.py" line="539"/>
         <source>Wander radius</source>
         <translation>Rayon d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="524"/>
+        <location filename="../../core/scene.py" line="541"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="72"/>
         <source>Wander zone</source>
         <translation>Zone d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="526"/>
+        <location filename="../../core/scene.py" line="543"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="71"/>
         <source>Patrol path</source>
         <translation>Chemin de ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="528"/>
+        <location filename="../../core/scene.py" line="545"/>
         <source>Pathfinding cell (px)</source>
         <translation>Case de recherche de chemin (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="530"/>
+        <location filename="../../core/scene.py" line="547"/>
         <source>Mirror when walking left</source>
         <translation>Miroir vers la gauche</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="533"/>
+        <location filename="../../core/scene.py" line="550"/>
         <source>Turn back at ledges</source>
         <translation>Demi-tour au bord du vide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="541"/>
+        <location filename="../../core/scene.py" line="558"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="542"/>
+        <location filename="../../core/scene.py" line="559"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="543"/>
+        <location filename="../../core/scene.py" line="560"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="544"/>
+        <location filename="../../core/scene.py" line="561"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="545"/>
+        <location filename="../../core/scene.py" line="562"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="546"/>
+        <location filename="../../core/scene.py" line="563"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="547"/>
+        <location filename="../../core/scene.py" line="564"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="548"/>
+        <location filename="../../core/scene.py" line="565"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="549"/>
+        <location filename="../../core/scene.py" line="566"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="550"/>
+        <location filename="../../core/scene.py" line="567"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="551"/>
+        <location filename="../../core/scene.py" line="568"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="552"/>
+        <location filename="../../core/scene.py" line="569"/>
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="553"/>
+        <location filename="../../core/scene.py" line="570"/>
         <source>Contact damage</source>
         <translation>Dégâts au contact</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="554"/>
+        <location filename="../../core/scene.py" line="571"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="555"/>
+        <location filename="../../core/scene.py" line="572"/>
         <source>Dialogue</source>
         <translation>Dialogue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="556"/>
+        <location filename="../../core/scene.py" line="573"/>
         <source>Particle Emitter</source>
         <translation>Particules</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="557"/>
+        <location filename="../../core/scene.py" line="574"/>
         <source>Brain</source>
         <translation>Cerveau</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="558"/>
+        <location filename="../../core/scene.py" line="575"/>
         <source>Parallax</source>
         <translation>Parallaxe</translation>
     </message>
@@ -4326,228 +4366,228 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
 <context>
     <name>ScreenEd</name>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="57"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="58"/>
         <source>Menu file</source>
         <extracomment>Palette : type d&apos;élément → icône.</extracomment>
         <translation>Fichier du menu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="58"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="59"/>
         <source>Errors the game would report for this menu</source>
         <translation>Erreurs que le jeu signalerait pour ce menu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="60"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="61"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="99"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="100"/>
         <source>Menus</source>
         <translation>Menus</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="108"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="109"/>
         <source>Elements</source>
         <translation>Éléments</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="128"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="129"/>
         <source>Navigation order</source>
         <translation>Ordre de navigation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="137"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="138"/>
         <source>Inspector</source>
         <translation>Inspecteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="165"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="166"/>
         <source>New menu…</source>
         <translation>Nouveau menu…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="167"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="168"/>
         <source>Open menu…</source>
         <translation>Ouvrir un menu…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="169"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="170"/>
         <source>Save menu</source>
         <translation>Enregistrer le menu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="172"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="173"/>
         <source>Duplicate element</source>
         <translation>Dupliquer l&apos;élément</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="174"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="175"/>
         <source>Move up in the column</source>
         <translation>Monter dans la colonne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="176"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="177"/>
         <source>Move down in the column</source>
         <translation>Descendre dans la colonne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="178"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="179"/>
         <source>Delete element</source>
         <translation>Supprimer l&apos;élément</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="181"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="182"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="183"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="184"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="186"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="187"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="188"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="189"/>
         <source>Fit to view</source>
         <translation>Ajuster à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="190"/>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="547"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="191"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="548"/>
         <source>Preview in the game</source>
         <translation>Aperçu dans le jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="199"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="200"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="202"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="203"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="207"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="208"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="214"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="215"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="239"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="240"/>
         <source>Double-click: add after the chosen element</source>
         <translation>Double-clic : ajouter après l&apos;élément choisi</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="240"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="241"/>
         <source>Earlier in the navigation</source>
         <translation>Plus tôt dans la navigation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="241"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="242"/>
         <source>Later in the navigation</source>
         <translation>Plus tard dans la navigation</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="297"/>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="582"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="298"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="583"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="297"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="298"/>
         <source>Could not read the menu:
 {error}</source>
         <translation>Impossible de lire le menu :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="326"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="327"/>
         <source>{name} (engine)</source>
         <translation>{name} (moteur)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="329"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="330"/>
         <source>{name} (new)</source>
         <translation>{name} (nouveau)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="430"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="431"/>
         <source>No problem</source>
         <translation>Aucun problème</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="431"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="432"/>
         <source>{n} problem(s)</source>
         <translation>{n} problème(s)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="547"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="548"/>
         <source>Cannot run the game: main.py is missing from the project.</source>
         <translation>Impossible de lancer le jeu : main.py manque dans le projet.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="557"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="558"/>
         <source>New menu</source>
         <translation>Nouveau menu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="558"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="559"/>
         <source>Menu name (letters, digits, - and _):</source>
         <translation>Nom du menu (lettres, chiffres, - et _) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="561"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="562"/>
         <source>Invalid name, or a menu with this name already exists.</source>
         <translation>Nom invalide, ou un menu de ce nom existe déjà.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="570"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="571"/>
         <source>Open menu</source>
         <translation>Ouvrir un menu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="571"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="572"/>
         <source>Menu:</source>
         <translation>Menu :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="583"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="584"/>
         <source>Could not save:
 {error}</source>
         <translation>Enregistrement impossible :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="591"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="592"/>
         <source>Save as</source>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="592"/>
+        <location filename="../ui/tabs/screen_editor/screen_editor_tab.py" line="593"/>
         <source>Menu name:</source>
         <translation>Nom du menu :</translation>
     </message>
     <message>
         <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="36"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="70"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="75"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="81"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="71"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="76"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="87"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="37"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="72"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="73"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
@@ -4572,243 +4612,257 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="44"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="42"/>
+        <source>Health bar</source>
+        <translation>Barre de vie</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="45"/>
         <source>In the column</source>
         <translation>Dans la colonne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="45"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="46"/>
         <source>Top left</source>
         <translation>En haut à gauche</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="46"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="47"/>
         <source>Top</source>
         <translation>En haut</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="47"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="48"/>
         <source>Top right</source>
         <translation>En haut à droite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="48"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="49"/>
         <source>Left</source>
         <translation>À gauche</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="49"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="50"/>
         <source>Center</source>
         <translation>Au centre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="50"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="51"/>
         <source>Right</source>
         <translation>À droite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="51"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="52"/>
         <source>Bottom left</source>
         <translation>En bas à gauche</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="52"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="53"/>
         <source>Bottom</source>
         <translation>En bas</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="53"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="54"/>
         <source>Bottom right</source>
         <translation>En bas à droite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="56"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="57"/>
         <source>Music volume</source>
         <translation>Volume de la musique</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="57"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="58"/>
         <source>Sounds volume</source>
         <translation>Volume des sons</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="58"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="59"/>
         <source>Fullscreen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="59"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="60"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="62"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="63"/>
         <source>Hides the game</source>
         <translation>Cache le jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="63"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="64"/>
         <source>Game visible, darkened</source>
         <translation>Jeu visible, assombri</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="64"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="65"/>
         <source>Like the menu below</source>
         <translation>Comme le menu dessous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="70"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="78"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="82"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="71"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="79"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="88"/>
         <source>Size</source>
         <translation>Taille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="71"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="80"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="84"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="99"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="72"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="81"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="90"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="105"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="73"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="74"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="83"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="74"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="75"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="84"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="76"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="77"/>
         <source>Action</source>
         <translation>Action</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="77"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="78"/>
         <source>Hide if the action fails</source>
         <translation>Cacher si l&apos;action échoue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="79"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="83"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="98"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="80"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="89"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="104"/>
         <source>Selected color</source>
         <translation>Couleur choisie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="81"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="82"/>
+        <source>Entity (player: the player)</source>
+        <translation>Entité (player : le joueur)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="87"/>
         <source>Sets</source>
         <translation>Règle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="85"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="91"/>
         <source>Anchor</source>
         <translation>Ancrage</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="86"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="92"/>
         <source>Space after</source>
         <translation>Espace après</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="87"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="93"/>
         <source>Shown if</source>
         <translation>Affiché si</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="88"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="86"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="94"/>
         <source>Background color</source>
         <translation>Couleur du fond</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="89"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="95"/>
         <source>Background image</source>
         <translation>Image du fond</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="90"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="96"/>
         <source>Background</source>
         <translation>Fond</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="91"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="97"/>
         <source>Back key closes it</source>
         <translation>Retour arrière le ferme</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="92"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="98"/>
         <source>Pause key closes it</source>
         <translation>La touche pause le ferme</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="93"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="99"/>
         <source>Column anchor</source>
         <translation>Ancrage de la colonne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="94"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="100"/>
         <source>Column Y</source>
         <translation>Y de la colonne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="95"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="101"/>
         <source>Column spacing</source>
         <translation>Écart de la colonne</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="96"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="102"/>
         <source>Text size</source>
         <translation>Taille du texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="97"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="103"/>
         <source>Text color</source>
         <translation>Couleur du texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="158"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="296"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="164"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="302"/>
         <source>(default)</source>
         <translation>(par défaut)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="165"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="171"/>
         <source>Default color</source>
         <translation>Couleur par défaut</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="254"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="260"/>
         <source>Step</source>
         <translation>Pas</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="286"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="292"/>
         <source>No text has the key “{value}”: it will be shown as is.</source>
         <translation>Aucun texte n&apos;a la clé « {value} » : elle sera affichée telle quelle.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="71"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="78"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="82"/>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="169"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="72"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="79"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="85"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="88"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="175"/>
         <source>Color</source>
         <translation>Couleur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="199"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="205"/>
         <source>Choose an image</source>
         <translation>Choisir une image</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="201"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="207"/>
         <source>Images (*.png *.jpg)</source>
         <translation>Images (*.png *.jpg)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="246"/>
+        <location filename="../ui/tabs/screen_editor/screen_inspector.py" line="252"/>
         <source>Menu</source>
         <extracomment>Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).</extracomment>
         <translation>Menu</translation>
