@@ -441,6 +441,11 @@ class _Checker:
                         self.add(ERROR, path, here, f"effet de particules inconnu « {effect} »", ref)
                 elif component.type_id == "Brain":
                     self.check_brain(path, entity, props, context)
+                elif component.type_id == "Mover" and props.get("path") \
+                        and context.objects is not None \
+                        and not has_path(context.objects, str(props["path"])):
+                    self.add(ERROR, path, here, "chemin de plateforme mobile introuvable dans "
+                             f"les cartes : « {props['path']} »", ref)
                 elif component.type_id == "Logic" and props.get("graph"):
                     self.check_logic(path, here, ref, str(props["graph"]), context)
                 elif component.type_id == "Health" and props.get("on_death"):

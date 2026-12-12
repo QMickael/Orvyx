@@ -12,7 +12,7 @@ from orvyx.core.tilemap import ImageLayer, TilemapDocument, TilesetRef
 from orvyx.runtime.engine import Engine
 from orvyx.runtime.managers import (
     AIManager, ActionRunner, CollisionManager, AnimationManager, CameraManager, EntityManager, HealthManager, InputManager, InventoryManager, ObjectManager, QuestManager,
-    LevelManager, LogicManager, PhysicsManager, RenderManager, ResourceManager, ScreenManager, UIManager,
+    LevelManager, LogicManager, MoverManager, PhysicsManager, RenderManager, ResourceManager, ScreenManager, UIManager,
     WorldManager, DialogManager, LanguageManager, PreferencesManager, SaveManager, SoundManager,
     ParallaxManager, ParticleManager, ScriptManager, TransitionManager, WeatherManager,
 )
@@ -99,7 +99,7 @@ def test_engine_managers_par_defaut_dans_l_ordre(root):
     engine = Engine(Project.load(str(root)))
     assert [type(m) for m in engine.managers] == [
         ResourceManager, LanguageManager, PreferencesManager, InputManager, ScreenManager,
-        SaveManager, LevelManager, TransitionManager, ActionRunner, LogicManager, DialogManager, ScriptManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
+        SaveManager, LevelManager, TransitionManager, ActionRunner, LogicManager, DialogManager, ScriptManager, MoverManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
         AIManager, HealthManager, InventoryManager, QuestManager, ObjectManager, AnimationManager, ParticleManager, WeatherManager, CameraManager,
         ParallaxManager, SoundManager, UIManager,
         RenderManager]

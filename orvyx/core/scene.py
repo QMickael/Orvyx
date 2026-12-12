@@ -419,6 +419,27 @@ ComponentData.register_builtin("ParticleEmitter", [
 ])
 # Intelligence d'un PNJ ou d'un ennemi (AIManager, orvyx.runtime.managers.ai) :
 # un comportement, et ce qu'il fait au calme (sans joueur en vue).
+# Plateforme mobile (ou tout objet qui fait des allers-retours) : suit un chemin
+# de la carte, sinon va de sa position à sa position + distance.
+ComponentData.register_builtin("Mover", [
+    {"key": "path", "label": QT_TRANSLATE_NOOP("Components", "Path"), "type": "str",
+     "default": "", "source": "path"},
+    {"key": "distance_x", "label": QT_TRANSLATE_NOOP("Components", "Distance X"), "type": "float",
+     "default": 0.0, "step": 8.0},
+    {"key": "distance_y", "label": QT_TRANSLATE_NOOP("Components", "Distance Y"), "type": "float",
+     "default": 0.0, "step": 8.0},
+    {"key": "speed", "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
+     "default": 40.0, "min": 0.0, "step": 5.0},
+    {"key": "pause", "label": QT_TRANSLATE_NOOP("Components", "Pause (s)"), "type": "float",
+     "default": 0.5, "min": 0.0, "step": 0.5},
+    {"key": "loop", "label": QT_TRANSLATE_NOOP("Components", "At the end"), "type": "choice",
+     "default": "back", "choices": [
+         ("back",  QT_TRANSLATE_NOOP("Components", "Come back the same way")),
+         ("cycle", QT_TRANSLATE_NOOP("Components", "Start again from the beginning")),
+         ("stop",  QT_TRANSLATE_NOOP("Components", "Stop")),
+     ]},
+])
+
 ComponentData.register_builtin("Brain", [
     {"key": "behaviour", "label": QT_TRANSLATE_NOOP("Components", "Behaviour"), "type": "choice",
      "default": "wander", "choices": [
@@ -485,6 +506,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
     "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
+    "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -506,6 +528,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "ParticleEmitter",
     "Brain",
     "Parallax",
+    "Mover",
 ]
 
 

@@ -18,12 +18,19 @@ POSE = SOL - 12.0              # y du héros posé (boîte de 24 de haut, centr�
 BORD = 160.0                   # fin de la corniche, à droite
 
 
-def _carte(root):
-    """Carte 320 × 240 : un sol à y 200, et une corniche à y 120 de x 0 à 160."""
+def _carte(root, objets=(), chemins=()):
+    """Carte 320 × 240 : un sol à y 200, et une corniche à y 120 de x 0 à 160 ;
+    ``objets`` : murs en plus, ``chemins`` : objets d'un calque de chemins."""
     doc = TilemapDocument(20, 15)
     murs = doc.add_object_layer("Collisions")
     murs.add_object(TilemapObject(0, "Sol", "rect", 0, SOL, 320, 40))
     murs.add_object(TilemapObject(0, "Corniche", "rect", 0, 120, BORD, 8))
+    for obj in objets:
+        murs.add_object(obj)
+    if chemins:
+        calque = doc.add_object_layer("Chemins")
+        for obj in chemins:
+            calque.add_object(obj)
     (root / "maps").mkdir(exist_ok=True)
     doc.save(root / "maps" / "test.tmj")
 
@@ -37,11 +44,14 @@ def _entite(nom, x, y, composants=None, tags=()):
     return e
 
 
-def _projet(tmp_path, *, x=240.0, y=POSE, air_jumps=0, pnj=False):
+def _projet(tmp_path, *, x=240.0, y=POSE, air_jumps=0, pnj=False, objets=(), chemins=(),
+            entites=()):
     root, _ = core_project.create_project("Plateforme", tmp_path, template="Empty",
                                           width=320, height=240, fps=60, gravity=True)
-    _carte(root)
+    _carte(root, objets, chemins)
     scene = SceneDocument.blank("test", 320, 240)
+    for entite in entites:
+        scene.add_entity(entite)
     scene.add_entity(_entite("Carte", 0, 0, {"TilemapRenderer": {"asset": "maps/test.tmj"}}))
     scene.add_entity(_entite("Héros", x, y, {
         "BoxCollider": {"width": 16.0, "height": 24.0},
@@ -360,3 +370,126 @@ def test_poursuite_a_l_horizontale(tmp_path):
     _images(engine, 60)
     assert limace.x < 290                                          # il vient vers le héros (x 240)
     assert limace.y == pytest.approx(SOL - 6, abs=1.0)
+
+
+# --- plateformes traversables -------------------------------------------------------------
+
+PASSERELLE = 150.0             # haut de la plateforme traversable
+
+
+def _passerelle():
+    return TilemapObject(0, "Passerelle", "rect", 200, PASSERELLE, 100, 6,
+                         properties={"traversable": True})
+
+
+def test_on_saute_a_travers_et_on_s_y_pose(tmp_path):
+    engine = _engine(_projet(tmp_path, objets=[_passerelle()]))
+    _images(engine, 10)
+    heros = _heros(engine)
+    assert heros.entity.y == pytest.approx(POSE, abs=1.0)           # sous la passerelle
+    _saut(engine, 60)
+    assert heros.grounded
+    assert heros.entity.y == pytest.approx(PASSERELLE - 12, abs=1.0)  # posé dessus
+
+
+def test_bas_et_saut_pour_descendre(tmp_path):
+    engine = _engine(_projet(tmp_path, y=PASSERELLE - 13, objets=[_passerelle()]))
+    _images(engine, 20)
+    heros = _heros(engine)
+    assert heros.entity.y == pytest.approx(PASSERELLE - 12, abs=1.0)
+    sauts = []
+    engine.events.subscribe("entity.jumped", sauts.append)
+    engine.input.on_key_press(key.DOWN, 0)
+    engine.input.on_key_press(key.SPACE, 0)
+    _images(engine, 5)
+    engine.input.on_key_release(key.SPACE, 0)
+    engine.input.on_key_release(key.DOWN, 0)
+    _images(engine, 60)
+    assert sauts == []
+    assert heros.entity.y == pytest.approx(POSE, abs=1.0)           # redescendu au sol
+
+
+def test_un_mur_ordinaire_ne_se_traverse_pas(tmp_path):
+    mur = TilemapObject(0, "Dalle", "rect", 200, PASSERELLE, 100, 6)
+    engine = _engine(_projet(tmp_path, objets=[mur]))
+    _images(engine, 10)
+    haut = _saut(engine, 60)
+    assert haut >= PASSERELLE + 6 + 12 - 2                          # la tête bute dessous
+
+
+def test_les_contacts_traversables_sont_publies(tmp_path):
+    engine = _engine(_projet(tmp_path, y=PASSERELLE - 20, objets=[_passerelle()]))
+    debuts = []
+    engine.events.subscribe("collision.begin", lambda a, b: debuts.append({a.name, b.name}))
+    _images(engine, 30)
+    assert {"Héros", "Passerelle"} in debuts
+
+
+# --- plateformes mobiles -------------------------------------------------------------------
+
+def _plateforme(x, y, **mover):
+    return _entite("Nacelle", x, y, {
+        "BoxCollider": {"width": 48.0, "height": 8.0},
+        "Mover": {"speed": 30.0, "pause": 0.0, **mover},
+    })
+
+
+def _nacelle(engine):
+    return next(e for e in engine.scene.all_entities() if e.name == "Nacelle")
+
+
+def test_aller_retour_d_une_plateforme(tmp_path):
+    engine = _engine(_projet(tmp_path, entites=[_plateforme(60, 60, distance_x=60.0)]))
+    nacelle = _nacelle(engine)
+    _images(engine, 60)
+    assert nacelle.x == pytest.approx(90, abs=1.5)                  # 30 px/s
+    assert nacelle.y == pytest.approx(60)
+    _images(engine, 90)                                             # au bout (120), puis retour
+    assert nacelle.x == pytest.approx(105, abs=2.0)
+
+
+def test_le_heros_est_emmene(tmp_path):
+    root = _projet(tmp_path, y=150 - 4 - 13,
+                   entites=[_plateforme(240, 150, distance_x=60.0)])
+    engine = _engine(root)
+    _images(engine, 5)
+    heros = _heros(engine)
+    x0 = heros.entity.x
+    _images(engine, 60)
+    assert heros.grounded
+    assert heros.entity.x - x0 == pytest.approx(30, abs=3.0)
+    assert heros.entity.y == pytest.approx(150 - 4 - 12, abs=1.0)
+
+
+def test_le_heros_suit_une_plateforme_qui_descend(tmp_path):
+    root = _projet(tmp_path, y=100 - 4 - 13,
+                   entites=[_plateforme(240, 100, distance_y=60.0)])
+    engine = _engine(root)
+    _images(engine, 5)
+    heros = _heros(engine)
+    cadres_en_l_air = 0
+    for _ in range(60):
+        engine.update(1 / 60)
+        cadres_en_l_air += not heros.grounded
+    assert heros.entity.y == pytest.approx(_nacelle(engine).y - 4 - 12, abs=1.5)
+    assert cadres_en_l_air <= 2                                     # il ne sautille pas
+
+
+def test_plateforme_sur_un_chemin_de_la_carte(tmp_path):
+    chemin = TilemapObject(0, "Trajet", "polygon", 60, 60,
+                           polygon=[{"x": 0, "y": 0}, {"x": 40, "y": 0}, {"x": 40, "y": 40}])
+    root = _projet(tmp_path, chemins=[chemin],
+                   entites=[_plateforme(60, 60, path="Trajet", loop="stop", speed=60.0)])
+    engine = _engine(root)
+    _images(engine, 180)
+    nacelle = _nacelle(engine)
+    assert (nacelle.x, nacelle.y) == (pytest.approx(100, abs=0.6), pytest.approx(100, abs=0.6))
+    assert engine.movers.movers[nacelle.uid].done
+
+
+def test_la_verification_lit_le_chemin_des_plateformes(tmp_path):
+    from orvyx.core.checks import ERROR, check_project
+
+    root = _projet(tmp_path, entites=[_plateforme(60, 60, path="Nulle part")])
+    problemes = [p for p in check_project(root) if p.severity == ERROR]
+    assert any("Nulle part" in p.message for p in problemes)
