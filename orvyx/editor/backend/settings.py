@@ -195,6 +195,10 @@ def _normalize_shortcuts(value: Any) -> Any:
     return {k: v for k, v in value.items() if isinstance(k, str) and k and isinstance(v, str)}
 
 
+#: Échelles de l'interface (réglage ``ui.scale``) ; « auto » : celle du système.
+UI_SCALES = ("auto", "1", "1.25", "1.5", "1.75", "2")
+
+
 #: Vitesse du zoom à la molette (réglage ``editor.wheel_zoom``) → facteur par cran.
 WHEEL_ZOOM = {"slow": 1.07, "normal": 1.15, "fast": 1.3}
 
@@ -243,6 +247,13 @@ def _build_schema() -> dict[str, Setting]:
                                          QT_TRANSLATE_NOOP("Settings", "Very Large")),
                                  section="interface", label=QT_TRANSLATE_NOOP("Settings", "Font Size"),
                                  doc="Taille du texte"),
+        "ui.scale":      Setting("auto", choices=UI_SCALES,
+                                 labels=(QT_TRANSLATE_NOOP("Settings", "Automatic"),
+                                         "100 %", "125 %", "150 %", "175 %", "200 %"),
+                                 section="interface", label=QT_TRANSLATE_NOOP("Settings", "Interface scale"),
+                                 tooltip=QT_TRANSLATE_NOOP(
+                                     "Settings", "For high-density screens; applied at the next launch"),
+                                 doc="Échelle de l'interface (QT_SCALE_FACTOR) ; au prochain lancement"),
 
         # ── Lancer le jeu ─────────────────────────────────────────────────
         "run.save_before":  Setting("always", choices=("always", "ask", "never"),
@@ -389,6 +400,13 @@ def _build_schema() -> dict[str, Setting]:
         # ── Fichiers ──────────────────────────────────────────────────────
         "keys.custom":            Setting({}, normalize=_normalize_shortcuts,
                                           doc="Raccourcis clavier changés : action → touches (\"\" = aucun)"),
+        "updates.check":          Setting(False, section="general",
+                                          label=QT_TRANSLATE_NOOP("Settings", "Check for updates"),
+                                          tooltip=QT_TRANSLATE_NOOP(
+                                              "Settings", "Once a day, asks PyPI for the latest version of Orvyx"),
+                                          doc="Chercher une nouvelle version sur PyPI (une fois par jour)"),
+        "updates.last_check":     Setting(0, minimum=0, doc="Dernière recherche de mise à jour (horodatage)"),
+        "updates.notified":       Setting("", doc="Dernière version annoncée (pas deux fois la même)"),
         "files.last_dirs":        Setting({}, normalize=_normalize_dirs,
                                           doc="Dernier dossier utilisé, par type de fichier"),
     }
