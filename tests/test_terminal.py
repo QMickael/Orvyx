@@ -91,7 +91,9 @@ def test_environnement_du_projet(tmp_path):
 def test_dependance_declaree():
     import tomllib
     data = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())
-    assert any(dep.startswith("pyte") for dep in data["project"]["dependencies"])
+    extras = data["project"]["optional-dependencies"]
+    assert any(dep.startswith("pyte") for dep in extras["terminal"])     # extra « terminal »
+    assert "orvyx[terminal]" in extras["dev"]                            # les tests l'ont
     assert terminal.missing_reason() == ""
 
 
@@ -257,7 +259,7 @@ def test_panneau_a_onglets(qapp, tmp_path, monkeypatch):
     import orvyx.editor.ui.tabs.code_editor.widgets.terminal_panel as module
     monkeypatch.setattr(module, "missing_reason", backend.missing_reason)
     sans = TerminalPanel(lambda: None)
-    assert sans.reason == "pyte" and "pip install pyte" in sans._message.text()
+    assert sans.reason == "pyte" and "orvyx[terminal]" in sans._message.text()
     assert sans.new_terminal() is None
     panneau.deleteLater()
     sans.deleteLater()

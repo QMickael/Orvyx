@@ -8,6 +8,10 @@ racine du projet quand le fichier est dans le projet (``assets/heros.png``),
 absolu sinon. Formats : images lues par Qt (PNG…) et sprites Orvyx
 (``.osprite``, première image de l'animation, calques fusionnés).
 
+Une entité qui a un composant Animation est dessinée par sa première image
+(:meth:`SpriteImageCache.frame`), comme le jeu la montre au repos, pas par sa
+planche entière.
+
 Les images sont gardées en cache et relues quand le fichier change sur le
 disque (sprite modifié puis enregistré dans SpritEd, par exemple).
 """
@@ -17,7 +21,9 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
+
+from orvyx.core.animation_set import EXTENSION as ANIMATION_EXTENSION, AnimationSet
 from PySide6.QtGui import QColor, QImage, QPainter
 
 log = logging.getLogger(__name__)
@@ -78,6 +84,7 @@ class SpriteImageCache:
     def __init__(self) -> None:
         self._images: dict[Path, tuple[float, QImage | None]] = {}
         self._tinted: dict[tuple[Path, float, int], QImage] = {}
+        self._frames: dict[tuple, QImage] = {}
 
     def image(self, path: str, root: str | Path | None, tint: str = "") -> QImage | None:
         """Image de l'asset ``path`` (``None`` : vide, introuvable ou illisible)."""
@@ -108,7 +115,41 @@ class SpriteImageCache:
             self._tinted[key] = tinted(img, color)
         return self._tinted[key]
 
+    def frame(self, entity, root: str | Path | None, tint: str = "") -> QImage | None:
+        """Ce que ScenEd dessine pour ``entity`` : l'image de son Sprite, ou,
+        s'il a un composant Animation, la première image de sa planche
+        (``sheet`` : une image ou un ``.oanim`` ; vide : l'image du Sprite)."""
+        sprite = entity.get_component("Sprite")
+        asset = str(sprite.props.get("asset", "") or "") if sprite else ""
+        anim = entity.get_component("Animation")
+        if anim is None:
+            return self.image(asset, root, tint)
+        sheet = str(anim.props.get("sheet", "") or "") or asset
+        real = resolve_asset(sheet, root)
+        try:
+            if real is not None and real.suffix.lower() == ANIMATION_EXTENSION:
+                animations = AnimationSet.load(real)
+                img = self.image(str(animations.resolve_sheet(real.parent)), root, tint)
+                direction = next((d for a in animations.animations for d in a.directions if d), "")
+            else:
+                img = self.image(sheet, root, tint)
+                if img is None:
+                    return None
+                animations, direction = AnimationSet.from_component(
+                    anim.props, sheet, (img.width(), img.height()))
+        except (OSError, ValueError) as e:
+            log.warning("Animation illisible (%s) : %s", sheet, e)
+            return self.image(asset, root, tint)
+        if img is None:
+            return None
+        x, y, w, h = animations.first_frame_rect(direction)
+        key = (img.cacheKey(), x, y, w, h)
+        if key not in self._frames:
+            self._frames[key] = img.copy(QRect(x, y, w, h))
+        return self._frames[key]
+
     def clear(self) -> None:
         """Oublie les images en cache (changement de projet)."""
         self._images.clear()
         self._tinted.clear()
+        self._frames.clear()

@@ -19,7 +19,8 @@ DEPS = [
 
 # Dépendances optionnelles : leur absence n'est pas une erreur
 OPTIONAL_DEPS = {
-    "pyinstaller": "nécessaire pour `orvyx build` (pip install orvyx[build])",
+    "pyinstaller": "nécessaire pour `orvyx build` (pip install \"orvyx[build]\")",
+    "pyte": "terminal intégré de CodEd, Linux et macOS (pip install \"orvyx[terminal]\")",
 }
 
 def doctor_cmd():

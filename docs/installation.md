@@ -17,8 +17,11 @@ du code de CodEd (pyright) embarque son propre Node.js : rien d'autre à install
 Lancer l'éditeur :
 
 ```bash
-orvyx open
+orvyx open          # ou : orvyx-editor
 ```
+
+Pour commencer, le lanceur de l'éditeur propose les [exemples](exemples.md)
+livrés avec Orvyx.
 
 !!! tip "Dans un environnement virtuel"
     Pour isoler Orvyx de vos autres projets :
@@ -36,7 +39,11 @@ orvyx open
 
 | Commande | Ajoute |
 |---|---|
+| `pip install "orvyx[terminal]"` | pyte, pour le terminal intégré de CodEd (Linux et macOS) |
 | `pip install "orvyx[build]"` | PyInstaller, pour construire un exécutable du jeu (`orvyx build`, menu **Jeu → Compiler le jeu**) |
+| `pip install "orvyx[docs]"` | mkdocs et ses extensions, pour lire la documentation en local (`mkdocs serve`) |
+
+Plusieurs à la fois : `pip install "orvyx[terminal,build]"`.
 
 Programmes facultatifs, à installer avec le gestionnaire de paquets du système :
 

@@ -45,6 +45,22 @@ ANY = ""
 DEFAULT_DURATION = 0.125
 
 
+
+#: Clips lus dans le composant Animation (nom du clip = nom de la propriété).
+CLIP_NAMES = ("idle", "walk", "attack", "attack2", "attack3", "jump", "fall", "guard", "hurt")
+#: Directions des lignes de la planche, par défaut.
+DEFAULT_DIRECTIONS = ("down", "left", "right", "up")
+
+
+def parse_frames(text: str) -> list[int]:
+    """``"1, 2"`` → ``[1, 2]`` ; les valeurs invalides sont ignorées."""
+    frames = []
+    for part in str(text).replace(";", ",").split(","):
+        part = part.strip()
+        if part.lstrip("-").isdigit():
+            frames.append(int(part))
+    return frames
+
 @dataclass
 class Frame:
     """Une image d'une animation : la case ``(colonne, ligne)`` et sa durée."""
@@ -211,7 +227,32 @@ class AnimationSet:
         """Copie indépendante (annuler / refaire)."""
         return AnimationSet.from_dict(self.to_dict())
 
+    def first_frame_rect(self, direction: str = ANY) -> tuple[int, int, int, int]:
+        """Rectangle de l'image montrée au repos (``idle``, sinon la première
+        animation ; première image dans ``direction``) : ce que le jeu affiche
+        avant de bouger, et ce que ScenEd dessine."""
+        animation = self.get("idle") or (self.animations[0] if self.animations else None)
+        frame = animation.frame_at(0.0, direction) if animation else None
+        return self.cell_rect(*(frame.cell if frame else (0, 0)))
+
     # --- ancien réglage ---------------------------------------------------------
+
+    @classmethod
+    def from_component(cls, props: dict, sheet: str,
+                       sheet_size: tuple[int, int]) -> tuple[AnimationSet, str]:
+        """``(animations, première direction)`` d'un composant Animation réglé
+        en grille (sa planche est une image, pas un ``.oanim``)."""
+        directions = [d.strip().lower() for d in str(props.get("directions", "")).split(",") if d.strip()]
+        directions = directions or list(DEFAULT_DIRECTIONS)
+        try:
+            columns, rows = int(props.get("columns", 1)), int(props.get("rows", 1))
+            fps = float(props.get("fps", 8.0))
+        except (TypeError, ValueError):
+            columns, rows, fps = 1, 1, 8.0
+        clips = {name: parse_frames(props.get(name, "")) for name in CLIP_NAMES}
+        if not any(clips.values()):
+            clips["idle"] = [0]
+        return cls.from_grid(sheet, sheet_size, columns, rows, directions, clips, fps), directions[0]
 
     @classmethod
     def from_grid(cls, sheet: str, sheet_size: tuple[int, int], columns: int, rows: int,

@@ -1,0 +1,7 @@
+# Archive des sources (sdist) : le paquet, plus de quoi lancer les tests et lire l'historique.
+include README.md LICENSE.md CHANGELOG.md
+graft tests/references
+graft tests/data
+include tests/*.py
+include orvyx/editor/i18n/orvyx_fr.ts orvyx/editor/i18n/README.md
+global-exclude __pycache__ *.py[co]

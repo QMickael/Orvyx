@@ -133,7 +133,9 @@ Compose les scènes du jeu.
   dupliquer, supprimer.
 - **Vue** : la scène et ses entités (cartes, sprites, colliders, caméras). Outils
   Sélection, Déplacement, Défilement, Zoom ; grille, aimant, affichage des
-  colliders, des caméras et des noms. Une entité sans image (musique, météo,
+  colliders, des caméras et des noms. Une entité animée (composant
+  Animation) est dessinée par sa première image au repos, comme le jeu la
+  montre, pas par sa planche entière. Une entité sans image (musique, météo,
   particules, groupe…) est un **badge** rond avec l'icône de son type ; des
   badges posés au même endroit se rangent côte à côte. Une caméra montre le
   cadre de sa vue, avec son badge dans le coin : elle ne cache plus le joueur

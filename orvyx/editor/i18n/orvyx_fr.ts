@@ -423,10 +423,10 @@
     <message>
         <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="26"/>
         <source>The terminal needs the “pyte” package, which is missing.
-Install it in Orvyx&apos;s environment:  pip install pyte</source>
+Install it in Orvyx&apos;s environment:  pip install &quot;orvyx[terminal]&quot;</source>
         <extracomment>Messages quand le terminal n&apos;est pas disponible (voir :func:`missing_reason`).</extracomment>
         <translation>Il manque au terminal le paquet « pyte ».
-Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install pyte</translation>
+Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[terminal]&quot;</translation>
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="29"/>
@@ -3464,19 +3464,19 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
     <name>ProjectLauncher</name>
     <message>
         <location filename="../ui/dialogs/new_game_dialog.py" line="22"/>
-        <location filename="../ui/launcher/project_launcher.py" line="250"/>
+        <location filename="../ui/launcher/project_launcher.py" line="255"/>
         <source>New project</source>
         <translation>Nouveau projet</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/new_game_dialog.py" line="40"/>
-        <location filename="../ui/launcher/project_launcher.py" line="268"/>
+        <location filename="../ui/launcher/project_launcher.py" line="273"/>
         <source>Create and open</source>
         <translation>Créer et ouvrir</translation>
     </message>
     <message>
         <location filename="../commands/project.py" line="37"/>
-        <location filename="../ui/launcher/project_launcher.py" line="441"/>
+        <location filename="../ui/launcher/project_launcher.py" line="447"/>
         <source>Could not create the project:
 {error}</source>
         <translation>Impossible de créer le projet :
@@ -3723,105 +3723,105 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
         <translation>{app} – Projets</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="182"/>
+        <location filename="../ui/launcher/project_launcher.py" line="197"/>
         <source>Search projects</source>
         <translation>Rechercher un projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="188"/>
+        <location filename="../ui/launcher/project_launcher.py" line="203"/>
         <source>New</source>
         <translation>Nouveau</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="190"/>
-        <location filename="../ui/launcher/project_launcher.py" line="279"/>
+        <location filename="../ui/launcher/project_launcher.py" line="205"/>
+        <location filename="../ui/launcher/project_launcher.py" line="284"/>
         <source>Examples</source>
         <translation>Exemples</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="192"/>
+        <location filename="../ui/launcher/project_launcher.py" line="207"/>
         <source>Open…</source>
         <translation>Ouvrir…</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="194"/>
+        <location filename="../ui/launcher/project_launcher.py" line="209"/>
         <source>Remove from list</source>
         <translation>Retirer de la liste</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="226"/>
+        <location filename="../ui/launcher/project_launcher.py" line="231"/>
         <source>Show at startup</source>
         <translation>Afficher au démarrage</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="232"/>
+        <location filename="../ui/launcher/project_launcher.py" line="237"/>
         <source>Continue without a project</source>
         <translation>Continuer sans projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="233"/>
+        <location filename="../ui/launcher/project_launcher.py" line="238"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="236"/>
+        <location filename="../ui/launcher/project_launcher.py" line="241"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="263"/>
-        <location filename="../ui/launcher/project_launcher.py" line="304"/>
+        <location filename="../ui/launcher/project_launcher.py" line="268"/>
+        <location filename="../ui/launcher/project_launcher.py" line="310"/>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="282"/>
+        <location filename="../ui/launcher/project_launcher.py" line="287"/>
         <source>Games made with Orvyx, without game scripts. Copy one into a folder of your choice to play it (F5) and see how it is made.</source>
         <translation>Des jeux faits avec Orvyx, sans script de jeu. Copiez-en un dans le dossier de votre choix pour y jouer (F5) et voir comment il est fait.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="309"/>
+        <location filename="../ui/launcher/project_launcher.py" line="315"/>
         <source>Copy and open…</source>
         <translation>Copier et ouvrir…</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="378"/>
+        <location filename="../ui/launcher/project_launcher.py" line="384"/>
         <source>No project matches “{text}”.</source>
         <translation>Aucun projet ne correspond à « {text} ».</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="379"/>
+        <location filename="../ui/launcher/project_launcher.py" line="385"/>
         <source>No recent projects yet.
 Create a new project or open an existing one.</source>
         <translation>Aucun projet récent pour l&apos;instant.
 Créez un nouveau projet ou ouvrez-en un existant.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="406"/>
+        <location filename="../ui/launcher/project_launcher.py" line="412"/>
         <source>This project no longer exists: {path}
 Remove it from the list, or move it back.</source>
         <translation>Ce projet n&apos;existe plus : {path}
 Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="413"/>
+        <location filename="../ui/launcher/project_launcher.py" line="419"/>
         <source>Select project folder</source>
         <translation>Sélectionner le dossier du projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="421"/>
+        <location filename="../ui/launcher/project_launcher.py" line="427"/>
         <source>Could not open a project from {path}
 (no readable .orvyx file).</source>
         <translation>Impossible d&apos;ouvrir un projet depuis {path}
 (aucun fichier .orvyx lisible).</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="458"/>
+        <location filename="../ui/launcher/project_launcher.py" line="464"/>
         <source>Copy the example into…</source>
         <translation>Copier l&apos;exemple dans…</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_launcher.py" line="464"/>
+        <location filename="../ui/launcher/project_launcher.py" line="470"/>
         <source>Could not copy the example:
 {error}</source>
         <translation>Impossible de copier l&apos;exemple :
@@ -4014,7 +4014,7 @@ Sélectionnez une entité dans la hiérarchie ou le canvas</translation>
         <translation>Déplacer {count} entités</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_canvas.py" line="1546"/>
+        <location filename="../ui/tabs/scene_editor/scene_canvas.py" line="1547"/>
         <source>No scene loaded
 Create or open a project to get started</source>
         <translation>Aucune scène chargée

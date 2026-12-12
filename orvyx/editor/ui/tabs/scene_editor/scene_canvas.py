@@ -1309,12 +1309,13 @@ class SceneCanvasWidget(QWidget):
     # ── Images des sprites ────────────────────────────────────────────────────
 
     def _sprite_image(self, entity: EntityData) -> QImage | None:
-        """Image du composant Sprite (teintée), ``None`` si absente ou masquée."""
+        """Image du composant Sprite (teintée ; la première image de son
+        animation s'il en a une), ``None`` si absente ou masquée."""
         sprite = entity.get_component("Sprite")
         if sprite is None or not sprite.props.get("visible", True):
             return None
-        return self._sprite_images.image(str(sprite.props.get("asset", "") or ""),
-                                         self._asset_root, str(sprite.props.get("tint", "") or ""))
+        return self._sprite_images.frame(entity, self._asset_root,
+                                         str(sprite.props.get("tint", "") or ""))
 
     @staticmethod
     def _sprite_size(entity: EntityData, img: QImage) -> tuple[float, float]:
