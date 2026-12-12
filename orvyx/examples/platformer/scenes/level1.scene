@@ -1,0 +1,1281 @@
+{
+  "name": "level1",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "56d9a071f5f444f388e2e3db796659fb",
+      "name": "Sky",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 4.0,
+            "scale_y": 4.0
+          }
+        },
+        {
+          "type_id": "Parallax",
+          "props": {
+            "asset": "assets/backgrounds/sky.png",
+            "factor_x": 0.0,
+            "factor_y": 0.0,
+            "repeat_x": true,
+            "repeat_y": false,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "speed_x": -12.0,
+            "speed_y": 0.0,
+            "depth": 10,
+            "front": false,
+            "opacity": 1.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "705ba3e2bc0740f4bf01ac831885d64f",
+      "name": "Hills",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 97.2,
+            "rotation": 0.0,
+            "scale_x": 2.0,
+            "scale_y": 2.0
+          }
+        },
+        {
+          "type_id": "Parallax",
+          "props": {
+            "asset": "assets/backgrounds/hills.png",
+            "factor_x": 0.4,
+            "factor_y": 0.4,
+            "repeat_x": true,
+            "repeat_y": false,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "speed_x": 0.0,
+            "speed_y": 0.0,
+            "depth": 5,
+            "front": false,
+            "opacity": 1.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a5b71883721d42ee873d6febb6e812eb",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/level1.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "032edc1802ee413faca0e9189bb21d93",
+      "name": "Coin 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 664.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bc24287232b04d44a7cf87b215b50a8a",
+      "name": "Coin 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 696.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2115731f6a4e434bbc27c0fa9a1ea36a",
+      "name": "Coin 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1416.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c2ce3337cf204e7291eb19322a4b03ac",
+      "name": "Coin 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1432.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "92fdc67f911445718cc53c9544ca5225",
+      "name": "Coin 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1448.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a46a79bcbe504562a13688b218dcae2f",
+      "name": "Coin 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1464.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a0041790d6674fae882a157ee8572a2d",
+      "name": "Coin 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1480.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4b56a01b68a64a5cba839cfa3df1ab4b",
+      "name": "Coin 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1496.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d611a20daf80405e88e771be426e3c7f",
+      "name": "Coin 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d2fe37af696b467fb777b65bdfc24e99",
+      "name": "Coin 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6cd377c8a3b9434592d3ab87ba3a36c7",
+      "name": "Coin 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9fb176d1b02b481ca9d5ecda458b3bcf",
+      "name": "Coin 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 328.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1e82101b0d3948b098019738c0aae8b0",
+      "name": "Coin 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 120.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "68cc453ed83441328314dc42861f7c9e",
+      "name": "Coin 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 152.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bf2014cdef194731a60cfafe6d00f6a3",
+      "name": "Coin 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dd8b5687ccbe45a29ad47b663f475118",
+      "name": "Coin 16",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 760.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "86ddd5733fe04ae2b65893785c12028e",
+      "name": "Coin 17",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 776.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/piece.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "pieces",
+            "value": 1,
+            "heal": 0,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "100003a86e0946dd8d810ed4c43aff3e",
+      "name": "Slime 1",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 488.0,
+            "y": 219.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/limace.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 2,
+            "fps": 4.0,
+            "directions": "right,left",
+            "idle": "0",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 1.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "pace",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 55.0,
+            "sight": 80.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.6,
+            "blink": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 2.0,
+            "cooldown": 1.0,
+            "knockback": 160.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "45e7573c23a948a7b14f312367c5800d",
+      "name": "Slime 2",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1096.0,
+            "y": 219.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/limace.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 2,
+            "fps": 4.0,
+            "directions": "right,left",
+            "idle": "0",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 1.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "pace",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 55.0,
+            "sight": 80.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.6,
+            "blink": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 2.0,
+            "cooldown": 1.0,
+            "knockback": 160.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2e6c373a9cae4cbba418110ebb3e2b09",
+      "name": "Slime 3",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1288.0,
+            "y": 219.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/limace.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 2,
+            "fps": 4.0,
+            "directions": "right,left",
+            "idle": "0",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 1.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "pace",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 55.0,
+            "sight": 80.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.6,
+            "blink": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 2.0,
+            "cooldown": 1.0,
+            "knockback": 160.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5741040d27ec41f39fd291c60c715e2a",
+      "name": "Player",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "player"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 56.0,
+            "y": 212.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/heros.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 5,
+            "rows": 2,
+            "fps": 8.0,
+            "directions": "right,left",
+            "idle": "0",
+            "walk": "1,2",
+            "attack": "",
+            "jump": "3",
+            "fall": "4"
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 1.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 22.0,
+            "offset_x": 0.0,
+            "offset_y": 1.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "PlayerController",
+          "props": {
+            "speed": 110.0,
+            "iso_axes": false,
+            "click_to_move": false,
+            "jump_height": 56.0,
+            "air_jumps": 0,
+            "stomp": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 1.0,
+            "blink": true,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        }
+      ],
+      "children": [
+        {
+          "uid": "11eeb29003974a0a836d9e8fb06415c7",
+          "name": "Camera",
+          "visible": true,
+          "locked": false,
+          "tags": [],
+          "components": [
+            {
+              "type_id": "Transform",
+              "props": {
+                "x": 56.0,
+                "y": 212.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              }
+            },
+            {
+              "type_id": "Camera",
+              "props": {
+                "zoom": 2.0,
+                "is_main": true,
+                "bg_color": "#5c94dc",
+                "smoothing": 0.12,
+                "dead_zone_width": 0.0,
+                "dead_zone_height": 0.0,
+                "hit_shake": 3.0
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "language": "English",
+  "texts": {
+    "victory.title": "Well done!",
+    "victory.coins": "Coins collected: {pieces}",
+    "victory.again": "Play again"
+  }
+}
