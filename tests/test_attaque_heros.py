@@ -37,7 +37,8 @@ def _regarder(engine, entite, direction):
 def test_composants_et_touche():
     defauts = {f["key"]: f["default"] for f in ComponentData.REGISTRY["Attack"]}
     assert defauts == {"amount": 1, "target": "enemies", "range": 14.0, "width": 16.0,
-                       "cooldown": 0.4, "knockback": 160.0, "effect": "sparkles"}
+                       "cooldown": 0.4, "knockback": 160.0, "effect": "sparkles",
+                       "stun": 0.2, "windup": 0.0, "combo": 1, "finisher": 1, "shake": 0.0}
     sante = {f["key"]: f for f in ComponentData.REGISTRY["Health"]}
     assert sante["on_death"]["type"] == "actions" and sante["remove"]["default"] is True
     assert sante["death_effect"]["default"] == "dust"

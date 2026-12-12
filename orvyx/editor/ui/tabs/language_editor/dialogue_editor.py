@@ -84,6 +84,7 @@ ACTION_LABELS = {
     "wait": QT_TRANSLATE_NOOP("LangEd", "Wait"),
     "graph": QT_TRANSLATE_NOOP("LangEd", "Run a logic graph"),
     "boost": QT_TRANSLATE_NOOP("LangEd", "Speed up for a moment"),
+    "attack": QT_TRANSLATE_NOOP("LangEd", "Attack"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
