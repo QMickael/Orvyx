@@ -71,6 +71,7 @@ markdown_extensions:
 nav:
   - Accueil: index.md
   - Installation: installation.md
+  - Exemples: exemples.md
   - Tutoriels:
       - Premier projet: tutoriels/premier-projet.md
       - Un sprite dans une scène: tutoriels/sprite-dans-une-scene.md

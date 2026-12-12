@@ -2,6 +2,9 @@
 
 ## La fenêtre
 
+- **Lanceur de projets** (au démarrage, ou **Jeu → Lanceur de projets…**, Ctrl+Alt+O) : projets
+  récents, nouveau projet, ouvrir un dossier, et les [exemples](../exemples.md)
+  livrés, à copier puis ouvrir.
 - **Menu Jeu** : projets (lanceur, nouveau, importer, fermer), tout enregistrer,
   lancer, vérifier, objets du jeu, quêtes du jeu, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
