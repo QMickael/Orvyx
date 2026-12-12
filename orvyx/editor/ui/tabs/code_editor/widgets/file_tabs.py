@@ -49,6 +49,8 @@ class EditorTab:
         ".yml": "YAML",     ".toml": "TOML",      ".csv": "CSV",
     }
 
+    is_image = False
+
     def __init__(self, app, path: str, content: str):
         self.app = app
         self.path     : str  = path
@@ -74,6 +76,11 @@ class EditorTab:
         lang = self.language_of(path)
         self.language: str = translate("CodEd", "Text") if lang == "Text" else lang
         self.editor.set_language(None if lang == "Text" else lang)
+
+    @property
+    def widget(self):
+        """Le widget affiché dans la pile (l'éditeur de texte)."""
+        return self.editor
 
     @property
     def title(self) -> str:

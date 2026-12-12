@@ -120,6 +120,8 @@ class CodeEditorTab(BaseEditorTab):
         self.terminal.hide()
         self.terminal.visibilityChanged.connect(
             lambda _v: self._toolbar.action("view.terminal").setChecked(not self.terminal.isHidden()))
+        self._apply_coded_settings()
+        self.app.settings.changed.connect(self._apply_coded_settings)
 
         self._outline_timer = QTimer(self)
         self._outline_timer.setSingleShot(True)
@@ -163,8 +165,9 @@ class CodeEditorTab(BaseEditorTab):
         self.docs.cursor_moved.connect(self.status_bar.update_cursor)
         self.docs.problem_changed.connect(
             lambda t, m: self.status_bar.update_problem(m) if t is self.docs.current() else None)
+        self.docs.image_info.connect(self.status_bar.update_encoding)
         self.docs.text_changed.connect(lambda t: self._schedule_outline_update(t.editor))
-        self.docs.saved.connect(self._formatter.format)
+        self.docs.saved.connect(self._on_saved)
 
         self._wired_editor: CodeEditor | None = None
         build_menu(self)
@@ -187,9 +190,10 @@ class CodeEditorTab(BaseEditorTab):
         if not hasattr(self, "stack"):
             return
         has_file = self._current_index() >= 0
+        has_text = self._current_editor() is not None     # pas une image
         tb = self._toolbar
         for action_id in ("file.save", "edit.find", "edit.format"):
-            tb.action(action_id).setEnabled(has_file)
+            tb.action(action_id).setEnabled(has_text)
         if not has_file:
             tb.action("edit.undo").setEnabled(False)
             tb.action("edit.redo").setEnabled(False)
@@ -219,7 +223,7 @@ class CodeEditorTab(BaseEditorTab):
         self.tab_bar.apply_theme()
         self._find_bar.apply_theme()
         for tab in self._tabs:
-            tab.editor.apply_theme()
+            tab.widget.apply_theme()
 
     def retranslate(self, lang: str) -> None:
         # Barre d'outils, barre d'état et panneaux se retraduisent seuls
@@ -318,6 +322,15 @@ class CodeEditorTab(BaseEditorTab):
             self.status_bar.update_problem("")
             self._pending_editor = None
             self.outline.clear_outline()
+        elif tab.editor is None:                    # image (lecture seule)
+            self.status_bar.update_cursor(1, 1)
+            self.status_bar.update_language(tab.language)
+            self.status_bar.update_problem(tab.widget.error)
+            self.status_bar.update_encoding(tab.widget.info())
+            self._pending_editor = None
+            self.outline.clear_outline()
+            self._unwire_undo_redo()
+            self._find_bar.set_editor(None)
         else:
             c = tab.editor.textCursor()
             self.status_bar.update_cursor(c.blockNumber() + 1, c.columnNumber() + 1)
@@ -405,16 +418,38 @@ class CodeEditorTab(BaseEditorTab):
 
     def _set_root(self, path: str | None, *, source: str | None) -> None:
         same = path is not None and path == self.project_root and self.lsp.running
+        pyright = self.app.settings.get("coded.pyright")
         self.project_root = path
         self._root_source = source if path else None
         self._show_root(path)
         if not same:
             self.lsp.stop()
-            if path:
+            if path and pyright:
                 self.lsp.start(path)
         for tab in self._tabs:
-            tab.editor.project_root = path
+            if tab.editor is not None:
+                tab.editor.project_root = path
         self._refresh_actions()
+
+    def _on_saved(self, tab: EditorTab) -> None:
+        """Fichier enregistré : formaté par ruff si c'est du Python (réglage)."""
+        if tab.path.endswith(".py") and self.app.settings.get("coded.format_on_save"):
+            self._formatter.format(tab)
+
+    def _apply_coded_settings(self, key: str = "", value=None) -> None:
+        """Réglages de CodEd suivis par l'onglet : terminal, pyright."""
+        s = self.app.settings
+        if key in ("", "coded.terminal_shell"):
+            shell = s.get("coded.terminal_shell").split()
+            self.terminal.shell = shell or None
+        if key in ("", "coded.terminal_font_size"):
+            self.terminal.set_font_size(s.get("coded.terminal_font_size"))
+        if key == "coded.pyright":
+            if not value:
+                self.lsp.stop()
+                self.status_bar.set_lsp_state("off")
+            elif self.project_root:
+                self.lsp.start(self.project_root)
 
     def _show_root(self, path: str | None) -> None:
         if path:
@@ -498,9 +533,8 @@ class CodeEditorTab(BaseEditorTab):
         idx = self._current_index()
         return self._tabs[idx].editor if idx >= 0 else None
 
-    def _wire_undo_redo(self, editor: CodeEditor) -> None:
-        if self._wired_editor is editor:
-            return
+    def _unwire_undo_redo(self) -> None:
+        """Annuler / Rétablir ne suivent plus aucun éditeur (grisés)."""
         undo, redo = self._toolbar.action("edit.undo"), self._toolbar.action("edit.redo")
         if self._wired_editor is not None:
             try:
@@ -509,6 +543,14 @@ class CodeEditorTab(BaseEditorTab):
             except (RuntimeError, TypeError):
                 pass
             self._wired_editor = None
+        undo.setEnabled(False)
+        redo.setEnabled(False)
+
+    def _wire_undo_redo(self, editor: CodeEditor) -> None:
+        if self._wired_editor is editor:
+            return
+        undo, redo = self._toolbar.action("edit.undo"), self._toolbar.action("edit.redo")
+        self._unwire_undo_redo()
         editor.document().undoAvailable.connect(undo.setEnabled)
         editor.document().redoAvailable.connect(redo.setEnabled)
         undo.setEnabled(editor.document().isUndoAvailable())

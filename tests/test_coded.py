@@ -478,3 +478,126 @@ sys.exit(0 if all(ok.values()) else 1)
                        env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()),
                             "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(RACINE)}, timeout=180)
     assert r.returncode == 0, r.stdout[-800:] + r.stderr[-1500:]
+
+
+# ── Images ──────────────────────────────────────────────────────────────────
+
+def _image(path, w=8, h=4, color="#ff0000"):
+    from PySide6.QtGui import QColor, QImage
+    img = QImage(w, h, QImage.Format.Format_ARGB32)
+    img.fill(QColor(color))
+    assert img.save(str(path))
+    return str(path)
+
+
+def test_ouvrir_une_image(tab, tmp_path):
+    chemin = _image(tmp_path / "perso.png")
+    tab.open_file(chemin)
+    onglet = tab.docs.current()
+    assert onglet.is_image and onglet.editor is None
+    assert tab.stack.currentWidget() is onglet.widget
+    vue = onglet.widget
+    assert (vue.image.width(), vue.image.height()) == (8, 4)
+    assert tab.status_bar.field("encoding").text().startswith("8 × 4 px")
+    assert tab.status_bar.field("language").text() == "Image"
+    assert not tab._toolbar.action("file.save").isEnabled()       # lecture seule
+    assert not tab._toolbar.action("edit.undo").isEnabled()
+    assert not tab.docs.has_unsaved() and tab.can_close()
+    tab.docs.save_current()                                       # sans effet ni erreur
+    tab.open_file(chemin)                                         # déjà ouverte : pas de doublon
+    assert len(tab.docs.tabs) == 1
+
+
+def test_image_zoom_et_rechargement(tab, tmp_path):
+    chemin = _image(tmp_path / "tuile.png", 16, 16)
+    tab.open_file(chemin)
+    vue = tab.docs.current().widget
+    vue.resize(400, 300)
+    vue.zoom_fit()
+    assert vue.fit and vue.zoom == 17                             # pixels nets : zoom entier
+    vue.set_zoom(2)
+    assert not vue.fit and tab.status_bar.field("encoding").text().endswith("200 %")
+    _image(chemin, 32, 8, "#00ff00")                              # modifiée ailleurs (SpritEd…)
+    vue.reload()
+    assert vue.image.width() == 32
+
+
+def test_image_illisible_et_texte_a_cote(tab, tmp_path):
+    casse = tmp_path / "casse.png"
+    casse.write_bytes(b"pas une image")
+    tab.open_file(str(casse))
+    assert tab.docs.current().widget.error
+    script = tmp_path / "jeu.py"
+    script.write_text("x = 1\n")
+    tab.open_file(str(script))
+    assert tab._toolbar.action("file.save").isEnabled()
+    tab.docs.activate(0)
+    tab.docs.close_now(0)
+    assert len(tab.docs.tabs) == 1 and tab.docs.current().editor is not None
+
+
+def test_image_dans_la_session(tab, app, tmp_path):
+    from orvyx.editor.ui.tabs.code_editor.code_editor_tab import CodeEditorTab
+    chemin = _image(tmp_path / "fond.png")
+    tab.open_file(chemin)
+    etat = tab.session_state()
+    autre = CodeEditorTab(app)
+    try:
+        autre.restore_session_state(etat)
+        assert [t.path for t in autre.docs.tabs] == [chemin] and autre.docs.tabs[0].is_image
+    finally:
+        autre.shutdown()
+
+
+# ── Réglages de CodEd ───────────────────────────────────────────────────────
+
+def test_reglages_d_affichage_de_coded(tab, app, tmp_path):
+    from PySide6.QtGui import QTextOption
+    from PySide6.QtWidgets import QPlainTextEdit
+    script = tmp_path / "jeu.py"
+    script.write_text("x = 1\n")
+    tab.open_file(str(script))
+    ed = tab.docs.current().editor
+    assert ed.lineWrapMode() == QPlainTextEdit.LineWrapMode.NoWrap and ed.ruler_column == 0
+    app.settings.update({"coded.word_wrap": True, "coded.show_whitespace": True, "coded.ruler": 88})
+    assert ed.lineWrapMode() == QPlainTextEdit.LineWrapMode.WidgetWidth
+    assert ed.document().defaultTextOption().flags() & QTextOption.Flag.ShowTabsAndSpaces
+    assert ed.ruler_column == 88
+    ed.grab()                                                     # la règle se dessine
+
+
+def test_formatage_a_l_enregistrement_selon_le_reglage(tab, app, tmp_path, monkeypatch):
+    formates = []
+    monkeypatch.setattr(tab._formatter, "format", lambda t: formates.append(t.path))
+    script, texte = tmp_path / "jeu.py", tmp_path / "notes.txt"
+    script.write_text("x=1\n")
+    texte.write_text("a\n")
+    for chemin in (script, texte):
+        tab.open_file(str(chemin))
+        tab.docs.current().editor.insertPlainText("# ")
+        tab.docs.save_current()
+    assert formates == [str(script)]                              # Python seulement
+    app.settings.set("coded.format_on_save", False)
+    tab.docs.activate(0)
+    tab.docs.current().editor.insertPlainText("# ")
+    tab.docs.save_current()
+    assert formates == [str(script)]
+
+
+def test_pyright_desactivable(tab, app, projet):
+    tab._set_root(str(projet), source="project")
+    assert _FauxLsp.demarrages
+    app.settings.set("coded.pyright", False)
+    assert not tab.lsp.running
+    _FauxLsp.demarrages.clear()
+    tab._set_root(str(projet / "scripts"), source="folder")
+    assert _FauxLsp.demarrages == []
+    app.settings.set("coded.pyright", True)
+    assert _FauxLsp.demarrages
+
+
+def test_terminal_selon_les_reglages(tab, app):
+    app.settings.update({"coded.terminal_shell": "/bin/sh -l", "coded.terminal_font_size": 15})
+    assert tab.terminal.shell == ["/bin/sh", "-l"] and tab.terminal.font_size == 15
+    app.settings.set("coded.terminal_shell", "")
+    assert tab.terminal.shell is None
