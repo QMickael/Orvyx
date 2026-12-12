@@ -1,0 +1,74 @@
+{
+  "language": "English",
+  "texts": {
+    "npc.ancienne": "The Elder",
+    "item.cle_maison": "House key",
+    "item.medaillon": "Locket",
+    "quest.medaillon": "The locket",
+    "quest.medaillon.desc": "The Elder has lost her locket.",
+    "quest.medaillon.1": "Find the key on the hill",
+    "quest.medaillon.2": "Take the locket in the house",
+    "quest.medaillon.3": "Bring the locket back to the Elder",
+    "victory.title": "Thank you, traveller!",
+    "victory.text": "The Elder has her locket back.",
+    "victory.again": "Play again"
+  },
+  "dialogues": {
+    "ancienne": [
+      {
+        "if": {
+          "check": "has_item",
+          "item": "medaillon"
+        },
+        "then": [
+          "My locket! You found it!",
+          {
+            "text": "Thank you, traveller. The village owes you a lot.",
+            "actions": [
+              {
+                "action": "take",
+                "item": "medaillon"
+              },
+              {
+                "action": "quest_done",
+                "quest": "medaillon"
+              }
+            ]
+          },
+          {
+            "actions": [
+              {
+                "action": "open_menu",
+                "menu": "victory"
+              }
+            ],
+            "end": true
+          }
+        ]
+      },
+      {
+        "if": {
+          "check": "quest_active",
+          "quest": "medaillon"
+        },
+        "then": [
+          {
+            "text": "The key is up on the hill, to the west. Beware of the wolf!",
+            "end": true
+          }
+        ]
+      },
+      "Hello, traveller.",
+      "I left my locket in my house, and I lost the key up on the hill.",
+      {
+        "text": "A wolf prowls up there… Will you help me?",
+        "actions": [
+          {
+            "action": "quest_start",
+            "quest": "medaillon"
+          }
+        ]
+      }
+    ]
+  }
+}

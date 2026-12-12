@@ -676,8 +676,10 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
 - **Caméra** : elle suit le joueur et reste dans le rectangle qui contient le
   losange de la carte ; la zone morte est en pixels de l'écran.
 - **Décor estompé** : une tuile triée (un arbre, un mur) qui passe devant le
-  joueur et le cache devient transparente, puis revient quand il en sort. La
-  propriété de calque `estomper` (booléen) à faux l'en empêche.
+  joueur et le cache devient transparente, puis revient quand il en sort.
+  Seuls ses pixels opaques comptent : le coin transparent de l'image d'une
+  maison ne la fait pas pâlir. La propriété de calque `estomper` (booléen) à
+  faux l'en empêche.
 - **Ombre** : chaque personnage animé a une petite ombre au sol, sous ses
   pieds, qui aide à voir où il se tient.
 - **Objets tuiles** (une maison, un rocher posés dans un calque d'objets,
@@ -736,6 +738,20 @@ restent en pixels de l'écran, comme dans Tiled.
 
 Les cartes hexagonales de Tiled ne sont pas encore prises en charge : la
 vérification du projet le signale.
+
+### La démo « Le Village »
+
+Orvyx est livré avec un petit jeu isométrique, dans le dossier
+`orvyx/examples/village` du paquet installé, fait avec le modèle
+« Isométrique », sans script. L'Ancienne (Dialogue) a perdu son médaillon :
+la clé de sa maison est dans un coffre sur la colline (une estrade et son
+escalier), où rôde un loup qui poursuit le héros ; la porte verrouillée
+s'ouvre avec la clé ; l'intérieur de la maison est une carte **décalée**
+(staggered), avec ses meubles en objets tuiles et le coffre du médaillon ;
+le rapporter finit la quête. Les maisons et le puits sont des objets tuiles
+triés par leur emprise, les arbres du décor trié et estompé. Le héros va au
+clavier ou à la souris (clic pour aller). La démo est écrite par l'outil
+`tools/examples/village.py` du dépôt.
 
 ### Transitions de scène
 

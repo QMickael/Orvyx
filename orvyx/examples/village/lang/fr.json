@@ -1,0 +1,74 @@
+{
+  "language": "Français",
+  "texts": {
+    "npc.ancienne": "L'Ancienne",
+    "item.cle_maison": "Clé de la maison",
+    "item.medaillon": "Médaillon",
+    "quest.medaillon": "Le médaillon",
+    "quest.medaillon.desc": "L'Ancienne a perdu son médaillon.",
+    "quest.medaillon.1": "Trouver la clé sur la colline",
+    "quest.medaillon.2": "Prendre le médaillon dans la maison",
+    "quest.medaillon.3": "Rapporter le médaillon à l'Ancienne",
+    "victory.title": "Merci, voyageur !",
+    "victory.text": "L'Ancienne a retrouvé son médaillon.",
+    "victory.again": "Rejouer"
+  },
+  "dialogues": {
+    "ancienne": [
+      {
+        "if": {
+          "check": "has_item",
+          "item": "medaillon"
+        },
+        "then": [
+          "Mon médaillon ! Tu l'as retrouvé !",
+          {
+            "text": "Merci, voyageur. Le village te doit beaucoup.",
+            "actions": [
+              {
+                "action": "take",
+                "item": "medaillon"
+              },
+              {
+                "action": "quest_done",
+                "quest": "medaillon"
+              }
+            ]
+          },
+          {
+            "actions": [
+              {
+                "action": "open_menu",
+                "menu": "victory"
+              }
+            ],
+            "end": true
+          }
+        ]
+      },
+      {
+        "if": {
+          "check": "quest_active",
+          "quest": "medaillon"
+        },
+        "then": [
+          {
+            "text": "La clé est restée sur la colline, à l'ouest. Gare au loup !",
+            "end": true
+          }
+        ]
+      },
+      "Bonjour, voyageur.",
+      "J'ai laissé mon médaillon dans ma maison, et j'ai perdu la clé sur la colline.",
+      {
+        "text": "Un loup rôde par là-bas… Tu veux bien m'aider ?",
+        "actions": [
+          {
+            "action": "quest_start",
+            "quest": "medaillon"
+          }
+        ]
+      }
+    ]
+  }
+}

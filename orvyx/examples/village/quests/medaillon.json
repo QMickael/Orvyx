@@ -1,0 +1,9 @@
+{
+  "title": "quest.medaillon",
+  "description": "quest.medaillon.desc",
+  "steps": [
+    "quest.medaillon.1",
+    "quest.medaillon.2",
+    "quest.medaillon.3"
+  ]
+}
