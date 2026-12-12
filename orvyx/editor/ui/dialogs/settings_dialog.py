@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
 )
 
 from orvyx.editor.backend.settings import SECTIONS, Setting
+from orvyx.editor.backend.shortcuts import ShortcutRegistry
+from orvyx.editor.ui.dialogs.shortcuts_page import ShortcutsPage
 from orvyx.editor.i18n import translate
 from orvyx.editor.ui.common.combobox import OrvyxComboBox
 
@@ -215,7 +217,16 @@ class OrvyxSettingsDialog(QDialog):
         self.category_list.setSpacing(4)
         self.stack = QStackedWidget()
         self.sections: list[str] = []
+        self.shortcuts: ShortcutsPage | None = None
         for section, title in SECTIONS.items():
+            if section == "keys":
+                if not ShortcutRegistry.instance().entries():
+                    continue
+                self.shortcuts = ShortcutsPage(app, self.settings.get("keys.custom"))
+                self.sections.append(section)
+                self.category_list.addItem(translate("Settings", title))
+                self.stack.addWidget(self.shortcuts)
+                continue
             keys = [k for k, s in self.settings.schema.items() if s.section == section]
             if not keys:
                 continue
@@ -284,7 +295,10 @@ class OrvyxSettingsDialog(QDialog):
 
     def values(self) -> dict:
         """Réglages tels qu'affichés dans le dialogue (clés du SettingsManager)."""
-        return {key: field.value() for key, field in self.fields.items()}
+        values = {key: field.value() for key, field in self.fields.items()}
+        if self.shortcuts is not None:
+            values["keys.custom"] = self.shortcuts.value()
+        return values
 
     def show_section(self, section: str) -> None:
         """Affiche la section ``section`` (identifiant de :data:`SECTIONS`)."""
@@ -294,6 +308,8 @@ class OrvyxSettingsDialog(QDialog):
     def restore_defaults(self) -> None:
         """Valeurs par défaut des réglages de la section affichée (pas encore écrites)."""
         section = self.sections[self.category_list.currentRow()]
+        if section == "keys" and self.shortcuts is not None:
+            self.shortcuts.set_value({})
         for key, field in self.fields.items():
             if field.setting.section == section:
                 field.set_value(self.settings.default(key))

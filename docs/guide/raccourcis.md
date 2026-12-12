@@ -3,6 +3,14 @@
 Les raccourcis d'un éditeur valent quand il est affiché ; ceux de la fenêtre,
 partout.
 
+Ce sont les raccourcis par défaut : **Préférences › Raccourcis clavier**
+permet d'en changer. On choisit l'action (la recherche filtre par nom ou par
+touches), on tape le nouveau raccourci ; **Aucun** le retire, **Par défaut**
+remet celui d'origine. Un raccourci déjà pris dans le même éditeur (ou par
+une commande de la fenêtre) est signalé en rouge. Toute action d'une barre
+d'outils ou d'un menu d'éditeur peut recevoir un raccourci, même si elle
+n'en a pas d'origine.
+
 ## Fenêtre
 
 | Action | Raccourci |

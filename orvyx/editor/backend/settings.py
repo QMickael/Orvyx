@@ -60,6 +60,7 @@ SECTIONS: dict[str, str] = {
     "tilemaped": QT_TRANSLATE_NOOP("Settings", "TileMapEd"),
     "sprited":   QT_TRANSLATE_NOOP("Settings", "SpritEd"),
     "coded":     QT_TRANSLATE_NOOP("Settings", "CodEd"),
+    "keys":      QT_TRANSLATE_NOOP("Settings", "Keyboard shortcuts"),   # page à part (keys.custom)
 }
 
 
@@ -185,6 +186,13 @@ def _normalize_dirs(value: Any) -> Any:
     if not isinstance(value, dict):
         return value
     return {k: v for k, v in value.items() if isinstance(k, str) and isinstance(v, str) and v}
+
+
+def _normalize_shortcuts(value: Any) -> Any:
+    """Dictionnaire ``action → raccourci`` : garde les paires de textes (``""`` : aucun raccourci)."""
+    if not isinstance(value, dict):
+        return value
+    return {k: v for k, v in value.items() if isinstance(k, str) and k and isinstance(v, str)}
 
 
 #: Vitesse du zoom à la molette (réglage ``editor.wheel_zoom``) → facteur par cran.
@@ -379,6 +387,8 @@ def _build_schema() -> dict[str, Setting]:
                                             doc="Taille du texte du terminal ; 0 = celle du code"),
 
         # ── Fichiers ──────────────────────────────────────────────────────
+        "keys.custom":            Setting({}, normalize=_normalize_shortcuts,
+                                          doc="Raccourcis clavier changés : action → touches (\"\" = aucun)"),
         "files.last_dirs":        Setting({}, normalize=_normalize_dirs,
                                           doc="Dernier dossier utilisé, par type de fichier"),
     }

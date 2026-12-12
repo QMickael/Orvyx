@@ -1483,33 +1483,33 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
 <context>
     <name>Editor</name>
     <message>
-        <location filename="../ui/tabs/base.py" line="182"/>
+        <location filename="../ui/tabs/base.py" line="185"/>
         <source>Unsaved changes</source>
         <extracomment>Contexte de traduction de l&apos;éditeur (``&quot;SceneEd&quot;``, ``&quot;CodEd&quot;``…). Nom de la section de session (``&quot;editors.&lt;session_key&gt;&quot;``).</extracomment>
         <translation>Modifications non enregistrées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="183"/>
+        <location filename="../ui/tabs/base.py" line="186"/>
         <source>“{name}” has unsaved changes.</source>
         <translation>« {name} » contient des modifications non enregistrées.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="184"/>
+        <location filename="../ui/tabs/base.py" line="187"/>
         <source>Save them before continuing?</source>
         <translation>Les enregistrer avant de continuer ?</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="185"/>
+        <location filename="../ui/tabs/base.py" line="188"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="186"/>
+        <location filename="../ui/tabs/base.py" line="189"/>
         <source>Discard</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="187"/>
+        <location filename="../ui/tabs/base.py" line="190"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -5083,7 +5083,7 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="208"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="210"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
@@ -5108,8 +5108,8 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Sprites</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="93"/>
-        <location filename="../ui/dialogs/settings_dialog.py" line="109"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="95"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="111"/>
         <source>Choose a directory</source>
         <translation>Choisir un dossier</translation>
     </message>
@@ -5119,12 +5119,12 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>CodEd</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="231"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="242"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="232"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="243"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -5140,422 +5140,473 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Lancer le jeu</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="198"/>
+        <location filename="../backend/settings.py" line="206"/>
         <source>Projects folder</source>
         <extracomment>Vitesse du zoom à la molette (réglage ``editor.wheel_zoom``) → facteur par cran.</extracomment>
         <translation>Dossier des projets</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="199"/>
+        <location filename="../backend/settings.py" line="207"/>
         <source>Where new projects and copied examples are proposed</source>
         <translation>Où sont proposés les nouveaux projets et les exemples copiés</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="203"/>
+        <location filename="../backend/settings.py" line="211"/>
         <source>Show the project launcher at startup</source>
         <translation>Afficher le lanceur de projets au démarrage</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="206"/>
+        <location filename="../backend/settings.py" line="214"/>
         <source>Save automatically</source>
         <translation>Enregistrer automatiquement</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="207"/>
+        <location filename="../backend/settings.py" line="215"/>
         <source>Saves the modified documents that already have a file</source>
         <translation>Enregistre les documents modifiés qui ont déjà un fichier</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="211"/>
+        <location filename="../backend/settings.py" line="219"/>
         <source>Every</source>
         <translation>Toutes les</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="215"/>
+        <location filename="../backend/settings.py" line="223"/>
         <source>Ask before deleting entities and layers</source>
         <translation>Demander avant de supprimer des entités et des calques</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="228"/>
+        <location filename="../backend/settings.py" line="236"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="232"/>
+        <location filename="../backend/settings.py" line="240"/>
         <source>Theme</source>
         <translation>Thème</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="218"/>
-        <location filename="../backend/settings.py" line="234"/>
+        <location filename="../backend/settings.py" line="226"/>
+        <location filename="../backend/settings.py" line="242"/>
         <source>Normal</source>
         <translation>Normale</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="218"/>
+        <location filename="../backend/settings.py" line="63"/>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="43"/>
+        <source>Keyboard shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="226"/>
         <source>Slow</source>
         <translation>Lent</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="218"/>
+        <location filename="../backend/settings.py" line="226"/>
         <source>Fast</source>
         <translation>Rapide</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="219"/>
+        <location filename="../backend/settings.py" line="227"/>
         <source>Mouse wheel zoom</source>
         <translation>Zoom à la molette</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="220"/>
+        <location filename="../backend/settings.py" line="228"/>
         <source>Zoom speed of ScenEd and TileMapEd</source>
         <translation>Vitesse du zoom de ScenEd et de TileMapEd</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="234"/>
+        <location filename="../backend/settings.py" line="242"/>
         <source>Large</source>
         <translation>Grande</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="235"/>
+        <location filename="../backend/settings.py" line="243"/>
         <source>Very Large</source>
         <translation>Très grande</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="236"/>
-        <location filename="../backend/settings.py" line="343"/>
+        <location filename="../backend/settings.py" line="244"/>
+        <location filename="../backend/settings.py" line="351"/>
         <source>Font Size</source>
         <translation>Taille de police</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="241"/>
+        <location filename="../backend/settings.py" line="249"/>
         <source>Save everything</source>
         <translation>Tout enregistrer</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="242"/>
+        <location filename="../backend/settings.py" line="250"/>
         <source>Ask</source>
         <translation>Demander</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="243"/>
+        <location filename="../backend/settings.py" line="251"/>
         <source>Do not save</source>
         <translation>Ne rien enregistrer</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="244"/>
+        <location filename="../backend/settings.py" line="252"/>
         <source>Before running</source>
         <translation>Avant de lancer</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="245"/>
+        <location filename="../backend/settings.py" line="253"/>
         <source>The game reads the files: unsaved changes are not in it</source>
         <translation>Le jeu lit les fichiers : les modifications non enregistrées n&apos;y sont pas</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="249"/>
+        <location filename="../backend/settings.py" line="257"/>
         <source>Check the project before running</source>
         <translation>Vérifier le projet avant de lancer</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="250"/>
+        <location filename="../backend/settings.py" line="258"/>
         <source>If an error is found, the problems are shown instead</source>
         <translation>S&apos;il y a une erreur, les problèmes s&apos;affichent à la place</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="254"/>
+        <location filename="../backend/settings.py" line="262"/>
         <source>Show the console when the game starts</source>
         <translation>Montrer la console au lancement du jeu</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="257"/>
+        <location filename="../backend/settings.py" line="265"/>
         <source>Game window size</source>
         <translation>Taille de la fenêtre du jeu</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="258"/>
+        <location filename="../backend/settings.py" line="266"/>
         <source>The window is enlarged, the pixels stay sharp; the game itself keeps its size</source>
         <translation>La fenêtre est agrandie, les pixels restent nets ; le jeu garde sa taille</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="263"/>
+        <location filename="../backend/settings.py" line="271"/>
         <source>Show the grid</source>
         <translation>Afficher la grille</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="266"/>
+        <location filename="../backend/settings.py" line="274"/>
         <source>Grid step</source>
         <translation>Pas de la grille</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="267"/>
+        <location filename="../backend/settings.py" line="275"/>
         <source>Also the step of the magnet</source>
         <translation>C&apos;est aussi le pas de l&apos;aimant</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="270"/>
+        <location filename="../backend/settings.py" line="278"/>
         <source>Grid color</source>
         <translation>Couleur de la grille</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="272"/>
+        <location filename="../backend/settings.py" line="280"/>
         <source>Snap to the grid</source>
         <translation>Aimanter à la grille</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="274"/>
+        <location filename="../backend/settings.py" line="282"/>
         <source>Show colliders</source>
         <translation>Afficher les colliders</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="276"/>
+        <location filename="../backend/settings.py" line="284"/>
         <source>Show cameras</source>
         <translation>Afficher les caméras</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="278"/>
+        <location filename="../backend/settings.py" line="286"/>
         <source>Show all names</source>
         <translation>Afficher tous les noms</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="279"/>
+        <location filename="../backend/settings.py" line="287"/>
         <source>Otherwise: the hovered and selected entities only</source>
         <translation>Sinon : seulement les entités survolées et sélectionnées</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="282"/>
+        <location filename="../backend/settings.py" line="290"/>
         <source>Background around the scene</source>
         <translation>Fond autour de la scène</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="287"/>
+        <location filename="../backend/settings.py" line="295"/>
         <source>Tile Size</source>
         <translation>Taille des tuiles</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="288"/>
+        <location filename="../backend/settings.py" line="296"/>
         <source>Tile size of a new map</source>
         <translation>Taille des tuiles d&apos;une nouvelle carte</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="290"/>
+        <location filename="../backend/settings.py" line="298"/>
         <source>Show Grid</source>
         <translation>Afficher la grille</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="297"/>
+        <location filename="../backend/settings.py" line="305"/>
         <source>Snap objects to the tile grid</source>
         <translation>Caler les objets sur la grille des tuiles</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="300"/>
+        <location filename="../backend/settings.py" line="308"/>
         <source>Pencil</source>
         <translation>Crayon</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="300"/>
+        <location filename="../backend/settings.py" line="308"/>
         <source>Eraser</source>
         <translation>Gomme</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="300"/>
+        <location filename="../backend/settings.py" line="308"/>
         <source>Fill</source>
         <translation>Remplissage</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="301"/>
+        <location filename="../backend/settings.py" line="309"/>
         <source>Select</source>
         <translation>Sélection</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="301"/>
+        <location filename="../backend/settings.py" line="309"/>
         <source>Stamp</source>
         <translation>Tampon</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="302"/>
+        <location filename="../backend/settings.py" line="310"/>
         <source>Tool at startup</source>
         <translation>Outil au démarrage</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="305"/>
+        <location filename="../backend/settings.py" line="313"/>
         <source>Opacity of the other layers</source>
         <translation>Opacité des autres calques</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="306"/>
+        <location filename="../backend/settings.py" line="314"/>
         <source>Dims the layers other than the one being edited</source>
         <translation>Estompe les calques autres que celui qu&apos;on modifie</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="311"/>
+        <location filename="../backend/settings.py" line="319"/>
         <source>Width of a new sprite</source>
         <translation>Largeur d&apos;un nouveau sprite</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="314"/>
+        <location filename="../backend/settings.py" line="322"/>
         <source>Height of a new sprite</source>
         <translation>Hauteur d&apos;un nouveau sprite</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="317"/>
+        <location filename="../backend/settings.py" line="325"/>
         <source>Fill the view</source>
         <translation>Remplir la vue</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="318"/>
+        <location filename="../backend/settings.py" line="326"/>
         <source>Zoom when opening</source>
         <translation>Zoom à l&apos;ouverture</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="320"/>
+        <location filename="../backend/settings.py" line="328"/>
         <source>Show the pixel grid</source>
         <translation>Afficher la grille des pixels</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="321"/>
+        <location filename="../backend/settings.py" line="329"/>
         <source>From × 3 zoom</source>
         <translation>À partir du zoom × 3</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="324"/>
+        <location filename="../backend/settings.py" line="332"/>
         <source>Pixel grid color</source>
         <translation>Couleur de la grille des pixels</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="327"/>
+        <location filename="../backend/settings.py" line="335"/>
         <source>Transparency squares</source>
         <translation>Cases de transparence</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="328"/>
+        <location filename="../backend/settings.py" line="336"/>
         <source>Size of the checkerboard behind transparent pixels</source>
         <translation>Taille du damier derrière les pixels transparents</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="331"/>
+        <location filename="../backend/settings.py" line="339"/>
         <source>Light squares</source>
         <translation>Cases claires</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="333"/>
+        <location filename="../backend/settings.py" line="341"/>
         <source>Dark squares</source>
         <translation>Cases sombres</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="335"/>
+        <location filename="../backend/settings.py" line="343"/>
         <source>Favorite colors</source>
         <translation>Couleurs favorites</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="353"/>
+        <location filename="../backend/settings.py" line="361"/>
         <source>Wrap long lines</source>
         <translation>Retour à la ligne des lignes longues</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="356"/>
+        <location filename="../backend/settings.py" line="364"/>
         <source>Show spaces and tabs</source>
         <translation>Afficher les espaces et tabulations</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="359"/>
+        <location filename="../backend/settings.py" line="367"/>
         <source>Ruler column</source>
         <translation>Colonne de la règle</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="360"/>
+        <location filename="../backend/settings.py" line="368"/>
         <source>0: no ruler</source>
         <translation>0 : pas de règle</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="363"/>
+        <location filename="../backend/settings.py" line="371"/>
         <source>Format Python on save</source>
         <translation>Formater le Python à l&apos;enregistrement</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="364"/>
+        <location filename="../backend/settings.py" line="372"/>
         <source>With ruff format</source>
         <translation>Avec ruff format</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="367"/>
+        <location filename="../backend/settings.py" line="375"/>
         <source>Python analysis (pyright)</source>
         <translation>Analyse du Python (pyright)</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="368"/>
+        <location filename="../backend/settings.py" line="376"/>
         <source>Completion, errors and go to definition</source>
         <translation>Complétion, erreurs et aller à la définition</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="372"/>
+        <location filename="../backend/settings.py" line="380"/>
         <source>Terminal shell</source>
         <translation>Shell du terminal</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="373"/>
+        <location filename="../backend/settings.py" line="381"/>
         <source>Program to run; empty: your usual shell</source>
         <translation>Programme à lancer ; vide : votre shell habituel</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="377"/>
+        <location filename="../backend/settings.py" line="385"/>
         <source>Terminal font size</source>
         <translation>Taille du texte du terminal</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="378"/>
+        <location filename="../backend/settings.py" line="386"/>
         <source>0: same as the code</source>
         <translation>0 : la même que le code</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="44"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="46"/>
         <source>Automatic</source>
         <translation>Automatique</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="45"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="47"/>
         <source>Use the theme&apos;s color</source>
         <translation>Utiliser la couleur du thème</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="233"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="244"/>
         <source>Restore defaults</source>
         <translation>Valeurs par défaut</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="235"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="246"/>
         <source>Default values for this section</source>
         <translation>Valeurs par défaut de cette section</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="293"/>
+        <location filename="../backend/settings.py" line="301"/>
         <source>Grid Color</source>
         <translation>Couleur de la grille</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="66"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="68"/>
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="340"/>
+        <location filename="../backend/settings.py" line="348"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="345"/>
+        <location filename="../backend/settings.py" line="353"/>
         <source>Tab Size</source>
         <translation>Taille des tabulations</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="347"/>
+        <location filename="../backend/settings.py" line="355"/>
         <source>Line Numbers</source>
         <translation>Numéros de ligne</translation>
     </message>
     <message>
-        <location filename="../backend/settings.py" line="350"/>
+        <location filename="../backend/settings.py" line="358"/>
         <source>Syntax Highlighting</source>
         <translation>Coloration syntaxique</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="24"/>
+        <source>All editors</source>
+        <translation>Tous les éditeurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="47"/>
+        <source>Search an action or a shortcut</source>
+        <translation>Chercher une action ou un raccourci</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="54"/>
+        <source>Action</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="54"/>
+        <source>Shortcut</source>
+        <translation>Raccourci</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="65"/>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="66"/>
+        <source>Remove the shortcut</source>
+        <translation>Retirer le raccourci</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="68"/>
+        <source>Default</source>
+        <translation>Par défaut</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="70"/>
+        <source>New shortcut:</source>
+        <translation>Nouveau raccourci :</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/shortcuts_page.py" line="189"/>
+        <source>{key} is also the shortcut of: {actions}</source>
+        <translation>{key} est aussi le raccourci de : {actions}</translation>
     </message>
 </context>
 <context>
