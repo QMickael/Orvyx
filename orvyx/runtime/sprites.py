@@ -22,6 +22,9 @@ if TYPE_CHECKING:
 
 #: Ordre de dessin des entités (au-dessus des calques de cartes).
 SPRITE_LAYER_BASE = 1000
+#: Ordre de dessin des images « au sol » (réglage ``ground`` du Sprite) :
+#: sous les entités triées, au-dessus des calques de cartes.
+GROUND_LAYER = SPRITE_LAYER_BASE - 1
 
 
 def sorted_layer(y: float) -> int:
@@ -38,7 +41,11 @@ def depth(engine: Engine, x: float, y: float) -> float:
 
 
 def entity_layer(engine: Engine, entity: EntityData) -> int:
-    """Ordre de dessin de l'image de ``entity`` (tri par profondeur)."""
+    """Ordre de dessin de l'image de ``entity`` : tri par profondeur, ou
+    :data:`GROUND_LAYER` pour une image au sol."""
+    sprite = entity.get_component("Sprite")
+    if sprite is not None and sprite.props.get("ground"):
+        return GROUND_LAYER
     return sorted_layer(depth(engine, entity.x, entity.y))
 
 

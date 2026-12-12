@@ -1,0 +1,2343 @@
+{
+  "name": "donjon",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "e31cb1d0095e4413983932695ff7923a",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/donjon.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "57fb4d95266f43a7be8bb62f5ed44ea9",
+      "name": "Dalle",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1128.0,
+            "y": 488.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/dalle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": true
+          }
+        },
+        {
+          "type_id": "Switch",
+          "props": {
+            "variable": "dalle",
+            "mode": "plate",
+            "on_image": "assets/sprites/dalle_enfoncee.png",
+            "actions_on": [],
+            "actions_off": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "aaa08cc727b24239aa422b81470abc52",
+      "name": "Grille de l'escalier",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 56.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/grille.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "",
+            "consume": true,
+            "variable": "gardien",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e42053be791841af8ce0463f7b56271f",
+      "name": "Gardien",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/gardien.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 3.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 4.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 24.0,
+            "height": 14.0,
+            "offset_x": 0.0,
+            "offset_y": 8.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 14,
+            "current": 14,
+            "invulnerable": 0.2,
+            "blink": true,
+            "steady": true,
+            "death_effect": "dust",
+            "on_death": [
+              {
+                "action": "camera_shake",
+                "intensity": 4,
+                "duration": 0.5
+              },
+              {
+                "action": "set",
+                "var": "gardien",
+                "value": true
+              },
+              {
+                "action": "set",
+                "var": "combat",
+                "value": false
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 2,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 220.0
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 26.0,
+            "run_speed": 32.0,
+            "sight": 150.0,
+            "give_up": 5000.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true,
+            "states": [
+              {
+                "name": "Approche",
+                "behaviour": "chase",
+                "x": 40,
+                "y": 40,
+                "transitions": [
+                  {
+                    "to": "Furie",
+                    "when": {
+                      "check": "health_below",
+                      "percent": 50
+                    }
+                  },
+                  {
+                    "to": "Recul",
+                    "when": {
+                      "check": "event",
+                      "event": "health.hit"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Recul",
+                "behaviour": "flee",
+                "run_speed": 70.0,
+                "x": 40,
+                "y": 160,
+                "transitions": [
+                  {
+                    "to": "Approche",
+                    "when": {
+                      "check": "timer",
+                      "seconds": 0.8
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Furie",
+                "behaviour": "chase",
+                "run_speed": 52.0,
+                "x": 260,
+                "y": 40,
+                "enter": [
+                  {
+                    "action": "camera_shake",
+                    "intensity": 3,
+                    "duration": 0.6
+                  }
+                ],
+                "transitions": [
+                  {
+                    "to": "Repli",
+                    "when": {
+                      "check": "event",
+                      "event": "health.hit"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Repli",
+                "behaviour": "flee",
+                "run_speed": 80.0,
+                "x": 260,
+                "y": 160,
+                "transitions": [
+                  {
+                    "to": "Furie",
+                    "when": {
+                      "check": "timer",
+                      "seconds": 0.5
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3e9d1440c2484ed99350de3289a5522b",
+      "name": "Cœur 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 440.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coeur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 2,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "37b671a872d941d49093504bb2fa113e",
+      "name": "Cœur 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 808.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coeur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 2,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0fea17c9258041f49322776a4bcd14e2",
+      "name": "Porte du gardien",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/porte_boss.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "grande_cle",
+            "consume": true,
+            "variable": "",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8b088ad0245749e8b5213088fa330c9b",
+      "name": "Levier",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 424.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/levier.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 4.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Switch",
+          "props": {
+            "variable": "levier",
+            "mode": "lever",
+            "on_image": "assets/sprites/levier_tire.png",
+            "actions_on": [],
+            "actions_off": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c41dd2f29b144f19ac4723b98b84dc6b",
+      "name": "Squelette 1",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 104.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/squelette.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 6.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 5.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "range": 12.0,
+            "width": 12.0,
+            "cooldown": 1.3,
+            "knockback": 150.0,
+            "effect": "sparkles",
+            "stun": 0.2,
+            "windup": 0.4,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 32.0,
+            "run_speed": 40.0,
+            "sight": 120.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c0a3a2d1f4ce468893e29a4f08818b83",
+      "name": "Coffre 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1160.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coffre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 2.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Chest",
+          "props": {
+            "item": "cle",
+            "count": 1,
+            "opened_image": "assets/sprites/coffre_ouvert.png",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a2b2bf86d66a40b5a7e13540742ab949",
+      "name": "Squelette 2",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/squelette.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 6.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 5.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "range": 12.0,
+            "width": 12.0,
+            "cooldown": 1.3,
+            "knockback": 150.0,
+            "effect": "sparkles",
+            "stun": 0.2,
+            "windup": 0.4,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 32.0,
+            "run_speed": 40.0,
+            "sight": 120.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3768c928fb3241d89df0329998cd4b41",
+      "name": "Gelée 1",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 488.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/gelee.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 3.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 8.0,
+            "offset_x": 0.0,
+            "offset_y": 3.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 34.0,
+            "sight": 90.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 150.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f9017b889a9440eb87b977f2b94a12f3",
+      "name": "Squelette 3",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 936.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/squelette.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 6.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 5.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "range": 12.0,
+            "width": 12.0,
+            "cooldown": 1.3,
+            "knockback": 150.0,
+            "effect": "sparkles",
+            "stun": 0.2,
+            "windup": 0.4,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 32.0,
+            "run_speed": 40.0,
+            "sight": 120.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8be3609c4b154ff18c45a7b2893aec91",
+      "name": "Gelée 2",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 776.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/gelee.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 3.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 8.0,
+            "offset_x": 0.0,
+            "offset_y": 3.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 34.0,
+            "sight": 90.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 150.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "97e4691a37bf4643aee831180550725d",
+      "name": "Grille",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1192.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/grille.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "",
+            "consume": true,
+            "variable": "dalle",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "11faf948129040199a73780b3d40f90d",
+      "name": "Coffre de la grande clé",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 424.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coffre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 2.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Chest",
+          "props": {
+            "item": "grande_cle",
+            "count": 1,
+            "opened_image": "assets/sprites/coffre_ouvert.png",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "03c177d19e8d4b5fb26ddfeae8dea155",
+      "name": "Porte 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 392.0,
+            "y": 440.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/porte.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "cle",
+            "consume": true,
+            "variable": "",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f1b6ed6ec0944953aaceba4818e5cbaf",
+      "name": "Grille",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 856.0,
+            "y": 440.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/grille.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "",
+            "consume": true,
+            "variable": "levier",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a5be6d26e0ed478ca216321a85aa97da",
+      "name": "Bloc",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1064.0,
+            "y": 488.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/bloc.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Pushable",
+          "props": {
+            "step": 16.0,
+            "speed": 64.0,
+            "push_time": 0.25
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1ff26a1474114d9fbb2e0c2e9a3d9b75",
+      "name": "Squelette 4",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 504.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/squelette.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 6.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 5.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "range": 12.0,
+            "width": 12.0,
+            "cooldown": 1.3,
+            "knockback": 150.0,
+            "effect": "sparkles",
+            "stun": 0.2,
+            "windup": 0.4,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 32.0,
+            "run_speed": 40.0,
+            "sight": 120.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4ac57f80eca24cd59ddcad1f45f7bfe3",
+      "name": "Gelée 3",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 504.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/gelee.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 3.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 8.0,
+            "offset_x": 0.0,
+            "offset_y": 3.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 34.0,
+            "sight": 90.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 150.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1e400c0874914bb582565450a0c53836",
+      "name": "Cœur 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 536.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coeur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 2,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7f90296209e243e5beeb2e8d44064432",
+      "name": "Cœur 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 440.0,
+            "y": 536.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coeur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 2,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "647043b957f441b481f4069e01cfce0b",
+      "name": "Squelette 5",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1032.0,
+            "y": 536.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/squelette.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 6.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 5.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "range": 12.0,
+            "width": 12.0,
+            "cooldown": 1.3,
+            "knockback": 150.0,
+            "effect": "sparkles",
+            "stun": 0.2,
+            "windup": 0.4,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 32.0,
+            "run_speed": 40.0,
+            "sight": 120.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "79de5bb605ca49b7a820563c881e1724",
+      "name": "Cœur 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1208.0,
+            "y": 536.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coeur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 2,
+            "reach": 4.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cb3e7dc36f154c8bae39c4a47aa1470e",
+      "name": "Porte 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 584.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/porte.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 16.0,
+            "height": 16.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "cle",
+            "consume": true,
+            "variable": "",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a76ef15a81c84dad922b245a92884cdf",
+      "name": "Gelée 4",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 648.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/gelee.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 3.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 8.0,
+            "offset_x": 0.0,
+            "offset_y": 3.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 34.0,
+            "sight": 90.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 150.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8ffd09645ece481ca4e3ed88726c9f81",
+      "name": "Coffre 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 536.0,
+            "y": 664.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coffre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 2.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Chest",
+          "props": {
+            "item": "cle",
+            "count": 1,
+            "opened_image": "assets/sprites/coffre_ouvert.png",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "abb042b3b5034349a360ba6e9e7bc96c",
+      "name": "Gelée 5",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 504.0,
+            "y": 744.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/gelee.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 3.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 8.0,
+            "offset_x": 0.0,
+            "offset_y": 3.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 34.0,
+            "sight": 90.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 150.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "21d2ce49795c447b8143621e4909d673",
+      "name": "Player",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "player"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 760.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/heros.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 8.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 5.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "PlayerController",
+          "props": {
+            "speed": 80.0,
+            "iso_axes": false,
+            "click_to_move": false,
+            "jump_height": 72.0,
+            "air_jumps": 0,
+            "stomp": 1,
+            "guard": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 6,
+            "current": 6,
+            "invulnerable": 1.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "enemies",
+            "range": 14.0,
+            "width": 16.0,
+            "cooldown": 0.3,
+            "knockback": 160.0,
+            "effect": "sparkles",
+            "stun": 0.3,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        }
+      ],
+      "children": [
+        {
+          "uid": "aec29cd8b89642a090c35db3046fe6eb",
+          "name": "Camera",
+          "visible": true,
+          "locked": false,
+          "tags": [],
+          "components": [
+            {
+              "type_id": "Transform",
+              "props": {
+                "x": 616.0,
+                "y": 760.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              }
+            },
+            {
+              "type_id": "Camera",
+              "props": {
+                "zoom": 2.0,
+                "is_main": true,
+                "bg_color": "#14121c",
+                "smoothing": 0.12,
+                "dead_zone_width": 0.0,
+                "dead_zone_height": 0.0,
+                "hit_shake": 3.0
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

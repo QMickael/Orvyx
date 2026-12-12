@@ -95,7 +95,7 @@ def create_project(name: str, location: str | Path, *,
         ValueError: si ``template`` n'est pas dans :data:`TEMPLATES`, ou si
             ``view`` est inconnue ou impossible avec ce modèle.
     """
-    from orvyx.core import iso_template, platformer_template
+    from orvyx.core import iso_template, platformer_template, topdown_template
 
     if template not in TEMPLATES:
         raise ValueError(f"Template inconnu : {template!r} (attendu : {', '.join(TEMPLATES)})")
@@ -117,6 +117,9 @@ def create_project(name: str, location: str | Path, *,
         # Ciel et collines en parallaxe, tuiles, héros, un premier niveau.
         platformer_template.write_project_files(root, "main", width, height)
         gravity = True                               # sans gravité, pas de plateforme
+    elif template == "Top-down":
+        # Tuiles automatiques (murs, eau), héros, coffre, clé, porte, une première salle.
+        topdown_template.write_project_files(root, "main", width, height)
     else:
         SceneDocument.from_template(template, name="main", width=width, height=height) \
             .save(root / MAIN_SCENE)

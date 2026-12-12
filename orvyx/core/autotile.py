@@ -190,6 +190,38 @@ def corner_template(origin: int, columns: int, background: int = 1,
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+#  Modèle 16 tuiles « bords »
+# ══════════════════════════════════════════════════════════════════════════════
+
+#: Bord d'une tuile → bit du masque de :func:`edge_wangid`.
+TEMPLATE_EDGE_BITS = {0: 1, 2: 2, 4: 4, 6: 8}
+
+
+def edge_wangid(mask: int, background: int, terrain: int) -> tuple[int, ...]:
+    """Identifiant d'une tuile « bords » : ``mask`` dit quels bords sont du
+    terrain (1 haut, 2 droite, 4 bas, 8 gauche) ; les coins ne comptent pas."""
+    wangid = [0] * 8
+    for position, bit in TEMPLATE_EDGE_BITS.items():
+        wangid[position] = terrain if mask & bit else background
+    return tuple(wangid)
+
+
+def edge_template(origin: int, columns: int, background: int = 1, terrain: int = 2,
+                  masks=range(16)) -> dict[int, tuple[int, ...]]:
+    """Tuiles « bords » posées sur un bloc de 4 × 4 à partir de la tuile
+    ``origin`` : la tuile ``(colonne c, ligne r)`` du bloc a les bords de
+    terrain du masque ``r * 4 + c`` (voir :func:`edge_wangid`). ``masks`` :
+    ceux qui font partie de l'ensemble (les autres tuiles du bloc restent
+    libres).
+
+    Le modèle « bords » va aux murs fins : une case de mur a ses quatre bords
+    de mur, ses voisines ont un rebord du côté du mur ; un couloir d'une case
+    reste un couloir."""
+    return {origin + (mask // 4) * columns + mask % 4: edge_wangid(mask, background, terrain)
+            for mask in masks}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 #  Pinceau de terrain
 # ══════════════════════════════════════════════════════════════════════════════
 

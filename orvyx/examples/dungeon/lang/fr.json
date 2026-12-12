@@ -1,0 +1,11 @@
+{
+  "language": "Français",
+  "texts": {
+    "hud.keys": "× {items[cle]}",
+    "item.cle": "Petite clé",
+    "item.grande_cle": "Grande clé",
+    "victory.title": "Le donjon est vaincu !",
+    "victory.text": "Le gardien est tombé, l'escalier mène à la lumière.",
+    "victory.again": "Rejouer"
+  }
+}
