@@ -389,6 +389,17 @@ ailleurs, celui du réglage **Taille des tabulations**. Un JSON qui ne se lit pa
 est souligné en rouge à l'endroit de l'erreur (une virgule oubliée : à la fin
 de l'élément qui la précède), avec le message dans la barre d'état.
 
+### Images
+
+Une image (`.png`, `.jpg`, `.gif`, `.bmp`, `.webp`…) ouverte depuis
+l'explorateur s'affiche dans un onglet, en lecture seule, sur un damier qui
+montre la transparence. Elle remplit d'abord la vue (une petite image est
+agrandie en pixels nets : × 2, × 3…). La **molette** zoome autour du
+pointeur, le **glisser** déplace l'image, le **double-clic** revient à
+« remplir la vue ». La barre d'état donne sa taille et le zoom. Modifiée
+ailleurs (dans SpritEd, par exemple), elle se met à jour toute seule. Pour
+la retoucher, ouvrez-la dans SpritEd.
+
 ### Terminal
 
 **Vue › Terminal** (``Ctrl+` ``, ou le bouton à droite de la barre d'outils) ouvre
@@ -407,8 +418,10 @@ ou `env`). Les programmes interactifs y marchent comme ailleurs : `python`,
 - Agrandir ou rétrécir le panneau change la taille du terminal : le
   programme se redessine à la nouvelle largeur.
 
-La police est celle du code, les couleurs celles du thème. Le terminal a
-besoin du paquet `pyte` (installé avec Orvyx) et d'un système POSIX (Linux,
+La police est celle du code (sa taille peut différer : réglage **Taille du
+texte du terminal**), les couleurs celles du thème. Le réglage **Shell du
+terminal** lance un autre programme que votre shell habituel. Le terminal a
+besoin du paquet `pyte` (installé avec l'extra `orvyx[terminal]`) et d'un système POSIX (Linux,
 macOS) ; sinon, le panneau dit ce qui manque. Les terminaux s'arrêtent avec
 l'éditeur.
 
@@ -601,7 +614,11 @@ explique les réglages qui le demandent.
 - **SpritEd** : taille d'un nouveau sprite, zoom à l'ouverture (remplir la
   vue, ou × 1 à × 16), grille des pixels et sa couleur, damier de
   transparence (taille, couleurs), nombre de couleurs favorites (10 à 40).
-- **CodEd** : voir cet éditeur.
+- **CodEd** : police et taille, tabulations, numéros de ligne, coloration,
+  retour à la ligne, espaces et tabulations visibles, **colonne de la
+  règle** (0 : aucune), **formatage du Python à l'enregistrement** (ruff),
+  **analyse du Python** (pyright : complétion, erreurs, définitions ; à
+  couper sur une petite machine), shell et taille du texte du terminal.
 
 Le **zoom à la molette** (Général) règle la vitesse du zoom de ScenEd et de
 TileMapEd. Une couleur « Auto » suit le thème.

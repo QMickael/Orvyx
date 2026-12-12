@@ -91,8 +91,10 @@ class TerminalView(QWidget):
     title_changed = Signal(str)
     finished = Signal(int)
 
-    def __init__(self, cwd=None, argv: list[str] | None = None, parent=None) -> None:
+    def __init__(self, cwd=None, argv: list[str] | None = None, parent=None,
+                 font_size: int = 0) -> None:
         super().__init__(parent)
+        self._font_size = font_size                        # 0 : celle du code
         import pyte
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -344,6 +346,8 @@ class TerminalView(QWidget):
         t = ThemeManager.instance()
         self._colors = t.terminal_colors()
         font = QFont(t.get_font("code"))
+        if self._font_size > 0:
+            font.setPointSize(self._font_size)
         font.setStyleHint(QFont.StyleHint.Monospace)
         font.setKerning(False)
         self._font = font
@@ -356,6 +360,11 @@ class TerminalView(QWidget):
         if self.isVisible():
             self._relayout()
         self.update()
+
+    def set_font_size(self, size: int) -> None:
+        """Taille du texte (pt) ; 0 : celle de l'éditeur de code."""
+        self._font_size = size
+        self._apply_theme()
 
     def _relayout(self) -> None:
         rows, columns = self.grid_size()

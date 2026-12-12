@@ -39,13 +39,13 @@
 <context>
     <name>CodEd</name>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="75"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="77"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="120"/>
-        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="81"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="138"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="88"/>
         <source>Untitled</source>
         <translation>Sans titre</translation>
     </message>
@@ -65,8 +65,8 @@
         <translation>Formater le fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="153"/>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="229"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="155"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="233"/>
         <source>Click on a file in the explorer to open it.</source>
         <translation>Cliquez sur un fichier dans l&apos;explorateur pour l&apos;ouvrir</translation>
     </message>
@@ -76,12 +76,12 @@
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="366"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="379"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="373"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="386"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
@@ -92,14 +92,15 @@
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/commands/actions.py" line="24"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="178"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="200"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/commands/actions.py" line="39"/>
-        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="46"/>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="50"/>
         <source>Terminal</source>
+        <extracomment>Programme lancé par un nouveau terminal (``None`` : le shell habituel). Taille du texte des terminaux (pt ; 0 : celle du code).</extracomment>
         <translation>Terminal</translation>
     </message>
     <message>
@@ -109,7 +110,7 @@
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/commands/actions.py" line="64"/>
-        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="119"/>
+        <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="126"/>
         <source>Close tab</source>
         <translation>Fermer l&apos;onglet</translation>
     </message>
@@ -134,32 +135,32 @@
         <translation>{n} onglets</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="175"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="197"/>
         <source>Unsaved modifications</source>
         <translation>Modifications non sauvegardées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="176"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="198"/>
         <source>« {name} » content unsaved modifications.</source>
         <translation>« {name} » contient des modifications non sauvegardées.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="179"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="201"/>
         <source>Discard</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="180"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="202"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="236"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="261"/>
         <source>Save as</source>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="257"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="282"/>
         <source>{name} is already open in another tab.</source>
         <translation>{name} est déjà ouvert dans un autre onglet.</translation>
     </message>
@@ -205,8 +206,8 @@
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="186"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="198"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="232"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="246"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="256"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="271"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="281"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -292,15 +293,15 @@
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="46"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="48"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="54"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="56"/>
         <source>Cannot open the file:
 {error}</source>
         <translation>Impossible d&apos;ouvrir le fichier :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="247"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="272"/>
         <source>Could not save the file:
 {error}</source>
         <translation>Impossible d&apos;enregistrer le fichier :
@@ -434,14 +435,24 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>Le terminal n&apos;est pas encore disponible sur ce système (il lui faut un pseudo-terminal POSIX : Linux ou macOS).</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="48"/>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="52"/>
         <source>New terminal</source>
         <translation>Nouveau terminal</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="119"/>
+        <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="129"/>
         <source>Close the terminal</source>
         <translation>Fermer le terminal</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/image_view.py" line="66"/>
+        <source>Cannot read this image.</source>
+        <translation>Impossible de lire cette image.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/code_editor/widgets/image_view.py" line="225"/>
+        <source>Image</source>
+        <translation>Image</translation>
     </message>
 </context>
 <context>
@@ -5435,6 +5446,66 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <location filename="../backend/settings.py" line="335"/>
         <source>Favorite colors</source>
         <translation>Couleurs favorites</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="353"/>
+        <source>Wrap long lines</source>
+        <translation>Retour à la ligne des lignes longues</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="356"/>
+        <source>Show spaces and tabs</source>
+        <translation>Afficher les espaces et tabulations</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="359"/>
+        <source>Ruler column</source>
+        <translation>Colonne de la règle</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="360"/>
+        <source>0: no ruler</source>
+        <translation>0 : pas de règle</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="363"/>
+        <source>Format Python on save</source>
+        <translation>Formater le Python à l&apos;enregistrement</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="364"/>
+        <source>With ruff format</source>
+        <translation>Avec ruff format</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="367"/>
+        <source>Python analysis (pyright)</source>
+        <translation>Analyse du Python (pyright)</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="368"/>
+        <source>Completion, errors and go to definition</source>
+        <translation>Complétion, erreurs et aller à la définition</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="372"/>
+        <source>Terminal shell</source>
+        <translation>Shell du terminal</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="373"/>
+        <source>Program to run; empty: your usual shell</source>
+        <translation>Programme à lancer ; vide : votre shell habituel</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="377"/>
+        <source>Terminal font size</source>
+        <translation>Taille du texte du terminal</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="378"/>
+        <source>0: same as the code</source>
+        <translation>0 : la même que le code</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/settings_dialog.py" line="44"/>

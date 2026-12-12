@@ -4,7 +4,8 @@ orvyx/editor/ui/tabs/code_editor/documents.py
 ``OpenDocuments`` : les fichiers ouverts dans CodEd.
 
 Un fichier ouvert = un ``EditorTab`` (chemin, éditeur, encodage) affiché dans
-la barre d'onglets et la pile d'éditeurs. Ouvrir, créer (« Sans titre »),
+la barre d'onglets et la pile d'éditeurs ; une image = un ``ImageTab`` (vue en
+lecture seule, ``editor`` vaut ``None``). Ouvrir, créer (« Sans titre »),
 activer, fermer (avec « enregistrer les modifications ? »), enregistrer.
 Le serveur LSP est prévenu à chaque étape.
 
@@ -26,10 +27,17 @@ from orvyx.core.fileio import atomic_write_text
 from orvyx.editor.i18n import translate
 from orvyx.editor.ui.tabs.code_editor.lsp.session import LspSession
 from orvyx.editor.ui.tabs.code_editor.widgets.file_tabs import EditorTab, TabBar
+from orvyx.editor.ui.tabs.code_editor.widgets.image_view import ImageTab, is_image_file
 
 log = logging.getLogger(__name__)
 
 UNTITLED_PREFIX = "__new__"
+
+
+def is_modified(tab) -> bool:
+    """Le fichier de ``tab`` a-t-il des modifications non enregistrées ?
+    (une image, en lecture seule, jamais)."""
+    return tab.editor is not None and tab.editor.document().isModified()
 
 
 def read_text(path: str) -> tuple[str, str]:
@@ -56,6 +64,7 @@ class OpenDocuments(QObject):
         text_changed(EditorTab)
         saved(EditorTab)
         problem_changed(EditorTab, str)     — erreur du fichier (JSON invalide…), "" : aucune
+        image_info(str)                     — taille et zoom de l'image affichée
     """
 
     current_changed = Signal(object)
@@ -64,6 +73,7 @@ class OpenDocuments(QObject):
     text_changed    = Signal(object)
     saved           = Signal(object)
     problem_changed = Signal(object, str)
+    image_info      = Signal(str)
 
     def __init__(self, app, owner: QWidget, tab_bar: TabBar, stack: QStackedWidget,
                  placeholder: QWidget, lsp: LspSession, open_paths: set[str],
@@ -87,7 +97,7 @@ class OpenDocuments(QObject):
     def current_index(self) -> int:
         """Index du fichier affiché (-1 : aucun)."""
         cur = self._stack.currentWidget()
-        return next((i for i, t in enumerate(self.tabs) if t.editor is cur), -1)
+        return next((i for i, t in enumerate(self.tabs) if t.widget is cur), -1)
 
     def current(self) -> EditorTab | None:
         """Le fichier affiché (``None`` : aucun)."""
@@ -96,14 +106,22 @@ class OpenDocuments(QObject):
 
     def has_unsaved(self) -> bool:
         """Un fichier ouvert a-t-il des modifications non enregistrées ?"""
-        return any(t.editor.document().isModified() for t in self.tabs)
+        return any(is_modified(t) for t in self.tabs)
 
     # ── Ouvrir / créer ────────────────────────────────────────────────────
 
     def open(self, path: str) -> None:
-        """Ouvre ``path`` (ou l'affiche s'il est déjà ouvert)."""
+        """Ouvre ``path`` (ou l'affiche s'il est déjà ouvert) ; une image
+        s'affiche (lecture seule)."""
         if path in self.path_to_tab:
             self.activate(self.tabs.index(self.path_to_tab[path]))
+            return
+        if is_image_file(path):
+            tab = ImageTab(self.app, path)
+            tab.widget.info_changed.connect(
+                lambda text, t=tab: self.image_info.emit(text) if t is self.current() else None)
+            self._add(tab, tab.title)
+            self.open_paths.add(path)
             return
         content, encoding = read_text(path)
         tab = EditorTab(self.app, path, content)
@@ -119,7 +137,17 @@ class OpenDocuments(QObject):
         tab.path = f"{UNTITLED_PREFIX}{id(tab)}"
         self._add(tab, translate("CodEd", "Untitled"))
 
-    def _add(self, tab: EditorTab, title: str) -> None:
+    def _add(self, tab: EditorTab | ImageTab, title: str) -> None:
+        if tab.editor is not None:
+            self._connect_editor(tab)
+        self._stack.addWidget(tab.widget)
+        self.tabs.append(tab)
+        self.path_to_tab[tab.path] = tab
+        self._tab_bar.add_tab(title)
+        self.activate(len(self.tabs) - 1)
+        self.count_changed.emit(len(self.tabs))
+
+    def _connect_editor(self, tab: EditorTab) -> None:
         editor = tab.editor
         # Connexions sur l'onglet (et non sur le chemin, qui change à
         # « Enregistrer sous »)
@@ -129,12 +157,6 @@ class OpenDocuments(QObject):
         editor.problem_changed.connect(lambda m, t=tab: self.problem_changed.emit(t, m))
         editor.textChanged.connect(lambda t=tab: self._lsp.document_changed(t.path, t.editor))
         editor.project_root = self._project_root()
-        self._stack.addWidget(editor)
-        self.tabs.append(tab)
-        self.path_to_tab[tab.path] = tab
-        self._tab_bar.add_tab(title)
-        self.activate(len(self.tabs) - 1)
-        self.count_changed.emit(len(self.tabs))
 
     def _on_modified(self, tab: EditorTab, modified: bool) -> None:
         if tab in self.tabs:
@@ -152,7 +174,7 @@ class OpenDocuments(QObject):
         if not (0 <= idx < len(self.tabs)):
             return
         tab = self.tabs[idx]
-        self._stack.setCurrentWidget(tab.editor)
+        self._stack.setCurrentWidget(tab.widget)
         self._tab_bar.set_active(idx)
         self.current_changed.emit(tab)
 
@@ -169,7 +191,7 @@ class OpenDocuments(QObject):
         """Si l'onglet ``idx`` est modifié, propose Enregistrer / Ignorer / Annuler.
         ``False`` si l'utilisateur annule (ou si l'enregistrement échoue)."""
         tab = self.tabs[idx]
-        if not tab.editor.document().isModified():
+        if not is_modified(tab):
             return True
         msg = QMessageBox(self._owner)
         msg.setWindowTitle(translate("CodEd", "Unsaved modifications"))
@@ -186,17 +208,18 @@ class OpenDocuments(QObject):
         if clicked is save_btn:
             self.activate(idx)
             self.save_current()
-            return not self.tabs[idx].editor.document().isModified()
+            return not is_modified(self.tabs[idx])
         return True
 
     def close_now(self, idx: int) -> None:
         """Ferme l'onglet ``idx`` sans rien demander."""
         tab = self.tabs[idx]
-        self._lsp.document_closed(tab.path, tab.editor)
+        if tab.editor is not None:
+            self._lsp.document_closed(tab.path, tab.editor)
         self.path_to_tab.pop(tab.path, None)
         self.open_paths.discard(tab.path)
-        self._stack.removeWidget(tab.editor)
-        tab.editor.deleteLater()
+        self._stack.removeWidget(tab.widget)
+        tab.widget.deleteLater()
         self.tabs.pop(idx)
         self._tab_bar.remove_tab(idx)
         if self.tabs:
@@ -230,6 +253,8 @@ class OpenDocuments(QObject):
         if idx < 0:
             return
         tab = self.tabs[idx]
+        if tab.editor is None:
+            return                                    # image : lecture seule
         untitled = tab.path.startswith(UNTITLED_PREFIX)
         if ask or untitled:
             path = self.app.file_manager.save_file(
@@ -276,7 +301,7 @@ class OpenDocuments(QObject):
         """Enregistre, sans dialogue ni changer d'onglet, chaque fichier modifié
         qui a un chemin ; un échec est noté dans le journal, sans message."""
         for tab in self.tabs:
-            if tab.path.startswith(UNTITLED_PREFIX) or not tab.editor.document().isModified():
+            if tab.path.startswith(UNTITLED_PREFIX) or not is_modified(tab):
                 continue
             try:
                 atomic_write_text(tab.path, tab.editor.toPlainText())
@@ -290,10 +315,10 @@ class OpenDocuments(QObject):
         """Enregistre chaque fichier modifié ; ``False`` si l'utilisateur annule."""
         current = self.current_index()
         for i, tab in enumerate(list(self.tabs)):
-            if tab.editor.document().isModified():
+            if is_modified(tab):
                 self.activate(i)
                 self.save_current()
-                if tab.editor.document().isModified():
+                if is_modified(tab):
                     return False                 # annulé ou échec
         if 0 <= current < len(self.tabs):
             self.activate(current)
@@ -304,7 +329,7 @@ class OpenDocuments(QObject):
     def go_to(self, line: int, column: int = 0) -> None:
         """Curseur du fichier affiché en ``line`` (1-based), ``column`` (0-based)."""
         tab = self.current()
-        if tab is None:
+        if tab is None or tab.editor is None:
             return
         editor = tab.editor
         block = editor.document().findBlockByNumber(line - 1)
@@ -328,6 +353,9 @@ class OpenDocuments(QObject):
                 continue
             if i == current:
                 active = len(files)
+            if tab.editor is None:
+                files.append({"path": tab.path})          # image
+                continue
             files.append({"path": tab.path,
                           "cursor": tab.editor.textCursor().position(),
                           "scroll": tab.editor.verticalScrollBar().value()})
@@ -344,6 +372,8 @@ class OpenDocuments(QObject):
             restored.append((self.path_to_tab[path], entry))
         for tab, entry in restored:
             editor = tab.editor
+            if editor is None:
+                continue
             pos = entry.get("cursor", 0)
             if isinstance(pos, int):
                 cursor = editor.textCursor()

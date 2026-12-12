@@ -43,6 +43,10 @@ class TerminalPanel(OrvyxDockWidget):
     def __init__(self, root_provider: Callable[[], object], parent=None) -> None:
         self._root_provider = root_provider
         self._count = 0
+        #: Programme lancé par un nouveau terminal (``None`` : le shell habituel).
+        self.shell: list[str] | None = None
+        #: Taille du texte des terminaux (pt ; 0 : celle du code).
+        self.font_size = 0
         super().__init__("coded.terminal", QT_TRANSLATE_NOOP("CodEd", "Terminal"), parent,
                          tr_context="CodEd", closable=True, floatable=True, movable=True)
         self.add_title_action("terminal.new", QT_TRANSLATE_NOOP("CodEd", "New terminal"),
@@ -98,12 +102,18 @@ class TerminalPanel(OrvyxDockWidget):
         root = self._root_provider() if self._root_provider else None
         return Path(root) if root and Path(root).is_dir() else Path.home()
 
+    def set_font_size(self, size: int) -> None:
+        """Taille du texte des terminaux, ouverts comme à venir."""
+        self.font_size = size
+        for i in range(self.tabs.count()):
+            self.tabs.widget(i).set_font_size(size)
+
     def new_terminal(self, argv: list[str] | None = None):
         """Ouvre un terminal de plus (``argv`` : un autre programme que le shell)."""
         if self.reason:
             return None
         from orvyx.editor.ui.tabs.code_editor.widgets.terminal_view import TerminalView
-        view = TerminalView(self.folder(), argv, self.tabs)
+        view = TerminalView(self.folder(), argv or self.shell, self.tabs, font_size=self.font_size)
         self._count += 1
         name = Path(view._argv[0]).name or "sh"
         label = f"{name} {self._count}" if self._count > 1 else name

@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtGui import (
     QPainter, QTextCharFormat,
-    QTextCursor, QTextFormat,
+    QTextCursor, QTextFormat, QTextOption,
 )
 from PySide6.QtCore import (
     Qt, QSize, Signal, QRect, QTimer,
@@ -97,6 +97,7 @@ class CodeEditor(QPlainTextEdit):
         self._tab_size        = app.settings.get("coded.tab_size")
         self._show_numbers    = app.settings.get("coded.line_numbers")
         self._syntax_enabled  = app.settings.get("coded.syntax_highlight")
+        self.ruler_column     = app.settings.get("coded.ruler")
         self._language: str | None = None  # langage du fichier (coloration, indentation)
         self._data_indent     = ""         # cran d'un JSON / YAML (celui du fichier)
         self._lint_selections: list = []   # erreur d'un JSON, soulignée
@@ -107,6 +108,7 @@ class CodeEditor(QPlainTextEdit):
         self._lint_timer.timeout.connect(self.check_problems)
         self.textChanged.connect(self._on_text_changed)
         app.settings.changed.connect(self._on_setting_changed)
+        self.apply_view_settings()
 
         self._load_colors()
 
@@ -328,7 +330,9 @@ class CodeEditor(QPlainTextEdit):
         self._gutter.update()
 
     def _on_setting_changed(self, key: str, value) -> None:
-        if key == "coded.tab_size":
+        if key in ("coded.word_wrap", "coded.show_whitespace", "coded.ruler"):
+            self.apply_view_settings()
+        elif key == "coded.tab_size":
             self._tab_size = value
             self._apply_tab_stop()
         elif key == "coded.line_numbers":
@@ -337,6 +341,31 @@ class CodeEditor(QPlainTextEdit):
         elif key == "coded.syntax_highlight":
             self._syntax_enabled = value
             self._apply_highlight()
+
+    def apply_view_settings(self) -> None:
+        """Retour à la ligne, espaces visibles et règle (réglages de CodEd)."""
+        settings = self.app.settings
+        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth if settings.get("coded.word_wrap")
+                             else QPlainTextEdit.LineWrapMode.NoWrap)
+        option = self.document().defaultTextOption()
+        flags = option.flags()
+        flag = QTextOption.Flag.ShowTabsAndSpaces
+        option.setFlags(flags | flag if settings.get("coded.show_whitespace") else flags & ~flag)
+        self.document().setDefaultTextOption(option)
+        self.ruler_column = settings.get("coded.ruler")
+        self.viewport().update()
+
+    def paintEvent(self, event):
+        """Qt : le texte, puis la règle verticale (réglage « Colonne de la règle »)."""
+        super().paintEvent(event)
+        if self.ruler_column <= 0:
+            return
+        x = (self.contentOffset().x() + self.document().documentMargin()
+             + self.ruler_column * self.fontMetrics().horizontalAdvance(" "))
+        painter = QPainter(self.viewport())
+        painter.setPen(self.app.theme.get_color("border"))
+        painter.drawLine(int(x), 0, int(x), self.viewport().height())
+        painter.end()
 
     @property
     def indent_unit(self) -> str:
