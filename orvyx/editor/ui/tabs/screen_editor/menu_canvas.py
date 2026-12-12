@@ -292,6 +292,10 @@ class MenuCanvas(QWidget):
                 painter.setPen(pen)
                 painter.drawRect(box)
             return
+        if kind == "bar":                               # pleine : l'aperçu ne joue pas
+            painter.fillRect(box, _qcolor(menus.color(element.get("back"), menus.BAR_BACK)))
+            painter.fillRect(box, _qcolor(menus.color(element.get("color"), menus.BAR_COLOR)))
+            return
         size = float(menus.style(menu, element, "size", menus.TEXT_SIZE))
         font = menus.style(menu, element, "font", None)
         normal = menus.color(menus.style(menu, element, "color", None), _GAME_TEXT)

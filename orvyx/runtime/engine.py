@@ -188,6 +188,7 @@ class Engine:
         self.scene = SceneDocument.load(path)
         self.scene_path = path
         self._drop_gone(self.scene)
+        self.events.emit("scene.loading", self.scene)   # avant les managers (vagues…)
         self.events.emit("scene.loaded", self.scene)
         return self.scene
 
@@ -201,6 +202,28 @@ class Engine:
             state = scripts.existing_state(entity)
             if state and state.get(REMOVED) and scene.find_entity(entity.uid) is not None:
                 scene.remove_entity(entity.uid, undo=False)
+
+    def add_entity(self, entity, parent=None) -> bool:
+        """Fait entrer ``entity`` (et ses sous-entités) dans la scène qui se
+        joue, à la racine ou sous ``parent`` : un ennemi qui arrive en renfort.
+
+        Chaque entité ajoutée est publiée (``"entity.added"``), le parent
+        d'abord. Les managers des personnages la prennent en charge : image et
+        animation, corps et colliders, Brain, vie, dégâts, attaque, objet à
+        ramasser. La scène en mémoire est modifiée, pas son fichier.
+
+        Returns:
+            ``False`` sans scène, ou si l'entité y est déjà.
+        """
+        if self.scene is None or self.scene.find_entity(entity.uid) is not None:
+            return False
+        if parent is not None and self.scene.find_entity(parent.uid) is not None:
+            parent.children.append(entity)
+        else:
+            self.scene.entities.append(entity)
+        for added in entity.all_entities():
+            self.events.emit("entity.added", added)
+        return True
 
     def remove_entity(self, entity, *, forever: bool = True) -> bool:
         """Retire ``entity`` et ses sous-entités du jeu (un ennemi vaincu…).

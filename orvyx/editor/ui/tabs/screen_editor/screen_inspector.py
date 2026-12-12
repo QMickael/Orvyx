@@ -39,6 +39,7 @@ TYPE_LABELS = {
     "slider": QT_TRANSLATE_NOOP("ScreenEd", "Slider"),
     "checkbox": QT_TRANSLATE_NOOP("ScreenEd", "Checkbox"),
     "choice": QT_TRANSLATE_NOOP("ScreenEd", "Choice"),
+    "bar": QT_TRANSLATE_NOOP("ScreenEd", "Health bar"),
 }
 ANCHOR_LABELS = {
     "": QT_TRANSLATE_NOOP("ScreenEd", "In the column"),
@@ -78,6 +79,11 @@ FIELDS: dict[str, list[tuple[str, str, str]]] = {
                ("size", "number", QT_TRANSLATE_NOOP("ScreenEd", "Size")), ("color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Color")),
                ("selected_color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Selected color")),
                ("font", "line", QT_TRANSLATE_NOOP("ScreenEd", "Font"))],
+    "bar": [("entity", "line", QT_TRANSLATE_NOOP("ScreenEd", "Entity (player: the player)")),
+            ("width", "number", QT_TRANSLATE_NOOP("ScreenEd", "Width")),
+            ("height", "number", QT_TRANSLATE_NOOP("ScreenEd", "Height")),
+            ("color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Color")),
+            ("back", "color", QT_TRANSLATE_NOOP("ScreenEd", "Background color"))],
     "control": [("text", "text_key", QT_TRANSLATE_NOOP("ScreenEd", "Text")), ("value", "value", QT_TRANSLATE_NOOP("ScreenEd", "Sets")),
                 ("size", "number", QT_TRANSLATE_NOOP("ScreenEd", "Size")), ("color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Color")),
                 ("selected_color", "color", QT_TRANSLATE_NOOP("ScreenEd", "Selected color")),

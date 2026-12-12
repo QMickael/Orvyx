@@ -227,6 +227,7 @@ class AIManager(Manager):
         self.engine.events.subscribe("world.loaded", lambda _bounds: self._grids.clear())
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", lambda e: self.brains.pop(e.uid, None))
+        self.engine.events.subscribe("entity.added", self._add)
         runner = getattr(self.engine, "actions", None)
         if runner is not None:
             for name in CHECKS:
@@ -893,22 +894,26 @@ class AIManager(Manager):
         self.brains.clear()
         self._clear_labels()
         for entity in scene.all_entities():
-            component = entity.get_component("Brain")
-            if component is None:
-                continue
-            brain = BrainState(entity, component.props, (entity.x, entity.y),
-                               _last=(entity.x, entity.y))
-            size = collider_size(entity)
-            if size is not None:
-                brain.radius, brain.clearance, brain.offset = size
-            self._resolve_places(brain)
-            for name in fmt.events(component.props):
-                self._listen(name)
-            self.brains[entity.uid] = brain
+            self._add(entity)
         for brain in self.brains.values():                    # grilles prêtes avant de jouer
             cell = float(brain.get("grid", GRID_CELL))
             if cell > 0:
                 self.grid(cell, brain.clearance)
+
+    def _add(self, entity: EntityData) -> None:
+        """Cerveau de ``entity`` (rien sans composant ``Brain``)."""
+        component = entity.get_component("Brain")
+        if component is None or entity.uid in self.brains:
+            return
+        brain = BrainState(entity, component.props, (entity.x, entity.y),
+                           _last=(entity.x, entity.y))
+        size = collider_size(entity)
+        if size is not None:
+            brain.radius, brain.clearance, brain.offset = size
+        self._resolve_places(brain)
+        for name in fmt.events(component.props):
+            self._listen(name)
+        self.brains[entity.uid] = brain
 
     def _resolve_places(self, brain: BrainState) -> None:
         """Zone d'errance et ronde (celles de l'état courant) ; la ronde reprend

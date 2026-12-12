@@ -264,6 +264,14 @@ class UIManager(Manager):
             render.add_ui_image(owner, self.engine.resources.resolve(str(element["image"])),
                                 placed.x, placed.y, placed.width, placed.height, layer=layer)
             return
+        if kind == "bar":
+            life = top.bar_value(element)
+            ratio = life[0] / life[1] if life is not None else 0.0
+            render.add_rect(owner, placed.x, placed.y, placed.width, placed.height,
+                            menus.color(element.get("back"), menus.BAR_BACK), layer=layer)
+            render.add_rect(owner, placed.x, placed.y, placed.width * ratio, placed.height,
+                            menus.color(element.get("color"), menus.BAR_COLOR), layer=layer + 1)
+            return
         size = float(menus.style(menu, element, "size", menus.TEXT_SIZE))
         font = menus.style(menu, element, "font", None)
         normal = menus.color(menus.style(menu, element, "color", None), TEXT_COLOR)

@@ -221,6 +221,8 @@ class MenuScreen(Screen):
             if "if" in element and actions is not None and not actions.test(
                     element["if"], source=f"menu {self.name}"):
                 continue
+            if element.get("type") == "bar" and self.bar_value(element) is None:
+                continue                            # l'entité n'est pas là
             self.shown.append((index, element))
         focusable = [(i, e) for i, e in self.shown if e.get("type") in menus.FOCUSABLE]
         focusable.sort(key=lambda pair: (pair[1].get("order", pair[0]), pair[0]))
@@ -235,6 +237,9 @@ class MenuScreen(Screen):
         after = element.get("after")
         if isinstance(after, dict) and index in self._after:
             text = str(after.get("ok" if self._after[index] else "failed", text))
+        if element.get("type") == "bar":
+            life = self.bar_value(element)
+            return f"{life[0]}/{life[1]}" if life is not None else ""
         if not text:
             return ""
         values = GameValues(self.engine)
@@ -242,6 +247,22 @@ class MenuScreen(Screen):
         if element.get("type") in menus.BINDINGS:
             values["value"] = self._value_text(element)
         return format_text(self.text(text), values)
+
+    def bar_value(self, element: dict) -> tuple[int, int] | None:
+        """``(vie, maximum)`` de l'entité d'une barre (``bar``) ; ``None`` si
+        elle n'est pas dans la scène, n'a pas de vie ou est morte."""
+        name = str(element.get("entity") or "")
+        scene, health = self.engine.scene, getattr(self.engine, "health", None)
+        if not name or scene is None or health is None:
+            return None
+        if name == "player":
+            entities = getattr(self.engine, "entities", None)
+            actor = entities.player if entities is not None else None
+            entity = actor.entity if actor is not None else None
+        else:
+            entity = next((e for e in scene.all_entities() if e.name == name), None)
+        life = health.health(entity)
+        return life if life is not None and life[0] > 0 else None
 
     def element_of(self, item: int) -> int:
         """Index de l'élément de la ligne ``item``."""

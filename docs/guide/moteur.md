@@ -362,6 +362,43 @@ perdus, source), `health.healed` (entité, points rendus), `health.dead`
 30}` lit cette vie : un loup blessé peut passer dans un état « Fuite » de son
 Cerveau.
 
+### Arènes et vagues d'ennemis
+
+Dans un beat'em up, le joueur avance jusqu'à ce qu'une bande l'arrête :
+l'écran se bloque, des ennemis arrivent par vagues, et on repart quand ils
+sont tous à terre. Pour le faire sans script :
+
+1. Dans la carte, tracez une zone avec la propriété `arene` (ou `arena`)
+   cochée : l'**arène**. Facultatif : la propriété `fin` (ou `on_clear`),
+   des actions en JSON à faire quand elle s'ouvre (une flèche « GO », un
+   son, une variable).
+2. Donnez aux ennemis de l'arène le composant **Vague d'ennemis** (`Wave`) :
+   **Zone de l'arène** (son nom), **Vague** (1, 2, 3…), **Délai après le
+   début de la vague**, et d'où il **Arrive** : à sa place, ou par le bord
+   gauche ou droit de l'écran (à sa hauteur).
+
+Ces ennemis n'entrent pas dans le jeu au chargement de la scène. Quand le
+joueur entre dans l'arène (et que la vue y tient tout entière, pour que la
+caméra ne saute pas), elle se ferme : la caméra ne sort plus de l'arène, des
+murs invisibles retiennent tout le monde entre ses bords, et la première
+vague arrive. Quand ses ennemis sont tous vaincus, la vague suivante arrive ;
+après la dernière, l'arène s'ouvre. Les ennemis vaincus pour de bon ne
+reviennent pas : une arène vidée ne se ferme plus. Événements :
+`arena.started`, `wave.started` (arène, numéro), `wave.spawned` (entité),
+`arena.cleared`. La [vérification du projet](editeur.md#verifier-le-projet)
+signale une arène introuvable.
+
+Pour la **vie d'un boss**, ajoutez au HUD (`menus/hud.json`) un élément
+`bar` qui porte son nom : il n'apparaît qu'avec lui (voir
+[Menus à soi](#menus-a-soi)). Pour un **score**, les actions à la mort d'un
+ennemi suffisent : `{"action": "add", "var": "score", "value": 100}`, et
+`{score}` dans un texte du HUD.
+
+Un script peut aussi faire entrer une entité en cours de partie :
+`engine.add_entity(entité)` (un renfort, un projectile). Elle est prise en
+charge comme celles de la scène : image et animation, corps, Cerveau, vie,
+dégâts, attaque, objet à ramasser.
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)
@@ -794,6 +831,7 @@ de la démo (`menus/title.json`) :
 | `slider` | un curseur : `value` vaut `music_volume` ou `sound_volume` |
 | `checkbox` | une case à cocher : `value` vaut `fullscreen` |
 | `choice` | une valeur qu'on fait défiler : `value` vaut `language` |
+| `bar` | la barre de vie de l'entité nommée `entity` (`player` : le joueur), `width` × `height` pixels (160 × 10), `color` et `back` ; cachée quand l'entité n'est pas là ou qu'elle est morte (la vie d'un boss, au HUD) |
 
 **Placement** : `anchor` accroche l'élément à un bord ou à un coin de la
 fenêtre (`top_left`, `top`, `top_right`, `left`, `center`, `right`,

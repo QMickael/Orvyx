@@ -156,6 +156,7 @@ class EntityManager(Manager):
         """S'abonne au chargement des scènes."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", self._on_removed)
+        self.engine.events.subscribe("entity.added", self._add)
 
     def shutdown(self) -> None:
         """Retire les entités."""
@@ -243,8 +244,11 @@ class EntityManager(Manager):
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.clear()
         for entity in scene.all_entities():
-            if not roles.is_actor(entity):
-                continue
+            self._add(entity)
+
+    def _add(self, entity: EntityData) -> None:
+        """Personnage de ``entity`` (rien si ce n'en est pas un, ou s'il existe)."""
+        if roles.is_actor(entity) and self.find(entity.uid) is None:
             actor = Actor(entity=entity, kind=roles.kind(entity))
             controller = entity.get_component("PlayerController")
             if controller is not None:
