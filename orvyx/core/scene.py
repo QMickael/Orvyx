@@ -319,6 +319,9 @@ ComponentData.register_builtin("Health", [
      "type": "float", "default": 0.6, "min": 0.0, "step": 0.1},
     {"key": "blink",      "label": QT_TRANSLATE_NOOP("Components", "Blink when hit"), "type": "bool",
      "default": True},
+    # Imperturbable (un boss) : les coups ne l'étourdissent pas, n'annulent pas son armement.
+    {"key": "steady",     "label": QT_TRANSLATE_NOOP("Components", "Steady (not stunned by hits)"),
+     "type": "bool", "default": False},
     # À 0 : effet de particules, actions (« self » : l'entité), puis elle disparaît
     # (sauf le joueur, ou si son Brain a un état « dead » / « mort »).
     {"key": "death_effect", "label": QT_TRANSLATE_NOOP("Components", "Effect at death"), "type": "str",

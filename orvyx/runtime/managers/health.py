@@ -39,7 +39,9 @@ Une entité a de la vie avec un composant ``Health`` (``current`` sur
   (il recule un peu ; ``"health.blocked"``).
 
 Après un coup, l'entité est invulnérable ``invulnerable`` secondes, et
-clignote si ``blink`` est coché. L'action ``heal`` la soigne
+clignote si ``blink`` est coché. Une entité **imperturbable** (``steady``,
+un boss) n'est ni étourdie ni interrompue dans son armement par les coups,
+et recule à peine (:data:`STEADY_PUSH`). L'action ``heal`` la soigne
 (``{"action": "heal", "amount": 3}`` ; sans ``amount`` : toute sa vie). Ces
 deux actions visent le joueur par défaut (``"entity": "self"`` : l'entité qui
 les porte).
@@ -104,8 +106,10 @@ COMBO_WINDOW = 0.35
 #: à portée), multipliés par ces facteurs.
 FINISHER_KNOCKBACK = 2.0
 COMBO_KNOCKBACK = 0.2
-#: Un coup paré repousse à cette part de son recul.
+#: Un coup paré repousse à cette part de son recul ; une entité imperturbable
+#: (``Health.steady``) aussi.
 GUARD_PUSH = 0.4
+STEADY_PUSH = 0.25
 
 #: Durée d'une phase du clignotement (secondes) et opacité pendant la phase cachée.
 BLINK_PERIOD = 0.08
@@ -298,11 +302,14 @@ class HealthManager(Manager):
                 self._knock(entity, source, knockback * GUARD_PUSH)
             self.engine.events.emit("health.blocked", entity, source)
             return False
-        self._cancel_windup(entity)
+        component = entity.get_component("Health")
+        if component.props.get("steady", False):          # imperturbable : un boss
+            stun, knockback = 0.0, knockback * STEADY_PUSH
+        else:
+            self._cancel_windup(entity)
         if stun > 0.0:
             self._stunned[entity.uid] = max(self._stunned.get(entity.uid, 0.0), float(stun))
         current = max(0, life[0] - max(0, int(amount)))
-        component = entity.get_component("Health")
         component.props["current"] = current
         delay = float(component.props.get("invulnerable", 0.6))
         if delay > 0.0:

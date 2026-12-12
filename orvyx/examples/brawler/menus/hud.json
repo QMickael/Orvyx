@@ -1,0 +1,30 @@
+{
+  "elements": [
+    {
+      "type": "text",
+      "text": "hud.score",
+      "anchor": "top_right",
+      "x": -90,
+      "y": 25,
+      "size": 18
+    },
+    {
+      "type": "bar",
+      "entity": "Boss",
+      "anchor": "bottom",
+      "y": -30,
+      "width": 320,
+      "height": 12,
+      "color": "#e08a2c"
+    },
+    {
+      "type": "text",
+      "text": "hud.go",
+      "anchor": "right",
+      "x": -70,
+      "size": 30,
+      "color": "#ffd966",
+      "if": "go"
+    }
+  ]
+}

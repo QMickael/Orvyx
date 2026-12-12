@@ -6,7 +6,8 @@ Une zone de carte avec la propriété ``arene`` (ou ``arena``, vraie) est une
 elles attendent leur **vague** (``wave`` : 1, 2, 3…).
 
 Quand le joueur entre dans l'arène (et, si elle est plus large que la vue,
-quand la vue y tient tout entière : la caméra ne saute pas), elle se ferme :
+quand la vue y tient tout entière, à :data:`ARENA_SNAP` pixels près : la
+caméra ne saute pas), elle se ferme :
 
 - la caméra ne sort plus de l'arène (de gauche à droite) ;
 - des murs invisibles retiennent tout le monde entre ses bords ;
@@ -47,6 +48,8 @@ ARENA_KEYS = ("arene", "arena")
 CLEAR_KEYS = ("fin", "on_clear")
 #: Où une entité de vague arrive.
 ENTRANCES = ("here", "left", "right")
+#: La vue entre dans l'arène quand la caméra n'a plus que ces pixels à rattraper.
+ARENA_SNAP = 4.0
 #: Épaisseur des murs invisibles de l'arène (pixels).
 BARRIER_THICKNESS = 32.0
 #: Hauteur des murs quand le monde n'a pas de limites.
@@ -267,7 +270,8 @@ class WaveManager(Manager):
         ax, _ay, aw, _ah = arena.rect
         if aw < vw:
             return True
-        return ax - 0.5 <= cx - vw / 2 and cx + vw / 2 <= ax + aw + 0.5
+        shift = max(0.0, ax - (cx - vw / 2)) + max(0.0, cx + vw / 2 - (ax + aw))
+        return shift <= ARENA_SNAP
 
     def _lock(self, arena: Arena) -> None:
         ax, ay, aw, ah = arena.rect
