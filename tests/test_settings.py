@@ -229,16 +229,17 @@ def test_dialogue_affiche_les_reglages(app):
     for cle, valeur in valeurs.items():
         if cle != "coded.font":                     # QFontComboBox peut substituer la famille
             assert valeur == app.settings.get(cle), cle
-    assert dlg.font_size_spin.suffix() == " pt"
+    assert dlg.fields["coded.font_size"].widget.suffix() == " pt"
+    assert "tilemap.snap" not in valeurs and "project.recent" not in valeurs     # internes
 
 
 def test_dialogue_enregistrer(app, fichier):
     from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
     dlg = OrvyxSettingsDialog(app)
-    dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("nord"))
-    dlg.lang_combo.setCurrentIndex(dlg.lang_combo.findData("en"))
-    dlg.font_size_spin.setValue(17)
-    dlg.tab_size_spin.setValue(2)
+    dlg.fields["ui.theme"].set_value("nord")
+    dlg.fields["ui.language"].set_value("en")
+    dlg.fields["coded.font_size"].set_value(17)
+    dlg.fields["coded.tab_size"].set_value(2)
     dlg._on_save()
     assert app.current_theme == "nord" and app.language.language == "en"
     assert app.theme.get_font("code").pointSize() == 17
@@ -250,7 +251,7 @@ def test_dialogue_annuler_ne_change_rien(app, fichier):
     from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
     avant = fichier.read_text()
     dlg = OrvyxSettingsDialog(app)
-    dlg.theme_combo.setCurrentIndex(dlg.theme_combo.findData("nord"))
+    dlg.fields["ui.theme"].set_value("nord")
     dlg.reject()
     assert app.current_theme == "dracula" and fichier.read_text() == avant
 
@@ -334,12 +335,52 @@ def test_taille_de_tuile_par_defaut_inchangee(fichier):
     assert SettingsManager(fichier).get("tilemap.tile_size") == 16
 
 
-def test_sauvegarde_auto_masquee_mais_conservee(app, fichier):
+def test_sauvegarde_auto_reglable_et_desactivee_par_defaut(app, fichier):
     from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
-    app.settings.update({"project.autosave": False, "project.autosave_min": 12})
+    assert app.settings.default("project.autosave") is False
     dlg = OrvyxSettingsDialog(app)
-    assert not hasattr(dlg, "autosave_check")
-    assert "project.autosave" not in dlg.values()
+    intervalle = dlg.fields["project.autosave_min"].widget
+    dlg.fields["project.autosave"].set_value(False)
+    assert not intervalle.isEnabled()                         # grisé : dépend de la case
+    dlg.fields["project.autosave"].set_value(True)
+    dlg.fields["project.autosave_min"].set_value(12)
+    assert intervalle.isEnabled()
     dlg._on_save()
     data = json.loads(fichier.read_text())
-    assert (data["project.autosave"], data["project.autosave_min"]) == (False, 12)
+    assert (data["project.autosave"], data["project.autosave_min"]) == (True, 12)
+
+
+def test_ancienne_sauvegarde_auto_par_defaut_oubliee(tmp_path):
+    """Avant le format 4, « project.autosave » valait vrai sans jamais avoir été choisi."""
+    f = tmp_path / "settings.json"
+    f.write_text(json.dumps({"version": 3, "project.autosave": True, "project.autosave_min": 9}))
+    s = SettingsManager(f)
+    assert s.get("project.autosave") is False and s.get("project.autosave_min") == 9
+
+
+def test_valeurs_par_defaut_d_une_section(app):
+    from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
+    dlg = OrvyxSettingsDialog(app)
+    dlg.fields["coded.tab_size"].set_value(2)
+    dlg.fields["ui.theme"].set_value("nord")
+    dlg.show_section("coded")
+    dlg.restore_defaults()
+    assert dlg.values()["coded.tab_size"] == 4 and dlg.values()["ui.theme"] == "nord"
+
+
+def test_chaque_reglage_affiche_a_un_libelle_traduit(app):
+    from orvyx.editor.backend.settings import SECTIONS
+    from orvyx.editor.i18n import translate
+    app.set_language("fr")
+    try:
+        for cle, reglage in app.settings.schema.items():
+            if not reglage.section:
+                continue
+            assert reglage.section in SECTIONS and reglage.label, cle
+            assert translate("Settings", reglage.label) != reglage.label, cle
+            if reglage.tooltip:
+                assert translate("Settings", reglage.tooltip) != reglage.tooltip, cle
+            if reglage.requires:
+                assert app.settings.schema[reglage.requires].section == reglage.section, cle
+    finally:
+        app.set_language("en")

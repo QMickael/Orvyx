@@ -393,6 +393,8 @@ class RenderManager(Manager):
         from pyglet.window.camera import Camera2D
 
         self._camera = Camera2D(window, min_zoom=0.01, max_zoom=100.0)
+        if getattr(window, "game_scale", 1) != 1:          # fenêtre agrandie : taille du jeu
+            self._camera.logical_size = self.engine.view_size
         self._camera.center_origin()
         self.batch = pyglet.graphics.Batch()
         self._world_group = pyglet.graphics.Group()

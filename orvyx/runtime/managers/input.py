@@ -192,8 +192,11 @@ class InputManager(Manager):
         self._held.discard(symbol)
 
     def _to_screen(self, x: float, y: float) -> tuple[float, float]:
-        """pyglet (y vers le haut) → pixels de la fenêtre, y vers le bas."""
-        return float(x), self.engine.view_size[1] - float(y)
+        """pyglet (y vers le haut) → pixels du jeu, y vers le bas (fenêtre
+        agrandie : ramenés à la taille du jeu)."""
+        window = getattr(self.engine, "window", None)
+        scale = getattr(window, "game_scale", 1) or 1
+        return float(x) / scale, self.engine.view_size[1] - float(y) / scale
 
     def on_mouse_motion(self, x: float, y: float, dx: float, dy: float) -> None:
         """pyglet : la souris bouge."""

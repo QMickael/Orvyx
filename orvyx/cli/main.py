@@ -20,7 +20,7 @@ def main():
         case "init":
             init_cmd(args.name, args.template)
         case "run":
-            run_cmd(args.project, args.scene)
+            run_cmd(args.project, args.scene, args.scale)
         case "check":
             check_cmd(args.project)
         case "build":

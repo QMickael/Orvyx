@@ -81,8 +81,8 @@ def test_bascule_de_langue(i18n):
 
 def test_desambiguisation(i18n):
     i18n.set_language("fr")
-    assert translate("Settings", "CodEd") == "CodEd"
-    assert translate("Settings", "CodEd", "settings_dialog.tab.codEd") == "Éditeur de code"
+    assert translate("TileMapEd", "Export") == "Export"                 # sans désambiguïsation
+    assert translate("TileMapEd", "Export", "tilemapEd.menu.file.export") == "Exporter"
 
 
 def test_textes_de_qt_traduits(i18n):

@@ -541,6 +541,10 @@ class TilemapEditorTab(BaseEditorTab):
         """Enregistre la carte sous un autre fichier (dialogue)."""
         self._on_save_as()
 
+    def document_has_file(self) -> bool:
+        """La carte a-t-elle déjà un fichier ?"""
+        return self._doc is not None and self._doc.path is not None
+
     def save_document(self) -> None:
         """Enregistre la carte (« Enregistrer sous » si elle n'a pas de fichier)."""
         self._on_save()

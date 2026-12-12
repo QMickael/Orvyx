@@ -7,8 +7,8 @@ les sept éditeurs, et les connexions entre eux. Le travail est ailleurs :
 
 * commandes : ``orvyx/editor/commands`` (projet : ``commands/project.py``) ;
 * lancement du jeu : ``backend/play_controller.py`` ;
-* session (position, onglet, état des éditeurs) : ``ui/window_session.py`` ;
-* barre latérale : ``ui/sidebar.py``.
+* session (position, onglet, éditeurs) : ``ui/window_session.py`` ; barre latérale : ``ui/sidebar.py`` ;
+* sauvegarde automatique : ``ui/autosave.py``.
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from orvyx.editor.backend.constants import APP_NAME, APP_VERSION
 from orvyx.editor.backend.play_controller import PlayController
 from orvyx.editor.commands.project import can_leave_project
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.autosave import Autosaver
 from orvyx.editor.ui.dialogs.build_dialog import BuildDialog
 from orvyx.editor.ui.sidebar import EditorSidebar, HorizontalTabBar  # noqa: F401 (réexporté)
 from orvyx.editor.ui.tabs.base import BaseEditorTab
@@ -61,12 +62,12 @@ class MainWindow(QMainWindow):
         self.app = app
         self.play_controller = PlayController(app.project_manager, self)
         self.build_dialog = BuildDialog(self)
-        # Commandes : la fenêtre fournit le contexte (onglet affiché, jeu lancé…)
-        self.commands = app.commands
+        self.commands = app.commands             # la fenêtre fournit leur contexte
         self.commands.window = self
 
         self._build_ui()
         self._connect()
+        self.autosaver = Autosaver(self)
 
         # Projet ouvert avant la fenêtre (lanceur au démarrage) : les éditeurs
         # n'ont pas reçu le signal, on le leur renvoie.

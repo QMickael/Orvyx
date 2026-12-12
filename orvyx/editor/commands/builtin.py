@@ -106,6 +106,43 @@ class SaveAllCommand(Command):
         save_all(ctx)
 
 
+def prepare_run(ctx: CommandContext) -> bool:
+    """Avant de lancer le jeu, selon les réglages « Lancer le jeu » :
+    enregistre (tout, sur demande, ou rien), puis vérifie le projet ; en cas
+    d'erreur, montre les problèmes au lieu de lancer. ``False`` : ne pas lancer."""
+    settings = ctx.app.settings
+    mode = settings.get("run.save_before")
+    if mode == "always" and not save_all(ctx):
+        return False
+    if mode == "ask" and any(tab.has_unsaved_changes() for tab in _editor_tabs(ctx)):
+        box = QMessageBox(ctx.window)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(translate("MainWindow", "Run game"))
+        box.setText(translate("MainWindow", "Some documents have unsaved changes: the game "
+                                            "will not see them."))
+        save = box.addButton(translate("MainWindow", "Save and run"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(translate("MainWindow", "Run without saving"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton(translate("MainWindow", "Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(save)
+        box.exec()
+        if box.clickedButton() in (cancel, None) or (box.clickedButton() is save and not save_all(ctx)):
+            return False
+    if settings.get("run.check_first"):
+        from orvyx.core.checks import check_project
+        root = ctx.app.project_manager.root
+        if any(p.is_error for p in check_project(root)):
+            project.check_dialog(ctx.window).check(root)
+            return False
+    ctx.window.play_controller.window_scale = settings.get("run.window_scale")
+    return True
+
+
+def after_run(ctx: CommandContext) -> None:
+    """Le jeu est lancé : montre la console si le réglage le demande."""
+    if ctx.app.settings.get("run.open_console"):
+        ctx.window.scene_editor_tab.show_console()
+
+
 class PlayCommand(Command):
     """Lance le jeu, ou l'arrête s'il tourne (même raccourci, même bouton)."""
     id, text = "game.play", QT_TRANSLATE_NOOP("MainWindow", "Run game")
@@ -124,10 +161,14 @@ class PlayCommand(Command):
         play = ctx.window.play_controller
         if play.is_running():
             play.stop()
+        elif not prepare_run(ctx):
+            return
         elif not play.play():
             QMessageBox.warning(ctx.window, translate("MainWindow", "Run game"),
                                 translate("MainWindow", "Cannot run the game: main.py is missing "
                                                         "from the project."))
+        else:
+            after_run(ctx)
 
     def update(self, action, ctx: CommandContext) -> None:
         """Texte et icône selon l'état : « Lancer le jeu » ou « Arrêter le jeu »."""
@@ -170,6 +211,8 @@ class PlaySceneCommand(Command):
             scenes.save_document()
             if scenes.has_unsaved_changes():
                 return
+        if not prepare_run(ctx):
+            return
         root = ctx.app.project_manager.root
         try:
             scene = path.resolve().relative_to(root.resolve()).as_posix()
@@ -181,6 +224,8 @@ class PlaySceneCommand(Command):
             QMessageBox.warning(ctx.window, title,
                                 translate("MainWindow", "Cannot run the game: main.py is missing "
                                                         "from the project."))
+        else:
+            after_run(ctx)
 
 
 class CheckProjectCommand(Command):

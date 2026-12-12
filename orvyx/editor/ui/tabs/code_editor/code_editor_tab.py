@@ -297,6 +297,10 @@ class CodeEditorTab(BaseEditorTab):
         """Enregistre chaque fichier modifié ; ``False`` si l'utilisateur annule."""
         return self.docs.save_all()
 
+    def autosave(self) -> None:
+        """Enregistre les fichiers modifiés qui ont un chemin (pas les « Sans titre »)."""
+        self.docs.autosave()
+
     def _on_new(self) -> None:
         self.docs.new()
 

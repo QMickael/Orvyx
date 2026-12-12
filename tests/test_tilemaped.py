@@ -184,11 +184,12 @@ def test_dialogue_couleur_automatique(app):
     from orvyx.editor.ui.dialogs.settings_dialog import OrvyxSettingsDialog
     app.settings.set("tilemap.grid_color", "#ff8800")
     dlg = OrvyxSettingsDialog(app)
+    couleur = dlg.fields["tilemap.grid_color"].widget
     assert dlg.values()["tilemap.grid_color"] == "#ff8800"
-    assert dlg.grid_auto_btn.isEnabled()
-    dlg._reset_grid_color()
+    assert couleur.auto_btn.isEnabled()
+    couleur.auto_btn.click()
     assert dlg.values()["tilemap.grid_color"] == ""
-    assert dlg.grid_color_btn.text() == "Auto" and not dlg.grid_auto_btn.isEnabled()
+    assert couleur.swatch.text() == "Auto" and not couleur.auto_btn.isEnabled()
 
 
 # ── Thème et langue ───────────────────────────────────────────────────────────

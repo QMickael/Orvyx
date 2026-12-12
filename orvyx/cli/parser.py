@@ -24,6 +24,8 @@ def create_parser():
     p_run.add_argument("project")
     p_run.add_argument("--scene", default=None,
                        help="scène de départ, relative au projet (scenes/maison.scene)")
+    p_run.add_argument("--scale", type=int, choices=(1, 2, 3, 4), default=None,
+                       help="agrandit la fenêtre du jeu (2 : deux fois plus grande)")
 
     # CHECK
     p_check = sub.add_parser("check", help="vérifie les références du projet")

@@ -30,6 +30,7 @@ from PySide6.QtWidgets import QMainWindow, QMenuBar, QMessageBox, QVBoxLayout
 
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.ui.common.confirm import confirm_delete
 from orvyx.editor.ui.common.undo_keys import UndoKeys
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
@@ -534,6 +535,20 @@ class SceneEditorTab(BaseEditorTab):
         """Ouvre une scène du projet (dialogue)."""
         self._on_open_scene()
 
+    def show_console(self) -> None:
+        """Montre ScenEd et sa console (réglage « Montrer la console au lancement »)."""
+        window = self.window()
+        tab_bar = getattr(window, "tab_bar", None)
+        stack = getattr(window, "stack", None)
+        if tab_bar is not None and stack is not None:
+            tab_bar.setCurrentIndex(stack.indexOf(self))
+        self.console.show()
+        self.console.raise_()
+
+    def document_has_file(self) -> bool:
+        """La scène a un fichier, ou un projet où l'enregistrer (``scenes/``)."""
+        return bool(self._scene_path) or self.app.project_manager.is_open
+
     def save_document(self) -> None:
         """Enregistre la scène dans son fichier (nouvelle scène : dossier ``scenes`` du projet)."""
         self._on_save_scene()
@@ -844,6 +859,8 @@ class SceneEditorTab(BaseEditorTab):
         if self._doc is None:
             return
         entity = self._doc.find_entity(uid)
+        if not confirm_delete(self, self.app, f"« {entity.name} »" if entity else ""):
+            return
         self._doc.remove_entity(uid, label=translate("SceneEd", "Delete {name}").format(
             name=entity.name if entity else ""))
         remaining = [u for u in self._selected_uids if u != uid]
@@ -856,6 +873,11 @@ class SceneEditorTab(BaseEditorTab):
             return
         label, group = self._many_label(QT_TRANSLATE_NOOP("SceneEd", "Delete {name}"),
                                        QT_TRANSLATE_NOOP("SceneEd", "Delete {count} entities"))
+        entities = [e for e in (self._doc.find_entity(u) for u in self._selected_uids) if e]
+        what = (f"« {entities[0].name} »" if len(entities) == 1 else
+                translate("SceneEd", "{count} entities").format(count=len(entities)))
+        if not confirm_delete(self, self.app, what):
+            return
         for uid in list(self._selected_uids):
             self._doc.remove_entity(uid, label=label, group=group)     # une seule étape
         self._doc.end_undo_group()
