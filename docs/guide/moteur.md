@@ -398,6 +398,11 @@ Pour la **vie d'un boss**, ajoutez au HUD (`menus/hud.json`) un élément
 ennemi suffisent : `{"action": "add", "var": "score", "value": 100}`, et
 `{score}` dans un texte du HUD.
 
+Les images des entités sont triées par profondeur : celle qui est plus bas
+à l'écran passe devant. Une image **Au sol** (réglage du Sprite : une dalle,
+un tapis, une flaque) est dessinée sous toutes les autres, juste au-dessus
+de la carte.
+
 Un script peut aussi faire entrer une entité en cours de partie :
 `engine.add_entity(entité)` (un renfort, un projectile). Elle est prise en
 charge comme celles de la scène : image et animation, corps, Cerveau, vie,
@@ -511,7 +516,8 @@ entité qui a une image :
   quête). Une porte ouverte disparaît pour de bon.
 - **Interrupteur** (`Switch`) : il tient une **Variable** de partie (vraie :
   allumé). Un **levier** bascule avec Entrée ; une **dalle** est allumée
-  tant que quelqu'un (le joueur, un bloc, un ennemi) est dessus. Allumé, il
+  tant que quelqu'un (le joueur, un bloc, un ennemi) est dessus (cochez
+  **Au sol** dans son Sprite : elle est dessinée sous les personnages). Allumé, il
   montre l'**Image allumé** ; ses **Actions à l'allumage** et **à
   l'extinction** se font à chaque changement.
 - **Bloc à pousser** (`Pushable`) : un obstacle (boîte de collision, sans
@@ -524,6 +530,34 @@ ouvre une porte (`variable` de la porte = celle de la dalle). Événements :
 `chest.opened` (coffre, objet), `lock.opened`, `switch.changed`
 (interrupteur, allumé), `block.pushed`. La [vérification du
 projet](editeur.md#verifier-le-projet) signale un objet ou une clé inconnus.
+
+### La démo « Le Donjon »
+
+Orvyx est livré avec une action-aventure vue de dessus, dans le dossier
+`orvyx/examples/dungeon` du paquet installé, faite avec le modèle
+**Top-down** : cinq salles, sans script.
+
+1. **L'entrée** : un coffre donne une petite clé, qui ouvre la porte du
+   bassin.
+2. **Le bassin** : de l'eau (tuiles automatiques), des gelées ; un levier
+   ouvre la grille de l'est ; au nord, la porte du gardien veut la grande clé.
+3. **L'énigme** : un bloc à pousser au bout d'un couloir, sur une dalle qui
+   ouvre la grille d'un coffre (une petite clé).
+4. **La crypte**, derrière une porte verrouillée : des squelettes (Attaque
+   armée, Cerveau qui poursuit) et le coffre de la grande clé.
+5. **Le gardien** : une gelée géante dont le Cerveau recule après chaque
+   coup reçu et passe en « Furie » sous la moitié de sa vie ; vaincue (actions
+   à la mort), elle ouvre la grille de l'escalier, qui finit la partie.
+
+Le HUD compte les petites clés (`{items[cle]}`), montre la grande clé quand
+on l'a (condition `has_item`) et la vie du gardien pendant le combat.
+
+Le modèle **Top-down** (module `orvyx.core.topdown_template`) décrit les
+cartes en texte, un caractère par case : `#` mur, `~` eau, `S` escalier de
+sortie, `P` départ, `e` gelée, `h` cœur, `k` coffre à clé, `L` porte
+verrouillée, `l` levier et `g` sa grille, `_` dalle et `G` sa grille, `O`
+bloc. Un nouveau projet Top-down en reçoit une première salle. La démo est
+écrite par l'outil `tools/examples/dungeon.py` du dépôt.
 
 ### Monnaie et boutique
 
@@ -908,7 +942,8 @@ sur la fenêtre) ; `opaque` cache le jeu, sinon il reste visible, assombri.
 texte lui-même), traduit dans la langue du jeu ; `{title}` est le titre du
 jeu, `{value}` la valeur d'un curseur, d'une case ou d'un choix
 (`"options.music"` : « Musique : {value} % »), et `{nom}` la variable de
-partie `nom` (« Pièces : {pieces} » ; 0 tant qu'elle n'existe pas).
+partie `nom` (« Pièces : {pieces} » ; 0 tant qu'elle n'existe pas) ;
+`{items[cle]}` est le nombre d'objets `cle` de l'inventaire (« × {items[cle]} »).
 
 **HUD** : un menu `menus/hud.json` est dessiné par-dessus le jeu pendant
 qu'on joue, sans le mettre en pause ni prendre les touches : des textes et

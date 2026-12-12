@@ -317,6 +317,15 @@ transitions avec l'herbe suivent.
    l'ensemble (un pont, une autre tuile) ne sont pas touchées. Peindre le fond
    efface.
 
+Un projet **Top-down** a déjà deux terrains du **modèle « bords »**, « Murs »
+et « Eau » : une case de mur (ou d'eau) a ses quatre bords du terrain, ses
+voisines un rebord du côté du mur (une rive du côté de l'eau). Peindre
+« Murs » sur le sol fait un mur ou un pilier d'une case ; un couloir d'une
+case reste un couloir. Le mur et l'eau pleins sont des tuiles solides. Le
+bloc de ce modèle a la tuile de masque 4*r* + *c* (1 haut, 2 droite, 4 bas,
+8 gauche) ; la fonction `orvyx.core.autotile.edge_template` en fait
+l'ensemble.
+
 Les ensembles sont enregistrés dans la carte au format de Tiled (*wang
 sets*) : ceux faits dans Tiled (coins, bords, bords et coins) se peignent
 aussi dans Orvyx, et la carte rouverte dans Tiled garde ses tuiles et ses

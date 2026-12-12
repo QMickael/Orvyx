@@ -116,7 +116,7 @@ def test_objet_tuile_trie_selon_son_emprise(tmp_path):
 def test_objet_tuile_en_orthogonal(tmp_path):
     from orvyx.core.scene import EntityData, SceneDocument
 
-    root, _ = core_project.create_project("Ortho", tmp_path, template="Top-down")
+    root, _ = core_project.create_project("Ortho", tmp_path, template="Empty")
     iso_template.write_images(root)
     doc = TilemapDocument(8, 8, 16, 16)
     doc.add_tileset(iso_template.build_map().tilesets[0])

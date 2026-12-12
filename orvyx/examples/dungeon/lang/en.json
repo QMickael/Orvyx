@@ -1,0 +1,11 @@
+{
+  "language": "English",
+  "texts": {
+    "hud.keys": "× {items[cle]}",
+    "item.cle": "Small key",
+    "item.grande_cle": "Big key",
+    "victory.title": "The dungeon is cleared!",
+    "victory.text": "The guardian has fallen; the stairs lead to the light.",
+    "victory.again": "Play again"
+  }
+}

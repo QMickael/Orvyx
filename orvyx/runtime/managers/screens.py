@@ -140,12 +140,22 @@ class Screen:
             self.manager.pop()
 
 
+class _Counts(dict):
+    """Nombre de chaque objet de l'inventaire (0 pour un objet qu'on n'a pas)."""
+
+    def __missing__(self, key: str):
+        return 0
+
+
 class GameValues(dict):
     """Valeurs des ``{nom}`` d'un texte de menu : les variables de la partie
-    (``{pieces}``, ``{argent}``), 0 pour une variable pas encore créée."""
+    (``{pieces}``, ``{argent}``), 0 pour une variable pas encore créée ;
+    ``{items[cle]}`` : combien on a de l'objet ``cle``."""
 
     def __init__(self, engine) -> None:
         super().__init__()
+        inventory = getattr(engine, "inventory", None)
+        self["items"] = _Counts(inventory.contents if inventory is not None else {})
         scripts = getattr(engine, "scripts", None)
         for name, value in (scripts.game.items() if scripts is not None else ()):
             if isinstance(name, str) and isinstance(value, (int, float, str, bool)):

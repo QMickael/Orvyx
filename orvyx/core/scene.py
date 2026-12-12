@@ -157,6 +157,9 @@ ComponentData.register_builtin("Sprite", [
     {"key": "opacity", "label": QT_TRANSLATE_NOOP("Components", "Opacity"), "type": "float",  "default": 1.0,
      "min": 0.0, "max": 1.0, "step": 0.01},
     {"key": "tint",    "label": QT_TRANSLATE_NOOP("Components", "Tint"),    "type": "color",  "default": "#ffffff"},
+    # Au sol : dessinée sous les personnages, sans tri par profondeur (dalle, tapis).
+    {"key": "ground",  "label": QT_TRANSLATE_NOOP("Components", "On the ground (under characters)"),
+     "type": "bool", "default": False},
 ])
 
 ComponentData.register_builtin("RigidBody", [
@@ -910,7 +913,12 @@ class SceneDocument:
 
             doc.entities.append(make_player(cx, cy))    # caméra en sous-entité
 
-        elif template in ("Top-down", "RPG"):
+        elif template == "Top-down":
+            from orvyx.core.topdown_template import make_player as topdown_player
+
+            doc.entities.append(topdown_player(cx, cy))  # caméra en sous-entité
+
+        elif template == "RPG":
             player = EntityData.create("Player", cx, cy)
             player.add_component("Sprite")
             player.add_component("RigidBody")
@@ -919,10 +927,9 @@ class SceneDocument:
                 rb.props["is_static"] = False
             doc.entities.append(player)
 
-            if template == "RPG":
-                npc = EntityData.create("NPC_01", cx + 100, cy)
-                npc.add_component("Sprite")
-                doc.entities.append(npc)
+            npc = EntityData.create("NPC_01", cx + 100, cy)
+            npc.add_component("Sprite")
+            doc.entities.append(npc)
 
             camera = EntityData.create("Camera", cx, cy)
             camera.add_component("Camera")

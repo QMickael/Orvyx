@@ -77,7 +77,8 @@ def test_les_modeles_et_la_vue(tmp_path):
     assert noms == ["Map"]                                    # vide : la carte seule
     _, ortho = core_project.create_project("Ortho", tmp_path, template="Top-down")
     assert ortho["engine"]["view"] == "orthogonal"
-    assert not (tmp_path / "Ortho" / iso_template.MAP_FILE).exists()
+    carte = TilemapDocument.load(tmp_path / "Ortho" / iso_template.MAP_FILE)
+    assert carte.orientation == "orthogonal"                  # la salle du modèle Top-down
 
 
 # ── Les éditeurs ──────────────────────────────────────────────────────────────
