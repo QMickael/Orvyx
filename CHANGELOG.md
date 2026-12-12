@@ -52,7 +52,19 @@ sur TestPyPI.
 - TileMapEd : objets, tuiles automatiques (terrains de 16 tuiles), cartes
   isométriques et décalées.
 - SpritEd : planches de sprites, éditeur d'animations (`.oanim`).
-- CodEd : JSON, YAML et Markdown, terminal intégré (extra `terminal`).
+- CodEd : JSON, YAML et Markdown, terminal intégré (extra `terminal`),
+  **images** ouvertes en lecture seule (zoom, damier, rechargées quand le
+  fichier change).
+- **Préférences** refaites d'après le schéma des réglages, par sections :
+  sauvegarde automatique, confirmation des suppressions, avant de lancer le
+  jeu (enregistrer, vérifier, console, taille de la fenêtre) ; grille,
+  aimant et affichage de ScenEd ; outil et opacité des autres calques de
+  TileMapEd ; nouveau sprite, zoom, grille et damier de SpritEd ; retour à
+  la ligne, règle, formatage, pyright et terminal de CodEd ; vitesse du
+  zoom à la molette ; échelle de l'interface (HiDPI).
+- **Raccourcis clavier modifiables** (Préférences › Raccourcis clavier),
+  conflits signalés.
+- Recherche des mises à jour sur PyPI, désactivée par défaut.
 - **Vérifier le projet** (et `orvyx check`) : références, images, sons,
   dialogues, menus, actions, scripts.
 - Lancer le jeu sur une scène choisie ; compiler un exécutable.
