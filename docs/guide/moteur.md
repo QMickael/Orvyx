@@ -310,6 +310,46 @@ perdus, source), `health.healed` (entité, points rendus), `health.dead`
 30}` lit cette vie : un loup blessé peut passer dans un état « Fuite » de son
 Cerveau.
 
+### Pièges et points de reprise
+
+Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)
+font des pièges et des points de reprise, sans script :
+
+- une zone avec la propriété `degats` (un nombre) blesse le joueur qui s'y
+  trouve, une fois par période d'invulnérabilité : des **pics**, de la
+  **lave**. Il est repoussé, vers le haut dans un jeu de plateforme, en
+  arrière sinon ;
+- avec en plus la propriété `reprise` (booléen vrai), il est ramené à son
+  dernier point de reprise au lieu d'être repoussé : un **trou** ;
+- une zone avec la propriété `checkpoint` (booléen vrai) est un **point de
+  reprise** : y entrer retient l'endroit où se tient le joueur.
+
+Le joueur revient au dernier point de reprise de la scène quand il tombe dans
+un trou, quand il choisit « Recommencer » après une défaite, et avec l'action
+`respawn`. Sans point de reprise atteint, il revient là où il est entré dans
+la scène. Les points atteints sont gardés avec la partie (sauvegarde
+comprise). Le moteur publie `checkpoint.reached` (nom de la zone) et
+`player.respawned` (joueur).
+
+## Objets à ramasser
+
+Le composant **Objet à ramasser** fait une pièce, une clé ou un cœur : le
+joueur le ramasse en le touchant (à **Portée** pixels près), et il disparaît
+pour de bon (il ne revient ni avec la scène, ni à la reprise d'une
+sauvegarde). Ce qu'il fait, dans l'ordre :
+
+- **Objet** et **Nombre** : donne un objet de l'[inventaire](#inventaire) ;
+- **Ajoute à la variable** et **Quantité** : compte les pièces
+  (`pieces`), ou ajoute de l'argent (`argent`) ;
+- **Soigne** : rend des points de vie au joueur ;
+- **Actions au ramassage** : des [actions](#actions-sans-script) (`"self"` :
+  l'objet), par exemple ouvrir une porte quand on prend la clé ;
+- **Son** et **Effet** : un bruitage et une gerbe de particules.
+
+Le moteur publie `pickup.collected` (objet, joueur). La
+[vérification du projet](editeur.md#verifier-le-projet) signale un objet ou
+une action inconnus.
+
 ## Inventaire
 
 Les objets du jeu sont décrits dans `items/*.json` (voir [le format du
@@ -808,8 +848,11 @@ journal, sans arrêter le jeu.
 - Un composant « Source audio » en lecture automatique et en boucle donne la
   musique de la scène ; si la scène suivante a la même, elle continue.
 - Sans boucle, le son est joué une fois à l'arrivée dans la scène.
-- Les sons de l'interface se règlent dans le manifeste :
-  `"sounds": {"menu": "...", "confirm": "...", "dialog": "..."}` (section `engine`).
+- Les sons de l'interface et du jeu se règlent dans le manifeste :
+  `"sounds": {"menu": "...", "confirm": "...", "dialog": "..."}` (section
+  `engine`). Les autres clés : `jump` (le joueur saute), `pickup` (objet
+  ramassé), `checkpoint` (point de reprise atteint), `hit` (une entité est
+  touchée).
 
 `"font"` (section `engine`) choisit la police des textes : un nom de police, ou
 un fichier `.ttf` du projet (conseillé : il voyage avec le jeu).

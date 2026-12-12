@@ -119,6 +119,7 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("shop", ("items",), ("sell", "title"),
                "Open the shop: items (identifiers, or {item, price}); sell: the player can sell"),
     ActionSpec("restart", (), (), "Restart the current scene, the player healed"),
+    ActionSpec("respawn", (), (), "Bring the player back to the last checkpoint"),
     ActionSpec("wait", ("seconds",), (),
                "Wait before the next actions (seconds; the game paused, time stops)"),
     ActionSpec("graph", ("path",), ("event",),

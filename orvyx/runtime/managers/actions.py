@@ -507,6 +507,11 @@ def _restart(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.screens.restart()
 
 
+def _respawn(runner: ActionRunner, a: dict, c: Context) -> bool:
+    checkpoints = getattr(runner.engine, "checkpoints", None)
+    return checkpoints is not None and checkpoints.respawn()
+
+
 def _close_menu(runner: ActionRunner, a: dict, c: Context) -> bool:
     screens = runner.engine.screens
     if a.get("all"):
@@ -613,7 +618,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "dialog": _dialog, "open_menu": _open_menu, "close_menu": _close_menu, "move": _move,
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
-    "load_game": _load_game, "restart": _restart, "boost": _boost,
+    "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,

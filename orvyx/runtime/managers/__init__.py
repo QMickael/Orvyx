@@ -5,6 +5,7 @@ from orvyx.runtime.managers.actions import ActionRunner
 from orvyx.runtime.managers.animation import AnimationManager
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.camera import CameraManager
+from orvyx.runtime.managers.checkpoints import CheckpointManager
 from orvyx.runtime.managers.collision import CollisionManager
 from orvyx.runtime.managers.dialog import DialogManager
 from orvyx.runtime.managers.entities import EntityManager
@@ -19,6 +20,7 @@ from orvyx.runtime.managers.objects import ObjectManager
 from orvyx.runtime.managers.parallax import ParallaxManager
 from orvyx.runtime.managers.particles import ParticleManager
 from orvyx.runtime.managers.physics import PhysicsManager
+from orvyx.runtime.managers.pickups import PickupManager
 from orvyx.runtime.managers.preferences import PreferencesManager
 from orvyx.runtime.managers.quests import QuestManager
 from orvyx.runtime.managers.render import RenderManager
@@ -68,6 +70,8 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     EntityManager,
     AIManager,
     HealthManager,
+    CheckpointManager,
+    PickupManager,
     InventoryManager,
     QuestManager,
     ObjectManager,
@@ -82,9 +86,9 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 ]
 
 __all__ = [
-    "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CollisionManager",
+    "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CheckpointManager", "CollisionManager",
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
-    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PreferencesManager", "QuestManager",
+    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
     "WeatherManager", "WorldManager",
