@@ -492,6 +492,39 @@ La même touche le referme. Un `menus/inventory.json` du projet le remplace :
 l'élément d'`id` `items` y devient la liste des objets, l'élément
 `description` la description.
 
+### Coffres, portes, interrupteurs, blocs
+
+Les briques d'un donjon, sans script, chacune un composant à ajouter à une
+entité qui a une image :
+
+- **Coffre** (`Chest`) : le joueur l'ouvre avec **Entrée**, **Espace** ou le
+  bouton **A** quand il est tout près. Il reçoit l'**Objet dedans**
+  (**Nombre** fois), l'image devient l'**Image ouvert**, les **Actions à
+  l'ouverture** se font. Un coffre ouvert le reste (même après une
+  sauvegarde).
+- **Porte verrouillée** (`Lock`) : donnez-lui une boîte de collision, c'est
+  un obstacle. Avec un **Objet clé**, le joueur qui la touche en ayant la clé
+  l'ouvre (la clé est utilisée si **Utilise la clé** est coché) ; sans la
+  clé, Entrée devant elle affiche le **Message sans la clé** (« C'est fermé à
+  clé. »). Avec **S'ouvre quand la variable est vraie**, elle s'ouvre seule
+  quand cette variable de partie devient vraie (un interrupteur, une
+  quête). Une porte ouverte disparaît pour de bon.
+- **Interrupteur** (`Switch`) : il tient une **Variable** de partie (vraie :
+  allumé). Un **levier** bascule avec Entrée ; une **dalle** est allumée
+  tant que quelqu'un (le joueur, un bloc, un ennemi) est dessus. Allumé, il
+  montre l'**Image allumé** ; ses **Actions à l'allumage** et **à
+  l'extinction** se font à chaque changement.
+- **Bloc à pousser** (`Pushable`) : un obstacle (boîte de collision, sans
+  corps rigide) que le joueur pousse en marchant contre lui **Pousser
+  pendant** secondes : il glisse d'un **Pas** (16 px), si la place est libre.
+  Sa position est retenue.
+
+Une énigme classique : un bloc à pousser sur une dalle dont la variable
+ouvre une porte (`variable` de la porte = celle de la dalle). Événements :
+`chest.opened` (coffre, objet), `lock.opened`, `switch.changed`
+(interrupteur, allumé), `block.pushed`. La [vérification du
+projet](editeur.md#verifier-le-projet) signale un objet ou une clé inconnus.
+
 ### Monnaie et boutique
 
 L'argent du joueur est la variable de partie `argent` : on le donne avec
