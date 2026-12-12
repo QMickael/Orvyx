@@ -98,6 +98,12 @@ class Actor:
         air_jumps: plateforme : sauts permis en l'air avant d'atterrir.
         grounded: plateforme : posé sur le sol pendant cette image.
         jumps_left: plateforme : sauts en l'air qui restent.
+        sides: ne regarde qu'à gauche ou à droite (beat'em up, jeu de
+            plateforme) : sa planche n'a que ces directions, ou son Brain
+            retourne son image (``turn``) ; voir :func:`sides_only`.
+        guard: le joueur peut se mettre en garde (``PlayerController.guard``) ;
+            ``guarding`` : il l'est pendant cette image.
+        attack_clip: clip du coup en cours (``attack``, ``attack2``… dans une suite).
     """
 
     entity: EntityData
@@ -118,6 +124,10 @@ class Actor:
     air_jumps: int = 0
     grounded: bool = False
     jumps_left: int = 0
+    sides: bool = False
+    guard: bool = False
+    guarding: bool = False
+    attack_clip: str = "attack"
     _coyote: float = 0.0
     _buffer: float = 0.0
     _lock: float = 0.0
@@ -206,6 +216,24 @@ class EntityManager(Manager):
         actor.boost, actor.boost_time = max(0.0, float(factor)), max(0.0, float(duration))
         return True
 
+    def action_clip(self, actor: Actor, fallback: str) -> str:
+        """Clip à jouer pour ``actor`` : son coup en cours (``attack``,
+        ``attack2``…), étourdi (``hurt``), en garde (``guard``) ; sinon
+        ``fallback`` (``walk``, ``idle``). Un clip sans images est sauté."""
+        animation = getattr(self.engine, "animation", None)
+        health = getattr(self.engine, "health", None)
+
+        def has(clip: str) -> bool:
+            return animation is not None and animation.has_clip(actor.entity, clip)
+
+        if actor.attacking > 0.0:
+            return actor.attack_clip if has(actor.attack_clip) else "attack"
+        if health is not None and health.is_stunned(actor.entity) and has("hurt"):
+            return "hurt"
+        if actor.guarding and has("guard"):
+            return "guard"
+        return fallback
+
     def move(self, actor: Actor, dx: float, dy: float) -> None:
         """Déplace ``actor`` et ses sous-entités de ``(dx, dy)``, sans collision."""
         translate(actor.entity, dx, dy)
@@ -226,6 +254,10 @@ class EntityManager(Manager):
                 actor.jump_height = max(0.0, float(controller.props.get("jump_height",
                                                                          DEFAULT_JUMP_HEIGHT)))
                 actor.air_jumps = max(0, int(controller.props.get("air_jumps", 0)))
+                actor.guard = bool(controller.props.get("guard", False))
+            actor.sides = sides_only(entity)
+            if actor.sides:
+                actor.facing = "right"
             actor.drawable = create_sprite(self.engine, self, entity)
             actor.shadow = self._shadow(actor)
             self.actors.append(actor)
@@ -276,8 +308,11 @@ class EntityManager(Manager):
         dialog = getattr(self.engine, "dialog", None)
         health = getattr(self.engine, "health", None)
         stopped = ((dialog is not None and dialog.active)
-                   or (health is not None and health.is_dead(actor.entity)))
-        if stopped:
+                   or (health is not None and (health.is_dead(actor.entity)
+                                               or health.is_stunned(actor.entity))))
+        actor.guarding = (actor.guard and not stopped and actor.grounded
+                          and self.engine.input.is_down("guard"))
+        if stopped or actor.guarding:
             dx = 0.0
         entity = actor.entity
         actor._lock = max(0.0, actor._lock - dt)
@@ -322,10 +357,8 @@ class EntityManager(Manager):
         actor.attacking = max(0.0, actor.attacking - dt)
         if animation is None:
             return
-        clip = "walk" if actor.moving else "idle"
-        if actor.attacking > 0.0:
-            clip = "attack"
-        elif not actor.grounded:
+        clip = self.action_clip(actor, "walk" if actor.moving else "idle")
+        if clip in ("walk", "idle") and not actor.grounded:
             air = "jump" if vy < 0.0 else "fall"
             if animation.has_clip(entity, air):
                 clip = air
@@ -347,7 +380,11 @@ class EntityManager(Manager):
         dialog = getattr(self.engine, "dialog", None)
         health = getattr(self.engine, "health", None)
         stopped = ((dialog is not None and dialog.active)              # il écoute
-                   or (health is not None and health.is_dead(actor.entity)))   # à terre
+                   or (health is not None and (health.is_dead(actor.entity)    # à terre
+                                               or health.is_stunned(actor.entity))))
+        actor.guarding = actor.guard and not stopped and self.engine.input.is_down("guard")
+        if actor.guarding:
+            dx = dy = 0.0
         on_route = False
         if stopped or (dx, dy) != (0.0, 0.0):            # les touches reprennent la main
             self.stop_route(actor)
@@ -367,11 +404,11 @@ class EntityManager(Manager):
             if actor.moving:
                 self.move(actor, vx * dt, vy * dt)
         if actor.moving:
-            actor.facing = facing(dx, dy, actor.facing)
+            actor.facing = facing(dx, dy, actor.facing, actor.sides)
         animation = getattr(self.engine, "animation", None)
         actor.attacking = max(0.0, actor.attacking - dt)
         if animation is not None:
-            clip = "attack" if actor.attacking > 0.0 else "walk" if actor.moving else "idle"
+            clip = self.action_clip(actor, "walk" if actor.moving else "idle")
             animation.play(actor.entity, clip, actor.facing,
                            motion=(dx, dy) if actor.moving else None)
 
@@ -460,12 +497,34 @@ class EntityManager(Manager):
         return (tx - x) / distance * scale, (ty - y) / distance * scale
 
 
-def facing(dx: float, dy: float, current: str) -> str:
+def sides_only(entity: EntityData) -> bool:
+    """L'entité ne regarde-t-elle qu'à gauche ou à droite ? Oui si la planche
+    de son Animation n'a que ces directions, ou si son Brain retourne son
+    image quand elle marche vers la gauche (``turn``)."""
+    animation = entity.get_component("Animation")
+    if animation is not None:
+        rows = {d.strip().lower() for d in str(animation.props.get("directions", "")).split(",")
+                if d.strip()}
+        if rows and rows <= {"left", "right"}:
+            return True
+    brain = entity.get_component("Brain")
+    return brain is not None and bool(brain.props.get("turn", False))
+
+
+def facing(dx: float, dy: float, current: str, sides: bool = False) -> str:
     """Direction regardée pour un déplacement ``(dx, dy)`` (y vers le bas).
 
     L'axe dominant l'emporte ; en diagonale parfaite, la direction actuelle
-    est gardée si elle fait partie des deux, sinon la verticale.
+    est gardée si elle fait partie des deux, sinon la verticale. Avec
+    ``sides``, seulement ``"left"`` ou ``"right"`` : un déplacement vertical
+    garde la direction actuelle.
     """
+    if sides:
+        if dx > 0:
+            return "right"
+        if dx < 0:
+            return "left"
+        return current if current in ("left", "right") else "right"
     horizontal = "right" if dx > 0 else "left"
     vertical = "down" if dy > 0 else "up"
     if abs(dx) > abs(dy):

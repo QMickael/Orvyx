@@ -166,6 +166,7 @@ DEFAULT_CONTROLS: dict[str, dict] = {
     "cancel": _c(("BACKSPACE", "X"), ("b",)),
     "attack": _c(("J", "C"), ("x",)),
     "jump": _c(("SPACE",), ("a",)),
+    "guard": _c(("V", "H"), ("rightshoulder",)),
     "inventory": _c(("I", "TAB"), ("y",)),
     "quests": _c(("L",), ("back",)),
     "pause": _c(("P", "ESCAPE"), ("start",)),

@@ -307,6 +307,37 @@ gerbe de particules (**Effet**, étincelles par défaut) marque le coup.
 **Recharge** (0,4 s) sépare deux attaques. Si l'Animation de l'entité a des
 **Images d'attaque**, elles se jouent pendant le coup.
 
+Pour un jeu de combat (beat'em up), quelques réglages en plus :
+
+- **Étourdit pendant** (0,2 s) : la cible touchée ne bouge ni n'attaque, et
+  joue ses **Images sonné** si elle en a ;
+- **Armement** : le coup part après ce temps (les images d'attaque se jouent
+  déjà) ; un coup reçu entre-temps l'annule. Utile pour qu'on voie venir les
+  coups d'un ennemi ;
+- **Coups dans une suite** : des attaques enchaînées sans attendre forment
+  une suite (2e coup, 3e coup : **Images du 2e coup**, **du 3e coup**). Les
+  premiers coups repoussent à peine, pour que la cible reste à portée ; le
+  dernier ajoute **Dégâts en plus du dernier coup** et repousse deux fois
+  plus loin ;
+- **Tremblement à l'impact** : la caméra tremble de ces pixels quand le coup
+  touche.
+
+**Un ennemi qui frappe** : donnez-lui une Attaque qui blesse le joueur et un
+Cerveau qui le poursuit. Au lieu de lui courir dessus, il se place à côté de
+lui, à sa hauteur, le regarde et frappe à chaque fin de recharge. L'action
+**Attaquer** (`attack`) fait frapper une entité depuis un état du Cerveau
+ou un graphe.
+
+**La garde** : cochez **Peut se mettre en garde** dans le Contrôle du
+joueur. En tenant **V**, **H** ou le bouton **RB** (action d'entrée
+`guard`), il s'arrête (**Images de la garde**) et les coups qui viennent de
+devant ne le blessent pas : il recule seulement un peu.
+
+**Gauche ou droite seulement** : une entité dont la planche n'a que les
+directions `right,left` (ou dont le Cerveau retourne l'image) ne regarde
+que de côté ; monter ou descendre ne la tourne pas. C'est le cas des
+personnages d'un beat'em up, qui se déplacent sur un sol vu de biais.
+
 ### Mourir
 
 À 0, l'entité est morte : elle ne prend plus de coups et ne blesse plus.

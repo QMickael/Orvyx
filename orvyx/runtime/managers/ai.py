@@ -26,6 +26,13 @@ l'entité quand elle n'a pas le joueur en vue. Elle marche à ``speed``, court
 à ``run_speed`` (poursuite, fuite). ``turn`` retourne son image quand elle
 va vers la gauche (image dessinée tournée vers la droite, sans animation).
 
+**Combat** : une entité qui poursuit le joueur et qui a un composant
+``Attack`` contre lui ne court pas jusqu'au contact : elle se place à côté de
+lui (de son côté, à la même hauteur), le regarde et frappe dès qu'il est dans
+sa boîte d'attaque, à chaque fin de recharge (voir
+:mod:`~orvyx.runtime.managers.health` : armement, suites de coups). Sonnée
+par un coup, ou en train de frapper, elle ne bouge pas.
+
 **Recherche de chemin** : quand un mur coupe la ligne droite vers son but
 (poursuite, retour au poste, ronde, errance), l'entité cherche un chemin avec
 l'algorithme A* (:mod:`orvyx.runtime.pathfinding`) sur une grille tirée des
@@ -80,6 +87,7 @@ from orvyx.runtime import brain as fmt
 from orvyx.runtime import pathfinding
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.entities import facing
+from orvyx.runtime.managers.health import attack_box, collider_box, hurts
 from orvyx.runtime.managers.physics import KIND_WALL
 from orvyx.runtime.tree import translate
 
@@ -422,6 +430,15 @@ class AIManager(Manager):
         if dialog is not None and dialog.active and dialog.current.entity is brain.entity:
             self._walk(brain, 0.0, 0.0, dt)                   # il écoute
             return
+        actor = self._actor(brain)
+        if actor is not None:
+            actor.attacking = max(0.0, actor.attacking - dt)
+        health = getattr(self.engine, "health", None)
+        if health is not None and not health.is_dead(brain.entity) and (
+                health.is_stunned(brain.entity) or health.is_winding_up(brain.entity)
+                or (actor is not None and actor.attacking > 0.0)):
+            self._walk(brain, 0.0, 0.0, dt)                   # sonné, ou en train de frapper
+            return
         player = self._player()
         behaviour = brain.behaviour
         if behaviour in ("chase", "flee"):
@@ -436,8 +453,9 @@ class AIManager(Manager):
             if brain.mode != "return":
                 self._set_mode(brain, "return")
         if brain.mode == "chase" and player is not None:
-            self._go(brain, (player.x, player.y), float(brain.get("run_speed", 55.0)), dt,
-                     stop=CATCH, ignore=(player,))
+            if not self._fight(brain, player, dt):
+                self._go(brain, (player.x, player.y), float(brain.get("run_speed", 55.0)), dt,
+                         stop=CATCH, ignore=(player,))
         elif brain.mode == "flee" and player is not None:
             dx, dy = brain.entity.x - player.x, brain.entity.y - player.y
             length = math.hypot(dx, dy) or 1.0
@@ -445,6 +463,54 @@ class AIManager(Manager):
             self._go(brain, far, float(brain.get("run_speed", 55.0)), dt, stop=0.0, route=False)
         else:
             self._calm(brain, brain.calm if behaviour in ("chase", "flee") else behaviour, dt)
+
+    def _fight(self, brain: BrainState, player: EntityData, dt: float) -> bool:
+        """Poursuite d'une entité qui a une ``Attack`` contre le joueur : elle
+        se place à côté de lui, à portée, le regarde et frappe.
+
+        Returns:
+            ``False`` si elle n'a pas d'attaque qui blesse le joueur (elle le
+            poursuit alors jusqu'au contact).
+        """
+        entity = brain.entity
+        component = entity.get_component("Attack")
+        health = getattr(self.engine, "health", None)
+        if component is None or health is None \
+                or not hurts(str(component.props.get("target", "enemies")), player):
+            return False
+        props = component.props
+        reach = float(props.get("range", 14.0))
+        mine, theirs = collider_box(entity), collider_box(player)
+        (mx, my), (tx, ty) = mine.center, theirs.center
+        actor = self._actor(brain)
+        sides = brain.side or (actor is not None and actor.sides)
+        toward = ("right" if tx >= mx else "left") if sides \
+            else facing(tx - mx, ty - my, actor.facing if actor is not None else "down")
+        box = attack_box(entity, toward, reach, float(props.get("width", 16.0)))
+        if box.gap(theirs) <= 0.0:                            # à portée : il frappe
+            self._walk(brain, 0.0, 0.0, dt)
+            self._face(brain, toward, tx - mx)
+            health.attack(entity, toward)
+            return True
+        side = 1.0 if mx >= tx else -1.0                       # il reste de son côté
+        gap = (theirs.x1 - theirs.x0) / 2 + (mine.x1 - mine.x0) / 2 + reach * 0.5
+        goal = (entity.x + tx + side * gap - mx, entity.y + ty - my)
+        if self._go(brain, goal, float(brain.get("run_speed", 55.0)), dt, ignore=(player,)):
+            self._face(brain, "right" if tx >= mx else "left", tx - mx)
+        return True
+
+    def _face(self, brain: BrainState, direction: str, dx: float) -> None:
+        """Tourne l'entité vers ``direction`` (image retournée avec ``turn``)."""
+        actor = self._actor(brain)
+        if actor is None:
+            return
+        actor.facing = direction
+        if brain.get("turn", False) and actor.drawable is not None and abs(dx) > 1e-6:
+            actor.drawable.set_flip(flip_x=dx < 0)
+
+    def _actor(self, brain: BrainState):
+        entities = getattr(self.engine, "entities", None)
+        return entities.find(brain.entity.uid) if entities is not None else None
 
     def _calm(self, brain: BrainState, what: str, dt: float) -> None:
         speed = float(brain.get("speed", 30.0))
@@ -760,13 +826,14 @@ class AIManager(Manager):
         if actor is not None:
             actor.moving = moving
             if moving:
-                actor.facing = facing(vx, vy, actor.facing)
+                actor.facing = facing(vx, vy, actor.facing, actor.sides)
             sx = self._screen_dx(vx, vy)
             if brain.get("turn", False) and actor.drawable is not None and abs(sx) > 1e-6:
                 actor.drawable.set_flip(flip_x=sx < 0)        # image tournée vers la droite
             animation = getattr(self.engine, "animation", None)
             if animation is not None:
-                animation.play(entity, "walk" if moving else "idle", actor.facing,
+                clip = entities.action_clip(actor, "walk" if moving else "idle")
+                animation.play(entity, clip, actor.facing,
                                motion=(vx, vy) if moving else None)
         position = (entity.x, entity.y)
         if moving and math.hypot(position[0] - brain._last[0],
@@ -785,7 +852,7 @@ class AIManager(Manager):
         actor = entities.find(brain.entity.uid) if entities is not None else None
         if actor is None or (dx, dy) == (0.0, 0.0):
             return
-        actor.facing = facing(dx, dy, actor.facing)
+        actor.facing = facing(dx, dy, actor.facing, actor.sides)
         sx = self._screen_dx(dx, dy)
         if brain.get("turn", False) and actor.drawable is not None and abs(sx) > 1e-6:
             actor.drawable.set_flip(flip_x=sx < 0)

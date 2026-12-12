@@ -124,6 +124,9 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "Wait before the next actions (seconds; the game paused, time stops)"),
     ActionSpec("graph", ("path",), ("event",),
                "Run the actions of a logic graph (logic/*.graph) for an event (start by default)"),
+    ActionSpec("attack", (), ("entity", "facing"),
+               "Make the entity (self by default) attack with its Attack component, "
+               "facing a direction (left, right, up, down; by default where it looks)"),
     ActionSpec("boost", (), ("factor", "duration", "entity"),
                "Speed up the player (or entity) for a moment: speed × factor (2 by default) "
                "for duration seconds (0.3 by default)"),

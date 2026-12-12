@@ -278,6 +278,13 @@ ComponentData.register_builtin("Animation", [
     {"key": "attack",     "label": QT_TRANSLATE_NOOP("Components", "Attack frames"), "type": "str", "default": ""},
     {"key": "jump",       "label": QT_TRANSLATE_NOOP("Components", "Jump frames"), "type": "str", "default": ""},
     {"key": "fall",       "label": QT_TRANSLATE_NOOP("Components", "Fall frames"), "type": "str", "default": ""},
+    # Combat : 2e et 3e coups d'une suite (Attack.combo), garde, sonné par un coup.
+    {"key": "attack2",    "label": QT_TRANSLATE_NOOP("Components", "Second attack frames"), "type": "str",
+     "default": ""},
+    {"key": "attack3",    "label": QT_TRANSLATE_NOOP("Components", "Third attack frames"), "type": "str",
+     "default": ""},
+    {"key": "guard",      "label": QT_TRANSLATE_NOOP("Components", "Guard frames"), "type": "str", "default": ""},
+    {"key": "hurt",       "label": QT_TRANSLATE_NOOP("Components", "Hurt frames"), "type": "str", "default": ""},
 ])
 
 ComponentData.register_builtin("PlayerController", [
@@ -297,6 +304,9 @@ ComponentData.register_builtin("PlayerController", [
     # Plateforme : retomber sur un ennemi le blesse (0 : il blesse le joueur, comme avant).
     {"key": "stomp", "label": QT_TRANSLATE_NOOP("Components", "Damage when landing on an enemy"),
      "type": "int", "default": 1, "min": 0},
+    # Combat : tenir « guard » (V, H, RB) l'arrête et pare les coups qui viennent de devant.
+    {"key": "guard", "label": QT_TRANSLATE_NOOP("Components", "Can guard"),
+     "type": "bool", "default": False},
 ])
 
 ComponentData.register_builtin("Health", [
@@ -340,6 +350,19 @@ ComponentData.register_builtin("Attack", [
      "default": 160.0, "min": 0.0, "step": 10.0},
     {"key": "effect",    "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "str",
      "default": "sparkles", "source": "effect"},
+    # La cible ne bouge ni n'attaque pendant ce temps.
+    {"key": "stun",      "label": QT_TRANSLATE_NOOP("Components", "Stuns for (s)"), "type": "float",
+     "default": 0.2, "min": 0.0, "step": 0.05},
+    # Temps d'armement : le coup part après ce délai, un coup reçu l'annule.
+    {"key": "windup",    "label": QT_TRANSLATE_NOOP("Components", "Wind-up (s)"), "type": "float",
+     "default": 0.0, "min": 0.0, "step": 0.05},
+    # Suite de coups : attack, attack2, attack3 ; la dernière frappe fait plus mal.
+    {"key": "combo",     "label": QT_TRANSLATE_NOOP("Components", "Hits in a combo"), "type": "int",
+     "default": 1, "min": 1},
+    {"key": "finisher",  "label": QT_TRANSLATE_NOOP("Components", "Extra damage of the last hit"),
+     "type": "int", "default": 1, "min": 0},
+    {"key": "shake",     "label": QT_TRANSLATE_NOOP("Components", "Camera shake on hit (px)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 0.5},
 ])
 
 # Dégâts au contact (HealthManager) : l'entité blesse celles qui ont une Health

@@ -16,10 +16,27 @@ Une entité a de la vie avec un composant ``Health`` (``current`` sur
 - par une **attaque** : une entité qui a un composant ``Attack`` frappe une
   boîte de ``range`` × ``width`` pixels devant elle (dans la direction où
   elle regarde) ; le joueur attaque avec l'action d'entrée ``attack`` (J, C,
-  bouton X), un script avec ``engine.health.attack(entité)``. Chaque cible
+  bouton X), un ennemi qui poursuit le joueur quand il est à portée (voir
+  :mod:`~orvyx.runtime.managers.ai`), un script avec
+  ``engine.health.attack(entité)`` ou l'action ``attack``. Chaque cible
   touchée perd ``amount`` points ; une gerbe de particules (``effect``)
-  marque le coup, et le clip ``attack`` de son Animation se joue s'il a des
-  images.
+  marque le coup, la caméra tremble (``shake``, en pixels), la cible est
+  **étourdie** ``stun`` secondes (elle ne bouge ni n'attaque, clip ``hurt``),
+  et le clip ``attack`` de l'attaquant se joue s'il a des images.
+
+  Avec ``windup`` (secondes), le coup part après ce temps d'**armement** :
+  le clip ``attack`` se joue déjà, et un coup reçu entre-temps l'annule.
+  Avec ``combo`` > 1, les attaques enchaînées (avant la fin de la recharge
+  plus :data:`COMBO_WINDOW`) forment une suite : clips ``attack``,
+  ``attack2``, ``attack3``… (``attack`` s'ils manquent) ; la dernière
+  frappe ajoute ``finisher`` points et repousse :data:`FINISHER_KNOCKBACK`
+  fois plus loin ; les autres repoussent à peine (:data:`COMBO_KNOCKBACK`),
+  pour que la cible reste à portée.
+
+- **La garde** : un joueur dont le ``PlayerController`` a ``guard`` coché se
+  met en garde en tenant l'action ``guard`` (V, H, bouton RB) : il s'arrête
+  (clip ``guard``), et les coups qui viennent de devant ne le blessent pas
+  (il recule un peu ; ``"health.blocked"``).
 
 Après un coup, l'entité est invulnérable ``invulnerable`` secondes, et
 clignote si ``blink`` est coché. L'action ``heal`` la soigne
@@ -80,6 +97,15 @@ STOMP_TOLERANCE = 6.0
 STOMP_BOUNCE = 0.5
 #: Écrasement : le Damage de l'ennemi épargne le joueur pendant ce temps (s).
 STOMP_GRACE = 0.3
+
+#: Après la recharge, temps (s) pendant lequel une attaque continue la suite (combo).
+COMBO_WINDOW = 0.35
+#: Recul de la dernière frappe d'une suite, et des autres (qui gardent la cible
+#: à portée), multipliés par ces facteurs.
+FINISHER_KNOCKBACK = 2.0
+COMBO_KNOCKBACK = 0.2
+#: Un coup paré repousse à cette part de son recul.
+GUARD_PUSH = 0.4
 
 #: Durée d'une phase du clignotement (secondes) et opacité pendant la phase cachée.
 BLINK_PERIOD = 0.08
@@ -156,7 +182,9 @@ class HealthManager(Manager):
     Événements : écoute ``"scene.loaded"`` et ``"entity.removed"`` ; publie
     ``"health.hit"`` (entité, points perdus, source ou ``None``),
     ``"health.healed"`` (entité, points rendus), ``"health.dead"`` (entité,
-    source ou ``None``) et ``"health.attack"`` (attaquant, entités touchées).
+    source ou ``None``), ``"health.windup"`` (attaquant, qui arme son coup),
+    ``"health.attack"`` (attaquant, entités touchées) et ``"health.blocked"``
+    (entité en garde, source).
     """
 
     name = "health"
@@ -170,6 +198,9 @@ class HealthManager(Manager):
         self._dealers: list[EntityData] = []
         self._victims: list[EntityData] = []
         self._reload: dict[str, float] = {}             # uid → recharge de l'attaque
+        self._pending: dict[str, list] = {}             # uid → [armement restant, direction, rang]
+        self._stunned: dict[str, float] = {}            # uid → étourdissement restant
+        self._combo: dict[str, list] = {}               # uid → [rang du dernier coup, temps depuis]
 
     def setup(self) -> None:
         """S'abonne au chargement des scènes et aux retraits d'entités."""
@@ -187,10 +218,14 @@ class HealthManager(Manager):
             self._cooldowns[pair] -= dt
             if self._cooldowns[pair] <= 0.0:
                 del self._cooldowns[pair]
-        for uid in list(self._reload):
-            self._reload[uid] -= dt
-            if self._reload[uid] <= 0.0:
-                del self._reload[uid]
+        for timers in (self._reload, self._stunned):
+            for uid in list(timers):
+                timers[uid] -= dt
+                if timers[uid] <= 0.0:
+                    del timers[uid]
+        for combo in self._combo.values():
+            combo[1] += dt
+        self._strike_pending(dt)
         self._blink()
         self._player_attack()
         self._stomps()
@@ -222,18 +257,49 @@ class HealthManager(Manager):
         """L'entité vient-elle d'être touchée (invulnérable) ?"""
         return entity.uid in self._invulnerable
 
+    def is_stunned(self, entity: EntityData) -> bool:
+        """L'entité est-elle étourdie par un coup (ni marche ni attaque) ?"""
+        return entity.uid in self._stunned
+
+    def is_winding_up(self, entity: EntityData) -> bool:
+        """L'entité arme-t-elle un coup (``windup``) ?"""
+        return entity.uid in self._pending
+
+    def guarding(self, entity: EntityData, source: EntityData | None = None) -> bool:
+        """L'entité est-elle en garde (face à ``source``, si elle est donnée) ?"""
+        entities = getattr(self.engine, "entities", None)
+        actor = entities.find(entity.uid) if entities is not None else None
+        if actor is None or not actor.guarding:
+            return False
+        if source is None:
+            return True
+        dx = collider_box(source).center[0] - collider_box(entity).center[0]
+        dy = collider_box(source).center[1] - collider_box(entity).center[1]
+        front = {"right": dx >= -1.0, "left": dx <= 1.0, "down": dy >= -1.0, "up": dy <= 1.0}
+        return front.get(actor.facing.split("_")[0], True)
+
     def hit(self, entity: EntityData, amount: int = 1, source: EntityData | None = None,
-            knockback: float = 0.0) -> bool:
+            knockback: float = 0.0, stun: float = 0.0) -> bool:
         """Retire ``amount`` points de vie à ``entity``, repoussée à
-        ``knockback`` pixels par seconde loin de ``source``.
+        ``knockback`` pixels par seconde loin de ``source``, étourdie ``stun``
+        secondes (son coup armé est annulé).
 
         Returns:
-            ``False`` si rien n'est fait : pas de ``Health``, déjà morte, ou
-            encore invulnérable après le coup précédent.
+            ``False`` si rien n'est fait : pas de ``Health``, déjà morte,
+            encore invulnérable après le coup précédent, ou en garde face à
+            ``source`` (le coup est paré).
         """
         life = self.health(entity)
         if life is None or life[0] <= 0 or self.is_invulnerable(entity):
             return False
+        if source is not None and self.guarding(entity, source):
+            if knockback > 0.0:
+                self._knock(entity, source, knockback * GUARD_PUSH)
+            self.engine.events.emit("health.blocked", entity, source)
+            return False
+        self._cancel_windup(entity)
+        if stun > 0.0:
+            self._stunned[entity.uid] = max(self._stunned.get(entity.uid, 0.0), float(stun))
         current = max(0, life[0] - max(0, int(amount)))
         component = entity.get_component("Health")
         component.props["current"] = current
@@ -260,15 +326,37 @@ class HealthManager(Manager):
             morte, ou recharge encore.
         """
         component = entity.get_component("Attack")
-        if component is None or self.is_dead(entity) or entity.uid in self._reload:
+        if component is None or self.is_dead(entity) or entity.uid in self._reload \
+                or entity.uid in self._pending or entity.uid in self._stunned:
             return []
         props = component.props
-        self._reload[entity.uid] = float(props.get("cooldown", 0.4))
+        cooldown = max(0.0, float(props.get("cooldown", 0.4)))
+        self._reload[entity.uid] = cooldown
+        step = self._combo_step(entity, props, cooldown)
         entities = getattr(self.engine, "entities", None)
         actor = entities.find(entity.uid) if entities is not None else None
         facing = facing or (actor.facing if actor is not None else "down")
+        windup = max(0.0, float(props.get("windup", 0.0)))
         if actor is not None:
-            actor.attacking = ATTACK_TIME
+            actor.attacking = windup + ATTACK_TIME
+            actor.attack_clip = "attack" if step == 0 else f"attack{step + 1}"
+        if windup > 0.0:
+            self._pending[entity.uid] = [windup, facing, step]
+            self.engine.events.emit("health.windup", entity)
+            return []
+        return self._strike(entity, facing, step)
+
+    def _strike(self, entity: EntityData, facing: str, step: int) -> list[EntityData]:
+        """Le coup lui-même : rang ``step`` d'une suite."""
+        props = entity.get_component("Attack").props
+        combo = max(1, int(props.get("combo", 1)))
+        amount = int(props.get("amount", 1))
+        knockback = float(props.get("knockback", 160.0))
+        if combo > 1 and step == combo - 1:                 # la dernière frappe
+            amount += max(0, int(props.get("finisher", 1)))
+            knockback *= FINISHER_KNOCKBACK
+        elif combo > 1:                                     # la cible reste à portée
+            knockback *= COMBO_KNOCKBACK
         box = attack_box(entity, facing, float(props.get("range", 14.0)),
                          float(props.get("width", 16.0)))
         effect = str(props.get("effect") or "")
@@ -283,11 +371,48 @@ class HealthManager(Manager):
             if victim is entity or not hurts(target, victim) \
                     or box.gap(collider_box(victim)) > 0.0:
                 continue
-            if self.hit(victim, int(props.get("amount", 1)), entity,
-                        float(props.get("knockback", 160.0))):
+            if self.hit(victim, amount, entity, knockback, float(props.get("stun", 0.2))):
                 hit.append(victim)
+        shake = float(props.get("shake", 0.0))
+        camera = getattr(self.engine, "camera", None)
+        if hit and shake > 0.0 and camera is not None:
+            camera.shake(shake, 0.15)
         self.engine.events.emit("health.attack", entity, hit)
         return hit
+
+    def _combo_step(self, entity: EntityData, props: dict, cooldown: float) -> int:
+        """Rang de l'attaque qui part dans sa suite (0 : la première)."""
+        combo = max(1, int(props.get("combo", 1)))
+        last = self._combo.get(entity.uid)
+        step = 0
+        if combo > 1 and last is not None and last[1] <= cooldown + COMBO_WINDOW:
+            step = (last[0] + 1) % combo
+        self._combo[entity.uid] = [step, 0.0]
+        return step
+
+    def _strike_pending(self, dt: float) -> None:
+        """Fait partir les coups armés dont le temps est écoulé."""
+        for uid, pending in list(self._pending.items()):
+            pending[0] -= dt
+            if pending[0] > 0.0:
+                continue
+            del self._pending[uid]
+            entity = self._find(uid)
+            if entity is not None and not self.is_dead(entity) \
+                    and entity.has_component("Attack"):
+                self._strike(entity, pending[1], pending[2])
+
+    def _cancel_windup(self, entity: EntityData) -> None:
+        if self._pending.pop(entity.uid, None) is None:
+            return
+        entities = getattr(self.engine, "entities", None)
+        actor = entities.find(entity.uid) if entities is not None else None
+        if actor is not None:
+            actor.attacking = 0.0
+
+    def _find(self, uid: str) -> EntityData | None:
+        scene = getattr(self.engine, "scene", None)
+        return scene.find_entity(uid) if scene is not None else None
 
     def heal(self, entity: EntityData, amount: int | None = None) -> int:
         """Rend ``amount`` points de vie à ``entity`` (``None`` : toute sa vie),
@@ -333,7 +458,7 @@ class HealthManager(Manager):
         entities = getattr(self.engine, "entities", None)
         player = entities.player if entities is not None else None
         dialog = getattr(self.engine, "dialog", None)
-        if player is None or (dialog is not None and dialog.active):
+        if player is None or (dialog is not None and dialog.active) or player.guarding:
             return
         if self.engine.input.pressed("attack"):
             self.attack(player.entity)
@@ -344,6 +469,9 @@ class HealthManager(Manager):
         self._blinking.discard(entity.uid)
         self._invulnerable.pop(entity.uid, None)
         self._reload.pop(entity.uid, None)
+        self._pending.pop(entity.uid, None)
+        self._stunned.pop(entity.uid, None)
+        self._combo.pop(entity.uid, None)
         for pair in [p for p in self._cooldowns if entity.uid in p]:
             del self._cooldowns[pair]
 
@@ -360,6 +488,9 @@ class HealthManager(Manager):
         self._invulnerable.clear()
         self._cooldowns.clear()
         self._reload.clear()
+        self._pending.clear()
+        self._stunned.clear()
+        self._combo.clear()
 
     def _contact(self, dealer: EntityData) -> None:
         props = dealer.get_component("Damage").props

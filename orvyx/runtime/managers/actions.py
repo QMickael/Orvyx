@@ -599,6 +599,17 @@ def _boost(runner: ActionRunner, a: dict, c: Context) -> bool:
     return True
 
 
+def _attack(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a.get("entity") or "self", c)
+    if not entity.has_component("Attack"):
+        raise ValueError(f"{entity.name} n'a pas de composant Attack")
+    facing = str(a.get("facing") or "") or None
+    if facing is not None and facing not in ("left", "right", "up", "down"):
+        raise ValueError(f"direction inconnue : {facing}")
+    runner.engine.health.attack(entity, facing)
+    return True                    # en recharge : rien, mais ce n'est pas une erreur
+
+
 def _emit(runner: ActionRunner, a: dict, c: Context) -> None:
     args = a.get("args", [])
     runner.engine.events.emit(a["event"], *(args if isinstance(args, list) else [args]))
@@ -619,6 +630,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
+    "attack": _attack,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,

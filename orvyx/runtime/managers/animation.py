@@ -39,7 +39,7 @@ from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
 log = logging.getLogger(__name__)
 
 #: Clips lus dans le composant Animation (nom du clip = nom de la propriété).
-CLIP_NAMES = ("idle", "walk", "attack", "jump", "fall")
+CLIP_NAMES = ("idle", "walk", "attack", "attack2", "attack3", "jump", "fall", "guard", "hurt")
 DEFAULT_DIRECTIONS = ("down", "left", "right", "up")
 
 
