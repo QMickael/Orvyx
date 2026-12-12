@@ -178,7 +178,10 @@ class DialogManager(Manager):
                 elif self.complete and inp.pressed("move_down"):
                     self.select(1)
         elif not skip and inp is not None and inp.pressed("confirm"):
-            self.talk()
+            if self.talk():
+                inp.consume()
+        if self.current is not None and inp is not None:
+            inp.consume()                       # pendant un dialogue, le jeu n'entend rien
         self._draw()
 
     def shutdown(self) -> None:

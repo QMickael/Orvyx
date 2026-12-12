@@ -7,7 +7,7 @@ Deux façons de décrire les animations dans le composant :
   animations nommées, images et durée de chacune par direction, boucle ;
 * ``sheet`` est une image découpée en ``columns`` × ``rows`` images de même
   taille : une ligne par direction (``directions``), une colonne par image ;
-  un clip (``idle``, ``walk``, ``attack``) est la liste des colonnes à
+  un clip (``idle``, ``walk``, ``attack``, ``jump``, ``fall``) est la liste des colonnes à
   enchaîner, à ``fps`` images par seconde.
 
 Les deux deviennent un :class:`~orvyx.core.animation_set.AnimationSet`.
@@ -39,7 +39,7 @@ from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
 log = logging.getLogger(__name__)
 
 #: Clips lus dans le composant Animation (nom du clip = nom de la propriété).
-CLIP_NAMES = ("idle", "walk", "attack")
+CLIP_NAMES = ("idle", "walk", "attack", "jump", "fall")
 DEFAULT_DIRECTIONS = ("down", "left", "right", "up")
 
 
@@ -194,6 +194,14 @@ class AnimationManager(Manager):
         animations = AnimationSet.from_grid(asset, (image.width, image.height), columns, rows,
                                             directions, clips, fps)
         return path, animations, directions[0]
+
+    def has_clip(self, entity: EntityData | str, clip: str) -> bool:
+        """L'animation de ``entity`` a-t-elle un clip ``clip`` (avec des images) ?"""
+        state = self.state(entity)
+        if state is None:
+            return False
+        animation = state.animations.get(clip)
+        return animation is not None and any(animation.directions.values())
 
     def detach(self, entity: EntityData | str) -> None:
         """Arrête d'animer ``entity`` (appelé par le manager propriétaire de l'image)."""

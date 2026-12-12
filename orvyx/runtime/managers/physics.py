@@ -33,6 +33,13 @@ vitesse *pendant* le pas, avant la résolution des contacts : imposée avant le
 pas, elle ferait entrer le corps dans les murs. :meth:`PhysicsManager.knock`
 le repousse un court instant (recul d'un coup), par-dessus cette vitesse.
 
+**Jeu de plateforme** (gravité activée) : :meth:`PhysicsManager.set_run`
+n'impose que la vitesse horizontale, la gravité fait le reste ;
+:meth:`PhysicsManager.jump` lance le corps vers le haut ;
+:meth:`PhysicsManager.on_ground` dit s'il est posé sur quelque chose (un
+contact dont la normale pointe vers le bas). La chute est bornée à
+:data:`MAX_FALL_SPEED`.
+
 Chaque forme renvoie à un :class:`Collidable` (:meth:`PhysicsManager.collidable`).
 """
 
@@ -57,6 +64,11 @@ log = logging.getLogger(__name__)
 
 #: Gravité appliquée quand le projet l'active (pixels / s², y vers le bas).
 DEFAULT_GRAVITY = (0.0, 900.0)
+#: Vitesse de chute maximale d'un corps piloté en plateforme (pixels / s).
+MAX_FALL_SPEED = 900.0
+#: Un contact compte comme un sol si sa normale est au moins aussi verticale
+#: (cosinus de la pente la plus raide sur laquelle on tient : ~45°).
+GROUND_NORMAL = 0.7
 
 #: Noms (casse ignorée) des calques d'objets qui bloquent.
 COLLISION_LAYER_NAMES = frozenset({"collision", "collisions", "colliders", "murs", "walls"})
@@ -165,7 +177,8 @@ class PhysicsBody:
         last: position recopiée en dernier dans l'entité ; si l'entité n'y
             est plus, un script l'a déplacée et le corps la rejoint.
         target: vitesse imposée à chaque pas (:meth:`PhysicsManager.set_velocity`),
-            ``None`` pour laisser faire la physique.
+            ``None`` pour laisser faire la physique ; ``(vx, None)`` n'impose
+            que la vitesse horizontale (:meth:`PhysicsManager.set_run`).
         gravity_scale: part de la gravité subie.
         push: vitesse d'un recul en cours (voir :meth:`PhysicsManager.knock`).
         push_time: temps qui reste au recul (secondes).
@@ -176,7 +189,7 @@ class PhysicsBody:
     collidable: Collidable
     shapes: list[pymunk.Shape] = field(default_factory=list)
     last: tuple[float, float] = (0.0, 0.0)
-    target: tuple[float, float] | None = None
+    target: tuple[float, float | None] | None = None
     gravity_scale: float = 1.0
     push: tuple[float, float] = (0.0, 0.0)
     push_time: float = 0.0
@@ -192,7 +205,10 @@ class PhysicsBody:
             if self.push_time <= 0.0 and self.target is None:
                 body.velocity = (0.0, 0.0)          # le recul fini, il s'arrête
         elif self.target is not None:
-            body.velocity = self.target
+            vx, vy = self.target
+            if vy is None:                               # plateforme : la gravité garde vy
+                vy = min(body.velocity.y, MAX_FALL_SPEED)
+            body.velocity = (vx, vy)
 
     @property
     def dynamic(self) -> bool:
@@ -294,6 +310,73 @@ class PhysicsManager(Manager):
             return False
         body.target = None if vx is None else (float(vx), float(vy))
         return True
+
+    def set_run(self, entity: EntityData, vx: float) -> bool:
+        """Impose la vitesse horizontale ``vx`` (pixels par seconde) au corps de
+        ``entity`` à chaque pas ; la verticale reste à la gravité et aux sauts.
+
+        Returns:
+            ``False`` si l'entité n'a pas de corps dynamique (rien n'est fait).
+        """
+        body = self.body_of(entity)
+        if body is None or not body.dynamic:
+            return False
+        body.target = (float(vx), None)
+        return True
+
+    def jump(self, entity: EntityData, speed: float) -> bool:
+        """Lance ``entity`` vers le haut à ``speed`` pixels par seconde (sa
+        vitesse verticale est remplacée).
+
+        Returns:
+            ``False`` si l'entité n'a pas de corps dynamique (rien n'est fait).
+        """
+        body = self.body_of(entity)
+        if body is None or not body.dynamic:
+            return False
+        body.body.velocity = (body.body.velocity.x, -abs(float(speed)))
+        return True
+
+    def vertical_speed(self, entity: EntityData) -> float:
+        """Vitesse verticale du corps de ``entity`` (positive : il tombe ; 0 sans corps)."""
+        body = self.body_of(entity)
+        return float(body.body.velocity.y) if body is not None else 0.0
+
+    def set_vertical_speed(self, entity: EntityData, vy: float) -> bool:
+        """Remplace la vitesse verticale du corps de ``entity`` (saut écourté…)."""
+        body = self.body_of(entity)
+        if body is None or not body.dynamic:
+            return False
+        body.body.velocity = (body.body.velocity.x, float(vy))
+        return True
+
+    def gravity_of(self, entity: EntityData) -> float:
+        """Gravité verticale subie par ``entity`` (pixels / s², 0 sans gravité ni corps)."""
+        body = self.body_of(entity)
+        if body is None:
+            return 0.0
+        return float(self.space.gravity[1]) * body.gravity_scale
+
+    def on_ground(self, entity: EntityData) -> bool:
+        """``entity`` est-elle posée sur un mur ou un autre corps (contact du
+        dernier pas, normale vers le bas, capteurs exclus) ?"""
+        body = self.body_of(entity)
+        if body is None:
+            return False
+        found = False
+
+        def visit(arbiter) -> None:
+            nonlocal found
+            a, b = arbiter.shapes
+            if a.sensor or b.sensor:
+                return
+            normal = arbiter.normal                    # de la forme de ce corps vers l'autre
+            ny = normal.y if a.body is body.body else -normal.y
+            if ny >= GROUND_NORMAL:
+                found = True
+
+        body.body.each_arbiter(visit)
+        return found
 
     def knock(self, entity: EntityData, vx: float, vy: float,
               duration: float = KNOCK_TIME) -> bool:

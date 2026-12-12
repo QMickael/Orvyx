@@ -21,6 +21,16 @@ du ``PlayerController``) : un clic sur la carte y envoie le joueur, en
 contournant les murs (la recherche de chemin de l'IA) ; une marque au sol
 montre où il va. Une touche de déplacement reprend la main. Ça marche en
 orthogonal comme en isométrique.
+
+**Jeu de plateforme** : quand le projet active la gravité et que le joueur a
+un corps dynamique, les flèches ne règlent que sa vitesse horizontale ; la
+gravité le fait tomber et l'action ``jump`` le fait sauter, à la hauteur
+``jump_height`` du ``PlayerController`` (plus ``air_jumps`` sauts en l'air).
+Le saut est indulgent : il part encore juste après avoir quitté un bord
+(:data:`COYOTE_TIME`) et quand on appuie juste avant d'atterrir
+(:data:`JUMP_BUFFER`) ; relâcher la touche pendant la montée l'écourte. Les
+clips ``jump`` (montée) et ``fall`` (chute) sont joués en l'air s'ils
+existent. Publie ``"entity.jumped"`` (entité) à chaque saut.
 """
 
 from __future__ import annotations
@@ -48,6 +58,16 @@ ROUTE_GIVE_UP = 0.75
 #: Marque au sol de la destination : largeur et couleur.
 MARK_WIDTH = 16.0
 MARK_COLOR = (255, 255, 255, 150)
+#: Hauteur de saut par défaut (pixels).
+DEFAULT_JUMP_HEIGHT = 72.0
+#: Plateforme : on peut encore sauter ce temps après avoir quitté le sol (s).
+COYOTE_TIME = 0.1
+#: Plateforme : une pression aussi tôt avant d'atterrir saute à l'atterrissage (s).
+JUMP_BUFFER = 0.12
+#: Plateforme : relâcher le saut pendant la montée garde cette part de la vitesse.
+JUMP_CUT = 0.45
+#: Plateforme : juste après un saut, le contact avec le sol est ignoré ce temps (s).
+GROUND_LOCK = 0.08
 
 
 @dataclass
@@ -70,6 +90,10 @@ class Actor:
         click_to_move: va où l'on clique (voir le module).
         route: points du monde qui restent à suivre jusqu'au clic.
         mark: marque au sol de la destination, ``None`` sans destination.
+        jump_height: plateforme : hauteur d'un saut (pixels).
+        air_jumps: plateforme : sauts permis en l'air avant d'atterrir.
+        grounded: plateforme : posé sur le sol pendant cette image.
+        jumps_left: plateforme : sauts en l'air qui restent.
     """
 
     entity: EntityData
@@ -86,6 +110,14 @@ class Actor:
     click_to_move: bool = False
     route: list[tuple[float, float]] = field(default_factory=list)
     mark: object | None = None
+    jump_height: float = DEFAULT_JUMP_HEIGHT
+    air_jumps: int = 0
+    grounded: bool = False
+    jumps_left: int = 0
+    _coyote: float = 0.0
+    _buffer: float = 0.0
+    _lock: float = 0.0
+    _rising: bool = False
     _best: float = math.inf
     _waiting: float = 0.0
 
@@ -187,6 +219,9 @@ class EntityManager(Manager):
                 actor.speed = float(controller.props.get("speed", DEFAULT_SPEED))
                 actor.iso_axes = bool(controller.props.get("iso_axes", False))
                 actor.click_to_move = bool(controller.props.get("click_to_move", False))
+                actor.jump_height = max(0.0, float(controller.props.get("jump_height",
+                                                                         DEFAULT_JUMP_HEIGHT)))
+                actor.air_jumps = max(0, int(controller.props.get("air_jumps", 0)))
             actor.drawable = create_sprite(self.engine, self, entity)
             actor.shadow = self._shadow(actor)
             self.actors.append(actor)
@@ -215,7 +250,81 @@ class EntityManager(Manager):
         self.stop_route(actor)
         self.actors.remove(actor)
 
+    def _platformer(self, actor: Actor) -> bool:
+        """Le joueur se pilote-t-il en plateforme (gravité, corps dynamique,
+        vue de côté) ?"""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None or getattr(getattr(self.engine, "world", None), "projection", None):
+            return False
+        body = physics.body_of(actor.entity)
+        return body is not None and body.dynamic and physics.gravity_of(actor.entity) > 0.0
+
+    def _drive_platformer(self, actor: Actor, dt: float) -> None:
+        """Plateforme : course, saut indulgent, saut écourté, clips en l'air."""
+        physics, inp = self.engine.physics, self.engine.input
+        dx = inp.axis()[0]
+        speed = actor.speed
+        if actor.boost_time > 0.0:
+            speed *= actor.boost
+            actor.boost_time -= dt
+            if actor.boost_time < 1e-6:
+                actor.boost_time = 0.0
+        dialog = getattr(self.engine, "dialog", None)
+        health = getattr(self.engine, "health", None)
+        stopped = ((dialog is not None and dialog.active)
+                   or (health is not None and health.is_dead(actor.entity)))
+        if stopped:
+            dx = 0.0
+        entity = actor.entity
+        actor._lock = max(0.0, actor._lock - dt)
+        actor.grounded = actor._lock == 0.0 and physics.on_ground(entity)
+        if actor.grounded:
+            actor._coyote, actor.jumps_left = COYOTE_TIME, actor.air_jumps
+        else:
+            actor._coyote = max(0.0, actor._coyote - dt)
+        if not stopped and inp.pressed("jump"):
+            actor._buffer = JUMP_BUFFER
+        else:
+            actor._buffer = max(0.0, actor._buffer - dt)
+        if actor._buffer > 0.0 and (actor._coyote > 0.0 or actor.jumps_left > 0):
+            if actor._coyote > 0.0:
+                actor._coyote = 0.0
+            else:
+                actor.jumps_left -= 1
+            gravity = physics.gravity_of(entity)
+            physics.jump(entity, math.sqrt(2.0 * gravity * actor.jump_height))
+            actor._buffer, actor._lock, actor._rising = 0.0, GROUND_LOCK, True
+            actor.grounded = False
+            self.engine.events.emit("entity.jumped", entity)
+        vy = physics.vertical_speed(entity)
+        if actor._rising and vy < 0.0 and not inp.is_down("jump"):
+            physics.set_vertical_speed(entity, vy * JUMP_CUT)   # touche lâchée : saut court
+            actor._rising = False
+        elif vy >= 0.0:
+            actor._rising = False
+        physics.set_run(entity, dx * speed)
+        actor.moving = dx != 0.0
+        if actor.moving:
+            actor.facing = "right" if dx > 0.0 else "left"
+        animation = getattr(self.engine, "animation", None)
+        actor.attacking = max(0.0, actor.attacking - dt)
+        if animation is None:
+            return
+        clip = "walk" if actor.moving else "idle"
+        if actor.attacking > 0.0:
+            clip = "attack"
+        elif not actor.grounded:
+            air = "jump" if vy < 0.0 else "fall"
+            if animation.has_clip(entity, air):
+                clip = air
+        animation.play(entity, clip, actor.facing,
+                       motion=(dx, 0.0) if actor.moving else None)
+
     def _drive(self, actor: Actor, dt: float) -> None:
+        if self._platformer(actor):
+            self.stop_route(actor)
+            self._drive_platformer(actor, dt)
+            return
         dx, dy = self.engine.input.axis()
         speed = actor.speed
         if actor.boost_time > 0.0:

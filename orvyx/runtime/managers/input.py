@@ -257,10 +257,11 @@ class InputManager(Manager):
 
     def users_of(self, name: str, *, besides: str | None = None) -> list[str]:
         """Actions du jeu liées à la touche ``name`` (sauf ``besides``) ; une action
-        des menus ne gêne pas une action du jeu (voir :data:`~orvyx.core.controls.MENU_ACTIONS`)."""
-        menu = besides in controls_format.MENU_ACTIONS
+        des menus ne gêne pas une action du jeu, ni deux actions compatibles
+        (voir :func:`~orvyx.core.controls.compatible`)."""
         return [a for a, c in self.controls.items() if a != besides and name in c.keys
-                and (a in controls_format.MENU_ACTIONS) == menu]
+                and not (controls_format.compatible(a, besides) if besides is not None
+                         else a in controls_format.MENU_ACTIONS)]
 
     def set_keys(self, action: str, names: list[str]) -> bool:
         """Choix du joueur : ``action`` se déclenche avec les touches ``names``.
@@ -317,6 +318,12 @@ class InputManager(Manager):
     def pressed(self, action: str) -> bool:
         """L'action vient-elle d'être déclenchée (une seule image) ?"""
         return action in self._down and action not in self._previous
+
+    def consume(self) -> None:
+        """Les actions déclenchées pendant cette image ont servi : :meth:`pressed`
+        ne les rend plus jusqu'à la prochaine pression (Espace qui ferme un menu
+        ou ouvre un dialogue ne fait pas aussi sauter le héros)."""
+        self._previous = self._previous | self._down
 
     def released(self, action: str) -> bool:
         """L'action vient-elle d'être relâchée (une seule image) ?"""

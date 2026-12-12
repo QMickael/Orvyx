@@ -21,10 +21,32 @@ Le joueur se déplace avec les flèches, ZQSD, WASD ou une manette, à la vitess
 de son « Contrôle du joueur ». Une « Animation » l'anime ; une « Caméra »
 principale le suit.
 
+### Jeu de plateforme
+
+Quand le projet active la **gravité** (lanceur ou **Jeu → Paramètres du
+jeu**) et que le joueur a un « Corps rigide » non statique, il se pilote
+comme dans un jeu de plateforme : les flèches ne règlent que sa course, la
+gravité le fait tomber, et l'action `jump` (Espace, A) le fait sauter. Dans
+son « Contrôle du joueur » :
+
+- **Hauteur du saut** : en pixels (72 par défaut), quelle que soit la gravité ;
+- **Sauts en l'air** : 1 pour un double saut, 0 par défaut.
+
+Le saut est indulgent, comme dans la plupart des jeux du genre : il part
+encore un dixième de seconde après avoir quitté un bord, et une pression juste
+avant d'atterrir saute dès l'atterrissage. Relâcher la touche pendant la
+montée donne un saut plus court. Le sol est tout ce sur quoi il est posé :
+murs de la carte (calque de collisions) et autres corps. Donner au joueur un
+« Frottement » nul évite qu'il reste collé aux murs.
+
+L'animation joue `jump` à la montée et `fall` à la chute, si la planche les
+a (sinon `walk` ou `idle`).
+
 ## Animations
 
 Le composant **Animation** choisit l'image affichée d'une entité selon ce
-qu'elle fait (`idle` immobile, `walk` en marche, `attack` en attaque) et la
+qu'elle fait (`idle` immobile, `walk` en marche, `attack` en attaque, `jump`
+et `fall` en l'air dans un [jeu de plateforme](#jeu-de-plateforme)) et la
 direction où elle regarde (`down`, `left`, `right`, `up`). Le joueur et les
 entités pilotées par l'IA le font d'eux-mêmes. Sa **planche** est :
 
@@ -494,6 +516,7 @@ Le jeu ne lit pas les touches mais des **actions**. Par défaut :
 | `confirm` | Entrée, Espace | A |
 | `cancel` | Retour arrière, X | B |
 | `attack` | J, C | X |
+| `jump` | Espace | A |
 | `inventory` | I, Tab | Y |
 | `quests` | L | Back |
 | `pause` | P, Échap | Start |
@@ -524,7 +547,10 @@ script, avec les événements `pressed:dash`, `held:dash` et `released:dash`.
 
 **Le joueur change ses touches** dans **Options → Commandes** : valider une
 ligne, puis appuyer sur la nouvelle touche (Échap annule). Une touche déjà
-prise par une autre action est refusée, avec un message.
+prise par une autre action est refusée, avec un message. Seules `confirm` et
+`jump` peuvent partager une touche : Espace parle à qui est à portée, sinon
+saute. Une pression qui ferme un menu ou ouvre un dialogue ne sert pas aussi
+au jeu.
 **Commandes par défaut** rend celles du jeu. Ses choix sont gardés dans ses
 réglages (voir plus bas), avec la langue et les volumes.
 
