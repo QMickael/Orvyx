@@ -454,6 +454,19 @@ class _Checker:
                         and not has_path(context.objects, str(props["path"])):
                     self.add(ERROR, path, here, "chemin de plateforme mobile introuvable dans "
                              f"les cartes : « {props['path']} »", ref)
+                elif component.type_id in ("Chest", "Lock"):
+                    item = str(props.get("item" if component.type_id == "Chest" else "key") or "")
+                    if item and item not in self.items:
+                        self.add(ERROR, path, here, f"objet inconnu « {item} »", ref)
+                    if component.type_id == "Chest" and props.get("actions"):
+                        for message in fmt.validate(props["actions"]):
+                            self.add(ERROR, path, here, f"actions : {message}", ref)
+                elif component.type_id == "Switch":
+                    if not props.get("variable"):
+                        self.add(WARNING, path, here, "interrupteur sans variable", ref)
+                    for key in ("actions_on", "actions_off"):
+                        for message in fmt.validate(props.get(key) or []):
+                            self.add(ERROR, path, here, f"{key} : {message}", ref)
                 elif component.type_id == "Wave" and context.objects is not None \
                         and str(props.get("arena") or "") not in context.objects:
                     self.add(ERROR, path, here, "arène de la vague introuvable dans les "

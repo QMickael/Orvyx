@@ -556,6 +556,22 @@ class PhysicsManager(Manager):
                 return True
         return False
 
+    def solid_in_box(self, x: float, y: float, half_width: float, half_height: float,
+                     ignore: tuple = ()) -> bool:
+        """Un mur ou un corps (pas un capteur, pas une entité de ``ignore``)
+        touche-t-il le rectangle centré sur ``(x, y)`` ? (Peut-on y pousser un bloc ?)"""
+        body = pymunk.Body(body_type=pymunk.Body.KINEMATIC)
+        body.position = (x, y)
+        box = pymunk.Poly.create_box(body, (2 * max(0.01, half_width), 2 * max(0.01, half_height)))
+        for info in self.space.shape_query(box):
+            collidable = self._shapes.get(info.shape)
+            if collidable is None or info.shape.sensor or collidable.kind == KIND_ZONE:
+                continue
+            if collidable.entity is not None and any(collidable.entity is e for e in ignore):
+                continue
+            return True
+        return False
+
     def collidables_at(self, x: float, y: float) -> list[Collidable]:
         """Ce qui se trouve au point ``(x, y)`` du monde."""
         found = []

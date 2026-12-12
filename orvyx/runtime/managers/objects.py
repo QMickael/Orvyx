@@ -53,6 +53,7 @@ class ObjectManager(Manager):
         """S'abonne au chargement des scènes."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", self._on_removed)
+        self.engine.events.subscribe("entity.added", self._add)
 
     def shutdown(self) -> None:
         """Retire les objets."""
@@ -83,12 +84,30 @@ class ObjectManager(Manager):
         """Objets portant ``tag``."""
         return [o for o in self.objects if o.has_tag(tag)]
 
+    def refresh(self, entity: EntityData) -> bool:
+        """Redessine l'objet ``entity`` (son image a changé : un coffre ouvert).
+
+        Returns:
+            ``False`` si ce n'est pas un objet de la scène.
+        """
+        obj = self.find(entity.uid)
+        if obj is None:
+            return False
+        if obj.drawable is not None:
+            obj.drawable.delete()
+        obj.drawable = create_sprite(self.engine, self, entity)
+        return True
+
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.clear()
         for entity in scene.all_entities():
-            if entity.get_component("TilemapRenderer") is not None or not roles.is_object(entity):
-                continue
-            self.objects.append(GameObject(entity, create_sprite(self.engine, self, entity)))
+            self._add(entity)
+
+    def _add(self, entity: EntityData) -> None:
+        if entity.get_component("TilemapRenderer") is not None or not roles.is_object(entity) \
+                or self.find(entity.uid) is not None:
+            return
+        self.objects.append(GameObject(entity, create_sprite(self.engine, self, entity)))
 
     def _on_removed(self, entity: EntityData) -> None:
         for obj in [o for o in self.objects if o.entity is entity]:

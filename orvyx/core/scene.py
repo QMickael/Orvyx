@@ -493,6 +493,54 @@ ComponentData.register_builtin("Mover", [
      ]},
 ])
 
+# Briques de donjon (PuzzleManager) : coffre, porte verrouillée, interrupteur, bloc.
+ComponentData.register_builtin("Chest", [
+    {"key": "item",  "label": QT_TRANSLATE_NOOP("Components", "Item inside"), "type": "str",
+     "default": "", "source": "item"},
+    {"key": "count", "label": QT_TRANSLATE_NOOP("Components", "Count"), "type": "int",
+     "default": 1, "min": 1},
+    {"key": "opened_image", "label": QT_TRANSLATE_NOOP("Components", "Image when open"),
+     "type": "asset", "default": "", "accept": "*.png"},
+    {"key": "actions", "label": QT_TRANSLATE_NOOP("Components", "Actions when opened"),
+     "type": "actions", "default": []},
+])
+
+ComponentData.register_builtin("Lock", [
+    {"key": "key",      "label": QT_TRANSLATE_NOOP("Components", "Key item"), "type": "str",
+     "default": "", "source": "item"},
+    {"key": "consume",  "label": QT_TRANSLATE_NOOP("Components", "Uses up the key"), "type": "bool",
+     "default": True},
+    {"key": "variable", "label": QT_TRANSLATE_NOOP("Components", "Opens when variable is true"),
+     "type": "str", "default": "", "source": "variable"},
+    {"key": "message",  "label": QT_TRANSLATE_NOOP("Components", "Message without the key"),
+     "type": "str", "default": "lock.locked"},
+])
+
+ComponentData.register_builtin("Switch", [
+    {"key": "variable", "label": QT_TRANSLATE_NOOP("Components", "Variable"), "type": "str",
+     "default": "", "source": "variable"},
+    {"key": "mode",     "label": QT_TRANSLATE_NOOP("Components", "Kind"), "type": "choice",
+     "default": "lever", "choices": [
+         ("lever", QT_TRANSLATE_NOOP("Components", "Lever (confirm toggles it)")),
+         ("plate", QT_TRANSLATE_NOOP("Components", "Pressure plate (on while pressed)")),
+     ]},
+    {"key": "on_image", "label": QT_TRANSLATE_NOOP("Components", "Image when on"),
+     "type": "asset", "default": "", "accept": "*.png"},
+    {"key": "actions_on",  "label": QT_TRANSLATE_NOOP("Components", "Actions when on"),
+     "type": "actions", "default": []},
+    {"key": "actions_off", "label": QT_TRANSLATE_NOOP("Components", "Actions when off"),
+     "type": "actions", "default": []},
+])
+
+ComponentData.register_builtin("Pushable", [
+    {"key": "step",  "label": QT_TRANSLATE_NOOP("Components", "Step (px)"), "type": "float",
+     "default": 16.0, "min": 1.0, "step": 1.0},
+    {"key": "speed", "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
+     "default": 64.0, "min": 1.0, "step": 8.0},
+    {"key": "push_time", "label": QT_TRANSLATE_NOOP("Components", "Push for (s)"), "type": "float",
+     "default": 0.25, "min": 0.0, "step": 0.05},
+])
+
 # Vague d'une arène (WaveManager) : l'entité attend hors du jeu que le joueur entre
 # dans la zone « arena » (propriété arene), puis arrive avec la vague « wave ».
 ComponentData.register_builtin("Wave", [
@@ -579,6 +627,10 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
     "Pickup":          QT_TRANSLATE_NOOP("Components", "Pickup"),
     "Wave":            QT_TRANSLATE_NOOP("Components", "Enemy wave"),
+    "Chest":           QT_TRANSLATE_NOOP("Components", "Chest"),
+    "Lock":            QT_TRANSLATE_NOOP("Components", "Locked door"),
+    "Switch":          QT_TRANSLATE_NOOP("Components", "Switch"),
+    "Pushable":        QT_TRANSLATE_NOOP("Components", "Pushable block"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)

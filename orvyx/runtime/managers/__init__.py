@@ -22,6 +22,7 @@ from orvyx.runtime.managers.particles import ParticleManager
 from orvyx.runtime.managers.physics import PhysicsManager
 from orvyx.runtime.managers.pickups import PickupManager
 from orvyx.runtime.managers.preferences import PreferencesManager
+from orvyx.runtime.managers.puzzles import PuzzleManager
 from orvyx.runtime.managers.quests import QuestManager
 from orvyx.runtime.managers.render import RenderManager
 from orvyx.runtime.managers.resources import ResourceManager
@@ -74,6 +75,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     CheckpointManager,
     PickupManager,
     WaveManager,
+    PuzzleManager,
     InventoryManager,
     QuestManager,
     ObjectManager,
@@ -90,7 +92,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CheckpointManager", "CollisionManager",
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
-    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "QuestManager",
+    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "PuzzleManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
     "WaveManager", "WeatherManager", "WorldManager",
