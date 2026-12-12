@@ -31,27 +31,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from orvyx.core import isometric
-from orvyx.core.animation_set import EXTENSION, Animation, AnimationSet
+from orvyx.core.animation_set import (  # noqa: F401 — CLIP_NAMES… : réexportés
+    CLIP_NAMES, DEFAULT_DIRECTIONS, EXTENSION, Animation, AnimationSet, parse_frames,
+)
 from orvyx.core.scene import EntityData
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
 
 log = logging.getLogger(__name__)
-
-#: Clips lus dans le composant Animation (nom du clip = nom de la propriété).
-CLIP_NAMES = ("idle", "walk", "attack", "attack2", "attack3", "jump", "fall", "guard", "hurt")
-DEFAULT_DIRECTIONS = ("down", "left", "right", "up")
-
-
-def parse_frames(text: str) -> list[int]:
-    """``"1, 2"`` → ``[1, 2]`` ; les valeurs invalides sont ignorées."""
-    frames = []
-    for part in str(text).replace(";", ",").split(","):
-        part = part.strip()
-        if part.lstrip("-").isdigit():
-            frames.append(int(part))
-    return frames
-
 
 @dataclass
 class AnimationState:
@@ -181,19 +168,8 @@ class AnimationManager(Manager):
         image = resources.image(path)
         if image is None:
             return None
-        directions = [d.strip().lower() for d in str(props.get("directions", "")).split(",") if d.strip()]
-        directions = directions or list(DEFAULT_DIRECTIONS)
-        try:
-            columns, rows = int(props.get("columns", 1)), int(props.get("rows", 1))
-            fps = float(props.get("fps", 8.0))
-        except (TypeError, ValueError):
-            columns, rows, fps = 1, 1, 8.0
-        clips = {name: parse_frames(props.get(name, "")) for name in CLIP_NAMES}
-        if not any(clips.values()):
-            clips["idle"] = [0]
-        animations = AnimationSet.from_grid(asset, (image.width, image.height), columns, rows,
-                                            directions, clips, fps)
-        return path, animations, directions[0]
+        animations, first = AnimationSet.from_component(props, asset, (image.width, image.height))
+        return path, animations, first
 
     def has_clip(self, entity: EntityData | str, clip: str) -> bool:
         """L'animation de ``entity`` a-t-elle un clip ``clip`` (avec des images) ?"""

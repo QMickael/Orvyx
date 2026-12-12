@@ -25,7 +25,7 @@ from orvyx.editor.ui.common.theme_manager import ThemeManager
 MISSING = {
     "pyte": QT_TRANSLATE_NOOP(
         "CodEd", "The terminal needs the “pyte” package, which is missing.\n"
-                 "Install it in Orvyx's environment:  pip install pyte"),
+                 "Install it in Orvyx's environment:  pip install \"orvyx[terminal]\""),
     "platform": QT_TRANSLATE_NOOP(
         "CodEd", "The terminal is not available on this system yet (it needs a POSIX "
                  "pseudo-terminal: Linux or macOS)."),

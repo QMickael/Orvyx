@@ -2,6 +2,8 @@
 
 import argparse
 
+import orvyx
+
 from orvyx.cli.commands.init import CLI_TEMPLATES
 
 def create_parser():
@@ -9,6 +11,7 @@ def create_parser():
     ``open``, ``doctor``, ``version``, ``clean``, ``example``.
     """
     parser = argparse.ArgumentParser(prog="orvyx")
+    parser.add_argument("--version", action="version", version=f"orvyx {orvyx.__version__}")
     sub = parser.add_subparsers(dest="cmd")
 
     # INIT

@@ -11,7 +11,7 @@ terminal.py — Le terminal de CodEd, sans widget : écran émulé et pseudo-ter
 * :func:`project_environment` : l'environnement du shell, avec
   l'environnement virtuel du projet activé s'il en a un.
 
-``pyte`` est une dépendance d'Orvyx ; s'il manque, :func:`missing_reason`
+``pyte`` vient avec l'extra ``terminal`` (``pip install "orvyx[terminal]"``) ; s'il manque, :func:`missing_reason`
 dit quoi installer au lieu de planter. Sous Windows (pas de pseudo-terminal
 POSIX), le terminal n'est pas encore disponible.
 """

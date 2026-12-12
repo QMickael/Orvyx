@@ -1,10 +1,8 @@
 """``orvyx version`` : affiche la version installée."""
 
-import importlib.metadata as m
+import orvyx
+
 
 def version_cmd():
-    """Affiche la version d'Orvyx (métadonnées du paquet)."""
-    try:
-        print(m.version("orvyx"))
-    except Exception:
-        print("❌ Version introuvable")
+    """Affiche la version d'Orvyx (``orvyx.__version__``, la source unique)."""
+    print(orvyx.__version__)

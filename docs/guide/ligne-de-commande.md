@@ -12,7 +12,7 @@ La commande `orvyx` est installée avec le paquet.
 | `orvyx clean PROJET` | supprime les dossiers `build/` et `dist/` |
 | `orvyx example [NOM [DOSSIER]]` | sans nom, liste les [exemples](../exemples.md) ; avec, copie l'exemple dans `DOSSIER/NOM` (dossier courant par défaut) |
 | `orvyx doctor` | vérifie l'installation |
-| `orvyx version` | affiche la version |
+| `orvyx version`, `orvyx --version` | affiche la version |
 | `orvyx export PROJET` | pas encore disponible (utiliser `build`) |
 
 `orvyx build` embarque le manifeste et les dossiers `assets/`, `scenes/`,

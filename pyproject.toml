@@ -1,54 +1,77 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "orvyx"
 dynamic = ["version"]   # lue dans orvyx/__init__.py (__version__)
-description = "A Python-native 2D game engine and editor"
+description = "A Python-native 2D game engine with a full editor: scenes, tilemaps (Tiled-compatible, isometric), pixel-art sprites, code, and playable example games."
 readme = "README.md"
-license = { text = "MIT" }
-authors = [{ name = "Mickael", email = "mickael.quetelard@gmail.com" }]
-keywords = ["game", "engine", "editor", "2d", "pyglet", "pymunk", "pyside6"]
+license = "MIT"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Mickael Quetelard", email = "mickael.quetelard@gmail.com" }]
+keywords = ["game", "game-engine", "game-editor", "2d", "gamedev", "tilemap", "isometric",
+            "pixel-art", "platformer", "pyglet", "pymunk", "pyside6"]
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: MacOS X",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Education",
+    "Natural Language :: English",
+    "Natural Language :: French",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Games/Entertainment",
+    "Topic :: Multimedia :: Graphics :: Editors",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 requires-python = ">=3.10"
+# Bornes hautes : la version majeure suivante peut casser l'API utilisée.
 dependencies = [
     # Éditeur (Qt)
-    "PySide6>=6.5",
-    "qtawesome>=1.3",
+    "PySide6>=6.5,<7",
+    "qtawesome>=1.3,<2",
     "qt-themes==0.4.1",
-    "platformdirs>=4.0",
+    "platformdirs>=4.0,<5",
     # Moteur / runtime
     # pyglet 3 n'existe qu'en préversion : version exacte, son API bouge encore.
     "pyglet==3.0.dev13",
     "pymunk>=7.0,<8",
     # Images (SpritEd)
-    "Pillow>=10.0",
-    "pygifsicle>=1.0",
+    "Pillow>=10.0,<13",
+    "pygifsicle>=1.0,<2",
     # CodEd : autocomplétion (LSP) et formatage.
     # [nodejs] embarque Node.js : sans lui, pyright tente de le télécharger
     # au premier lancement et le LSP échoue silencieusement.
-    "pyright[nodejs]>=1.1.409",
-    "ruff>=0.15.12",
-    # CodEd : terminal (émulateur xterm ; le pseudo-terminal est celui de POSIX).
-    "pyte>=0.8",
+    "pyright[nodejs]>=1.1.409,<2",
+    "ruff>=0.15.12,<1",
 ]
 
 [project.optional-dependencies]
+# Terminal intégré de CodEd (émulateur xterm ; pseudo-terminal POSIX : Linux, macOS).
+terminal = [
+    "pyte>=0.8,<0.9",
+]
+# Exécutable autonome d'un jeu (orvyx build).
 build = [
-    "pyinstaller>=6.0",
+    "pyinstaller>=6.0,<7",
+]
+# Documentation (mkdocs serve) : mêmes versions que docs/requirements.txt.
+docs = [
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.8.2",
+    "mkdocstrings==1.0.8",
+    "mkdocstrings-python==2.0.11",
 ]
 dev = [
+    "orvyx[terminal]",
     "build",
     "twine",
     "pytest",
@@ -56,12 +79,16 @@ dev = [
 
 [project.urls]
 Homepage = "https://orvyx.onrender.com"
-Repository = "https://github.com/QMickael/orvyx"
 Documentation = "https://orvyx.readthedocs.io"
+Repository = "https://github.com/QMickael/orvyx"
+Changelog = "https://github.com/QMickael/orvyx/blob/main/CHANGELOG.md"
 "Bug Tracker" = "https://github.com/QMickael/orvyx/issues"
 
 [project.scripts]
 orvyx = "orvyx.cli.main:main"
+
+[project.gui-scripts]
+orvyx-editor = "orvyx.editor.main:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "orvyx.__version__" }
@@ -77,6 +104,9 @@ orvyx = [
     "cli/templates/*.tpl",
     "examples/**/*",
 ]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["__pycache__/*", "*.pyc"]
 
 [tool.ruff.lint.pydocstyle]
 # Docstrings en style Google (Args:, Returns:, Raises:) ; textes en français.
