@@ -40,6 +40,18 @@ n'impose que la vitesse horizontale, la gravité fait le reste ;
 contact dont la normale pointe vers le bas). La chute est bornée à
 :data:`MAX_FALL_SPEED`.
 
+**Plateformes traversables** : un mur de carte dont la propriété
+``traversable`` (ou ``one_way``) est vraie ne bloque que ce qui arrive
+par-dessus : on le traverse en sautant par-dessous ou de côté, on s'y pose en
+retombant. :meth:`PhysicsManager.drop_through` laisse un corps qui s'y tient
+passer à travers, vers le bas.
+
+**Corps cinématiques mobiles** : :meth:`PhysicsManager.set_kinematic_velocity`
+fait avancer le corps d'une entité sans masse (plateforme mobile, voir
+:mod:`~orvyx.runtime.managers.movers`) ; sa position est recopiée dans
+l'entité. :meth:`PhysicsManager.ground_velocity` donne la vitesse de ce sur
+quoi un corps est posé, pour qu'il suive sa plateforme.
+
 Chaque forme renvoie à un :class:`Collidable` (:meth:`PhysicsManager.collidable`).
 """
 
@@ -69,6 +81,19 @@ MAX_FALL_SPEED = 900.0
 #: Un contact compte comme un sol si sa normale est au moins aussi verticale
 #: (cosinus de la pente la plus raide sur laquelle on tient : ~45°).
 GROUND_NORMAL = 0.7
+#: Type de collision pymunk des murs traversables.
+ONE_WAY_TYPE = 1
+#: Propriétés d'objet de carte qui rendent un mur traversable.
+ONE_WAY_KEYS = ("traversable", "one_way")
+#: Durée pendant laquelle un corps passe à travers les plateformes traversables (s).
+DROP_TIME = 0.25
+
+
+def _truthy(value) -> bool:
+    """Valeur de propriété Tiled vraie (``True``, ``"true"``, ``"oui"``, ``1``) ?"""
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes", "oui", "vrai")
+    return bool(value)
 
 #: Noms (casse ignorée) des calques d'objets qui bloquent.
 COLLISION_LAYER_NAMES = frozenset({"collision", "collisions", "colliders", "murs", "walls"})
@@ -142,6 +167,7 @@ class Collidable:
         map_object: l'objet de carte, ``None`` pour une entité.
         layer: nom du calque de l'objet de carte (``""`` pour une entité).
         sensor: capteur (détecte sans bloquer) ?
+        one_way: mur traversable (ne bloque que par-dessus) ?
     """
 
     kind: str
@@ -150,6 +176,7 @@ class Collidable:
     map_object: TilemapObject | None = None
     layer: str = ""
     sensor: bool = False
+    one_way: bool = False
 
     @property
     def properties(self) -> dict:
@@ -182,6 +209,8 @@ class PhysicsBody:
         gravity_scale: part de la gravité subie.
         push: vitesse d'un recul en cours (voir :meth:`PhysicsManager.knock`).
         push_time: temps qui reste au recul (secondes).
+        drop_time: temps pendant lequel il passe à travers les plateformes
+            traversables (secondes, :meth:`PhysicsManager.drop_through`).
     """
 
     entity: EntityData
@@ -193,11 +222,13 @@ class PhysicsBody:
     gravity_scale: float = 1.0
     push: tuple[float, float] = (0.0, 0.0)
     push_time: float = 0.0
+    drop_time: float = 0.0
 
     def _velocity(self, body, gravity, damping, dt) -> None:
         """Rappel pymunk : intègre la vitesse, puis impose le recul en cours,
         sinon :attr:`target`."""
         scale = self.gravity_scale
+        self.drop_time = max(0.0, self.drop_time - dt)
         pymunk.Body.update_velocity(body, (gravity[0] * scale, gravity[1] * scale), damping, dt)
         if self.push_time > 0.0:
             self.push_time -= dt
@@ -253,6 +284,8 @@ class PhysicsManager(Manager):
         self._accumulator = 0.0
         self.space = pymunk.Space()
         self.space.gravity = DEFAULT_GRAVITY if project.gravity_enabled else (0.0, 0.0)
+        self.space.on_collision(ONE_WAY_TYPE, None, begin=self._one_way_begin,
+                                pre_solve=self._one_way_pre_solve)
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("world.loaded", self._on_world_loaded)
         self.engine.events.subscribe("entity.removed", self._on_removed)
@@ -357,26 +390,90 @@ class PhysicsManager(Manager):
             return 0.0
         return float(self.space.gravity[1]) * body.gravity_scale
 
-    def on_ground(self, entity: EntityData) -> bool:
-        """``entity`` est-elle posée sur un mur ou un autre corps (contact du
-        dernier pas, normale vers le bas, capteurs exclus) ?"""
+    def supports(self, entity: EntityData) -> list[pymunk.Shape]:
+        """Formes sur lesquelles ``entity`` est posée (contacts du dernier pas,
+        normale vers le bas, capteurs et contacts ignorés exclus)."""
         body = self.body_of(entity)
         if body is None:
-            return False
-        found = False
+            return []
+        found: list[pymunk.Shape] = []
 
         def visit(arbiter) -> None:
-            nonlocal found
             a, b = arbiter.shapes
-            if a.sensor or b.sensor:
+            if a.sensor or b.sensor or not arbiter.process_collision:
                 return
-            normal = arbiter.normal                    # de la forme de ce corps vers l'autre
-            ny = normal.y if a.body is body.body else -normal.y
+            mine = a.body is body.body
+            normal = arbiter.normal                    # de la première forme vers l'autre
+            ny = normal.y if mine else -normal.y
             if ny >= GROUND_NORMAL:
-                found = True
+                found.append(b if mine else a)
 
         body.body.each_arbiter(visit)
         return found
+
+    def on_ground(self, entity: EntityData) -> bool:
+        """``entity`` est-elle posée sur un mur ou un autre corps (contact du
+        dernier pas, normale vers le bas, capteurs exclus) ?"""
+        return bool(self.supports(entity))
+
+    def ground_velocity(self, entity: EntityData) -> tuple[float, float]:
+        """Vitesse de ce sur quoi ``entity`` est posée (une plateforme mobile),
+        ``(0, 0)`` sur un sol immobile ou en l'air."""
+        for shape in self.supports(entity):
+            if shape.body.body_type == pymunk.Body.KINEMATIC:
+                vx, vy = shape.body.velocity
+                if (vx, vy) != (0.0, 0.0):
+                    return float(vx), float(vy)
+        return 0.0, 0.0
+
+    def drop_through(self, entity: EntityData) -> bool:
+        """Si ``entity`` se tient sur une plateforme traversable, la laisse
+        passer à travers vers le bas (pendant :data:`DROP_TIME`).
+
+        Returns:
+            ``False`` si elle n'est pas sur une plateforme traversable.
+        """
+        body = self.body_of(entity)
+        if body is None or not body.dynamic:
+            return False
+        if not any(s.collision_type == ONE_WAY_TYPE for s in self.supports(entity)):
+            return False
+        body.drop_time = DROP_TIME
+        return True
+
+    def set_kinematic_velocity(self, entity: EntityData, vx: float, vy: float) -> bool:
+        """Fait avancer le corps sans masse de ``entity`` à ``(vx, vy)`` pixels par
+        seconde ; la physique le déplace et recopie sa position dans l'entité.
+
+        Returns:
+            ``False`` si l'entité n'a pas de corps cinématique.
+        """
+        body = self.body_of(entity)
+        if body is None or body.dynamic:
+            return False
+        body.body.velocity = (float(vx), float(vy))
+        return True
+
+    # --- murs traversables (rappels pymunk) ------------------------------------
+
+    def _one_way_begin(self, arbiter, space, data) -> None:
+        """Un mur traversable ne bloque que ce qui arrive par-dessus en descendant."""
+        platform, other = arbiter.shapes
+        if other.sensor:
+            return
+        # Normale de la plateforme vers l'autre forme : vers le haut si elle est dessus.
+        if arbiter.normal.y > -GROUND_NORMAL or other.body.velocity.y < -1.0:
+            arbiter.process_collision = False
+        self._one_way_pre_solve(arbiter, space, data)
+
+    def _one_way_pre_solve(self, arbiter, space, data) -> None:
+        """Un corps qui descend à travers (:meth:`drop_through`) passe."""
+        collidable = self._shapes.get(arbiter.shapes[1])
+        if collidable is None or collidable.entity is None:
+            return
+        body = self.bodies.get(collidable.entity.uid)
+        if body is not None and body.drop_time > 0.0:
+            arbiter.process_collision = False
 
     def knock(self, entity: EntityData, vx: float, vy: float,
               duration: float = KNOCK_TIME) -> bool:
@@ -544,9 +641,10 @@ class PhysicsManager(Manager):
                     self.space.reindex_shapes_for_body(physics_body.body)
 
     def _write_back(self) -> None:
-        """Recopie la position des corps dynamiques dans leurs entités."""
+        """Recopie la position des corps dynamiques et des corps cinématiques
+        en mouvement dans leurs entités."""
         for physics_body in self.bodies.values():
-            if not physics_body.dynamic:
+            if not physics_body.dynamic and physics_body.body.velocity == (0.0, 0.0):
                 continue
             x, y = physics_body.body.position
             lx, ly = physics_body.last
@@ -615,10 +713,15 @@ class PhysicsManager(Manager):
         points = [to_world(px, py) for px, py in outline]
         kind = KIND_WALL if wall else KIND_ZONE
         collidable = Collidable(kind, obj.name, map_object=obj, layer=layer, sensor=not wall)
+        if wall:
+            props = collidable.properties
+            collidable.one_way = any(_truthy(props.get(k)) for k in ONE_WAY_KEYS)
         shapes = _static_shapes(self.space.static_body, points)
         for shape in shapes:
             shape.sensor = not wall
             shape.friction = WALL_FRICTION
+            if collidable.one_way:
+                shape.collision_type = ONE_WAY_TYPE
             self._shapes[shape] = collidable
         if shapes:
             self.space.add(*shapes)

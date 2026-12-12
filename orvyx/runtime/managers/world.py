@@ -389,6 +389,38 @@ class WorldManager(Manager):
         self.floors[entity.uid] = floor
         return floor
 
+    # --- objets des cartes ----------------------------------------------------
+
+    def find_object(self, name: str) -> tuple[LoadedMap, TilemapObject] | None:
+        """``(carte, objet)`` du premier objet nommé ``name``, ``None`` s'il n'y en a pas."""
+        for loaded in self.maps:
+            for layer in loaded.object_layers:
+                for obj in layer.objects:
+                    if obj.name == name:
+                        return loaded, obj
+        return None
+
+    def path_points(self, name: str) -> list[tuple[float, float]]:
+        """Points du monde d'un chemin nommé ``name`` (ronde, plateforme mobile) :
+        les sommets d'un polygone, sinon les points « nom 1 »,
+        « nom 2 »… dans l'ordre, sinon le centre de l'objet ``name`` seul."""
+        if not name:
+            return []
+        found = self.find_object(name)
+        if found is not None and found[1].outline():
+            loaded, obj = found
+            return [loaded.to_world(x, y) for x, y in obj.outline()]
+        numbered: list[tuple[int, tuple[float, float]]] = []
+        for loaded in self.maps:
+            for layer in loaded.object_layers:
+                for obj in layer.objects:
+                    rest = obj.name[len(name):].strip() if obj.name.startswith(name) else ""
+                    if rest.isdigit():
+                        numbered.append((int(rest), loaded.object_center(obj)))
+        if found is not None and not numbered:
+            return [found[0].object_center(found[1])]
+        return [point for _n, point in sorted(numbered)]
+
     # --- tuiles estompées ---------------------------------------------------
 
     def update(self, dt: float) -> None:

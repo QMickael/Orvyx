@@ -42,6 +42,28 @@ murs de la carte (calque de collisions) et autres corps. Donner au joueur un
 L'animation joue `jump` à la montée et `fall` à la chute, si la planche les
 a (sinon `walk` ou `idle`).
 
+Les murs dont la carte dit `traversable` sont des plateformes qu'on traverse
+par-dessous (voir [Murs, zones et portes](#murs-zones-et-portes-tilemaped)).
+
+### Plateformes mobiles
+
+Le composant **Plateforme mobile** fait aller et venir une entité seule, sans
+script :
+
+- **Chemin** : un polygone de la carte (ses sommets dans l'ordre), ou des
+  points nommés « Trajet 1 », « Trajet 2 »… (le champ vaut alors « Trajet »),
+  comme la ronde des IA. Elle part de sa position et va au premier point ;
+- sans chemin, **Distance X** et **Distance Y** : elle va de sa position à
+  cette distance, puis revient ;
+- **Vitesse** en pixels par seconde, **Pause** à chaque bout ;
+- **Au bout** : revenir par le même chemin, repartir du début, ou s'arrêter.
+
+Avec un collider (« Boîte de collision », sans « Corps rigide » ou avec un
+corps statique), c'est un mur qui bouge : le joueur posé dessus est emmené,
+qu'elle aille de côté, monte ou descende. Ses sous-entités (son image) la
+suivent. La [vérification du projet](editeur.md#verifier-le-projet) signale
+un chemin introuvable dans les cartes.
+
 ## Animations
 
 Le composant **Animation** choisit l'image affichée d'une entité selon ce
@@ -380,6 +402,11 @@ Ils se dessinent avec les outils d'objets de TileMapEd (voir le
 
 - Un calque d'objets nommé « Collisions » (ou avec la propriété `collision`)
   donne les murs. Le bord de la carte est un mur.
+- Un mur avec la propriété `traversable` (booléen vrai) est une **plateforme
+  traversable** : il ne bloque que ce qui arrive par-dessus. Dans un
+  [jeu de plateforme](#jeu-de-plateforme), on la traverse en sautant
+  par-dessous et on s'y pose en retombant ; bas + saut la fait traverser vers
+  le bas.
 - Les autres calques d'objets donnent des **zones** : on y entre sans être arrêté.
 - Une zone avec la propriété `cible` (fichier d'une scène) est une **porte** ;
   `arrivee` nomme l'objet de la carte d'arrivée où le joueur apparaît ;

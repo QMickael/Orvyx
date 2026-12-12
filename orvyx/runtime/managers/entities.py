@@ -31,6 +31,10 @@ Le saut est indulgent : il part encore juste après avoir quitté un bord
 (:data:`JUMP_BUFFER`) ; relâcher la touche pendant la montée l'écourte. Les
 clips ``jump`` (montée) et ``fall`` (chute) sont joués en l'air s'ils
 existent. Publie ``"entity.jumped"`` (entité) à chaque saut.
+
+Posé sur une plateforme mobile, il est emmené avec elle. Bas + saut sur une
+plateforme traversable le fait descendre à travers (voir
+:mod:`~orvyx.runtime.managers.physics`).
 """
 
 from __future__ import annotations
@@ -282,7 +286,10 @@ class EntityManager(Manager):
             actor._coyote, actor.jumps_left = COYOTE_TIME, actor.air_jumps
         else:
             actor._coyote = max(0.0, actor._coyote - dt)
-        if not stopped and inp.pressed("jump"):
+        if not stopped and inp.pressed("jump") and inp.axis()[1] > 0.5 \
+                and actor.grounded and physics.drop_through(entity):
+            actor.grounded, actor._coyote, actor._lock = False, 0.0, GROUND_LOCK   # il descend
+        elif not stopped and inp.pressed("jump"):
             actor._buffer = JUMP_BUFFER
         else:
             actor._buffer = max(0.0, actor._buffer - dt)
@@ -302,7 +309,12 @@ class EntityManager(Manager):
             actor._rising = False
         elif vy >= 0.0:
             actor._rising = False
-        physics.set_run(entity, dx * speed)
+        carried_x = 0.0
+        if actor.grounded:                               # emmené par sa plateforme
+            carried_x, carried_y = physics.ground_velocity(entity)
+            if carried_y != 0.0:
+                physics.set_vertical_speed(entity, carried_y)
+        physics.set_run(entity, dx * speed + carried_x)
         actor.moving = dx != 0.0
         if actor.moving:
             actor.facing = "right" if dx > 0.0 else "left"

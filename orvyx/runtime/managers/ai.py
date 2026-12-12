@@ -815,32 +815,12 @@ class AIManager(Manager):
 
     def _map_object(self, name: str):
         world = getattr(self.engine, "world", None)
-        for loaded in world.maps if world is not None else ():
-            for layer in loaded.object_layers:
-                for obj in layer.objects:
-                    if obj.name == name:
-                        return loaded, obj
-        return None
+        return world.find_object(name) if world is not None else None
 
     def _path(self, name: str) -> list[tuple[float, float]]:
-        """Points d'une ronde : sommets d'un polygone, ou points « nom 1 », « nom 2 »…"""
-        if not name:
-            return []
-        found = self._map_object(name)
-        if found is not None and found[1].outline():
-            loaded, obj = found
-            return [loaded.to_world(x, y) for x, y in obj.outline()]
-        numbered: list[tuple[int, tuple[float, float]]] = []
+        """Points d'une ronde (voir :meth:`~.world.WorldManager.path_points`)."""
         world = getattr(self.engine, "world", None)
-        for loaded in world.maps if world is not None else ():
-            for layer in loaded.object_layers:
-                for obj in layer.objects:
-                    rest = obj.name[len(name):].strip() if obj.name.startswith(name) else ""
-                    if rest.isdigit():
-                        numbered.append((int(rest), loaded.object_center(obj)))
-        if found is not None and not numbered:
-            return [found[0].object_center(found[1])]
-        return [point for _n, point in sorted(numbered)]
+        return world.path_points(name) if world is not None else []
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.brains.clear()
