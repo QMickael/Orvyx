@@ -187,3 +187,54 @@ def test_fenetre_agrandie(tmp_path, monkeypatch):
 def test_window_scale_borne():
     from orvyx.runtime.window import window_scale
     assert [window_scale(v) for v in (0, 1, 3, 9)] == [1, 1, 3, 4]
+
+
+# ── ScenEd, TileMapEd, SpritEd ──────────────────────────────────────────────
+
+def test_scened_suit_ses_reglages(window):
+    s, scened = window.app.settings, window.scene_editor_tab
+    canvas = scened._canvas
+    scened._toolbar.action("view.colliders").trigger()                # la barre d'outils…
+    assert s.get("scened.show_colliders") is False and not canvas._show_colliders   # …écrit le réglage
+    s.set("scened.show_colliders", True)                              # les Préférences…
+    assert scened._toolbar.action("view.colliders").isChecked() and canvas._show_colliders
+    s.update({"scened.grid_size": 16, "scened.grid_color": "#ff0000",
+              "scened.background": "#102030", "editor.wheel_zoom": "fast"})
+    assert canvas._grid_size == 16 and canvas._grid_pens()[0].red() == 255
+    assert canvas._background.name() == "#102030" and canvas.wheel_factor == 1.3
+
+
+def test_tilemaped_suit_ses_reglages(app):
+    from orvyx.editor.ui.tabs.tilemap_editor.tilemap_editor_tab import TilemapEditorTab
+    app.settings.update({"tilemap.default_tool": "fill", "tilemap.other_layers": 40,
+                         "editor.wheel_zoom": "slow"})
+    tab = TilemapEditorTab(app)
+    try:
+        assert tab._canvas._tool == "fill"
+        assert tab._canvas.other_layers_opacity == pytest.approx(0.4)
+        assert tab._canvas.wheel_factor == 1.07
+        app.settings.set("tilemap.other_layers", 100)
+        assert tab._canvas.other_layers_opacity == 1.0
+    finally:
+        tab.shutdown()
+
+
+def test_sprited_suit_ses_reglages(app):
+    from orvyx.editor.ui.tabs.sprite_editor.sprite_editor_tab import SpriteEditorTab
+    app.settings.update({"sprite.new_width": 24, "sprite.new_height": 12, "sprite.open_zoom": "4",
+                         "sprite.checker_size": 8, "sprite.favorites": 20})
+    tab = SpriteEditorTab(app)
+    try:
+        assert (tab._doc.width, tab._doc.height) == (24, 12)           # sprite de départ
+        assert tab._canvas.zoom == 4 and not tab._canvas.auto_fit       # zoom à l'ouverture
+        assert tab._canvas._checker_tile.width() == 16                  # deux cases de 8
+        assert len(tab.palette._btns) == 20
+        tab._grid_action.trigger()                                      # menu Affichage
+        assert app.settings.get("sprite.pixel_grid") is False and not tab._canvas._show_grid
+        app.settings.set("sprite.pixel_grid", True)
+        assert tab._grid_action.isChecked() and tab._canvas._show_grid
+        app.settings.set("sprite.open_zoom", "fit")
+        tab.create_sprite(8, 8)
+        assert tab._canvas.auto_fit
+    finally:
+        tab.shutdown()

@@ -94,10 +94,13 @@ class SpriteEditorTab(BaseEditorTab):
         self._ctx.on_pick    = self._on_color_picked
 
         # ── Document ──────────────────────────────────────────────────────────
-        self._doc = SpriteDocument.blank(16, 16, 1)
+        self._doc = SpriteDocument.blank(app.settings.get("sprite.new_width"),
+                                         app.settings.get("sprite.new_height"), 1)
         self._ctx.doc = self._doc
 
         self._setup_ui()
+        self._apply_settings()
+        app.settings.changed.connect(self._apply_settings)
         self._preview_win = PreviewWindow(parent=self)
         self._preview_win.visibility_changed.connect(
             lambda shown: self._toolbar.action("view.preview").setChecked(shown))
@@ -338,6 +341,7 @@ class SpriteEditorTab(BaseEditorTab):
         grid = self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Pixel grid"), self._toggle_pixel_grid,
                                  "G", checkable=True)
         grid.setChecked(self._canvas._show_grid)
+        self._grid_action = grid
         vm.addAction(grid)
         for action_id in ("view.tile_grid", "view.onion", "view.preview"):
             vm.addAction(tb.action(action_id))
@@ -573,14 +577,37 @@ class SpriteEditorTab(BaseEditorTab):
         self._canvas.zoom_fit()
 
     def _toggle_pixel_grid(self, checked: bool):
-        self._canvas.set_show_grid(checked)
+        self.app.settings.set("sprite.pixel_grid", bool(checked))      # SpritEd suit le réglage
+
+    #: Réglages de SpritEd suivis par l'éditeur.
+    SETTINGS = ("sprite.pixel_grid", "sprite.pixel_grid_color", "sprite.checker_size",
+                "sprite.checker_light", "sprite.checker_dark", "sprite.open_zoom", "sprite.favorites")
+
+    def _apply_settings(self, key: str = "", _value=None) -> None:
+        """Applique les réglages de SpritEd (``key`` : celui qui a changé ; vide : tous)."""
+        if key and key not in self.SETTINGS:
+            return
+        s = self.app.settings
+        self._canvas.set_show_grid(s.get("sprite.pixel_grid"))
+        action = getattr(self, "_grid_action", None)
+        if action is not None:
+            action.blockSignals(True)
+            action.setChecked(s.get("sprite.pixel_grid"))
+            action.blockSignals(False)
+        self._canvas.set_grid_color(s.get("sprite.pixel_grid_color"))
+        self._canvas.set_checker(s.get("sprite.checker_size"), s.get("sprite.checker_light"),
+                                 s.get("sprite.checker_dark"))
+        zoom = s.get("sprite.open_zoom")
+        self._canvas.open_zoom = None if zoom == "fit" else int(zoom)
+        self.palette.set_slot_count(s.get("sprite.favorites"))
 
     # ── File operations ───────────────────────────────────────────────────────
 
     def _new_sprite(self):
         if not self.maybe_save():
             return
-        dlg = NewSpriteDialog(self, width=self._doc.width, height=self._doc.height,
+        dlg = NewSpriteDialog(self, width=self.app.settings.get("sprite.new_width"),
+                              height=self.app.settings.get("sprite.new_height"),
                               frames=self._doc.frame_count, bg_color=self._ctx.bg_color)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return

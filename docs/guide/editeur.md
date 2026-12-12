@@ -592,7 +592,19 @@ explique les réglages qui le demandent.
   jeu) ; **montrer la console** au lancement ; **taille de la fenêtre du
   jeu** (× 1 à × 4) : la fenêtre est agrandie, les pixels restent nets, le
   jeu garde sa taille.
-- **TileMapEd**, **CodEd** : voir ces éditeurs.
+- **ScenEd** : grille (affichage, pas, couleur), aimant, colliders, caméras,
+  tous les noms — les mêmes que les boutons de sa barre d'outils, gardés
+  d'une session à l'autre —, fond autour de la scène.
+- **TileMapEd** : taille des tuiles d'une nouvelle carte, grille et sa
+  couleur, objets calés sur la grille, outil au démarrage, **opacité des
+  autres calques** (le calque qu'on modifie ressort).
+- **SpritEd** : taille d'un nouveau sprite, zoom à l'ouverture (remplir la
+  vue, ou × 1 à × 16), grille des pixels et sa couleur, damier de
+  transparence (taille, couleurs), nombre de couleurs favorites (10 à 40).
+- **CodEd** : voir cet éditeur.
+
+Le **zoom à la molette** (Général) règle la vitesse du zoom de ScenEd et de
+TileMapEd. Une couleur « Auto » suit le thème.
 
 ## Thèmes et langue
 

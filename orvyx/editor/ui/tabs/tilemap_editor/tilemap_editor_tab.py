@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 from orvyx.core.fileio import atomic_write_json
 from orvyx.core.tilemap import TilemapDocument
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
+from orvyx.editor.backend.settings import WHEEL_ZOOM
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.statusbar import OrvyxStatusBar
@@ -355,9 +356,11 @@ class TilemapEditorTab(BaseEditorTab):
         self._apply_show_grid(settings.get("tilemap.show_grid"))
         self._canvas.set_grid_color(settings.get("tilemap.grid_color"))
         self._apply_snap(settings.get("tilemap.snap"))
+        for key in ("tilemap.other_layers", "editor.wheel_zoom"):
+            self._on_setting_changed(key, settings.get(key))
         settings.changed.connect(self._on_setting_changed)
 
-        self._select_tool(TOOL_PENCIL, emit=False)
+        self._select_tool(settings.get("tilemap.default_tool"), emit=False)
         self._build_menu()
         self._refresh_undo_redo()
         self.apply_theme()
@@ -524,6 +527,10 @@ class TilemapEditorTab(BaseEditorTab):
             self._apply_show_grid(value)
         elif key == "tilemap.grid_color":
             self._canvas.set_grid_color(value)
+        elif key == "tilemap.other_layers":
+            self._canvas.set_other_layers_opacity(value / 100)
+        elif key == "editor.wheel_zoom":
+            self._canvas.wheel_factor = WHEEL_ZOOM.get(value, WHEEL_ZOOM["normal"])
 
     # ══════════════════════════════════════════════════════════════════════
     #  DOCUMENT
