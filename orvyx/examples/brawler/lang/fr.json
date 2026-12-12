@@ -1,0 +1,10 @@
+{
+  "language": "Français",
+  "texts": {
+    "hud.score": "SCORE {score}",
+    "hud.go": "GO →",
+    "victory.title": "La rue est à toi !",
+    "victory.score": "Score : {score}",
+    "victory.again": "Rejouer"
+  }
+}

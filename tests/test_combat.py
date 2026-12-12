@@ -232,3 +232,19 @@ def test_l_action_attack(tmp_path):
     engine.update(1 / 60)
     engine.actions.run([{"action": "attack", "facing": "left"}], entity=brute)
     assert _vie(heros) == 9
+
+
+def test_un_boss_imperturbable(tmp_path):
+    boss = _brute("Boss", 113, 100, poursuite=False, windup=0.3)
+    boss.get_component("Health").props["steady"] = True
+    root = _projet(tmp_path, [_guerrier(100, 100, stun=0.5), boss])
+    engine = _engine(root)
+    heros, boss = _entite(engine, "Héros"), _entite(engine, "Boss")
+    engine.update(1 / 60)
+    _regarder(engine, heros, "right")
+    engine.health.attack(boss, "left")
+    _appuyer(engine)                                                 # touché, mais il continue
+    assert _vie(boss) == 9 and not engine.health.is_stunned(boss)
+    assert engine.health.is_winding_up(boss)
+    _tick(engine, 0.4)
+    assert _vie(heros) == 9                                          # son coup est parti

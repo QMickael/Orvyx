@@ -322,6 +322,10 @@ Pour un jeu de combat (beat'em up), quelques réglages en plus :
 - **Tremblement à l'impact** : la caméra tremble de ces pixels quand le coup
   touche.
 
+Une entité **Imperturbable** (réglage de sa Vie, pour un boss) n'est ni
+sonnée ni interrompue dans son armement par les coups, et recule à peine :
+il faut parer ses coups (la garde) au lieu de les empêcher.
+
 **Un ennemi qui frappe** : donnez-lui une Attaque qui blesse le joueur et un
 Cerveau qui le poursuit. Au lieu de lui courir dessus, il se place à côté de
 lui, à sa hauteur, le regarde et frappe à chaque fin de recharge. L'action
@@ -398,6 +402,27 @@ Un script peut aussi faire entrer une entité en cours de partie :
 `engine.add_entity(entité)` (un renfort, un projectile). Elle est prise en
 charge comme celles de la scène : image et animation, corps, Cerveau, vie,
 dégâts, attaque, objet à ramasser.
+
+### La démo « Baston ! »
+
+Orvyx est livré avec une démo de beat'em up, dans le dossier
+`orvyx/examples/brawler` du paquet installé : une rue, trois arènes et leurs
+vagues, trois sortes d'ennemis et un boss. Tout y est fait avec les
+composants du moteur, sans script :
+
+- le héros : Contrôle du joueur avec la garde, Attaque en suite de trois
+  coups, Vie, une caméra qui le suit ;
+- le **Voyou** arme ses coups (on peut l'interrompre) ; le **Rapide** a un
+  Cerveau à deux états : il recule quand on le touche (`health.hit`), puis
+  revient (minuteur) ; le **Boss** est imperturbable et passe en « Furie »
+  sous la moitié de sa vie (`health_below`), plus vite, en faisant trembler
+  l'écran ;
+- les arènes et les vagues (composant Vague d'ennemis), le score (actions à
+  la mort), « GO → » quand une arène s'ouvre (une variable, et la condition
+  `if` d'un texte du HUD), la vie du boss au HUD (élément `bar`).
+
+Ses images sont dessinées par l'outil `tools/examples/brawler.py` du dépôt,
+qui écrit aussi la carte et la scène.
 
 ### Pièges et points de reprise
 
