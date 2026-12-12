@@ -10,6 +10,7 @@ La commande `orvyx` est installée avec le paquet.
 | `orvyx check PROJET` | vérifie les références du projet (scènes, images, sons, dialogues, menus, objets de carte, actions, scripts) et écrit les problèmes ; code 1 s'il y a une erreur |
 | `orvyx build PROJET` | construit un exécutable autonome dans `PROJET/dist/` (PyInstaller : `pip install "orvyx[build]"`) |
 | `orvyx clean PROJET` | supprime les dossiers `build/` et `dist/` |
+| `orvyx example [NOM [DOSSIER]]` | sans nom, liste les [exemples](../exemples.md) ; avec, copie l'exemple dans `DOSSIER/NOM` (dossier courant par défaut) |
 | `orvyx doctor` | vérifie l'installation |
 | `orvyx version` | affiche la version |
 | `orvyx export PROJET` | pas encore disponible (utiliser `build`) |

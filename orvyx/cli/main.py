@@ -10,6 +10,7 @@ from orvyx.cli.commands.open import open_cmd
 from orvyx.cli.commands.doctor import doctor_cmd
 from orvyx.cli.commands.version import version_cmd
 from orvyx.cli.commands.clean import clean_cmd
+from orvyx.cli.commands.example import example_cmd
 
 def main():
     """Lit les arguments et lance la sous-commande demandée (sans sous-commande : aide)."""
@@ -34,6 +35,8 @@ def main():
             version_cmd()
         case "clean":
             clean_cmd(args.project)
+        case "example":
+            example_cmd(args.name, args.destination)
         case _:
             parser.print_help()
 

@@ -6,7 +6,7 @@ from orvyx.cli.commands.init import CLI_TEMPLATES
 
 def create_parser():
     """Analyseur des arguments : ``init``, ``run``, ``check``, ``build``, ``export``,
-    ``open``, ``doctor``, ``version``, ``clean``.
+    ``open``, ``doctor``, ``version``, ``clean``, ``example``.
     """
     parser = argparse.ArgumentParser(prog="orvyx")
     sub = parser.add_subparsers(dest="cmd")
@@ -47,5 +47,10 @@ def create_parser():
     # CLEAN
     p_clean = sub.add_parser("clean")
     p_clean.add_argument("project")
+
+    # EXAMPLE
+    p_example = sub.add_parser("example", help="liste les exemples livrés, ou en copie un")
+    p_example.add_argument("name", nargs="?", default=None)
+    p_example.add_argument("destination", nargs="?", default=".")
 
     return parser

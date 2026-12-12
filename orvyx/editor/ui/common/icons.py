@@ -152,6 +152,7 @@ ICONS: dict[str, str] = {
     "project":            "fa5s.gamepad",
     "project.new":        "fa5s.folder-plus",
     "project.missing":    "fa5s.exclamation-triangle",
+    "project.examples":   "fa5s.star",
     "template.empty":     "fa5s.file",
     "template.platformer": "fa5s.running",
     "template.top_down":  "fa5s.map",

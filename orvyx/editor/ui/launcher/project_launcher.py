@@ -9,12 +9,14 @@ d'Unity Hub : choisir ou créer un projet avant d'ouvrir l'éditeur.
         ...   # app.project_manager est ouvert (ou l'utilisateur a choisi
               # de continuer sans projet : launcher.continued_without_project)
 
-Deux pages :
+Trois pages :
 
 * **Projets récents** (``app.project_manager.recent_projects()``) : recherche,
-  Nouveau / Ouvrir / Retirer de la liste ; un projet dont le manifeste a
-  disparu est signalé et ne peut pas être ouvert ;
-* **Nouveau projet** : :class:`ProjectForm`.
+  Nouveau / Exemples / Ouvrir / Retirer de la liste ; un projet dont le
+  manifeste a disparu est signalé et ne peut pas être ouvert ;
+* **Nouveau projet** : :class:`ProjectForm` ;
+* **Exemples** : les démos livrées (:mod:`orvyx.core.examples`) ; « Copier et
+  ouvrir » en fait une copie dans un dossier choisi, puis l'ouvre.
 
 Le dialogue est accepté dès qu'un projet est ouvert ou créé.
 """
@@ -29,6 +31,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from orvyx.core.examples import copy_example, list_examples
 from orvyx.editor.backend.constants import APP_NAME, APP_VERSION
 from orvyx.editor.i18n import translate
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
@@ -38,7 +41,8 @@ PATH_ROLE = Qt.ItemDataRole.UserRole          # manifeste .orvyx de l'entrée
 MISSING_ROLE = Qt.ItemDataRole.UserRole + 1   # True si le manifeste a disparu
 SEARCH_ROLE = Qt.ItemDataRole.UserRole + 2    # texte cherché : nom et chemin
 
-PAGE_RECENT, PAGE_CREATE = 0, 1
+PAGE_RECENT, PAGE_CREATE, PAGE_EXAMPLES = 0, 1, 2
+EXAMPLE_ROLE = Qt.ItemDataRole.UserRole + 3   # nom (dossier) d'un exemple
 
 
 def format_date(iso: str) -> str:
@@ -79,6 +83,29 @@ class _RecentRow(QWidget):
         lay.addWidget(self.date_label)
 
 
+class _ExampleRow(QWidget):
+    """Ligne d'un exemple : titre du jeu, ce qu'il montre."""
+
+    def __init__(self, example, theme, parent: QWidget | None = None):
+        super().__init__(parent)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(Spacing.MD, Spacing.SM, Spacing.MD, Spacing.SM)
+        lay.setSpacing(Spacing.MD)
+        icon = QLabel()
+        icon.setPixmap(theme.icons.pixmap("project.examples", Metrics.ICON_LG, "accent"))
+        lay.addWidget(icon)
+        text = QVBoxLayout()
+        text.setSpacing(Spacing.XS)
+        self.title_label = QLabel(example.title)
+        self.title_label.setFont(theme.get_font("ui.bold"))
+        self.description_label = QLabel(translate("Examples", example.description))
+        self.description_label.setWordWrap(True)
+        self.description_label.setStyleSheet(f"color: {theme.get_css('text.secondary')};")
+        text.addWidget(self.title_label)
+        text.addWidget(self.description_label)
+        lay.addLayout(text, 1)
+
+
 class ProjectLauncher(QDialog):
     """Args:
         app: ``OrvyxApp``.
@@ -107,6 +134,7 @@ class ProjectLauncher(QDialog):
         self.pages = QStackedWidget()
         self.pages.addWidget(self._build_recent_page())
         self.pages.addWidget(self._build_create_page())
+        self.pages.addWidget(self._build_examples_page())
         layout.addWidget(self.pages, 1)
 
         self.status_label = QLabel()                 # erreurs (ouverture, création)
@@ -143,6 +171,21 @@ class ProjectLauncher(QDialog):
         btn.clicked.connect(slot)
         return btn
 
+    def _style_list(self, widget: QListWidget) -> None:
+        """Liste du lanceur : cadre arrondi, survol et sélection discrets."""
+        name = widget.objectName()
+        widget.setStyleSheet(f"""
+            QListWidget#{name} {{
+                background: {self.theme.get_css('surface')};
+                border: {Metrics.BORDER}px solid {self.theme.get_css('border')};
+                border-radius: {Metrics.RADIUS}px;
+            }}
+            QListWidget#{name}::item:hover {{ background: {self.theme.get_css('surface.hover')}; }}
+            QListWidget#{name}::item:selected {{
+                background: {self.theme.get_css('accent.soft')};
+            }}
+        """)
+
     def _build_recent_page(self) -> QWidget:
         page = QWidget()
         lay = QVBoxLayout(page)
@@ -159,27 +202,19 @@ class ProjectLauncher(QDialog):
         bar.addWidget(self.search_input, 1)
         self.new_btn = self._button(translate("ProjectLauncher", "New"),
                                     "project.new", self.show_create)
+        self.examples_btn = self._button(translate("ProjectLauncher", "Examples"),
+                                         "project.examples", self.show_examples)
         self.import_btn = self._button(translate("ProjectLauncher", "Open…"),
                                        "file.open", self._browse_project)
         self.remove_btn = self._button(translate("ProjectLauncher", "Remove from list"),
                                        "edit.delete", self.remove_selected)
-        for b in (self.new_btn, self.import_btn, self.remove_btn):
+        for b in (self.new_btn, self.examples_btn, self.import_btn, self.remove_btn):
             bar.addWidget(b)
         lay.addLayout(bar)
 
         self.recent_list = QListWidget()
         self.recent_list.setObjectName("recentProjects")
-        self.recent_list.setStyleSheet(f"""
-            QListWidget#recentProjects {{
-                background: {self.theme.get_css('surface')};
-                border: {Metrics.BORDER}px solid {self.theme.get_css('border')};
-                border-radius: {Metrics.RADIUS}px;
-            }}
-            QListWidget#recentProjects::item:hover {{ background: {self.theme.get_css('surface.hover')}; }}
-            QListWidget#recentProjects::item:selected {{
-                background: {self.theme.get_css('accent.soft')};
-            }}
-        """)
+        self._style_list(self.recent_list)
         self.recent_list.itemDoubleClicked.connect(lambda _item: self.open_selected())
         self.recent_list.currentItemChanged.connect(lambda *_: self._update_buttons())
         QShortcut(QKeySequence(QKeySequence.StandardKey.Delete), self.recent_list,
@@ -241,6 +276,48 @@ class ProjectLauncher(QDialog):
         lay.addLayout(bottom)
         return page
 
+    def _build_examples_page(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(Spacing.MD)
+        title = QLabel(translate("ProjectLauncher", "Examples"))
+        title.setFont(self.theme.get_font("title"))
+        lay.addWidget(title)
+        hint = QLabel(translate("ProjectLauncher", "Games made with Orvyx, without game scripts. "
+                                "Copy one into a folder of your choice to play it (F5) and see "
+                                "how it is made."))
+        hint.setWordWrap(True)
+        hint.setStyleSheet(f"color: {self.theme.get_css('text.secondary')};")
+        lay.addWidget(hint)
+
+        self.examples_list = QListWidget()
+        self.examples_list.setObjectName("examples")
+        self._style_list(self.examples_list)
+        for example in list_examples():
+            item = QListWidgetItem()
+            item.setData(EXAMPLE_ROLE, example.name)
+            row = _ExampleRow(example, self.theme)
+            item.setSizeHint(row.sizeHint())
+            self.examples_list.addItem(item)
+            self.examples_list.setItemWidget(item, row)
+        if self.examples_list.count():
+            self.examples_list.setCurrentRow(0)
+        self.examples_list.itemDoubleClicked.connect(lambda _item: self.copy_selected_example())
+        lay.addWidget(self.examples_list, 1)
+
+        bottom = QHBoxLayout()
+        back = QPushButton(self.theme.get_icon("nav.prev"), translate("ProjectLauncher", "Back"))
+        back.setAutoDefault(False)
+        back.clicked.connect(self.show_recent)
+        bottom.addWidget(back)
+        bottom.addStretch()
+        self.copy_example_btn = QPushButton(translate("ProjectLauncher", "Copy and open…"))
+        self.copy_example_btn.clicked.connect(self.copy_selected_example)
+        bottom.addWidget(self.copy_example_btn)
+        lay.addLayout(bottom)
+        return page
+
     # ── Pages ─────────────────────────────────────────────────────────────
 
     def show_recent(self) -> None:
@@ -256,6 +333,13 @@ class ProjectLauncher(QDialog):
         self.pages.setCurrentIndex(PAGE_CREATE)
         self.create_btn.setDefault(True)
         self.form.name_input.setFocus()
+
+    def show_examples(self) -> None:
+        """Affiche la page des exemples."""
+        self._clear_status()
+        self.pages.setCurrentIndex(PAGE_EXAMPLES)
+        self.copy_example_btn.setDefault(True)
+        self.examples_list.setFocus()
 
     # ── Liste des projets récents ─────────────────────────────────────────
 
@@ -363,6 +447,30 @@ class ProjectLauncher(QDialog):
             self._show_status(translate("ProjectLauncher", "Could not create the project:\n{error}").format(error=e))
             return
         self.accept()
+
+    def selected_example(self) -> str | None:
+        """Nom de l'exemple sélectionné (``None`` : aucun)."""
+        item = self.examples_list.currentItem()
+        return item.data(EXAMPLE_ROLE) if item is not None else None
+
+    def copy_selected_example(self, folder: str | None = None) -> None:
+        """Copie l'exemple sélectionné dans ``folder`` (demandé s'il manque),
+        puis ouvre la copie et ferme le lanceur (erreur : message)."""
+        name = self.selected_example()
+        if name is None:
+            return
+        if not folder:
+            folder = self.app.file_manager.choose_dir(
+                self, translate("ProjectLauncher", "Copy the example into…"), kind="project")
+        if not folder:
+            return
+        try:
+            target = copy_example(name, folder)
+        except (OSError, KeyError) as e:
+            self._show_status(translate("ProjectLauncher", "Could not copy the example:\n{error}")
+                              .format(error=e))
+            return
+        self._open(str(target))
 
     def _skip(self) -> None:
         self.continued_without_project = self.startup
