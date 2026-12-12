@@ -41,7 +41,12 @@ Les valeurs par défaut du menu (``size``, ``color``, ``selected_color``,
 
 Les textes sont traduits par la langue du jeu (une clé de ``texts``, ou le
 texte lui-même) ; ``{title}`` est le titre du jeu, ``{value}`` la valeur d'un
-curseur, d'une case ou d'un choix. ``if`` n'affiche l'élément que si la
+curseur, d'une case ou d'un choix, ``{nom}`` la variable de partie ``nom``
+(0 si elle n'existe pas encore).
+
+Le menu ``hud`` (``menus/hud.json``), s'il existe, est dessiné par-dessus le
+jeu (voir :mod:`orvyx.runtime.managers.ui`) ; ``"health_bar": false`` y cache
+la barre de vie. ``if`` n'affiche l'élément que si la
 condition est vraie (``{"check": "saved"}`` : une sauvegarde existe).
 ``order`` change l'ordre de navigation au clavier et à la manette.
 """
@@ -70,7 +75,7 @@ ANCHORS: dict[str, tuple[float, float]] = {
 
 #: Réglages d'un menu et de ses éléments.
 MENU_KEYS = ("name", "background", "opaque", "pauses_game", "back", "close_on_pause", "flow",
-             "elements", "size", "color", "selected_color", "font")
+             "elements", "size", "color", "selected_color", "font", "health_bar")
 ELEMENT_KEYS = ("type", "id", "text", "image", "action", "value", "anchor", "x", "y", "width",
                 "height", "size", "color", "selected_color", "font", "if", "order", "margin",
                 "after", "hide_if_failed", "step")

@@ -154,14 +154,18 @@ def builtin_text(key: str, language: str = FALLBACK, **values) -> str:
     return _format(text, values)
 
 
-def _format(text: str, values: dict) -> str:
+def format_text(text: str, values) -> str:
+    """``text`` avec ses ``{nom}`` remplacés par ``values`` (un dict, ou une
+    table qui donne une valeur par défaut) ; mal formé : ``text`` tel quel."""
     if not values:
         return text
     try:
-        return text.format(**values)
+        return text.format_map(values)          # un dict à valeur par défaut est accepté
     except (KeyError, IndexError, ValueError):
         log.warning("Texte mal formé : %r", text)
         return text
 
 
-__all__ = ["BUILTIN_TEXTS", "FALLBACK", "builtin_text"]
+_format = format_text
+
+__all__ = ["BUILTIN_TEXTS", "FALLBACK", "builtin_text", "format_text"]

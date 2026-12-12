@@ -2,6 +2,11 @@
 
 - **Barre de vie** : en haut à gauche, si le joueur a un composant ``Health``
   (``current`` sur ``maximum``) ; elle suit sa valeur à chaque image.
+- **HUD du projet** : si le projet a un menu ``menus/hud.json``, ses textes
+  et ses images sont dessinés par-dessus le jeu, sans le mettre en pause ni
+  prendre les touches. Ses textes citent les variables de la partie
+  (``"Pièces : {pieces}"``) et sont mis à jour quand elles changent ;
+  ``"health_bar": false`` y cache la barre de vie.
 - **Notifications** : messages courts en haut au centre (« Nouvelle quête :
   … »), :meth:`UIManager.notify` ; chacun reste :data:`NOTE_TIME` secondes.
 - **Menus** : le menu de l'écran du dessus (voir :mod:`.screens` et
@@ -33,6 +38,8 @@ BAR_MARGIN, BAR_WIDTH, BAR_HEIGHT = 16, 200, 18
 
 #: Calques de l'interface.
 HUD_LAYER, MENU_LAYER = 0, 10
+#: Nom du menu dessiné par-dessus le jeu (``menus/hud.json``).
+HUD_MENU = "hud"
 
 #: Notifications : durée (secondes), taille du texte, marge intérieure, écart.
 NOTE_TIME, NOTE_SIZE, NOTE_PADDING, NOTE_GAP = 3.0, 14, 8, 6
@@ -69,11 +76,17 @@ class UIManager(Manager):
         self.notes: list[list] = []
         self._notes = object()
         self._notes_key = None
+        #: Éléments du HUD du projet, placés (vide : pas de HUD).
+        self.hud_placed: list[menus.Placed] = []
+        self._overlay: MenuScreen | None = None
+        self._overlay_owner = object()
+        self._overlay_key = None
 
     def update(self, dt: float) -> None:
         """Met la barre de vie, les notifications et le menu à jour."""
         size = self.engine.view_size
         self._update_hud(size)
+        self._update_overlay(size)
         self._update_notes(dt, size)
         self._update_menu(size)
 
@@ -114,6 +127,8 @@ class UIManager(Manager):
             render.remove_owner(self._hud)
             render.remove_owner(self._menu)
             render.remove_owner(self._notes)
+            render.remove_owner(self._overlay_owner)
+        self._overlay, self._overlay_key, self.hud_placed = None, None, []
         self._menu_key = self._hud_size = self._notes_key = None
         self.notes = []
         self._bar = self._fill = self._label = None
@@ -136,7 +151,9 @@ class UIManager(Manager):
         render = self.engine.render
         health = self._player_health()
         top = getattr(getattr(self.engine, "screens", None), "top", None)
-        visible = health is not None and not (top is not None and top.opaque)
+        hud = getattr(getattr(self.engine, "screens", None), "menus", {}).get(HUD_MENU)
+        hidden = isinstance(hud, dict) and hud.get("health_bar") is False
+        visible = health is not None and not hidden and not (top is not None and top.opaque)
         if self._bar is None or size != self._hud_size:
             render.remove_owner(self._hud)
             m, w, h = BAR_MARGIN, BAR_WIDTH, BAR_HEIGHT
@@ -157,6 +174,43 @@ class UIManager(Manager):
             text = (language.text("hud.health", current=current, maximum=maximum)
                     if language is not None else f"{current} / {maximum}")
             self._label.set(text=text)
+
+    # --- HUD du projet ------------------------------------------------------
+
+    def _update_overlay(self, size) -> None:
+        """Dessine le menu ``hud`` du projet par-dessus le jeu (voir le module)."""
+        screens = getattr(self.engine, "screens", None)
+        render = self.engine.render
+        if screens is None or HUD_MENU not in screens.menus:
+            if self._overlay_key is not None:
+                render.remove_owner(self._overlay_owner)
+            self._overlay, self._overlay_key, self.hud_placed = None, None, []
+            return
+        if self._overlay is None:
+            self._overlay = MenuScreen(screens, HUD_MENU)
+        else:
+            self._overlay.refresh()                       # conditions « if »
+        overlay = self._overlay
+        top = screens.top
+        visible = not (top is not None and top.opaque)
+        shown = [(i, e, overlay.label(i)) for i, e in overlay.shown]
+        key = (tuple(label for _i, _e, label in shown), tuple(i for i, _e, _l in shown),
+               size, visible)
+        if key == self._overlay_key:
+            return
+        self._overlay_key = key
+        render.remove_owner(self._overlay_owner)
+        if not visible:
+            self.hud_placed = []
+            return
+        resources = self.engine.resources
+        self.hud_placed = menus.layout(
+            overlay.menu, shown, size,
+            lambda text, font_size, font: render.measure_text(text, font_size, 0, font),
+            lambda path: render.image_size(resources.resolve(path)))
+        for placed in self.hud_placed:
+            self._draw_element(overlay.menu, placed, False, overlay,
+                               owner=self._overlay_owner, layer=HUD_LAYER + 3)
 
     # --- menus ------------------------------------------------------------
 
@@ -201,10 +255,11 @@ class UIManager(Manager):
                                 width, height, layer=MENU_LAYER)
 
     def _draw_element(self, menu: dict, placed: menus.Placed, chosen: bool,
-                      top: MenuScreen) -> None:
-        render, element, owner = self.engine.render, placed.element, self._menu
+                      top: MenuScreen, *, owner: object | None = None,
+                      layer: int = MENU_LAYER + 1) -> None:
+        render, element = self.engine.render, placed.element
+        owner = self._menu if owner is None else owner
         kind = element.get("type")
-        layer = MENU_LAYER + 1
         if kind == "image":
             render.add_ui_image(owner, self.engine.resources.resolve(str(element["image"])),
                                 placed.x, placed.y, placed.width, placed.height, layer=layer)

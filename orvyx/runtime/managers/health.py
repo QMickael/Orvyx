@@ -34,6 +34,11 @@ Une gerbe de particules (``death_effect``) la marque, ses actions
 si son Brain a un état « dead » ou « mort » : elle y passe et reste. Le
 joueur, lui, reste toujours (l'écran de défaite s'en occupe).
 
+**Écraser un ennemi** (jeu de plateforme) : le joueur qui retombe sur un
+ennemi qui a une ``Health`` lui retire ``stomp`` points (réglage du
+``PlayerController``, 1 par défaut, 0 pour ne pas écraser) et rebondit,
+sans être blessé par son ``Damage``. Publie ``"health.stomp"`` (joueur, ennemi).
+
 **Zones dangereuses** : une zone de carte avec la propriété ``degats`` (ou
 ``damage``, un nombre) blesse le joueur qui s'y trouve, autant de fois que son
 invulnérabilité le permet (des pics, de la lave). Il est repoussé (vers le
@@ -69,6 +74,12 @@ HAZARD_KEYS = ("degats", "damage")
 RESPAWN_KEYS = ("reprise", "respawn")
 #: Recul d'une zone dangereuse (pixels par seconde).
 HAZARD_KNOCKBACK = 260.0
+#: Écrasement : les pieds du joueur à moins de ce nombre de pixels du haut de l'ennemi.
+STOMP_TOLERANCE = 6.0
+#: Écrasement : le rebond monte à cette part de la hauteur de saut du joueur.
+STOMP_BOUNCE = 0.5
+#: Écrasement : le Damage de l'ennemi épargne le joueur pendant ce temps (s).
+STOMP_GRACE = 0.3
 
 #: Durée d'une phase du clignotement (secondes) et opacité pendant la phase cachée.
 BLINK_PERIOD = 0.08
@@ -182,6 +193,7 @@ class HealthManager(Manager):
                 del self._reload[uid]
         self._blink()
         self._player_attack()
+        self._stomps()
         for dealer in list(self._dealers):
             self._contact(dealer)
         self._hazards()
@@ -360,11 +372,58 @@ class HealthManager(Manager):
             if victim is dealer or not hurts(target, victim) \
                     or (dealer.uid, victim.uid) in self._cooldowns:
                 continue
-            if box.gap(collider_box(victim)) > reach:
+            victim_box = collider_box(victim)
+            if box.gap(victim_box) > reach:
                 continue
+            if roles.kind(dealer) == "enemy" and self._stomp_damage(victim) > 0 \
+                    and self._above(victim_box, box):
+                continue                                # il retombe dessus : il l'écrasera
             if self.hit(victim, int(props.get("amount", 1)), dealer,
                         float(props.get("knockback", 140.0))):
                 self._cooldowns[(dealer.uid, victim.uid)] = float(props.get("cooldown", 1.0))
+
+    def _stomps(self) -> None:
+        """Le joueur qui retombe sur un ennemi l'écrase (voir le module)."""
+        physics = getattr(self.engine, "physics", None)
+        entities = getattr(self.engine, "entities", None)
+        if physics is None or entities is None:
+            return
+        for actor in entities.players:
+            player = actor.entity
+            damage = self._stomp_damage(player)
+            if damage <= 0:
+                continue
+            feet = collider_box(player)
+            for enemy in self._victims:
+                if enemy is player or roles.kind(enemy) != "enemy" or self.is_dead(enemy):
+                    continue
+                box = collider_box(enemy)
+                if not self._above(feet, box) or feet.y1 < box.y0 - STOMP_TOLERANCE:
+                    continue
+                self._cooldowns[(enemy.uid, player.uid)] = STOMP_GRACE
+                self.hit(enemy, damage, player)
+                height = getattr(actor, "jump_height", 0.0) * STOMP_BOUNCE
+                physics.jump(player, math.sqrt(2.0 * physics.gravity_of(player) * max(height, 1.0)))
+                self.engine.events.emit("health.stomp", player, enemy)
+                break
+
+    def _stomp_damage(self, player: EntityData) -> int:
+        """Dégâts d'écrasement du joueur ``player`` en ce moment (0 : il n'écrase
+        pas : réglage à 0, pas de gravité, mort, ou il monte)."""
+        physics = getattr(self.engine, "physics", None)
+        controller = player.get_component("PlayerController")
+        damage = int(controller.props.get("stomp", 1)) if controller is not None else 0
+        if damage <= 0 or physics is None or physics.gravity_of(player) <= 0.0 \
+                or self.is_dead(player) or physics.vertical_speed(player) < -1.0:
+            return 0
+        return damage
+
+    @staticmethod
+    def _above(feet: Box, box: Box) -> bool:
+        """Les pieds ``feet`` sont-ils au-dessus de ``box`` (à la tolérance
+        d'écrasement près), sans être à côté ?"""
+        overlap = min(feet.x1, box.x1) - max(feet.x0, box.x0)
+        return overlap > 0.0 and feet.y1 <= box.y0 + STOMP_TOLERANCE
 
     def _hazards(self) -> None:
         """Le joueur dans une zone à ``degats`` est blessé (voir le module)."""

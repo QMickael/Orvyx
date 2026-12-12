@@ -294,6 +294,9 @@ ComponentData.register_builtin("PlayerController", [
      "type": "float", "default": 72.0, "min": 0.0, "step": 4.0},
     {"key": "air_jumps", "label": QT_TRANSLATE_NOOP("Components", "Jumps in the air"),
      "type": "int", "default": 0, "min": 0},
+    # Plateforme : retomber sur un ennemi le blesse (0 : il blesse le joueur, comme avant).
+    {"key": "stomp", "label": QT_TRANSLATE_NOOP("Components", "Damage when landing on an enemy"),
+     "type": "int", "default": 1, "min": 0},
 ])
 
 ComponentData.register_builtin("Health", [
