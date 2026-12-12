@@ -146,6 +146,18 @@ class BaseEditorTab(QWidget):
             self.save_document()
         return not self.has_unsaved_changes()
 
+    def autosave(self) -> None:
+        """Sauvegarde automatique : enregistre les documents modifiés qui ont
+        déjà un fichier, sans jamais ouvrir de dialogue (voir
+        :class:`~orvyx.editor.ui.autosave.Autosaver`)."""
+        if self.has_unsaved_changes() and self.document_has_file():
+            self.save_document()
+
+    def document_has_file(self) -> bool:
+        """Le document affiché a-t-il déjà un fichier (l'enregistrer n'ouvre
+        pas de dialogue) ? Vrai par défaut : documents à emplacement fixe."""
+        return True
+
     def undo_edit(self) -> None:
         """Annule la dernière modification du document affiché."""
 

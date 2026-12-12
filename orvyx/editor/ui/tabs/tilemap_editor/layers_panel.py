@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from orvyx.core.levels import MAX_FLOOR, layer_level
 from orvyx.core.tilemap import TileLayer
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
+from orvyx.editor.ui.common.confirm import confirm_delete
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.metrics import Metrics, Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -417,6 +418,9 @@ class LayersPanel(OrvyxDockWidget):
 
     def _on_del_layer(self, idx: int) -> None:
         if self._doc is None or len(self._doc.layers) <= 1:
+            return
+        layer = self._doc.layer_at(idx)
+        if not confirm_delete(self, self.app, f"« {getattr(layer, 'name', '')} »"):
             return
         self._doc.remove_layer(idx)
         self._active_idx = min(idx, len(self._doc.layers) - 1)

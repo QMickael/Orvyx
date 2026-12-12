@@ -36,6 +36,12 @@ DEBUG_ENV = "ORVYX_DEBUG"
 #: état (scène, états des IA, nœuds des graphes, voir :meth:`Engine.status`), relu par l'éditeur ; ignorée par un jeu exporté.
 STATUS_ENV = "ORVYX_STATUS_FILE"
 
+#: Variable d'environnement : agrandissement de la fenêtre du jeu (``2`` : deux
+#: fois plus grande ; les pixels restent nets, le jeu garde sa taille),
+#: donné par l'éditeur (réglage « Taille de la fenêtre du jeu ») ou
+#: ``orvyx run --scale`` ; ignorée par un jeu exporté.
+WINDOW_SCALE_ENV = "ORVYX_WINDOW_SCALE"
+
 #: Intervalle d'écriture du fichier d'état (secondes).
 STATUS_INTERVAL = 0.2
 
@@ -151,9 +157,12 @@ class Engine:
 
     @property
     def view_size(self) -> tuple[float, float]:
-        """Taille de l'affichage en pixels : la fenêtre, sinon celle du projet."""
+        """Taille de l'affichage en pixels du jeu : la fenêtre (sans son
+        agrandissement, voir :data:`WINDOW_SCALE_ENV`), sinon celle du projet."""
         if self.window is not None:
-            return tuple(map(float, self.window.get_size()))
+            scale = getattr(self.window, "game_scale", 1) or 1
+            width, height = self.window.get_size()
+            return float(width) / scale, float(height) / scale
         return float(self.project.width), float(self.project.height)
 
     # --- cycle de vie -----------------------------------------------------

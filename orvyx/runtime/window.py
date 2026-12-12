@@ -1,8 +1,10 @@
 """Fenêtre du jeu (pyglet 3) : relaie l'affichage et l'horloge à l'``Engine``."""
 
+import os
+
 import pyglet
 
-from orvyx.runtime.engine import Engine
+from orvyx.runtime.engine import WINDOW_SCALE_ENV, Engine
 from orvyx.runtime.project import Project
 
 
@@ -18,20 +20,27 @@ class GameWindow(pyglet.window.Window):
         visible: fenêtre affichée (``False`` : captures, tests).
         fullscreen: plein écran ; ``None`` : celui choisi par le joueur dans
             les Options (PreferencesManager), sinon celui du projet.
+        scale: agrandissement de la fenêtre (entier, 1 à 4) : la fenêtre est
+            ``scale`` fois plus grande, l'image du jeu (monde et interface)
+            et la souris sont ramenées à la taille du projet. ``None`` : la
+            variable :data:`~orvyx.runtime.engine.WINDOW_SCALE_ENV`, sinon 1.
     """
 
     def __init__(self, engine: Engine, *, visible: bool = True,
-                 fullscreen: bool | None = None) -> None:
+                 fullscreen: bool | None = None, scale: int | None = None) -> None:
         project = engine.project
+        self.game_scale = window_scale(scale)
         if getattr(engine, "self_test", False):         # test de démarrage : rien à l'écran
             visible, fullscreen = False, False
         if fullscreen is None:
             preferences = getattr(engine, "preferences", None)
             chosen = preferences.fullscreen if preferences is not None else None
             fullscreen = project.fullscreen if chosen is None else chosen
+        if fullscreen or getattr(engine, "self_test", False):
+            self.game_scale = 1
         super().__init__(
-            width=project.width,
-            height=project.height,
+            width=project.width * self.game_scale,
+            height=project.height * self.game_scale,
             caption=project.title,
             fullscreen=fullscreen,
             vsync=visible,
@@ -39,6 +48,8 @@ class GameWindow(pyglet.window.Window):
         )
         self.engine = engine
         engine.window = self
+        if self.game_scale != 1:                          # interface : taille du projet
+            self.camera.logical_size = (project.width, project.height)
 
     def on_draw(self) -> None:
         """pyglet : efface la fenêtre puis fait dessiner les managers."""
@@ -49,6 +60,17 @@ class GameWindow(pyglet.window.Window):
         """pyglet : arrête le moteur avant de fermer la fenêtre."""
         self.engine.stop()
         super().on_close()
+
+
+def window_scale(scale: int | None = None) -> int:
+    """Agrandissement de la fenêtre : ``scale``, sinon la variable
+    :data:`~orvyx.runtime.engine.WINDOW_SCALE_ENV` ; borné à 1..4 (1 si illisible)."""
+    if scale is None:
+        try:
+            scale = int(os.environ.get(WINDOW_SCALE_ENV, "1") or 1)
+        except ValueError:
+            scale = 1
+    return max(1, min(4, int(scale)))
 
 
 class App(GameWindow):

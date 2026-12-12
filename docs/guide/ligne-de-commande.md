@@ -6,7 +6,7 @@ La commande `orvyx` est installée avec le paquet.
 |---|---|
 | `orvyx open` | lance l'éditeur |
 | `orvyx init NOM [--template MODÈLE]` | crée un projet dans le dossier courant (modèles : `empty`, `platformer`, `top-down`, `rpg`) — même format que l'éditeur |
-| `orvyx run PROJET [--scene SCÈNE]` | lance le jeu d'un projet ; avec `--scene scenes/maison.scene`, directement dans cette scène, sans menu titre |
+| `orvyx run PROJET [--scene SCÈNE] [--scale N]` | lance le jeu d'un projet ; avec `--scene scenes/maison.scene`, directement dans cette scène, sans menu titre ; avec `--scale 2`, dans une fenêtre deux fois plus grande (de 1 à 4, pixels nets) |
 | `orvyx check PROJET` | vérifie les références du projet (scènes, images, sons, dialogues, menus, objets de carte, actions, scripts) et écrit les problèmes ; code 1 s'il y a une erreur |
 | `orvyx build PROJET` | construit un exécutable autonome dans `PROJET/dist/` (PyInstaller : `pip install "orvyx[build]"`) |
 | `orvyx clean PROJET` | supprime les dossiers `build/` et `dist/` |

@@ -605,6 +605,10 @@ class SpriteEditorTab(BaseEditorTab):
         """Ouvre une image comme sprite (dialogue)."""
         self._open_sprite()
 
+    def document_has_file(self) -> bool:
+        """Le sprite a-t-il déjà un fichier ?"""
+        return self._current_path is not None
+
     def save_document(self) -> None:
         """Enregistre le sprite dans son fichier (pas encore de fichier : dialogue)."""
         self._save_sprite(ask=self._current_path is None)

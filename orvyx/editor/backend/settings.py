@@ -9,8 +9,10 @@ Réglages de l'éditeur : un schéma typé, un fichier JSON, un signal.
     settings.update({"ui.language": "fr", "ui.font_size": "big"})   # une écriture
     settings.changed.connect(lambda key, value: ...)
 
-Chaque réglage est déclaré une seule fois dans :data:`SCHEMA` (clé, valeur
-par défaut, contraintes). Une clé inconnue lève ``KeyError`` ; une valeur
+Chaque réglage est déclaré une seule fois dans le schéma (clé, valeur par
+défaut, contraintes, et pour ceux de la fenêtre des préférences : section,
+libellé, type de champ). La fenêtre des préférences se construit d'après lui
+(voir :data:`SECTIONS` et :class:`Setting`). Une clé inconnue lève ``KeyError`` ; une valeur
 invalide lève ``ValueError`` à l'écriture, et est remplacée par la valeur par
 défaut à la lecture du fichier (fichier édité à la main, ancienne version…).
 
@@ -34,7 +36,7 @@ from orvyx.editor.backend import paths
 
 log = logging.getLogger(__name__)
 
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 
 #: Nombre maximal de projets récents conservés.
 MAX_RECENT_PROJECTS = 20
@@ -42,6 +44,23 @@ MAX_RECENT_PROJECTS = 20
 # ══════════════════════════════════════════════════════════════════════════════
 #  SCHÉMA
 # ══════════════════════════════════════════════════════════════════════════════
+
+
+def QT_TRANSLATE_NOOP(context: str, text: str) -> str:  # noqa: N802 — marqueur pour lupdate
+    """Marque ``text`` pour la traduction (faite par la fenêtre des préférences)."""
+    return text
+
+
+#: Sections de la fenêtre des préférences, dans l'ordre : identifiant → titre.
+SECTIONS: dict[str, str] = {
+    "general":   QT_TRANSLATE_NOOP("Settings", "General"),
+    "interface": QT_TRANSLATE_NOOP("Settings", "Interface"),
+    "run":       QT_TRANSLATE_NOOP("Settings", "Running the game"),
+    "scened":    QT_TRANSLATE_NOOP("Settings", "ScenEd"),
+    "tilemaped": QT_TRANSLATE_NOOP("Settings", "TileMapEd"),
+    "sprited":   QT_TRANSLATE_NOOP("Settings", "SpritEd"),
+    "coded":     QT_TRANSLATE_NOOP("Settings", "CodEd"),
+}
 
 
 @dataclass(frozen=True)
@@ -58,6 +77,20 @@ class Setting:
         check: validation supplémentaire (renvoie ``False`` si la valeur
             est refusée), ou ``None``.
         doc: description courte.
+        section: section de la fenêtre des préférences (:data:`SECTIONS`) ;
+            ``""`` : réglage interne, absent de la fenêtre.
+        label: libellé dans la fenêtre (anglais, traduit dans le contexte
+            ``Settings``).
+        kind: champ particulier : ``"font"`` (police), ``"color"`` (couleur,
+            ``""`` = automatique), ``"dir"`` (dossier), ``"shell"`` ;
+            ``""`` : déduit de la valeur par défaut (case à cocher, liste
+            si ``choices``, nombre sinon).
+        labels: libellés des ``choices``, dans le même ordre (sinon la
+            valeur elle-même).
+        suffix: unité affichée après un nombre (`` px``, `` min``).
+        requires: réglage booléen dont dépend celui-ci (champ grisé quand il
+            est faux).
+        tooltip: explication en infobulle (anglais).
     """
     default: Any
     choices: tuple | None = None
@@ -66,6 +99,13 @@ class Setting:
     normalize: Callable[[Any], Any] | None = None
     check: Callable[[Any], bool] | None = None
     doc: str = ""
+    section: str = ""
+    label: str = ""
+    kind: str = ""
+    labels: tuple[str, ...] | None = None
+    suffix: str = ""
+    requires: str = ""
+    tooltip: str = ""
 
     def validate(self, key: str, value: Any) -> Any:
         """Renvoie la valeur validée (normalisée) ou lève ``ValueError``."""
@@ -99,6 +139,16 @@ def _normalize_theme(name: Any) -> Any:
 def _languages() -> tuple[str, ...]:
     from orvyx.editor.i18n.language import LANGUAGES
     return tuple(LANGUAGES)
+
+
+def _language_labels() -> tuple[str, ...]:
+    from orvyx.editor.i18n.language import LANGUAGES
+    return tuple(LANGUAGES.values())
+
+
+def _theme_labels() -> tuple[str, ...]:
+    from orvyx.editor.ui.common.theme_manager import THEME_DISPLAY_NAMES
+    return tuple(THEME_DISPLAY_NAMES.values())
 
 
 def _font_sizes() -> tuple[str, ...]:
@@ -139,37 +189,94 @@ def _normalize_dirs(value: Any) -> Any:
 
 def _build_schema() -> dict[str, Setting]:
     return {
-        # ── Interface ─────────────────────────────────────────────────────
-        "ui.language":   Setting("en", choices=_languages(), doc="Langue de l'interface"),
-        "ui.theme":      Setting("dracula", choices=_theme_names(), normalize=_normalize_theme,
-                                 doc="Thème qt_themes"),
-        "ui.font_size":  Setting("normal", choices=_font_sizes(), doc="Taille du texte"),
-        "ui.show_launcher": Setting(True, doc="Afficher le lanceur de projets au démarrage"),
-
-        # ── Projets ───────────────────────────────────────────────────────
-        "project.dir":           Setting("", doc="Dossier des projets (lanceur, ticket 2.4)"),
+        # ── Général ───────────────────────────────────────────────────────
+        "project.dir":           Setting("", kind="dir", section="general",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Projects folder"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Where new projects and copied examples "
+                                                               "are proposed"),
+                                         doc="Dossier des projets (lanceur)"),
+        "ui.show_launcher":      Setting(True, section="general",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Show the project launcher at startup"),
+                                         doc="Afficher le lanceur de projets au démarrage"),
+        "project.autosave":      Setting(False, section="general",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Save automatically"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Saves the modified documents that "
+                                                               "already have a file"),
+                                         doc="Sauvegarde automatique"),
+        "project.autosave_min":  Setting(5, minimum=1, maximum=60, section="general",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Every"), suffix=" min",
+                                         requires="project.autosave",
+                                         doc="Intervalle de sauvegarde, minutes"),
+        "editor.confirm_delete": Setting(False, section="general",
+                                         label=QT_TRANSLATE_NOOP("Settings", "Ask before deleting entities and layers"),
+                                         doc="Confirmer les suppressions (annulables)"),
         "project.recent":        Setting([], normalize=_normalize_recent,
                                          doc="Projets récents : [{path, name, opened}], "
                                              "le plus récent d'abord"),
-        # Pas encore implémentés : conservés, mais absents du dialogue des réglages
-        "project.autosave":      Setting(True, doc="Sauvegarde automatique (à venir)"),
-        "project.autosave_min":  Setting(5, minimum=1, maximum=60,
-                                         doc="Intervalle de sauvegarde, minutes (à venir)"),
+
+        # ── Interface ─────────────────────────────────────────────────────
+        "ui.language":   Setting("en", choices=_languages(), labels=_language_labels(),
+                                 section="interface", label=QT_TRANSLATE_NOOP("Settings", "Language"),
+                                 doc="Langue de l'interface"),
+        "ui.theme":      Setting("dracula", choices=_theme_names(), labels=_theme_labels(),
+                                 normalize=_normalize_theme, section="interface",
+                                 label=QT_TRANSLATE_NOOP("Settings", "Theme"), doc="Thème qt_themes"),
+        "ui.font_size":  Setting("normal", choices=_font_sizes(),
+                                 labels=(QT_TRANSLATE_NOOP("Settings", "Normal"), QT_TRANSLATE_NOOP("Settings", "Large"),
+                                         QT_TRANSLATE_NOOP("Settings", "Very Large")),
+                                 section="interface", label=QT_TRANSLATE_NOOP("Settings", "Font Size"),
+                                 doc="Taille du texte"),
+
+        # ── Lancer le jeu ─────────────────────────────────────────────────
+        "run.save_before":  Setting("always", choices=("always", "ask", "never"),
+                                    labels=(QT_TRANSLATE_NOOP("Settings", "Save everything"),
+                                            QT_TRANSLATE_NOOP("Settings", "Ask"),
+                                            QT_TRANSLATE_NOOP("Settings", "Do not save")),
+                                    section="run", label=QT_TRANSLATE_NOOP("Settings", "Before running"),
+                                    tooltip=QT_TRANSLATE_NOOP("Settings", "The game reads the files: unsaved "
+                                                          "changes are not in it"),
+                                    doc="Enregistrer avant de lancer le jeu"),
+        "run.check_first":  Setting(False, section="run",
+                                    label=QT_TRANSLATE_NOOP("Settings", "Check the project before running"),
+                                    tooltip=QT_TRANSLATE_NOOP("Settings", "If an error is found, the problems are "
+                                                          "shown instead"),
+                                    doc="Vérifier le projet avant de lancer"),
+        "run.open_console": Setting(False, section="run",
+                                    label=QT_TRANSLATE_NOOP("Settings", "Show the console when the game starts"),
+                                    doc="Montrer la console au lancement"),
+        "run.window_scale": Setting(1, choices=(1, 2, 3, 4), labels=("× 1", "× 2", "× 3", "× 4"),
+                                    section="run", label=QT_TRANSLATE_NOOP("Settings", "Game window size"),
+                                    tooltip=QT_TRANSLATE_NOOP("Settings", "The window is enlarged, the pixels stay "
+                                                          "sharp; the game itself keeps its size"),
+                                    doc="Agrandissement de la fenêtre du jeu"),
 
         # ── TileMapEd ─────────────────────────────────────────────────────
-        "tilemap.tile_size":     Setting(16, choices=(16, 32, 64),
+        "tilemap.tile_size":     Setting(16, choices=(16, 32, 64), labels=("16 × 16", "32 × 32", "64 × 64"),
+                                         section="tilemaped", label=QT_TRANSLATE_NOOP("Settings", "Tile Size"),
+                                         tooltip=QT_TRANSLATE_NOOP("Settings", "Tile size of a new map"),
                                          doc="Taille des tuiles d'une nouvelle carte"),
-        "tilemap.show_grid":     Setting(True, doc="Afficher la grille"),
-        "tilemap.grid_color":    Setting("", check=_is_color_or_auto,
+        "tilemap.show_grid":     Setting(True, section="tilemaped", label=QT_TRANSLATE_NOOP("Settings", "Show Grid"),
+                                         doc="Afficher la grille"),
+        "tilemap.grid_color":    Setting("", check=_is_color_or_auto, kind="color",
+                                         section="tilemaped", label=QT_TRANSLATE_NOOP("Settings", "Grid Color"),
+                                         requires="tilemap.show_grid",
                                          doc="Couleur de la grille ; \"\" = automatique (thème)"),
         "tilemap.snap":          Setting(True, doc="Objets calés sur la grille des tuiles"),
 
         # ── CodEd ─────────────────────────────────────────────────────────
-        "coded.font":             Setting("Monospace", doc="Police de l'éditeur de code"),
-        "coded.font_size":        Setting(11, minimum=6, maximum=48, doc="Taille (pt)"),
-        "coded.tab_size":         Setting(4, minimum=1, maximum=8, doc="Espaces par tabulation"),
-        "coded.line_numbers":     Setting(True, doc="Numéros de ligne"),
-        "coded.syntax_highlight": Setting(True, doc="Coloration syntaxique"),
+        "coded.font":             Setting("Monospace", kind="font", section="coded",
+                                          label=QT_TRANSLATE_NOOP("Settings", "Font"),
+                                          doc="Police de l'éditeur de code"),
+        "coded.font_size":        Setting(11, minimum=6, maximum=48, suffix=" pt", section="coded",
+                                          label=QT_TRANSLATE_NOOP("Settings", "Font Size"), doc="Taille (pt)"),
+        "coded.tab_size":         Setting(4, minimum=1, maximum=8, section="coded",
+                                          label=QT_TRANSLATE_NOOP("Settings", "Tab Size"),
+                                          doc="Espaces par tabulation"),
+        "coded.line_numbers":     Setting(True, section="coded", label=QT_TRANSLATE_NOOP("Settings", "Line Numbers"),
+                                          doc="Numéros de ligne"),
+        "coded.syntax_highlight": Setting(True, section="coded",
+                                          label=QT_TRANSLATE_NOOP("Settings", "Syntax Highlighting"),
+                                          doc="Coloration syntaxique"),
 
         # ── Fichiers ──────────────────────────────────────────────────────
         "files.last_dirs":        Setting({}, normalize=_normalize_dirs,
@@ -202,6 +309,13 @@ def _migrate_v3(raw: dict) -> None:
     for name in ("grid_color", "tilemap.grid_color"):
         if raw.get(name) == "#444444":
             raw[name] = ""
+
+
+def _migrate_v4(raw: dict) -> None:
+    """Formats 1 à 3 → 4 : la sauvegarde automatique n'existait pas, sa valeur
+    (vraie par défaut) n'a jamais été un choix ; elle devient « non »."""
+    for name in ("autosave", "project.autosave"):
+        raw.pop(name, None)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -291,6 +405,8 @@ class SettingsManager(QObject):
         version = raw.pop("version", 1)
         if not isinstance(version, int) or version < 3:
             _migrate_v3(raw)
+        if not isinstance(version, int) or version < 4:
+            _migrate_v4(raw)
         self._extra = {}
         for name, value in raw.items():
             key = LEGACY_KEYS.get(name, name)

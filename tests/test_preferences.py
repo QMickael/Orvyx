@@ -1,0 +1,189 @@
+"""Préférences de l'éditeur, premier lot : sauvegarde automatique,
+confirmation des suppressions, réglages du lancement du jeu, fenêtre agrandie."""
+
+import json
+import subprocess
+import types
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("PySide6")
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+
+from orvyx.core.scene import EntityData  # noqa: E402
+from orvyx.editor.backend import play_controller  # noqa: E402
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    QApplication.instance() or QApplication([])
+    from orvyx.editor.app import OrvyxApp
+    from orvyx.editor.backend import paths
+    monkeypatch.setattr(paths, "SETTINGS_FILE", tmp_path / "config" / "settings.json")
+    a = OrvyxApp([])
+    yield a
+    a.project_manager.close()
+
+
+@pytest.fixture
+def window(app):
+    from orvyx.editor.ui.main_window import MainWindow
+    w = MainWindow(app)
+    yield w
+    w.play_controller.stop()
+    for tab in w.editor_tabs:
+        tab.shutdown()
+    w.deleteLater()
+
+
+@pytest.fixture
+def projet(app, tmp_path):
+    return Path(app.project_manager.create("Jeu", str(tmp_path / "jeux"), 320, 240, "Platformer"))
+
+
+# ── Sauvegarde automatique ──────────────────────────────────────────────────
+
+def test_le_minuteur_suit_les_reglages(window):
+    minuteur = window.autosaver.timer
+    assert not minuteur.isActive()                                   # désactivée par défaut
+    window.app.settings.update({"project.autosave": True, "project.autosave_min": 3})
+    assert minuteur.isActive() and minuteur.interval() == 3 * 60_000
+    window.app.settings.set("project.autosave", False)
+    assert not minuteur.isActive()
+
+
+def test_la_sauvegarde_auto_enregistre_sans_dialogue(window, projet, monkeypatch):
+    monkeypatch.setattr(window.app.file_manager, "save_file",
+                        lambda *a, **k: pytest.fail("aucun dialogue"))
+    scened = window.scene_editor_tab
+    scene = scened.scene_path
+    assert scene is not None
+    avant = scene.read_text(encoding="utf-8")
+    scened._doc.add_entity(EntityData.create("Nouvelle"))
+    coded = window.code_editor_tab
+    coded.docs.new()                                                  # « Sans titre » : laissé
+    coded.docs.current().editor.insertPlainText("x = 1")
+    script = projet / "scripts" / "essai.py"
+    script.write_text("a = 1\n", encoding="utf-8")
+    coded.docs.open(str(script))
+    editeur = coded.docs.current().editor
+    editeur.selectAll()
+    editeur.insertPlainText("a = 2\n")                                # modifié (setPlainText ne marque pas)
+    window.autosaver.save_now()
+    assert scene.read_text(encoding="utf-8") != avant and "Nouvelle" in scene.read_text(encoding="utf-8")
+    assert script.read_text(encoding="utf-8") == "a = 2\n"
+    assert coded.has_unsaved_changes()                                # le « Sans titre » attend
+
+
+# ── Suppressions ────────────────────────────────────────────────────────────
+
+def test_confirmer_la_suppression_d_une_entite(window, projet, monkeypatch):
+    scened = window.scene_editor_tab
+    entite = scened._doc.entities[0]
+    reponses = []
+    monkeypatch.setattr(QMessageBox, "question",
+                        lambda *a, **k: reponses.append(a[2]) or QMessageBox.StandardButton.No)
+    scened._on_delete_entity_uid(entite.uid)                          # réglage éteint : supprimée
+    assert scened._doc.find_entity(entite.uid) is None and reponses == []
+    scened._doc.undo()
+    window.app.settings.set("editor.confirm_delete", True)
+    scened._on_delete_entity_uid(entite.uid)                          # « Non » : gardée
+    assert scened._doc.find_entity(entite.uid) is not None
+    assert entite.name in reponses[0]
+
+
+# ── Lancer le jeu ───────────────────────────────────────────────────────────
+
+class _Popen:
+    """Remplace subprocess.Popen : retient l'environnement, ne lance rien."""
+    env = None
+
+    def __init__(self, *args, env=None, **kwargs):
+        _Popen.env = env
+        self.stdout = self.stderr = None
+
+    def poll(self):
+        return 0
+
+    def terminate(self):
+        pass
+
+    def wait(self, timeout=None):
+        return 0
+
+
+def _sans_lancer(monkeypatch):
+    """Le lanceur du jeu utilise _Popen (le reste de subprocess est intact)."""
+    faux = types.SimpleNamespace(Popen=_Popen, DEVNULL=subprocess.DEVNULL, PIPE=subprocess.PIPE)
+    monkeypatch.setattr(play_controller, "subprocess", faux)
+    _Popen.env = None
+
+
+def _lancer(window):
+    window.app.commands.run("game.play")
+
+
+def test_enregistrer_avant_de_lancer(window, projet, monkeypatch):
+    _sans_lancer(monkeypatch)
+    scened = window.scene_editor_tab
+    scened._doc.add_entity(EntityData.create("Nouvelle"))
+    window.app.settings.set("run.save_before", "never")
+    _lancer(window)
+    assert scened.has_unsaved_changes()
+    window.app.settings.set("run.save_before", "always")
+    _lancer(window)
+    assert not scened.has_unsaved_changes()
+
+
+def test_verifier_avant_de_lancer(window, projet, monkeypatch):
+    _sans_lancer(monkeypatch)
+    _Popen.env = None
+    window.app.settings.set("run.check_first", True)
+    manifeste = next(projet.glob("*.orvyx"))
+    data = json.loads(manifeste.read_text(encoding="utf-8"))
+    data["scenes"] = ["scenes/absente.scene", *data["scenes"]]          # une erreur
+    manifeste.write_text(json.dumps(data), encoding="utf-8")
+    window.app.project_manager.open(str(projet))
+    window.app.settings.set("run.save_before", "never")
+    _lancer(window)
+    assert _Popen.env is None                                         # pas lancé
+    assert window.check_dialog.isVisible() and any(p.is_error for p in window.check_dialog.problems)
+    window.check_dialog.hide()
+
+
+def test_agrandissement_et_console(window, projet, monkeypatch):
+    _sans_lancer(monkeypatch)
+    window.app.settings.update({"run.window_scale": 3, "run.open_console": True})
+    window.tab_bar.setCurrentIndex(3)                                 # CodEd affiché
+    _lancer(window)
+    assert _Popen.env["ORVYX_WINDOW_SCALE"] == "3"
+    assert window.current_editor() is window.scene_editor_tab
+
+
+# ── Le moteur : fenêtre agrandie ────────────────────────────────────────────
+
+def test_fenetre_agrandie(tmp_path, monkeypatch):
+    from orvyx.core import project as core_project
+    from orvyx.runtime import capture
+    root, _ = core_project.create_project("Jeu", tmp_path, template="Empty", width=320, height=240)
+    monkeypatch.setenv("ORVYX_WINDOW_SCALE", "2")
+    vu = {}
+
+    def mesurer(engine):
+        vu["vue"], vu["fenetre"] = engine.view_size, engine.window.get_size()
+        engine.input.on_mouse_motion(100, 300, 0, 0)                  # pixels de la fenêtre
+        vu["souris"] = engine.input._mouse_in
+    try:
+        image = capture.capture(root, tmp_path / "x2.png", 0.2, actions={0.1: mesurer}, headless=True)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    from PIL import Image
+    assert Image.open(image).size == (640, 480)
+    assert vu["vue"] == (320.0, 240.0) and vu["fenetre"] == (640, 480)
+    assert vu["souris"] == (50.0, 90.0)                               # ramenée au jeu, y vers le bas
+
+
+def test_window_scale_borne():
+    from orvyx.runtime.window import window_scale
+    assert [window_scale(v) for v in (0, 1, 3, 9)] == [1, 1, 3, 4]

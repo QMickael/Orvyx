@@ -66,6 +66,8 @@ class PlayController(QObject):
         self.log: list[LogEntry] = []
         #: Effacer le journal à chaque lancement.
         self.clear_on_play = True
+        #: Agrandissement de la fenêtre du jeu (variable ``ORVYX_WINDOW_SCALE``).
+        self.window_scale = 1
         self._lines: queue.Queue = queue.Queue()
         self._parser = LogParser()
         self._timer = QTimer(self)
@@ -188,7 +190,9 @@ class PlayController(QObject):
             return False
 
         from orvyx.runtime.console import CONSOLE_ENV
-        from orvyx.runtime.engine import DEBUG_ENV, START_MENU_ENV, START_SCENE_ENV, STATUS_ENV
+        from orvyx.runtime.engine import (
+            DEBUG_ENV, START_MENU_ENV, START_SCENE_ENV, STATUS_ENV, WINDOW_SCALE_ENV,
+        )
         self._clear_status()
         self.read_output(final=True)                      # restes de la partie précédente
         if self.clear_on_play:
@@ -201,6 +205,7 @@ class PlayController(QObject):
         env.pop(START_SCENE_ENV, None)
         env.pop(START_MENU_ENV, None)
         env.pop(DEBUG_ENV, None)
+        env[WINDOW_SCALE_ENV] = str(int(self.window_scale))
         if self.debug:
             env[DEBUG_ENV] = ",".join(sorted(self.debug))
         if scene:

@@ -13,6 +13,7 @@ position du curseur, texte modifié (structure), fichier enregistré (ruff).
 """
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Callable
 
@@ -25,6 +26,8 @@ from orvyx.core.fileio import atomic_write_text
 from orvyx.editor.i18n import translate
 from orvyx.editor.ui.tabs.code_editor.lsp.session import LspSession
 from orvyx.editor.ui.tabs.code_editor.widgets.file_tabs import EditorTab, TabBar
+
+log = logging.getLogger(__name__)
 
 UNTITLED_PREFIX = "__new__"
 
@@ -268,6 +271,20 @@ class OpenDocuments(QObject):
             self._lsp.document_opened(path, tab.editor)   # suivi sous son nouveau chemin
         self.current_changed.emit(tab)
         return True
+
+    def autosave(self) -> None:
+        """Enregistre, sans dialogue ni changer d'onglet, chaque fichier modifié
+        qui a un chemin ; un échec est noté dans le journal, sans message."""
+        for tab in self.tabs:
+            if tab.path.startswith(UNTITLED_PREFIX) or not tab.editor.document().isModified():
+                continue
+            try:
+                atomic_write_text(tab.path, tab.editor.toPlainText())
+            except OSError as e:
+                log.warning("Sauvegarde automatique impossible (%s) : %s", tab.path, e)
+                continue
+            tab.editor.document().setModified(False)
+            self.saved.emit(tab)
 
     def save_all(self) -> bool:
         """Enregistre chaque fichier modifié ; ``False`` si l'utilisateur annule."""

@@ -44,7 +44,7 @@
         <translation>Texte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="117"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="120"/>
         <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="81"/>
         <source>Untitled</source>
         <translation>Sans titre</translation>
@@ -76,12 +76,12 @@
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="362"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="366"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="369"/>
+        <location filename="../ui/tabs/code_editor/code_editor_tab.py" line="373"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
@@ -92,7 +92,7 @@
     </message>
     <message>
         <location filename="../ui/tabs/code_editor/commands/actions.py" line="24"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="175"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="178"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
@@ -134,32 +134,32 @@
         <translation>{n} onglets</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="172"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="175"/>
         <source>Unsaved modifications</source>
         <translation>Modifications non sauvegardées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="173"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="176"/>
         <source>« {name} » content unsaved modifications.</source>
         <translation>« {name} » contient des modifications non sauvegardées.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="176"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="179"/>
         <source>Discard</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="177"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="180"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="233"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="236"/>
         <source>Save as</source>
         <translation>Enregistrer sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="254"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="257"/>
         <source>{name} is already open in another tab.</source>
         <translation>{name} est déjà ouvert dans un autre onglet.</translation>
     </message>
@@ -205,8 +205,8 @@
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="186"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="198"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="232"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="243"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="253"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="246"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="256"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -292,15 +292,15 @@
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="43"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="45"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="46"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="48"/>
         <source>Cannot open the file:
 {error}</source>
         <translation>Impossible d&apos;ouvrir le fichier :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/documents.py" line="244"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="247"/>
         <source>Could not save the file:
 {error}</source>
         <translation>Impossible d&apos;enregistrer le fichier :
@@ -1472,33 +1472,33 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
 <context>
     <name>Editor</name>
     <message>
-        <location filename="../ui/tabs/base.py" line="170"/>
+        <location filename="../ui/tabs/base.py" line="182"/>
         <source>Unsaved changes</source>
         <extracomment>Contexte de traduction de l&apos;éditeur (``&quot;SceneEd&quot;``, ``&quot;CodEd&quot;``…). Nom de la section de session (``&quot;editors.&lt;session_key&gt;&quot;``).</extracomment>
         <translation>Modifications non enregistrées</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="171"/>
+        <location filename="../ui/tabs/base.py" line="183"/>
         <source>“{name}” has unsaved changes.</source>
         <translation>« {name} » contient des modifications non enregistrées.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="172"/>
+        <location filename="../ui/tabs/base.py" line="184"/>
         <source>Save them before continuing?</source>
         <translation>Les enregistrer avant de continuer ?</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="173"/>
+        <location filename="../ui/tabs/base.py" line="185"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="174"/>
+        <location filename="../ui/tabs/base.py" line="186"/>
         <source>Discard</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/base.py" line="175"/>
+        <location filename="../ui/tabs/base.py" line="187"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -1512,6 +1512,16 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <location filename="../ui/common/choice_box.py" line="132"/>
         <source>No action or script sets “{value}”: this condition would always be false.</source>
         <translation>Aucune action ni aucun script ne donne de valeur à « {value} » : cette condition serait toujours fausse.</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/confirm.py" line="23"/>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <location filename="../ui/common/confirm.py" line="24"/>
+        <source>Delete {what}?</source>
+        <translation>Supprimer {what} ?</translation>
     </message>
 </context>
 <context>
@@ -2895,73 +2905,73 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../ui/main_window.py" line="36"/>
+        <location filename="../ui/main_window.py" line="37"/>
         <source>ScenEd</source>
         <translation>ScenEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="37"/>
+        <location filename="../ui/main_window.py" line="38"/>
         <source>TileMapEd</source>
         <translation>TileMapEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="38"/>
+        <location filename="../ui/main_window.py" line="39"/>
         <source>SpritEd</source>
         <translation>SpritEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="39"/>
+        <location filename="../ui/main_window.py" line="40"/>
         <source>CodEd</source>
         <translation>CodEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="40"/>
+        <location filename="../ui/main_window.py" line="41"/>
         <source>LangEd</source>
         <translation>LangEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="41"/>
+        <location filename="../ui/main_window.py" line="42"/>
         <source>ScreenEd</source>
         <translation>ScreenEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="42"/>
+        <location filename="../ui/main_window.py" line="43"/>
         <source>LogicEd</source>
         <translation>LogicEd</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="51"/>
+        <location filename="../ui/main_window.py" line="52"/>
         <source>Game</source>
         <extracomment>Menus : (titre source, identifiants de commandes ; None = séparateur)</extracomment>
         <translation>Jeu</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="55"/>
+        <location filename="../ui/main_window.py" line="56"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/main_window.py" line="56"/>
+        <location filename="../ui/main_window.py" line="57"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="302"/>
+        <location filename="../commands/builtin.py" line="347"/>
         <source>Project Launcher…</source>
         <translation>Lanceur de projets…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="308"/>
+        <location filename="../commands/builtin.py" line="353"/>
         <source>New Game</source>
         <translation>Nouveau jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="314"/>
+        <location filename="../commands/builtin.py" line="359"/>
         <source>Import Game</source>
         <translation>Importer un jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="232"/>
+        <location filename="../commands/builtin.py" line="277"/>
         <source>Build Game</source>
         <translation>Compiler le jeu</translation>
     </message>
@@ -3001,97 +3011,118 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
         <translation>Tout enregistrer : chaque éditeur et le projet</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="111"/>
-        <location filename="../commands/builtin.py" line="128"/>
-        <location filename="../commands/builtin.py" line="136"/>
+        <location filename="../commands/builtin.py" line="120"/>
+        <location filename="../commands/builtin.py" line="148"/>
+        <location filename="../commands/builtin.py" line="167"/>
+        <location filename="../commands/builtin.py" line="177"/>
         <source>Run game</source>
         <translation>Lancer le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="129"/>
-        <location filename="../commands/builtin.py" line="182"/>
+        <location filename="../commands/builtin.py" line="121"/>
+        <source>Some documents have unsaved changes: the game will not see them.</source>
+        <translation>Des documents ont des modifications non enregistrées : le jeu ne les verra pas.</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="123"/>
+        <source>Save and run</source>
+        <translation>Enregistrer et lancer</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="124"/>
+        <source>Run without saving</source>
+        <translation>Lancer sans enregistrer</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="125"/>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../commands/builtin.py" line="168"/>
+        <location filename="../commands/builtin.py" line="225"/>
         <source>Cannot run the game: main.py is missing from the project.</source>
         <translation>Impossible de lancer le jeu : le projet n&apos;a pas de main.py.</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="136"/>
+        <location filename="../commands/builtin.py" line="177"/>
         <source>Stop game</source>
         <translation>Arrêter le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="148"/>
-        <location filename="../commands/builtin.py" line="162"/>
+        <location filename="../commands/builtin.py" line="189"/>
+        <location filename="../commands/builtin.py" line="203"/>
         <source>Run from this scene</source>
         <translation>Lancer depuis cette scène</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="166"/>
+        <location filename="../commands/builtin.py" line="207"/>
         <source>Open or save a scene in ScenEd first.</source>
         <translation>Ouvrez ou enregistrez d&apos;abord une scène dans ScenEd.</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="177"/>
+        <location filename="../commands/builtin.py" line="220"/>
         <source>This scene is not in the project folder.</source>
         <translation>Cette scène n&apos;est pas dans le dossier du projet.</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="189"/>
+        <location filename="../commands/builtin.py" line="234"/>
         <location filename="../ui/dialogs/check_dialog.py" line="129"/>
         <source>Check the project</source>
         <translation>Vérifier le projet</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="204"/>
+        <location filename="../commands/builtin.py" line="249"/>
         <source>Game Items…</source>
         <translation>Objets du jeu…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="218"/>
+        <location filename="../commands/builtin.py" line="263"/>
         <source>Game Quests…</source>
         <translation>Quêtes du jeu…</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="248"/>
+        <location filename="../commands/builtin.py" line="293"/>
         <source>Coming soon</source>
         <translation>Bientôt disponible</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="259"/>
+        <location filename="../commands/builtin.py" line="304"/>
         <source>Export Game</source>
         <translation>Exporter le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="264"/>
+        <location filename="../commands/builtin.py" line="309"/>
         <source>Game Settings</source>
         <translation>Paramètres du jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="320"/>
+        <location filename="../commands/builtin.py" line="365"/>
         <source>Close Game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="352"/>
+        <location filename="../commands/builtin.py" line="397"/>
         <source>Quit</source>
         <translation>Quitter</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="340"/>
+        <location filename="../commands/builtin.py" line="385"/>
         <source>Preferences</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="346"/>
+        <location filename="../commands/builtin.py" line="391"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="278"/>
+        <location filename="../commands/builtin.py" line="323"/>
         <source>Documentation</source>
         <translation>Documentation</translation>
     </message>
     <message>
-        <location filename="../commands/builtin.py" line="283"/>
+        <location filename="../commands/builtin.py" line="328"/>
         <source>Tutorials</source>
         <translation>Tutoriels</translation>
     </message>
@@ -3843,7 +3874,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="99"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="381"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="206"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="207"/>
         <source>Add entity</source>
         <translation>Ajouter une entité</translation>
     </message>
@@ -3877,7 +3908,7 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="384"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="262"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="263"/>
         <source>Add child entity</source>
         <translation>Ajouter une entité enfant</translation>
     </message>
@@ -4021,251 +4052,256 @@ Create or open a project to get started</source>
 Créez ou ouvrez un projet pour commencer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="193"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="194"/>
         <source>New scene</source>
         <translation>Nouvelle scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="742"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="757"/>
         <source>Open scene</source>
         <translation>Ouvrir une scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="197"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="763"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="198"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="778"/>
         <source>Save scene</source>
         <translation>Sauvegarder la scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="213"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="792"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="214"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="807"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="215"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="794"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="216"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="809"/>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="224"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="225"/>
         <source>Show colliders</source>
         <translation>Afficher les colliders</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="227"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="228"/>
         <source>Show cameras</source>
         <translation>Afficher les caméras</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="236"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="237"/>
         <source>Fit scene in view</source>
         <translation>Ajuster la scène à la vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="774"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="789"/>
         <source>Undone: {action}</source>
         <translation>Annulé : {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="783"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="798"/>
         <source>Redone: {action}</source>
         <translation>Rétabli : {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="797"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="812"/>
         <source>{command}: {action}</source>
         <translation>{command} : {action}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="847"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="857"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="864"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="874"/>
         <source>Delete {name}</source>
         <translation>Supprimer {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="858"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="875"/>
         <source>Delete {count} entities</source>
         <translation>Supprimer {count} entités</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="869"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="893"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="878"/>
+        <source>{count} entities</source>
+        <translation>{count} entités</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="891"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="915"/>
         <source>Duplicate {name}</source>
         <translation>Dupliquer {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="877"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="899"/>
         <source>Add {name}</source>
         <translation>Ajouter {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="894"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="916"/>
         <source>Duplicate {count} entities</source>
         <translation>Dupliquer {count} entités</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="996"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="1018"/>
         <source>No scene loaded</source>
         <translation>Aucune scène chargée</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="693"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="708"/>
         <source>Load error</source>
         <translation>Erreur de chargement</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="49"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="50"/>
         <source>Select</source>
         <extracomment>Outil → (texte source, icône, raccourci)</extracomment>
         <translation>Sélection</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="50"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="51"/>
         <source>Move</source>
         <translation>Déplacer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="51"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="52"/>
         <source>Pan</source>
         <translation>Défiler</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="52"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="76"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="53"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="77"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="75"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="76"/>
         <source>Position under the cursor</source>
         <extracomment>Options d&apos;affichage : action → (réglage du canevas, valeur par défaut) Durée du message « Annulé : … » dans la barre d&apos;état (ms).</extracomment>
         <translation>Position sous le curseur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="78"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="248"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="79"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="249"/>
         <source>Scene</source>
         <translation>Scène</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="195"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="196"/>
         <source>Open scene…</source>
         <translation>Ouvrir une scène…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="208"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="209"/>
         <source>Duplicate entity</source>
         <translation>Dupliquer l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="210"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="211"/>
         <source>Delete entity</source>
         <translation>Supprimer l&apos;entité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="219"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="220"/>
         <source>Show / hide grid</source>
         <translation>Afficher / masquer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="222"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="223"/>
         <source>Snap to grid</source>
         <translation>Aimanter à la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="229"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="230"/>
         <source>Show all names</source>
         <translation>Afficher tous les noms</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="231"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="232"/>
         <source>Show the name of every entity (otherwise: hovered and selected only)</source>
         <translation>Afficher le nom de chaque entité (sinon : seulement l&apos;entité survolée et la sélection)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="234"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="235"/>
         <source>Actual size</source>
         <translation>Taille réelle</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="251"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="252"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="257"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="258"/>
         <source>Edit</source>
         <translation>Édition</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="268"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="269"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="269"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="270"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="271"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="272"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="283"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="284"/>
         <source>Show AI states in game</source>
         <translation>Afficher l&apos;état des IA en jeu</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="461"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="462"/>
         <source>Move {name} in the hierarchy</source>
         <translation>Déplacer {name} dans la hiérarchie</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="549"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="564"/>
         <source>Save scene as</source>
         <translation>Enregistrer la scène sous</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="694"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="709"/>
         <source>Could not load scene:</source>
         <translation>Impossible de charger la scène :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="714"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="729"/>
         <source>Save error</source>
         <translation>Erreur de sauvegarde</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="715"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="730"/>
         <source>Could not save scene:</source>
         <translation>Impossible de sauvegarder la scène :</translation>
     </message>
     <message>
         <location filename="../ui/tabs/scene_editor/project_panel.py" line="152"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="729"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="744"/>
         <source>No project open</source>
         <translation>Aucun projet ouvert</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="730"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="745"/>
         <source>Open or create a game project before creating a scene.</source>
         <translation>Ouvrez ou créez un projet de jeu avant de créer une scène.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="550"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="743"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="764"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="565"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="758"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="779"/>
         <source>Scenes (*.scene *.json)</source>
         <translation>Scènes (*.scene *.json)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="808"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="819"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="833"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="823"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="834"/>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="848"/>
         <source>Entity</source>
         <translation>Entité</translation>
     </message>
@@ -5036,152 +5072,240 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="31"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="208"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="42"/>
-        <location filename="../ui/dialogs/settings_dialog.py" line="116"/>
+        <location filename="../backend/settings.py" line="57"/>
         <source>Interface</source>
         <translation>Interface</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="43"/>
-        <location filename="../ui/dialogs/settings_dialog.py" line="162"/>
+        <location filename="../backend/settings.py" line="59"/>
         <source>ScenEd</source>
         <translation>ScenEd</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="44"/>
+        <location filename="../backend/settings.py" line="60"/>
         <source>TileMapEd</source>
-        <translation>TileMap</translation>
+        <translation>TileMapEd</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="45"/>
+        <location filename="../backend/settings.py" line="61"/>
         <source>SpritEd</source>
         <translation>Sprites</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="197"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="93"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="109"/>
         <source>Choose a directory</source>
         <translation>Choisir un dossier</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="296"/>
+        <location filename="../backend/settings.py" line="62"/>
         <source>CodEd</source>
         <translation>CodEd</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="66"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="231"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="46"/>
-        <source>CodEd</source>
-        <comment>settings_dialog.tab.codEd</comment>
-        <translation>Éditeur de code</translation>
-    </message>
-    <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="68"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="232"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="130"/>
+        <location filename="../backend/settings.py" line="56"/>
+        <source>General</source>
+        <extracomment>Nombre maximal de projets récents conservés. Sections de la fenêtre des préférences, dans l&apos;ordre : identifiant → titre.</extracomment>
+        <translation>Général</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="58"/>
+        <source>Running the game</source>
+        <translation>Lancer le jeu</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="194"/>
+        <source>Projects folder</source>
+        <translation>Dossier des projets</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="195"/>
+        <source>Where new projects and copied examples are proposed</source>
+        <translation>Où sont proposés les nouveaux projets et les exemples copiés</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="199"/>
+        <source>Show the project launcher at startup</source>
+        <translation>Afficher le lanceur de projets au démarrage</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="202"/>
+        <source>Save automatically</source>
+        <translation>Enregistrer automatiquement</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="203"/>
+        <source>Saves the modified documents that already have a file</source>
+        <translation>Enregistre les documents modifiés qui ont déjà un fichier</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="207"/>
+        <source>Every</source>
+        <translation>Toutes les</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="211"/>
+        <source>Ask before deleting entities and layers</source>
+        <translation>Demander avant de supprimer des entités et des calques</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="219"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="137"/>
+        <location filename="../backend/settings.py" line="223"/>
         <source>Theme</source>
         <translation>Thème</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="141"/>
+        <location filename="../backend/settings.py" line="225"/>
         <source>Normal</source>
         <translation>Normale</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="142"/>
+        <location filename="../backend/settings.py" line="225"/>
         <source>Large</source>
         <translation>Grande</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="143"/>
+        <location filename="../backend/settings.py" line="226"/>
         <source>Very Large</source>
         <translation>Très grande</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="145"/>
-        <location filename="../ui/dialogs/settings_dialog.py" line="314"/>
+        <location filename="../backend/settings.py" line="227"/>
+        <location filename="../backend/settings.py" line="271"/>
         <source>Font Size</source>
         <translation>Taille de police</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="150"/>
-        <source>Show project launcher at startup</source>
-        <translation>Afficher le lanceur de projets au démarrage</translation>
+        <location filename="../backend/settings.py" line="232"/>
+        <source>Save everything</source>
+        <translation>Tout enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="187"/>
-        <source>Project Directory</source>
-        <translation>Dossier des projets</translation>
+        <location filename="../backend/settings.py" line="233"/>
+        <source>Ask</source>
+        <translation>Demander</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="211"/>
-        <source>TileMapEd</source>
-        <comment>settings_dialog.tilemapEd</comment>
-        <translation>TileMapEd</translation>
+        <location filename="../backend/settings.py" line="234"/>
+        <source>Do not save</source>
+        <translation>Ne rien enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="225"/>
+        <location filename="../backend/settings.py" line="235"/>
+        <source>Before running</source>
+        <translation>Avant de lancer</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="236"/>
+        <source>The game reads the files: unsaved changes are not in it</source>
+        <translation>Le jeu lit les fichiers : les modifications non enregistrées n&apos;y sont pas</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="240"/>
+        <source>Check the project before running</source>
+        <translation>Vérifier le projet avant de lancer</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="241"/>
+        <source>If an error is found, the problems are shown instead</source>
+        <translation>S&apos;il y a une erreur, les problèmes s&apos;affichent à la place</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="245"/>
+        <source>Show the console when the game starts</source>
+        <translation>Montrer la console au lancement du jeu</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="248"/>
+        <source>Game window size</source>
+        <translation>Taille de la fenêtre du jeu</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="249"/>
+        <source>The window is enlarged, the pixels stay sharp; the game itself keeps its size</source>
+        <translation>La fenêtre est agrandie, les pixels restent nets ; le jeu garde sa taille</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="255"/>
         <source>Tile Size</source>
         <translation>Taille des tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="231"/>
+        <location filename="../backend/settings.py" line="256"/>
+        <source>Tile size of a new map</source>
+        <translation>Taille des tuiles d&apos;une nouvelle carte</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="258"/>
         <source>Show Grid</source>
         <translation>Afficher la grille</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="241"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="44"/>
         <source>Automatic</source>
         <translation>Automatique</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="242"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="45"/>
         <source>Use the theme&apos;s color</source>
         <translation>Utiliser la couleur du thème</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="251"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="233"/>
+        <source>Restore defaults</source>
+        <translation>Valeurs par défaut</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/settings_dialog.py" line="235"/>
+        <source>Default values for this section</source>
+        <translation>Valeurs par défaut de cette section</translation>
+    </message>
+    <message>
+        <location filename="../backend/settings.py" line="261"/>
         <source>Grid Color</source>
         <translation>Couleur de la grille</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="278"/>
+        <location filename="../ui/dialogs/settings_dialog.py" line="66"/>
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="307"/>
+        <location filename="../backend/settings.py" line="268"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="321"/>
+        <location filename="../backend/settings.py" line="273"/>
         <source>Tab Size</source>
         <translation>Taille des tabulations</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="326"/>
+        <location filename="../backend/settings.py" line="275"/>
         <source>Line Numbers</source>
         <translation>Numéros de ligne</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/settings_dialog.py" line="331"/>
+        <location filename="../backend/settings.py" line="278"/>
         <source>Syntax Highlighting</source>
         <translation>Coloration syntaxique</translation>
     </message>
@@ -5488,7 +5612,7 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="367"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="699"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="703"/>
         <source>untitled</source>
         <translation>sans titre</translation>
     </message>
@@ -5504,93 +5628,93 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Couleur d&apos;arrière-plan</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="632"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="636"/>
         <source>Open sprite</source>
         <translation>Ouvrir un sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="633"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="661"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="637"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="665"/>
         <source>Images (*.png *.bmp *.jpg *.jpeg)</source>
         <translation>Images (*.png *.bmp *.jpg *.jpeg)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="637"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="666"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="641"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="670"/>
         <source>SpritEd</source>
         <translation>SpritEd</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="637"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="666"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="641"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="670"/>
         <source>Could not load image.</source>
         <translation>Impossible de charger l&apos;image.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="45"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="660"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="664"/>
         <source>Import sprite sheet</source>
         <translation>Importer une planche</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="744"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="748"/>
         <source>Save sprite</source>
         <translation>Enregistrer le sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="745"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="749"/>
         <source>PNG (*.png);;BMP (*.bmp)</source>
         <translation>PNG (*.png);;BMP (*.bmp)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="758"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="762"/>
         <source>Could not save image.</source>
         <translation>Impossible d&apos;enregistrer l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="826"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="830"/>
         <source>Configure grid</source>
         <translation>Configurer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="834"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="838"/>
         <source>Tile width (px)</source>
         <translation>Largeur tuile (px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="835"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="839"/>
         <source>Tile height (px)</source>
         <translation>Hauteur tuile (px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="891"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="895"/>
         <source>Save animated GIF</source>
         <translation>Enregistrer le GIF animé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="897"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="924"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="901"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="928"/>
         <source>Export successful</source>
         <translation>Export réussi</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="898"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="902"/>
         <source>GIF saved: {path}</source>
         <translation>GIF enregistré : {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="901"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="930"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="905"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="934"/>
         <source>Export error</source>
         <translation>Erreur d&apos;export</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="914"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="918"/>
         <source>Save spritesheet</source>
         <translation>Enregistrer la spritesheet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="925"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="929"/>
         <source>Spritesheet saved: {path}
 ({cols} col × {rows} row)</source>
         <translation>Spritesheet enregistrée : {path}
@@ -5941,111 +6065,111 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
 <context>
     <name>TileMapEd</name>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="152"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="153"/>
         <source>Visibility</source>
         <translation>Visibilité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="153"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="154"/>
         <source>Lock</source>
         <translation>Verrouiller</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="154"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="155"/>
         <source>Opacity</source>
         <translation>Opacité</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="240"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="241"/>
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="241"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="242"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="246"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="247"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="126"/>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="277"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="278"/>
         <source>Layers</source>
         <translation>Calques</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="280"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="281"/>
         <source>Move layer up</source>
         <translation>Monter le calque</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="282"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="283"/>
         <source>Move layer down</source>
         <translation>Descendre le calque</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="127"/>
         <location filename="../ui/common/demo.py" line="128"/>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="284"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="285"/>
         <source>Add layer</source>
         <translation>Ajouter un calque</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="132"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="133"/>
         <source>{name} (level {level})</source>
         <extracomment>Type de couche → (icône, rôle de couleur)</extracomment>
         <translation>{name} (niveau {level})</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="244"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="245"/>
         <source>Level…</source>
         <translation>Niveau…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="286"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="287"/>
         <source>Delete active layer</source>
         <translation>Supprimer le calque actif</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="401"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="402"/>
         <source>Tile layer</source>
         <translation>Calque de tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="403"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="404"/>
         <source>Object layer</source>
         <translation>Calque d&apos;objets</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="405"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="406"/>
         <source>Image layer</source>
         <translation>Calque d&apos;images</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="433"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="437"/>
         <source> (copy)</source>
         <translation> (copie)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="448"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="452"/>
         <source>Rename layer</source>
         <translation>Renommer le calque</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="449"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="453"/>
         <source>New name:</source>
         <translation>Nouveau nom :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="470"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="474"/>
         <source>Layer level</source>
         <translation>Niveau du calque</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="471"/>
+        <location filename="../ui/tabs/tilemap_editor/layers_panel.py" line="475"/>
         <source>Level (0: the ground; 1 and more: a platform):</source>
         <translation>Niveau (0 : le sol ; 1 et plus : une estrade) :</translation>
     </message>
@@ -6122,7 +6246,7 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="375"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="786"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="790"/>
         <source>Save as…</source>
         <translation>Enregistrer sous…</translation>
     </message>
@@ -6157,13 +6281,13 @@ Fichier → Nouvelle carte</translation>
         <translation>Caler les objets sur la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="686"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="690"/>
         <source>Select an object layer (or add one) to create objects.</source>
         <translation>Choisissez un calque d&apos;objets (ou ajoutez-en un) pour créer des objets.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="868"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="890"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="872"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="894"/>
         <source>Export</source>
         <translation>Export</translation>
     </message>
@@ -6323,43 +6447,43 @@ Fichier → Nouvelle carte</translation>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="584"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="588"/>
         <source>Untitled map</source>
         <translation>Carte sans titre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="758"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="762"/>
         <source>Open a map</source>
         <translation>Ouvrir une carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="759"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="787"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="763"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="791"/>
         <source>Tiled maps (*.tmj *.json);;All files (*)</source>
         <translation>Cartes Tiled (*.tmj *.json);;Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="571"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="766"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="779"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="796"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="871"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="893"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="575"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="770"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="783"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="800"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="875"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="897"/>
         <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="499"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="572"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="767"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="576"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="771"/>
         <source>Could not open:
 {error}</source>
         <translation>Impossible d&apos;ouvrir :
 {error}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="780"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="797"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="784"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="801"/>
         <source>Could not save:
 {error}</source>
         <translation>Impossible de sauvegarder :
@@ -6508,7 +6632,7 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="274"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="838"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="842"/>
         <source>Properties</source>
         <translation>Propriétés</translation>
     </message>
@@ -6535,80 +6659,80 @@ Utilisez les outils d&apos;objets sur un calque d&apos;objets.</translation>
         <translation>Nom de la propriété :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="839"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="843"/>
         <source>No map open.</source>
         <translation>Aucune carte ouverte.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="843"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="847"/>
         <source>Dimensions: {w} × {h} tiles</source>
         <translation>Dimensions : {w} × {h} tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="844"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="848"/>
         <source>Tile size: {w} × {h} px</source>
         <translation>Taille tuile : {w} × {h} px</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="845"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="849"/>
         <source>Pixel size: {w} × {h} px</source>
         <translation>Taille px : {w} × {h} px</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="846"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="850"/>
         <source>Layers: {count}</source>
         <translation>Calques : {count}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="847"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="851"/>
         <source>Tilesets: {count}</source>
         <translation>Tilesets : {count}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="848"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="852"/>
         <source>Orientation: {orientation}</source>
         <translation>Orientation : {orientation}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="849"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="853"/>
         <source>File: {path}</source>
         <translation>Fichier : {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="850"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="854"/>
         <source>(not saved)</source>
         <translation>(non sauvegardé)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="853"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="857"/>
         <source>Map properties</source>
         <translation>Propriétés de la carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="863"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="867"/>
         <source>Export JSON</source>
         <translation>Exporter JSON</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="869"/>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="891"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="873"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="895"/>
         <source>Exported:
 {path}</source>
         <translation>Exporté :
 {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="877"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="881"/>
         <source>Export PNG</source>
         <translation>Exporter PNG</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="878"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="882"/>
         <source>PNG images (*.png)</source>
         <translation>Images PNG (*.png)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="894"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="898"/>
         <source>Could not write PNG.</source>
         <translation>Impossible d&apos;écrire le PNG.</translation>
     </message>

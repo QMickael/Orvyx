@@ -7,8 +7,7 @@
   livrés, à copier puis ouvrir.
 - **Menu Jeu** : projets (lanceur, nouveau, importer, fermer), tout enregistrer,
   lancer, vérifier, objets du jeu, quêtes du jeu, compiler et exporter le jeu, quitter.
-- **Menu Paramètres → Préférences** : thème, langue, taille du texte, police
-  de CodEd, grille de TileMapEd, dossier des projets…
+- **Menu Paramètres → Préférences** : voir [Préférences](#preferences).
 - **Barre de gauche** : les sept éditeurs ; dessous, **Tout enregistrer** et
   **Lancer le jeu** / **Arrêter le jeu**.
 
@@ -573,6 +572,27 @@ ou sur une zone de TileMapEd avec la propriété **`graphe`** (ses événements
 qui s'exécute **s'allume** d'un halo qui s'efface en une seconde : on voit
 le chemin suivi (la branche « vrai » ou « faux », l'attente…). Rien n'est
 écrit dans le jeu exporté.
+
+## Préférences
+
+**Paramètres → Préférences**, par sections ; **Enregistrer** applique tout,
+**Valeurs par défaut** remet celles de la section affichée. Une infobulle
+explique les réglages qui le demandent.
+
+- **Général** : dossier des projets, lanceur au démarrage ; **sauvegarde
+  automatique** (désactivée par défaut) toutes les *N* minutes : les
+  documents modifiés qui ont déjà un fichier sont enregistrés, sans aucun
+  dialogue (un fichier « Sans titre » attend qu'on l'enregistre) ;
+  **demander avant de supprimer** des entités et des calques (sinon, ces
+  suppressions s'annulent avec Ctrl+Z).
+- **Interface** : langue, thème, taille du texte.
+- **Lancer le jeu** : **avant de lancer**, tout enregistrer (par défaut),
+  demander, ou ne rien enregistrer — le jeu lit les fichiers ; **vérifier le
+  projet** d'abord (s'il y a une erreur, les problèmes s'affichent au lieu du
+  jeu) ; **montrer la console** au lancement ; **taille de la fenêtre du
+  jeu** (× 1 à × 4) : la fenêtre est agrandie, les pixels restent nets, le
+  jeu garde sa taille.
+- **TileMapEd**, **CodEd** : voir ces éditeurs.
 
 ## Thèmes et langue
 
