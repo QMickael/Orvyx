@@ -320,6 +320,7 @@ class _ComponentSection(QWidget):
             if widget:
                 lbl = QLabel()
                 lbl.setObjectName("inspector_field_label")
+                lbl.setWordWrap(True)        # un long libellé passe à la ligne sans élargir le panneau
                 self._form.addRow(lbl, widget)
                 self._field_labels.append((lbl, f["label"]))
                 self._field_widgets[key] = widget

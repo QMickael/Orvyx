@@ -810,18 +810,9 @@ class SceneDocument:
                     layer.get_component("Transform").props["y"] = height - 90 * scale
                 doc.entities.append(layer)
 
-            player = EntityData.create("Player", cx, cy)
-            player.add_component("Sprite")
-            player.add_component("RigidBody")
-            player.add_component("BoxCollider")
-            doc.entities.append(player)
+            from orvyx.core.platformer_template import make_player
 
-            camera = EntityData.create("Camera", cx, cy)
-            camera.add_component("Camera")
-            comp_cam = camera.get_component("Camera")
-            if comp_cam:
-                comp_cam.props["is_main"] = True
-            doc.entities.append(camera)
+            doc.entities.append(make_player(cx, cy))    # caméra en sous-entité
 
         elif template in ("Top-down", "RPG"):
             player = EntityData.create("Player", cx, cy)

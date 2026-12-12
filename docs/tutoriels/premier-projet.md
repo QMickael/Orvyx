@@ -12,7 +12,10 @@ les projets récents et permet d'en créer un.
    **Emplacement** : le projet sera créé dans un dossier à son nom.
 3. Choisissez un **Modèle** :
     - **Empty** : une scène vide ;
-    - **Platformer** : un joueur (sprite, corps rigide, collider) et une caméra ;
+    - **Platformer** : un premier niveau jouable, avec la gravité : une carte
+      (`maps/main.tmj` : sol, briques, planche traversable, pics, drapeau de
+      reprise, porte), un héros animé qui court et saute, sa caméra, des
+      pièces, une limace qu'on écrase, un ciel et des collines en parallaxe ;
     - **Top-down** : un joueur et une caméra, sans gravité ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
 4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se

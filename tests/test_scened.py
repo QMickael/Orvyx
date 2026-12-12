@@ -108,6 +108,10 @@ def tab(app):
     t = SceneEditorTab(app)
     t.resize(1200, 700)
     t._doc = SceneDocument.from_template("Platformer", width=640, height=360)
+    camera = next(e for e in t._doc.all_entities() if e.name == "Camera")
+    t._doc.reparent_entity(camera.uid, None)       # à la racine, comme ces tests l'attendent
+    t._doc._history.clear()                        # sans point d'annulation
+    t._doc.mark_saved()
     t._refresh_panels()
     t._refresh_toolbar_state()
     t._update_scene_label()

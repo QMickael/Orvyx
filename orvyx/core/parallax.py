@@ -141,6 +141,11 @@ def _hills(x: int, y: int) -> tuple[int, int, int, int]:
     return round(88 * shade), round(160 * shade), round(84 * shade), 255
 
 
+#: Taille des images du ciel et des collines du modèle (pixels).
+SKY_SIZE = (320, 180)
+HILLS_SIZE = (320, 90)
+
+
 def write_template_images(root: Path) -> None:
     """Écrit les images des calques du modèle Platformer dans le projet ``root``."""
     write_png(root / TEMPLATE_LAYERS[0][1], 320, 180, _sky)
