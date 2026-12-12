@@ -1,0 +1,464 @@
+{
+  "name": "village",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "53bcad81926447e0ba3ed1fb3f7faa10",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/village.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "890268237b7e486b94e860d7a09fa091",
+      "name": "Porte",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 464.0,
+            "y": 176.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/porte_maison.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 32.0,
+            "height": 32.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Lock",
+          "props": {
+            "key": "cle_maison",
+            "consume": true,
+            "variable": "",
+            "message": "lock.locked"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "46dca4b749f54b6fabe7770a4116f6ee",
+      "name": "Coffre de la colline",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 112.0,
+            "y": 112.0,
+            "rotation": 0.0,
+            "scale_x": 1.5,
+            "scale_y": 1.5
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coffre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 14.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Chest",
+          "props": {
+            "item": "cle_maison",
+            "count": 1,
+            "opened_image": "assets/sprites/coffre_ouvert.png",
+            "actions": [
+              {
+                "action": "quest_step",
+                "quest": "medaillon",
+                "step": 1
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5c93a152d783409e8ad69f5f1af51710",
+      "name": "Ancienne",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 336.0,
+            "y": 272.0,
+            "rotation": 0.0,
+            "scale_x": 1.5,
+            "scale_y": 1.5
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/ancienne.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 6.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Dialogue",
+          "props": {
+            "key": "ancienne",
+            "speaker": "npc.ancienne"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5abfcc5a0486481f9fbcdf836df56a26",
+      "name": "Loup",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 208.0,
+            "y": 272.0,
+            "rotation": 0.0,
+            "scale_x": 1.5,
+            "scale_y": 1.5
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/loup.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 6.0,
+            "directions": "down",
+            "idle": "0",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 12.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "Brain",
+          "props": {
+            "behaviour": "chase",
+            "calm": "wander",
+            "speed": 30.0,
+            "run_speed": 62.0,
+            "sight": 130.0,
+            "give_up": 140.0,
+            "pause": 1.5,
+            "radius": 48.0,
+            "zone": "",
+            "path": "",
+            "grid": 8.0,
+            "turn": false,
+            "ledges": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 8.0,
+            "cooldown": 1.0,
+            "knockback": 170.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6978057d766e4d8096242f7a3f85e518",
+      "name": "Player",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "player"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 624.0,
+            "y": 592.0,
+            "rotation": 0.0,
+            "scale_x": 1.5,
+            "scale_y": 1.5
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/heros.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 4,
+            "rows": 4,
+            "fps": 8.0,
+            "directions": "down,left,right,up",
+            "idle": "0",
+            "walk": "1,0,2,0",
+            "attack": "3",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "PlayerController",
+          "props": {
+            "speed": 90.0,
+            "iso_axes": false,
+            "click_to_move": true,
+            "jump_height": 72.0,
+            "air_jumps": 0,
+            "stomp": 1,
+            "guard": false
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 6,
+            "current": 6,
+            "invulnerable": 1.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "enemies",
+            "range": 16.0,
+            "width": 18.0,
+            "cooldown": 0.3,
+            "knockback": 160.0,
+            "effect": "sparkles",
+            "stun": 0.3,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        }
+      ],
+      "children": [
+        {
+          "uid": "cbb7d932fe194b1e9fe8db0d12c418eb",
+          "name": "Camera",
+          "visible": true,
+          "locked": false,
+          "tags": [],
+          "components": [
+            {
+              "type_id": "Transform",
+              "props": {
+                "x": 624.0,
+                "y": 592.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              }
+            },
+            {
+              "type_id": "Camera",
+              "props": {
+                "zoom": 2.0,
+                "is_main": true,
+                "bg_color": "#2a3a2a",
+                "smoothing": 0.12,
+                "dead_zone_width": 0.0,
+                "dead_zone_height": 0.0,
+                "hit_shake": 3.0
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

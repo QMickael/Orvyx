@@ -19,7 +19,8 @@ les suivants (arbres, murs : des tuiles plus hautes qu'une case) sont **triés
 avec les entités** selon leur profondeur. La propriété de calque ``trier``
 (ou ``sort``) le règle à la main. Une tuile triée qui passe devant un joueur
 et le cache **s'estompe** (:data:`FADE_OPACITY`), puis revient quand il en
-sort ; la propriété de calque ``estomper`` (ou ``fade``) à faux l'en empêche.
+sort (seuls ses pixels opaques comptent : le coin transparent de l'image d'une
+maison ne cache personne, voir :class:`AlphaMask`) ; la propriété de calque ``estomper`` (ou ``fade``) à faux l'en empêche.
 
 **Objets tuiles** (voir :mod:`orvyx.core.tile_objects`) : les images de
 tuiles posées dans les calques d'objets sont dessinées aussi. En orthogonal,
@@ -74,6 +75,37 @@ FADE_KEYS = ("estomper", "fade")
 FADE_OPACITY = 0.4
 #: Vitesse du fondu, en opacité par seconde.
 FADE_SPEED = 4.0
+
+
+class AlphaMask:
+    """Pixels opaques d'une région d'image : une tuile ne s'estompe que si
+    ce qu'elle cache est sous ses pixels opaques, pas sous ses coins
+    transparents."""
+
+    #: Alpha à partir duquel un pixel cache ce qui est derrière lui.
+    THRESHOLD = 64
+
+    def __init__(self, data: bytes, width: int, height: int, region=None) -> None:
+        self.data, self.width = data, width
+        self.region = region or (0, 0, width, height)
+
+    @classmethod
+    def of(cls, image, region=None) -> AlphaMask | None:
+        """Le masque de ``region`` de ``image`` (``ImageData``) ; ``None`` si illisible."""
+        try:
+            data = image.get_bytes("RGBA", -image.width * 4)   # lignes de haut en bas
+        except Exception:  # noqa: BLE001 — sans masque, le rectangle de l'image compte
+            return None
+        return cls(data, image.width, image.height, region)
+
+    def opaque(self, u: float, v: float) -> bool:
+        """Le point ``(u, v)`` de la région (0 à 1, depuis le coin haut-gauche) est-il opaque ?"""
+        rx, ry, rw, rh = self.region
+        if not (0.0 <= u < 1.0 and 0.0 <= v < 1.0):
+            return False
+        x, y = rx + min(rw - 1, int(u * rw)), ry + min(rh - 1, int(v * rh))
+        index = (y * self.width + x) * 4 + 3
+        return index < len(self.data) and self.data[index] >= self.THRESHOLD
 
 
 @dataclass
@@ -218,6 +250,9 @@ class WorldManager(Manager):
         self.projection: IsoProjection | None = None
         #: Tuiles qui peuvent s'estomper : (image, opacité du calque, étage).
         self.faders: list[tuple[object, float, int]] = []
+        #: Masque d'opacité des tuiles estompables (``id`` de leur image → masque, retournée).
+        self.fade_masks: dict[int, tuple[AlphaMask, bool, bool]] = {}
+        self._masks: dict[tuple, AlphaMask | None] = {}
         #: Objets tuiles isométriques : (image, emprise dans le monde, ordre par défaut, étage).
         self.footprints: list[tuple[object, Rect, int, int]] = []
         #: Étage de chaque entité qui a un corps, par uid (cartes à estrades).
@@ -239,6 +274,7 @@ class WorldManager(Manager):
         self.maps.clear()
         self.draws.clear()
         self.faders.clear()
+        self.fade_masks.clear()
         self.footprints.clear()
         self.floors.clear()
         self.projection = None
@@ -282,6 +318,9 @@ class WorldManager(Manager):
                     drawable.set_flip(draw.flip_x, draw.flip_y)
                 if draw.fades:
                     self.faders.append((drawable, draw.opacity, draw.floor))
+                    mask = None if draw.rotation else self._mask(draw.image, draw.region)
+                    if mask is not None:
+                        self.fade_masks[id(drawable)] = (mask, draw.flip_x, draw.flip_y)
                 if draw.footprint is not None:
                     self.footprints.append((drawable, draw.footprint, draw.layer, draw.floor))
         self.engine.events.emit("world.loaded", self.bounds)
@@ -438,13 +477,39 @@ class WorldManager(Manager):
         for drawable, base, floor in self.faders:
             # Le sol d'une estrade ne s'estompe pas devant qui marche dessus.
             hides = any(_overlaps(_rect(drawable), rect) and drawable.layer > layer
-                        and not (floor and standing >= floor)
+                        and not (floor and standing >= floor) and self._covers(drawable, rect)
                         for rect, layer, standing in players)
             goal = base * FADE_OPACITY if hides else base
             if abs(drawable.opacity - goal) > 1e-6:
                 value = (min(goal, drawable.opacity + step) if goal > drawable.opacity
                          else max(goal, drawable.opacity - step))
                 drawable.set_style(opacity=value)
+
+    def _mask(self, image: Path, region) -> AlphaMask | None:
+        key = (str(image), tuple(region) if region else None)
+        if key not in self._masks:
+            resources = getattr(self.engine, "resources", None)
+            data = resources.image(image) if resources is not None else None
+            self._masks[key] = AlphaMask.of(data, region) if data is not None else None
+        return self._masks[key]
+
+    def _covers(self, drawable, rect: Rect) -> bool:
+        """Les pixels opaques de ``drawable`` couvrent-ils une partie du
+        rectangle ``rect`` (une grille de 3 × 3 points) ? Sans masque : oui."""
+        entry = self.fade_masks.get(id(drawable))
+        if entry is None:
+            return True
+        mask, flip_x, flip_y = entry
+        (dx, dy, dw, dh), _ = _rect(drawable)
+        if dw <= 0 or dh <= 0:
+            return False
+        px, py, pw, ph = rect
+        for fx in (1 / 6, 0.5, 5 / 6):
+            for fy in (1 / 6, 0.5, 5 / 6):
+                u, v = (px + fx * pw - dx) / dw, (py + fy * ph - dy) / dh
+                if mask.opaque(1.0 - u if flip_x else u, 1.0 - v if flip_y else v):
+                    return True
+        return False
 
     def _sort_footprints(self) -> None:
         """Ordre de chaque objet tuile face au personnage qu'il recouvre à

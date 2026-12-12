@@ -1,0 +1,39 @@
+{
+  "opaque": true,
+  "back": false,
+  "elements": [
+    {
+      "type": "text",
+      "text": "victory.title",
+      "size": 36,
+      "margin": 30
+    },
+    {
+      "type": "text",
+      "text": "victory.text",
+      "margin": 30
+    },
+    {
+      "type": "button",
+      "text": "victory.again",
+      "action": {
+        "action": "new_game"
+      }
+    },
+    {
+      "type": "button",
+      "text": "menu.main_menu",
+      "action": {
+        "action": "open_menu",
+        "menu": "title"
+      }
+    },
+    {
+      "type": "button",
+      "text": "menu.quit_game",
+      "action": {
+        "action": "quit"
+      }
+    }
+  ]
+}
