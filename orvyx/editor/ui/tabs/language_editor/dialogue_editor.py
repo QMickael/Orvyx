@@ -80,6 +80,7 @@ ACTION_LABELS = {
     "quest_step": QT_TRANSLATE_NOOP("LangEd", "Next quest step"),
     "quest_done": QT_TRANSLATE_NOOP("LangEd", "Complete a quest"),
     "restart": QT_TRANSLATE_NOOP("LangEd", "Restart the scene"),
+    "respawn": QT_TRANSLATE_NOOP("LangEd", "Back to the last checkpoint"),
     "wait": QT_TRANSLATE_NOOP("LangEd", "Wait"),
     "graph": QT_TRANSLATE_NOOP("LangEd", "Run a logic graph"),
     "boost": QT_TRANSLATE_NOOP("LangEd", "Speed up for a moment"),

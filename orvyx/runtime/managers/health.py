@@ -34,6 +34,13 @@ Une gerbe de particules (``death_effect``) la marque, ses actions
 si son Brain a un état « dead » ou « mort » : elle y passe et reste. Le
 joueur, lui, reste toujours (l'écran de défaite s'en occupe).
 
+**Zones dangereuses** : une zone de carte avec la propriété ``degats`` (ou
+``damage``, un nombre) blesse le joueur qui s'y trouve, autant de fois que son
+invulnérabilité le permet (des pics, de la lave). Il est repoussé (vers le
+haut dans un jeu de plateforme, en arrière sinon), sauf si la zone a la
+propriété ``reprise`` (ou ``respawn``) : il est alors ramené à son dernier
+point de reprise (un trou, voir :mod:`~orvyx.runtime.managers.checkpoints`).
+
 La condition ``health_below`` (``{"check": "health_below", "percent": 30}``)
 lit cette vie : un loup blessé peut fuir (voir :mod:`orvyx.runtime.brain`).
 """
@@ -57,6 +64,12 @@ DEAD_STATES = ("dead", "mort")
 #: Durée du clip ``attack`` (secondes) et nombre de particules d'un coup.
 ATTACK_TIME = 0.25
 ATTACK_PARTICLES = 8
+#: Propriétés d'une zone dangereuse : dégâts, et retour au point de reprise.
+HAZARD_KEYS = ("degats", "damage")
+RESPAWN_KEYS = ("reprise", "respawn")
+#: Recul d'une zone dangereuse (pixels par seconde).
+HAZARD_KNOCKBACK = 260.0
+
 #: Durée d'une phase du clignotement (secondes) et opacité pendant la phase cachée.
 BLINK_PERIOD = 0.08
 BLINK_OPACITY = 0.25
@@ -171,6 +184,7 @@ class HealthManager(Manager):
         self._player_attack()
         for dealer in list(self._dealers):
             self._contact(dealer)
+        self._hazards()
 
     def shutdown(self) -> None:
         """Rend leur opacité aux entités qui clignotaient."""
@@ -351,6 +365,47 @@ class HealthManager(Manager):
             if self.hit(victim, int(props.get("amount", 1)), dealer,
                         float(props.get("knockback", 140.0))):
                 self._cooldowns[(dealer.uid, victim.uid)] = float(props.get("cooldown", 1.0))
+
+    def _hazards(self) -> None:
+        """Le joueur dans une zone à ``degats`` est blessé (voir le module)."""
+        from orvyx.runtime.managers.checkpoints import truthy
+
+        collision = getattr(self.engine, "collision", None)
+        entities = getattr(self.engine, "entities", None)
+        if collision is None or entities is None:
+            return
+        for actor in entities.players:
+            player = actor.entity
+            for zone in collision.zones_of(player):
+                props = zone.properties
+                raw = next((props[k] for k in HAZARD_KEYS if k in props), None)
+                try:
+                    amount = int(raw) if raw not in (None, "") else 0
+                except (TypeError, ValueError):
+                    amount = 0
+                if amount <= 0 or not self.hit(player, amount):
+                    continue
+                if self.is_dead(player):
+                    break
+                checkpoints = getattr(self.engine, "checkpoints", None)
+                if any(truthy(props.get(k)) for k in RESPAWN_KEYS) and checkpoints is not None:
+                    checkpoints.respawn(player)
+                else:
+                    self._knock_back(actor)
+                break                                   # un coup par image
+
+    def _knock_back(self, actor) -> None:
+        """Recul d'une zone dangereuse : vers le haut avec la gravité, sinon en arrière."""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None:
+            return
+        if physics.gravity_of(actor.entity) > 0.0:
+            physics.stop(actor.entity)
+            physics.jump(actor.entity, HAZARD_KNOCKBACK)
+            return
+        back = {"left": (1, 0), "right": (-1, 0), "up": (0, 1), "down": (0, -1)}
+        dx, dy = back.get(actor.facing.split("_")[0], (0, -1))
+        physics.knock(actor.entity, dx * HAZARD_KNOCKBACK, dy * HAZARD_KNOCKBACK)
 
     def _knock(self, entity: EntityData, source: EntityData, speed: float) -> None:
         (ax, ay), (bx, by) = collider_box(source).center, collider_box(entity).center

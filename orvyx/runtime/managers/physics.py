@@ -344,6 +344,24 @@ class PhysicsManager(Manager):
         body.target = None if vx is None else (float(vx), float(vy))
         return True
 
+    def stop(self, entity: EntityData) -> bool:
+        """Arrête net le corps de ``entity`` (vitesse et recul annulés) et le
+        place sur l'entité (après une téléportation).
+
+        Returns:
+            ``False`` si l'entité n'a pas de corps.
+        """
+        body = self.body_of(entity)
+        if body is None:
+            return False
+        body.body.velocity = (0.0, 0.0)
+        body.push, body.push_time = (0.0, 0.0), 0.0
+        body.body.position = (entity.x, entity.y)
+        body.last = (entity.x, entity.y)
+        if not body.dynamic:
+            self.space.reindex_shapes_for_body(body.body)
+        return True
+
     def set_run(self, entity: EntityData, vx: float) -> bool:
         """Impose la vitesse horizontale ``vx`` (pixels par seconde) au corps de
         ``entity`` à chaque pas ; la verticale reste à la gravité et aux sauts.

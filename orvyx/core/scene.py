@@ -419,6 +419,30 @@ ComponentData.register_builtin("ParticleEmitter", [
 ])
 # Intelligence d'un PNJ ou d'un ennemi (AIManager, orvyx.runtime.managers.ai) :
 # un comportement, et ce qu'il fait au calme (sans joueur en vue).
+# Objet à ramasser (pièce, clé, cœur) : au contact du joueur, il donne un objet
+# de l'inventaire et / ou ajoute à une variable de partie, fait ses actions,
+# puis disparaît pour de bon.
+ComponentData.register_builtin("Pickup", [
+    {"key": "item", "label": QT_TRANSLATE_NOOP("Components", "Item"), "type": "str",
+     "default": "", "source": "item"},
+    {"key": "count", "label": QT_TRANSLATE_NOOP("Components", "Count"), "type": "int",
+     "default": 1, "min": 1},
+    {"key": "variable", "label": QT_TRANSLATE_NOOP("Components", "Adds to the variable"),
+     "type": "str", "default": "", "source": "variable"},
+    {"key": "value", "label": QT_TRANSLATE_NOOP("Components", "Amount"), "type": "int",
+     "default": 1},
+    {"key": "heal", "label": QT_TRANSLATE_NOOP("Components", "Heals"), "type": "int",
+     "default": 0, "min": 0},
+    {"key": "reach", "label": QT_TRANSLATE_NOOP("Components", "Reach (px)"), "type": "float",
+     "default": 4.0, "min": 0.0, "step": 1.0},
+    {"key": "effect", "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "str",
+     "default": "sparkles", "source": "effect"},
+    {"key": "sound", "label": QT_TRANSLATE_NOOP("Components", "Sound"), "type": "asset",
+     "default": "", "accept": "*.wav *.ogg *.mp3"},
+    {"key": "actions", "label": QT_TRANSLATE_NOOP("Components", "Actions when picked up"),
+     "type": "actions", "default": []},
+])
+
 # Plateforme mobile (ou tout objet qui fait des allers-retours) : suit un chemin
 # de la carte, sinon va de sa position à sa position + distance.
 ComponentData.register_builtin("Mover", [
@@ -507,6 +531,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
     "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
     "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
+    "Pickup":          QT_TRANSLATE_NOOP("Components", "Pickup"),
 }
 
 # Composants disponibles à l'ajout depuis l'Inspector (ordre d'affichage)
@@ -529,6 +554,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Brain",
     "Parallax",
     "Mover",
+    "Pickup",
 ]
 
 

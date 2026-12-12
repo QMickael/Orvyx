@@ -8,7 +8,9 @@
   automatique sans boucle est joué une fois à l'arrivée dans la scène.
 - **Sons de l'interface** : ceux du manifeste (``"sounds"`` dans la section
   ``engine``) : ``menu`` (changer de ligne), ``confirm`` (valider),
-  ``dialog`` (nouvelle réplique).
+  ``dialog`` (nouvelle réplique), ``jump`` (le joueur saute), ``pickup``
+  (objet ramassé), ``checkpoint`` (point de reprise atteint), ``hit`` (une
+  entité est touchée).
 
 Deux volumes, réglables dans le menu Options : musique et bruitages (0 à 1) ;
 chaque changement publie ``"sound.volume_changed"`` (``"music"`` ou
@@ -27,7 +29,9 @@ from orvyx.runtime.managers.base import Manager
 log = logging.getLogger(__name__)
 
 #: Événement → son de l'interface (clé de ``engine.sounds``).
-UI_EVENTS = {"menu.moved": "menu", "menu.confirmed": "confirm", "dialog.line": "dialog"}
+UI_EVENTS = {"menu.moved": "menu", "menu.confirmed": "confirm", "dialog.line": "dialog",
+             "entity.jumped": "jump", "pickup.collected": "pickup",
+             "checkpoint.reached": "checkpoint", "health.hit": "hit"}
 
 
 def _clamp(value: float) -> float:

@@ -441,6 +441,14 @@ class _Checker:
                         self.add(ERROR, path, here, f"effet de particules inconnu « {effect} »", ref)
                 elif component.type_id == "Brain":
                     self.check_brain(path, entity, props, context)
+                elif component.type_id == "Pickup":
+                    if props.get("item") and str(props["item"]) not in self.items:
+                        self.add(ERROR, path, here, f"objet inconnu « {props['item']} »", ref)
+                    if props.get("actions"):
+                        for message in fmt.validate(props["actions"]):
+                            self.add(ERROR, path, here, f"actions : {message}", ref)
+                        for message in self.action_refs(props["actions"], context):
+                            self.add(ERROR, path, here, f"actions : {message}", ref)
                 elif component.type_id == "Mover" and props.get("path") \
                         and context.objects is not None \
                         and not has_path(context.objects, str(props["path"])):

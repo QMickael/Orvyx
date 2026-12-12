@@ -45,7 +45,7 @@ def _entite(nom, x, y, composants=None, tags=()):
 
 
 def _projet(tmp_path, *, x=240.0, y=POSE, air_jumps=0, pnj=False, objets=(), chemins=(),
-            entites=()):
+            entites=(), vie=None):
     root, _ = core_project.create_project("Plateforme", tmp_path, template="Empty",
                                           width=320, height=240, fps=60, gravity=True)
     _carte(root, objets, chemins)
@@ -57,6 +57,7 @@ def _projet(tmp_path, *, x=240.0, y=POSE, air_jumps=0, pnj=False, objets=(), che
         "BoxCollider": {"width": 16.0, "height": 24.0},
         "RigidBody": {"friction": 0.0},
         "PlayerController": {"speed": 100.0, "jump_height": 64.0, "air_jumps": air_jumps},
+        **({"Health": {"maximum": 5, "current": vie, "invulnerable": 0.5}} if vie else {}),
     }))
     if pnj:
         scene.add_entity(_entite("Ancien", x + 20, POSE, {"Dialogue": {"key": "salut"}},
@@ -493,3 +494,124 @@ def test_la_verification_lit_le_chemin_des_plateformes(tmp_path):
     root = _projet(tmp_path, entites=[_plateforme(60, 60, path="Nulle part")])
     problemes = [p for p in check_project(root) if p.severity == ERROR]
     assert any("Nulle part" in p.message for p in problemes)
+
+
+# --- objets à ramasser -------------------------------------------------------------------
+
+def _piece(x, y=POSE, **pickup):
+    return _entite("Pièce", x, y, {"Pickup": {"variable": "pieces", "value": 1, **pickup}})
+
+
+def _marcher(engine, touche, images):
+    engine.input.on_key_press(touche, 0)
+    _images(engine, images)
+    engine.input.on_key_release(touche, 0)
+    engine.update(1 / 60)
+
+
+def test_ramasser_une_piece(tmp_path):
+    engine = _engine(_projet(tmp_path, entites=[_piece(270)]))
+    ramasses = []
+    engine.events.subscribe("pickup.collected", lambda p, j: ramasses.append(p.name))
+    _images(engine, 5)
+    assert engine.scripts.game.get("pieces", 0) == 0
+    _marcher(engine, key.RIGHT, 30)
+    assert ramasses == ["Pièce"]
+    assert engine.scripts.game["pieces"] == 1
+    assert all(e.name != "Pièce" for e in engine.scene.all_entities())
+
+
+def test_une_piece_ramassee_ne_revient_pas(tmp_path):
+    engine = _engine(_projet(tmp_path, entites=[_piece(270)]))
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 30)
+    engine.level.goto(core_project.MAIN_SCENE)
+    _images(engine, 5)
+    assert all(e.name != "Pièce" for e in engine.scene.all_entities())
+
+
+def test_un_coeur_soigne(tmp_path):
+    coeur = _entite("Cœur", 270, POSE, {"Pickup": {"heal": 2, "effect": ""}})
+    engine = _engine(_projet(tmp_path, entites=[coeur], vie=2))
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 30)
+    assert engine.health.health(_heros(engine).entity) == (4, 5)
+
+
+# --- zones dangereuses et points de reprise ----------------------------------------------
+
+def _zone(nom, x, largeur, **proprietes):
+    return TilemapObject(0, nom, "rect", x, SOL - 40, largeur, 40, properties=proprietes)
+
+
+def test_des_pics_blessent_et_repoussent(tmp_path):
+    pics = _zone("Pics", 250, 30, degats=1)
+    engine = _engine(_projet(tmp_path, chemins=[pics], vie=5))
+    heros = _heros(engine)
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 8)
+    assert engine.health.health(heros.entity)[0] == 4
+    haut = min(heros.entity.y for _ in range(10) if engine.update(1 / 60) is None)
+    assert haut < POSE - 10                                         # repoussé vers le haut
+
+
+def _parcours(tmp_path):
+    """Héros à x 180, point de reprise en 200..230, trou en 280..320."""
+    zones = [_zone("Drapeau", 200, 30, checkpoint=True), _zone("Trou", 280, 40, degats=1,
+                                                                reprise=True)]
+    return _engine(_projet(tmp_path, x=180.0, chemins=zones, vie=5))
+
+
+def test_le_trou_ramene_au_point_de_reprise(tmp_path):
+    engine = _parcours(tmp_path)
+    heros = _heros(engine)
+    atteints = []
+    engine.events.subscribe("checkpoint.reached", atteints.append)
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 70)
+    assert atteints == ["Drapeau"]
+    assert engine.health.health(heros.entity)[0] == 4
+    assert 190 < heros.entity.x < 235                               # revenu au drapeau
+    assert engine.checkpoints.checkpoint is not None
+    assert "reprise" in engine.scripts.game                         # gardé avec la partie
+
+
+def test_sans_point_de_reprise_retour_a_l_entree(tmp_path):
+    trou = _zone("Trou", 280, 40, degats=1, respawn=True)
+    engine = _engine(_projet(tmp_path, x=180.0, chemins=[trou], vie=5))
+    retours = []
+    engine.events.subscribe("player.respawned", lambda e: retours.append(e.x))
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 70)
+    assert retours == [pytest.approx(180.0, abs=0.5)]
+
+
+def test_recommencer_reprend_au_point_de_reprise(tmp_path):
+    engine = _parcours(tmp_path)
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 30)                                 # passe le drapeau
+    assert engine.checkpoints.checkpoint is not None
+    assert engine.screens.restart()
+    _images(engine, 90)                                             # le fondu
+    heros = _heros(engine)
+    assert 190 < heros.entity.x < 235
+    assert engine.health.health(heros.entity)[0] == 5               # soigné par la reprise
+
+
+def test_action_respawn(tmp_path):
+    engine = _engine(_projet(tmp_path, x=180.0))
+    _images(engine, 5)
+    _marcher(engine, key.RIGHT, 30)
+    assert engine.actions.run({"action": "respawn"})
+    assert _heros(engine).entity.x == pytest.approx(180.0, abs=1.0)
+
+
+def test_la_verification_lit_les_objets_a_ramasser(tmp_path):
+    from orvyx.core.checks import ERROR, check_project
+
+    piece = _entite("Pièce", 60, 60, {"Pickup": {
+        "item": "rubis", "actions": [{"action": "volerr"}]}})
+    problemes = [p.message for p in check_project(_projet(tmp_path, entites=[piece]))
+                 if p.severity == ERROR]
+    assert any("rubis" in m for m in problemes)
+    assert any("volerr" in m for m in problemes)
