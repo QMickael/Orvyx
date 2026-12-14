@@ -155,6 +155,9 @@ class ProjectileManager(Manager):
         events.subscribe("entity.added", self._add)
         events.subscribe("entity.removed", self._on_removed)
         events.subscribe("game.new", lambda *_: self.clear())
+        # Un tir reporté de la scène précédente (amélioration) ou repris d'une sauvegarde.
+        events.subscribe("level.changed", lambda *_: self._scan())
+        events.subscribe("game.loaded", lambda *_: self._scan())
 
     def shutdown(self) -> None:
         """Retire les projectiles et oublie les tireurs."""
@@ -267,6 +270,11 @@ class ProjectileManager(Manager):
         self.guns.clear()
         for entity in scene.all_entities():
             self._add(entity)
+
+    def _scan(self) -> None:
+        if self.engine.scene is not None:
+            for entity in self.engine.scene.all_entities():
+                self._add(entity)
 
     def _add(self, entity: EntityData) -> None:
         if entity.has_component("Shooter") and entity.uid not in self.guns:

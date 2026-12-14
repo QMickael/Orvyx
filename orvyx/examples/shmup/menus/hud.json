@@ -1,0 +1,12 @@
+{
+  "elements": [
+    {
+      "type": "text",
+      "text": "hud.score",
+      "anchor": "top_right",
+      "x": -90,
+      "y": 25,
+      "size": 18
+    }
+  ]
+}

@@ -19,6 +19,10 @@ TileMapEd construites à partir d'un plan en caractères (une case de 16 px) :
 ``B``  boss : monte et descend en tirant en spirale ; vaincu, les actions de fin
 =====  =====================================================================
 
+Quand la vue arrive au bout du niveau, la caméra fait ses actions de fin du
+défilement (:func:`build_level` : ``end_target``, la scène suivante, ou
+``end_actions``).
+
 Chaque ennemi vaincu ajoute des points à la variable ``score``. Le modèle de
 projet écrit un petit niveau (:data:`STARTER_LEVEL`) ; les démos
 (``orvyx/examples``) en écrivent d'autres avec :func:`write_level`.
@@ -43,6 +47,8 @@ VIEW_HEIGHT = 180
 SCROLL_SPEED = 40.0
 #: Variable du score.
 SCORE = "score"
+#: Délai entre la fin du défilement et le niveau suivant (secondes).
+END_DELAY = 2.0
 
 #: Images écrites dans le projet.
 TILESET_IMAGE = "assets/tilemaps/roche.png"
@@ -348,13 +354,17 @@ def _rock_rects(rows: list[str]) -> list[tuple[int, int, int, int]]:
     return rects
 
 
-def build_level(rows, *, boss_actions: list | None = None,
+def build_level(rows, *, boss_actions: list | None = None, end_target: str = "",
+                end_actions: list | None = None,
                 view: tuple[float, float] = (320.0, 180.0), zoom: float = 2.0
                 ) -> tuple[TilemapDocument, list[EntityData]]:
     """Carte et entités d'un niveau décrit par ``rows`` (voir le module).
 
     Args:
         boss_actions: actions à la mort du boss (la fin du niveau).
+        end_target: scène suivante, où l'on va :data:`END_DELAY` secondes
+            après la fin du défilement.
+        end_actions: sinon, actions à la fin du défilement.
         view: taille de la vue (pixels du monde) : des rangées vides sont
             ajoutées en haut pour la remplir ; les drones la traversent.
         zoom: zoom de la caméra.
@@ -421,7 +431,12 @@ def build_level(rows, *, boss_actions: list | None = None,
     if player is None:
         player = make_player(2.5 * TILE, height * TILE / 2)
     view_h = height * TILE
-    entities.append(make_camera(view_width / 2, view_h / 2, zoom))
+    camera = make_camera(view_width / 2, view_h / 2, zoom)
+    if end_target:
+        end_actions = [{"action": "wait", "seconds": END_DELAY},
+                       {"action": "goto", "scene": end_target}]
+    camera.get_component("Camera").props["on_scroll_end"] = list(end_actions or [])
+    entities.append(camera)
     entities.append(player)
     return doc, entities
 

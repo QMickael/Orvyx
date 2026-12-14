@@ -1,0 +1,1827 @@
+{
+  "name": "level1",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "b6e3838a8f24449baecfa5ce9606bda8",
+      "name": "Far stars",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Parallax",
+          "props": {
+            "asset": "assets/backgrounds/etoiles_loin.png",
+            "factor_x": 0.1,
+            "factor_y": 0.0,
+            "repeat_x": true,
+            "repeat_y": false,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "speed_x": -6.0,
+            "speed_y": 0.0,
+            "depth": 10,
+            "front": false,
+            "opacity": 1.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b85b52bd0ba9482e880d8c1eedcdb852",
+      "name": "Near stars",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Parallax",
+          "props": {
+            "asset": "assets/backgrounds/etoiles_pres.png",
+            "factor_x": 0.4,
+            "factor_y": 0.0,
+            "repeat_x": true,
+            "repeat_y": false,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "speed_x": -20.0,
+            "speed_y": 0.0,
+            "depth": 5,
+            "front": false,
+            "opacity": 1.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "53fc129cf7684c02b62b33cf6f96a733",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/level1.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ea7e69225b04430d8adcbe59475106dc",
+      "name": "Fighter 1",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/chasseur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 150
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "Fighter 1 path",
+            "distance_x": 0.0,
+            "distance_y": 0.0,
+            "speed": 80.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": true,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 2.0,
+            "delay": 0.8,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "91048a728b564ad5994b93776d0d17e5",
+      "name": "Drone 1",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8633ed7361bc40fda6ad80d777ae005c",
+      "name": "Fighter 2",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1352.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/chasseur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 150
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "Fighter 2 path",
+            "distance_x": 0.0,
+            "distance_y": 0.0,
+            "speed": 80.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": true,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 2.0,
+            "delay": 0.8,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "da1c09fcf1844060b6fcc54dc4e239c8",
+      "name": "Drone 2",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 360.0,
+            "y": 56.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7dd0c6d5ba7b4fd298aefb82481c4aa0",
+      "name": "Drone 3",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1032.0,
+            "y": 56.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cedb8102275c47d9ad4e335cb2452e4a",
+      "name": "Fighter 3",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 936.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/chasseur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 10.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 2,
+            "current": 2,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 150
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "Fighter 3 path",
+            "distance_x": 0.0,
+            "distance_y": 0.0,
+            "speed": 80.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": true,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 2.0,
+            "delay": 0.8,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2fc5bc0805564ad28c576f49c0bf01a3",
+      "name": "Heart 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1128.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/coeur.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 1,
+            "reach": 6.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "07c6df4b6f674638b8bd99968686f60d",
+      "name": "Drone 4",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1416.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3378b9f892404b319976ee04856db5ee",
+      "name": "Power-up 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 392.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/amelioration.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Pickup",
+          "props": {
+            "item": "",
+            "count": 1,
+            "variable": "",
+            "value": 1,
+            "heal": 0,
+            "reach": 6.0,
+            "effect": "sparkles",
+            "sound": "",
+            "actions": [
+              {
+                "action": "shooter",
+                "count": 3,
+                "spread": 12
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "21c192da75854256afbe706e07443ffa",
+      "name": "Drone 5",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 488.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "867c4073d1c546d296b856c7b1ac4fa2",
+      "name": "Drone 6",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0986e1d15d7748ba9024244b9d7b8ba7",
+      "name": "Drone 7",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 424.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "da0ae279f73142398c4fd417fb176002",
+      "name": "Drone 8",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1080.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drone.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 1,
+            "current": 1,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 100
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Mover",
+          "props": {
+            "path": "",
+            "distance_x": -384.0,
+            "distance_y": 0.0,
+            "speed": 50.0,
+            "pause": 0.0,
+            "loop": "remove",
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.8,
+            "delay": 0.5,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5a9f619259f74d22ba5244e764be23a7",
+      "name": "Turret 1",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/tourelle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 14.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 200
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": true,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.5,
+            "delay": 0.3,
+            "offset_x": 0.0,
+            "offset_y": -6.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9ad66a736ab9419ca5fb198031de4f96",
+      "name": "Turret 2",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/tourelle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 14.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 200
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": true,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.5,
+            "delay": 0.3,
+            "offset_x": 0.0,
+            "offset_y": -6.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b26dbe1233584ddd9277bd0cd6c844da",
+      "name": "Turret 3",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "enemy"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1224.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/tourelle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 14.0,
+            "height": 14.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 0.0,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [
+              {
+                "action": "add",
+                "var": "score",
+                "value": 200
+              }
+            ],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Damage",
+          "props": {
+            "amount": 1,
+            "target": "player",
+            "reach": 0.0,
+            "cooldown": 1.0,
+            "knockback": 0.0
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "player",
+            "amount": 1,
+            "bullet": "",
+            "color": "#ff5c8a",
+            "size": 4.0,
+            "speed": 110.0,
+            "direction": 180.0,
+            "aim": true,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 1.5,
+            "delay": 0.3,
+            "offset_x": 0.0,
+            "offset_y": -6.0,
+            "life": 4.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8c2778f06b384c64ad2583c57f72b0a5",
+      "name": "Camera",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 160.0,
+            "y": 96.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Camera",
+          "props": {
+            "zoom": 3.0,
+            "is_main": true,
+            "bg_color": "#0b0b1e",
+            "smoothing": 0.0,
+            "dead_zone_width": 0.0,
+            "dead_zone_height": 0.0,
+            "hit_shake": 2.0,
+            "scroll_x": 40.0,
+            "scroll_y": 0.0,
+            "on_scroll_end": [
+              {
+                "action": "wait",
+                "seconds": 2.0
+              },
+              {
+                "action": "goto",
+                "scene": "scenes/level2.scene"
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f2050a5e1b9c4b97abaeff70a15f5042",
+      "name": "Player",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "player"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 56.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/vaisseau.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 6.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "PlayerController",
+          "props": {
+            "speed": 120.0,
+            "iso_axes": false,
+            "click_to_move": false,
+            "jump_height": 72.0,
+            "air_jumps": 0,
+            "stomp": 1,
+            "guard": false,
+            "on_screen": true
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 3,
+            "current": 3,
+            "invulnerable": 1.5,
+            "blink": true,
+            "steady": false,
+            "death_effect": "fire",
+            "on_death": [],
+            "remove": true
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "key",
+            "target": "enemies",
+            "amount": 1,
+            "bullet": "assets/sprites/laser.png",
+            "color": "#ffe066",
+            "size": 4.0,
+            "speed": 360.0,
+            "direction": 0.0,
+            "aim": false,
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 0.15,
+            "delay": 0.0,
+            "offset_x": 10.0,
+            "offset_y": 0.0,
+            "life": 2.0,
+            "walls": true,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

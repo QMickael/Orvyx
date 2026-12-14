@@ -23,6 +23,7 @@ modifiés : on travaille toujours sur une copie. Pas besoin de réseau.
 |---|---|---|---|
 | `platformer` | Hop Hop | plateforme | trois niveaux, plateformes mobiles, pics, limaces à écraser, pièces, drapeaux de reprise — [détails](guide/moteur.md#la-demo-hop-hop) |
 | `brawler` | Baston ! | beat'em up | défilement latéral, enchaînements, garde, vagues d'ennemis dans des arènes, boss à états — [détails](guide/moteur.md#la-demo-baston) |
+| `shmup` | Escadrille | shoot'em up | défilement automatique, tirs en éventail et visés, ennemis qui attendent l'écran, amélioration du tir, boss en spirale — [détails](guide/moteur.md#la-demo-escadrille) |
 | `dungeon` | Le Donjon | vue de dessus | clés et portes, leviers et dalles, coffres, bloc à pousser, boss — [détails](guide/moteur.md#la-demo-le-donjon) |
 | `village` | Le Village | isométrique | quête, colline et escalier, objets tuiles triés et estompés, intérieur en carte décalée, souris — [détails](guide/moteur.md#la-demo-le-village) |
 

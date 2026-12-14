@@ -1,0 +1,38 @@
+{
+  "name": "shmup",
+  "title": "Escadrille",
+  "author": "Orvyx",
+  "version": "1.0",
+  "template": "Shmup",
+  "icon": "",
+  "engine": {
+    "width": 960,
+    "height": 540,
+    "fps": 60,
+    "fullscreen": false,
+    "render_mode": "nearest",
+    "gravity": false,
+    "view": "orthogonal",
+    "transition": {
+      "duration": 0.3,
+      "color": "#000000"
+    },
+    "title_screen": true
+  },
+  "i18n": {
+    "default": "fr",
+    "languages": [
+      "fr",
+      "en"
+    ]
+  },
+  "scenes": [
+    "scenes/level1.scene",
+    "scenes/level2.scene"
+  ],
+  "assets": {
+    "sprites": [],
+    "tilemaps": [],
+    "sounds": []
+  }
+}

@@ -1,9 +1,10 @@
 """Les exemples livrés avec Orvyx (``orvyx/examples``), pur Python.
 
-Quatre démos jouables de bout en bout, sans script propre au jeu :
+Cinq démos jouables de bout en bout, sans script propre au jeu :
 
 - ``platformer`` : « Hop Hop », un jeu de plateforme (modèle Platformer) ;
 - ``brawler`` : « Baston ! », un beat'em up à défilement latéral ;
+- ``shmup`` : « Escadrille », un shoot'em up à défilement horizontal (modèle Shmup) ;
 - ``dungeon`` : « Le Donjon », une action-aventure vue de dessus (modèle Top-down) ;
 - ``village`` : « Le Village », un petit jeu isométrique (carte décalée comprise).
 
@@ -36,6 +37,9 @@ DESCRIPTIONS = {
     "brawler": QT_TRANSLATE_NOOP(
         "Examples", "Side-scrolling beat'em up: combos, guard, enemy waves in arenas, "
                     "a boss with states."),
+    "shmup": QT_TRANSLATE_NOOP(
+        "Examples", "Horizontal shoot'em up: auto-scrolling, bullets and spreads, enemies "
+                    "that wait for the screen, a power-up, a spiralling boss."),
     "dungeon": QT_TRANSLATE_NOOP(
         "Examples", "Top-down action-adventure: keys and locked doors, levers, chests, "
                     "a pushed-block puzzle, a boss."),
