@@ -213,6 +213,19 @@ DEFAULT_MENUS: dict[str, dict] = {
              "action": {"action": "close_menu"}},
         ],
     },
+    # Construction d'une tour (tower defense, voir TowerManager) : « towers » devient
+    # une ligne par tour proposée (ou Améliorer / Vendre pour une tour construite).
+    "build": {
+        "close_on_pause": True,
+        "elements": [
+            {"type": "text", "id": "title", "text": "menu.build", "size": 28, "margin": 12},
+            {"type": "text", "id": "money", "text": "menu.money", "size": 16, "margin": 8},
+            {"type": "text", "id": "towers", "text": "menu.build_empty"},
+            {"type": "text", "id": "message", "text": "", "size": 16, "color": "#ffd966"},
+            {"type": "button", "id": "back", "text": "menu.back",
+             "action": {"action": "close_menu"}},
+        ],
+    },
     # Ouvert quand le joueur tombe à 0 (voir ScreenManager) ; le jeu reste visible, assombri.
     "defeat": {
         "back": False,

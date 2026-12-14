@@ -485,6 +485,18 @@ class _Checker:
                         self.add(ERROR, path, here, f"on_done : {message}", ref)
                     for message in self.action_refs(props.get("on_done") or [], context):
                         self.add(ERROR, path, here, f"on_done : {message}", ref)
+                elif component.type_id in ("BuildSpot", "Tower"):
+                    keys = ("tower_1", "tower_2", "tower_3", "tower_4") \
+                        if component.type_id == "BuildSpot" else ("upgrade",)
+                    for key in keys:
+                        target = str(props.get(key) or "")
+                        for message in self.tower_problems(target) if target else ():
+                            self.add(ERROR, path, here, f"{key} : {message}", ref)
+                elif component.type_id == "Clickable" and props.get("on_click"):
+                    for message in fmt.validate(props["on_click"]):
+                        self.add(ERROR, path, here, f"on_click : {message}", ref)
+                    for message in self.action_refs(props["on_click"], context):
+                        self.add(ERROR, path, here, f"on_click : {message}", ref)
                 elif component.type_id == "Switch":
                     if not props.get("variable"):
                         self.add(WARNING, path, here, "interrupteur sans variable", ref)
@@ -842,6 +854,8 @@ class _Checker:
                 problems.append(f"météo inconnue « {effect} »")
         elif name == "spawn" and action.get("prefab"):
             problems += self.prefab_problems(str(action["prefab"]))
+        elif name == "build" and action.get("prefab"):
+            problems += self.tower_problems(str(action["prefab"]))
         elif name == "graph" and action.get("path"):
             target = str(action["path"])
             if not self.exists(target):
@@ -861,6 +875,15 @@ class _Checker:
             problems.append(f"objet de carte introuvable « {action['to']} »")
         problems += self._entity_ref(action.get("entity"), context)
         return problems
+
+    def tower_problems(self, target: str) -> list[str]:
+        """Problèmes de la tour ``target`` (modèle absent, illisible, sans ``Tower``)."""
+        problems = self.prefab_problems(target)
+        if problems:
+            return problems
+        entity = prefab_format.load(self.root / target)
+        return [] if entity.has_component("Tower") else \
+            [f"le modèle {target} n'a pas de composant Tower (prix)"]
 
     def prefab_problems(self, target: str) -> list[str]:
         """Problèmes du modèle d'entité ``target`` (absent, illisible)."""

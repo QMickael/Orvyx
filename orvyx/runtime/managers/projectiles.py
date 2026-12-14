@@ -6,10 +6,13 @@ Une entité avec un composant ``Shooter`` (« Tir ») lance des projectiles :
   secondes (la première fois ``delay`` secondes après son arrivée), tant
   qu'elle est à l'écran ; ``key``, tant que le joueur tient la touche
   ``attack`` (seulement pour une entité pilotée par le joueur) ;
-  ``actions``, seulement avec l'action ``fire`` ;
+  ``actions``, seulement avec l'action ``fire`` ; avec une portée
+  (``range``), un tireur ``auto`` ne tire que quand une cible est à portée
+  (une tour de tower defense) ;
 - **comment** : chaque tir lance ``count`` projectiles écartés de ``spread``
   degrés, centrés sur ``direction`` (en degrés : 0 à droite, 90 en haut,
-  180 à gauche), ou vers la cible la plus proche avec ``aim`` ; la
+  180 à gauche), ou vers sa cible avec ``aim`` (voir :meth:`ProjectileManager.target_of` :
+  ``range`` et ``priority``) ; la
   direction tourne de ``spin`` degrés à chaque tir (spirales de boss). Ils
   partent de l'entité décalée de ``(offset_x, offset_y)``, à ``speed``
   pixels par seconde ;
@@ -108,6 +111,12 @@ def setting(entity: EntityData, key: str) -> Any:
     return shooter.setting(component.props if component is not None else {}, key)
 
 
+def _life(entity: EntityData) -> float:
+    """Points de vie qui restent à ``entity``."""
+    component = entity.get_component("Health")
+    return float(component.props.get("current", 0)) if component is not None else 0.0
+
+
 def _color(value: str) -> tuple[int, int, int, int]:
     text = str(value or "").strip().lstrip("#")
     try:
@@ -186,10 +195,9 @@ class ProjectileManager(Manager):
         gun.timer = max(0.02, float(setting(entity, "cooldown")))
         x = entity.x + float(setting(entity, "offset_x"))
         y = entity.y + float(setting(entity, "offset_y"))
-        target = str(setting(entity, "target"))
         base = float(setting(entity, "direction"))
         if setting(entity, "aim"):
-            aimed = self._nearest(entity, target, x, y)
+            aimed = self.target_of(entity)
             if aimed is not None:
                 cx, cy = collider_box(aimed).center
                 base = math.degrees(math.atan2(-(cy - y), cx - x))
@@ -297,17 +305,40 @@ class ProjectileManager(Manager):
         if mode != "auto":
             return False
         camera = getattr(self.engine, "camera", None)
-        return camera is None or camera.on_screen(entity.x, entity.y, FIRE_MARGIN)
+        if camera is not None and not camera.on_screen(entity.x, entity.y, FIRE_MARGIN):
+            return False
+        return not float(setting(entity, "range") or 0.0) or self.target_of(entity) is not None
 
-    def _nearest(self, shooter: EntityData, target: str, x: float, y: float) -> EntityData | None:
-        """Entité blessée par ``target`` la plus proche de ``(x, y)``."""
-        best, best_distance = None, math.inf
-        for entity in self._targets(shooter, target):
-            cx, cy = collider_box(entity).center
+    def target_of(self, entity: EntityData) -> EntityData | None:
+        """Cible du ``Shooter`` de ``entity`` : parmi les entités qu'il blesse,
+        à sa portée (``range`` depuis le canon ; 0 : partout), celle que
+        désigne ``priority`` (la plus proche, la plus avancée sur son chemin,
+        la moins avancée, la plus faible, la plus forte) ; ``None`` : aucune."""
+        x = entity.x + float(setting(entity, "offset_x"))
+        y = entity.y + float(setting(entity, "offset_y"))
+        reach = max(0.0, float(setting(entity, "range") or 0.0))
+        found: list[tuple[EntityData, float]] = []
+        for other in self._targets(entity, str(setting(entity, "target"))):
+            cx, cy = collider_box(other).center
             distance = math.hypot(cx - x, cy - y)
-            if distance < best_distance:
-                best, best_distance = entity, distance
-        return best
+            if not reach or distance <= reach:
+                found.append((other, distance))
+        if not found:
+            return None
+        priority = str(setting(entity, "priority") or "nearest")
+        movers = getattr(self.engine, "movers", None)
+
+        def rank(found_one: tuple[EntityData, float]) -> tuple[float, float]:
+            other, distance = found_one
+            if priority in ("first", "last") and movers is not None:
+                done = movers.progress(other)
+                return (-done if priority == "first" else done), distance
+            if priority in ("weakest", "strongest"):
+                life = _life(other)
+                return (life if priority == "weakest" else -life), distance
+            return distance, 0.0
+
+        return min(found, key=rank)[0]
 
     def _targets(self, shooter: EntityData | None, target: str) -> list[EntityData]:
         """Entités vivantes qu'un tir de ``shooter`` peut blesser."""

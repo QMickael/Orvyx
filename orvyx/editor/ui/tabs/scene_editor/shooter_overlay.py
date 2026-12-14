@@ -8,6 +8,7 @@ Pour une entité qui a un ``Shooter`` (voir :func:`orvyx.core.shooter.preview`) 
 - la portée (``speed × life``) en pointillé au bout de la flèche du milieu ;
 - quand la direction tourne (``spin``), les tirs suivants, de plus en plus
   pâles ;
+- la portée de la visée (``range``), en cercle tireté ;
 - une étiquette : qui est visé, quand l'entité tire, la portée.
 
 La couleur dit qui les projectiles blessent : rouge le joueur, vert les
@@ -53,6 +54,8 @@ class ShooterOverlay:
         mx, my = data.muzzle
         start = canvas.world_to_screen(mx, my)
         painter.save()
+        if data.reach:                                   # portée de la visée
+            self._reach(painter, canvas, (mx, my), data.reach, color)
         for k in range(len(data.shots) - 1, -1, -1):          # les suivants dessous
             ink = QColor(color)
             if k:
@@ -108,6 +111,18 @@ class ShooterOverlay:
         painter.drawLine(end - side, end + side)                 # trait de fin
 
     @staticmethod
+    def _reach(painter: QPainter, canvas, origin: tuple[float, float], reach: float,
+               color: QColor) -> None:
+        """Cercle de portée (une ellipse en vue isométrique), légèrement teinté."""
+        points = [canvas.world_to_screen(origin[0] + reach * math.cos(a), origin[1] + reach * math.sin(a))
+                  for a in (i * math.tau / 48 for i in range(48))]
+        fill = QColor(color)
+        fill.setAlpha(28)
+        painter.setBrush(fill)
+        painter.setPen(QPen(color, 1.2, Qt.PenStyle.DashLine))
+        painter.drawPolygon(QPolygonF(points))
+
+    @staticmethod
     def _text(data: shooter.ShotPreview) -> str:
         who = {"player": translate("SceneEd", "Hurts the player"),
                "enemies": translate("SceneEd", "Hurts enemies"),
@@ -117,6 +132,9 @@ class ShooterOverlay:
                 "actions": translate("SceneEd", "with the fire action")}.get(data.fire, "")
         parts = [f"{who}, {when}" if who and when else who or when,
                  translate("SceneEd", "range {distance} px").format(distance=f"{data.range:g}")]
+        if data.reach:
+            parts.append(translate("SceneEd", "fires within {distance} px").format(
+                distance=f"{data.reach:g}"))
         if data.aim:
             parts.append(translate("SceneEd", "aims at its target"))
         if data.spin % 360:

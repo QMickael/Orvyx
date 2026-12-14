@@ -29,6 +29,10 @@ sur TestPyPI.
   hiérarchie de ScenEd, posés par glisser-déposer) ; action `spawn` et
   composant **Générateur** (cadence, nombre, limite à l'écran, départ avec
   la scène, à l'écran ou par action, actions quand tous sont partis).
+- **Tower defense** : portée et choix de la cible du Tir, actions au bout
+  du chemin d'une plateforme mobile, entités cliquables, emplacements et
+  tours (menu de construction, amélioration, revente), vagues de
+  générateurs.
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,

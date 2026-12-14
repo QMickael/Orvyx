@@ -62,6 +62,7 @@ class ShotPreview:
         target: qui les projectiles blessent (``player``, ``enemies``, ``all``).
         fire: quand l'entité tire (``auto``, ``key``, ``actions``).
         spin: rotation à chaque tir (degrés).
+        reach: portée de la visée, autour du canon (pixels ; 0 : sans limite).
     """
 
     muzzle: tuple[float, float]
@@ -71,6 +72,7 @@ class ShotPreview:
     target: str = "player"
     fire: str = "auto"
     spin: float = 0.0
+    reach: float = 0.0
 
 
 def preview(entity: EntityData, shots: int = PREVIEW_SHOTS) -> ShotPreview | None:
@@ -97,4 +99,5 @@ def preview(entity: EntityData, shots: int = PREVIEW_SHOTS) -> ShotPreview | Non
         target=str(setting(props, "target")),
         fire=str(setting(props, "fire")),
         spin=spin,
+        reach=max(0.0, float(setting(props, "range") or 0.0)),
     )
