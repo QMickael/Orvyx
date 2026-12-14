@@ -223,3 +223,55 @@ def test_scened_montre_la_portee():
     from orvyx.core import shooter
     tour = _tour("Tour", 5, portee=72.0)
     assert shooter.preview(tour).reach == 72.0
+
+
+# ── Modèle de projet ────────────────────────────────────────────────────────
+
+def _modele(tmp_path):
+    from orvyx.core import project as core_project
+    root, data = core_project.create_project("td", tmp_path, template="Tower-defense",
+                                             width=1280, height=720, languages=["fr"],
+                                             default_lang="fr")
+    return root, data
+
+
+def test_modele_tower_defense(tmp_path):
+    from orvyx.core import graph as graph_format
+    from orvyx.core import td_template
+    root, data = _modele(tmp_path)
+    assert data["engine"]["gravity"] is False
+    assert {p.name for p in (root / "prefabs").glob("*.entity")} == {
+        "gobelin.entity", "orc.entity", "archer.entity", "archer2.entity", "canon.entity",
+        "canon2.entity"}
+    assert not [p for p in check_project(root) if p.severity == ERROR]
+    graphe = graph_format.read((root / td_template.START_GRAPH).read_text(encoding="utf-8"))
+    assert graph_format.translate(graphe)["start"] == [
+        {"action": "set", "var": "vies", "value": td_template.START_LIVES},
+        {"action": "set", "var": "argent", "value": td_template.START_MONEY}]
+
+
+def test_le_modele_se_gagne_avec_des_tours(tmp_path):
+    root, _ = _modele(tmp_path)
+    engine = _engine(root)
+    jeu = engine.scripts.game
+    assert (jeu["vies"], jeu["argent"], jeu["vague"], jeu["vagues"]) == (10, 40, 1, 3)
+    socles = [e for e in engine.scene.all_entities() if e.has_component("BuildSpot")]
+    for _ in range(200):                                      # 100 s de jeu au plus
+        for i, socle in enumerate(socles):
+            if engine.towers.tower_at(socle) is None:
+                engine.towers.build(socle, "prefabs/archer.entity" if i % 2 == 0
+                                    else "prefabs/canon.entity")
+        for tour in list(engine.towers.built.values()):
+            engine.towers.upgrade(tour.entity)
+        _tick(engine, 0.5)
+        if "victory" in engine.screens.names:
+            break
+    assert "victory" in engine.screens.names and jeu["vies"] > 0
+
+
+def test_le_modele_se_perd_sans_tour(tmp_path):
+    root, _ = _modele(tmp_path)
+    engine = _engine(root)
+    engine.scripts.game["vies"] = 1
+    _tick(engine, 25.0)                                       # le premier gobelin arrive (~21 s)
+    assert engine.screens.names[-1] == "defeat"

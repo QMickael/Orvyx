@@ -177,6 +177,7 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "player_near": ("distance",), # le joueur est à moins de ``distance`` pixels de l'entité
     "player_far": ("distance",),  # … à plus de ``distance`` pixels
     "health_below": ("percent",), # la vie de l'entité est sous ``percent`` % de son maximum
+    "waves_done": (),             # la dernière vague des générateurs est finie (tower defense)
     # Tests d'une entité qui a un Brain à états (voir orvyx.runtime.brain) :
     "sees_player": (),            # le joueur est à portée de vue, sans mur entre eux
     "timer": ("seconds",),        # l'entité est dans son état depuis ``seconds`` secondes

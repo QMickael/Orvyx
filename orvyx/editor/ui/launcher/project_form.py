@@ -40,6 +40,10 @@ TEMPLATE_INFO: dict[str, tuple[str, str]] = {
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A spaceship in a scrolling level: "
                                                         "it shoots, enemies fly in, a boss "
                                                         "waits at the end.")),
+    "Tower-defense": ("template.tower_defense",
+                      QT_TRANSLATE_NOOP("ProjectLauncher", "Enemies walk along a road: build "
+                                                           "and upgrade towers to stop them, "
+                                                           "wave after wave.")),
     "RPG":        ("template.rpg",
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A top-down player, a character to "
                                                         "talk to, and a camera.")),
@@ -50,6 +54,7 @@ TEMPLATE_NAMES = {
     "Platformer": QT_TRANSLATE_NOOP("ProjectLauncher", "Platformer"),
     "Top-down":   QT_TRANSLATE_NOOP("ProjectLauncher", "Top-down"),
     "Shmup":      QT_TRANSLATE_NOOP("ProjectLauncher", "Shoot'em up"),
+    "Tower-defense": QT_TRANSLATE_NOOP("ProjectLauncher", "Tower defense"),
     "RPG":        QT_TRANSLATE_NOOP("ProjectLauncher", "RPG"),
 }
 
@@ -82,7 +87,9 @@ GRAVITY_TEMPLATES = {"Platformer", "RPG"}
 #: Caractères refusés dans un nom de dossier (Windows est le plus strict)
 _FORBIDDEN = set('/\\:*?"<>|')
 
-_CARD_SIZE = QSize(116, 108)
+_CARD_SIZE = QSize(116, 92)
+#: Cartes de modèles par rangée.
+CARDS_PER_ROW = 3
 
 
 class TemplateCard(QToolButton):
@@ -139,17 +146,17 @@ class ProjectForm(QWidget):
     def _build_templates(self) -> QGroupBox:
         box = QGroupBox(translate("ProjectLauncher", "Template"))
         column = QVBoxLayout(box)
-        row = QHBoxLayout()
+        row = QGridLayout()
         row.setSpacing(Spacing.MD)
         self.template_group = QButtonGroup(self)
         self.template_group.setExclusive(True)
         self.template_cards: dict[str, TemplateCard] = {}
-        for name in TEMPLATES:
+        for i, name in enumerate(TEMPLATES):
             card = TemplateCard(name, self.theme)
             self.template_group.addButton(card)
             self.template_cards[name] = card
-            row.addWidget(card)
-        row.addStretch()
+            row.addWidget(card, *divmod(i, CARDS_PER_ROW))
+        row.setColumnStretch(CARDS_PER_ROW, 1)
         self.template_group.buttonToggled.connect(self._on_template_toggled)
         self.template_description = QLabel()
         self.template_description.setWordWrap(True)

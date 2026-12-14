@@ -22,6 +22,11 @@ les projets récents et permet d'en créer un.
       tire avec la touche d'attaque, des drones, des chasseurs en zigzag,
       des tourelles, une amélioration du tir, un cœur, un boss au bout, des
       étoiles en parallaxe et le score au HUD ;
+    - **Tower defense** : une route (`maps/main.tmj`), six emplacements de
+      tours, des gobelins et des orcs qui arrivent en trois vagues, deux
+      tours à construire et à améliorer (des modèles d'entités, dans
+      `prefabs/`), un drapeau pour appeler la vague suivante, les vies,
+      l'argent et la vague au HUD ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
 4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se
    voit toujours de côté) :
