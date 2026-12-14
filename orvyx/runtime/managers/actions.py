@@ -770,6 +770,7 @@ _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "title_screen": _check_title_screen, "languages": _check_languages,
     "player_near": _check_player_near, "player_far": _check_player_far,
     "health_below": _check_health_below,
+    "waves_done": lambda runner, cond, c: runner.engine.spawns.all_waves_done(),
     "has_item": lambda runner, cond, c: runner.engine.inventory.has(
         cond["item"], int(cond.get("count", 1))),
     "quest_active": lambda runner, cond, c: runner.engine.quests.is_active(cond["quest"]),

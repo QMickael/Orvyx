@@ -497,6 +497,17 @@ Les briques d'un tower defense, sans script :
 Un clic gauche sur une entité **Cliquable** exécute ses actions ; la zone
 cliquable est son collider, sinon un carré de **Taille cliquable** pixels.
 
+Le modèle **Tower defense** (module `orvyx.core.td_template`, `orvyx init
+--template tower-defense`) décrit le niveau en texte, un caractère par case
+de 16 px : `S` départ de la route, `1` à `9` ses points de passage dans
+l'ordre (en ligne droite de l'un à l'autre), `E` la base au bout, `o` un
+emplacement de tour, `T` un arbre, `F` le drapeau de la vague suivante. Les
+ennemis et les tours sont des modèles d'entités (`prefabs/gobelin.entity`,
+`prefabs/archer.entity`…) : modifiez-en un, toutes ses copies changent.
+Les vies et l'argent de départ sont dans le graphe `logic/partie.graph`
+(sur la Base), relancé à chaque chargement de la scène ; le menu `victory`
+s'ouvre quand la dernière vague est finie (test `waves_done`).
+
 ### Tirs et défilement
 
 Pour un **shoot'em up** (ou des tourelles, un boss qui arrose l'écran), le

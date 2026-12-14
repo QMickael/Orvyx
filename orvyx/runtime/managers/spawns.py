@@ -217,6 +217,12 @@ class SpawnManager(Manager):
         self.engine.events.emit("spawner.wave", self.wave)
         return True
 
+    def all_waves_done(self) -> bool:
+        """La dernière vague est-elle partie et finie ? (test ``waves_done`` :
+        les actions de fin d'un générateur de la dernière vague y voient si
+        c'était le dernier.)"""
+        return bool(self.waves) and self.wave >= self.waves and self.wave_done(self.waves)
+
     def wave_done(self, number: int) -> bool:
         """Tous les générateurs de la vague ``number`` ont-ils fini ?"""
         gens = [g for g in self.spawners.values() if self._wave_of(g.entity) == number]
