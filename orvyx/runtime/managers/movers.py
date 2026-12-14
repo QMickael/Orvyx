@@ -95,6 +95,7 @@ class MoverManager(Manager):
         events.subscribe("world.loaded", lambda bounds: self._build())
         events.subscribe("scene.loaded", self._on_scene_loaded)
         events.subscribe("entity.removed", lambda e: self.movers.pop(e.uid, None))
+        events.subscribe("entity.added", self._add)
 
     def shutdown(self) -> None:
         """Oublie les entités."""
@@ -131,27 +132,32 @@ class MoverManager(Manager):
         scene = getattr(self, "_scene", None)
         if scene is None:
             return
-        world = getattr(self.engine, "world", None)
         self.movers.clear()
         for entity in scene.all_entities():
-            component = entity.get_component("Mover")
-            if component is None:
-                continue
-            props = component.props
-            start = (entity.x, entity.y)
-            path = str(props.get("path", "") or "")
-            points = world.path_points(path) if (path and world is not None) else []
-            if not points:
-                dx = float(props.get("distance_x", 0.0) or 0.0)
-                dy = float(props.get("distance_y", 0.0) or 0.0)
-                points = [(start[0] + dx, start[1] + dy)] if (dx, dy) != (0.0, 0.0) else []
-            loop = str(props.get("loop", "back"))
-            self.movers[entity.uid] = Mover(
-                entity, [start, *points],
-                speed=max(0.0, float(props.get("speed", 40.0))),
-                pause=max(0.0, float(props.get("pause", 0.5))),
-                loop=loop if loop in LOOPS else "back",
-                asleep=bool(props.get("on_screen", False)))
+            self._add(entity)
+
+    def _add(self, entity: EntityData) -> None:
+        """Prend en charge le ``Mover`` de ``entity`` (au chargement, ou une
+        entité arrivée en cours de jeu)."""
+        component = entity.get_component("Mover")
+        if component is None or entity.uid in self.movers:
+            return
+        world = getattr(self.engine, "world", None)
+        props = component.props
+        start = (entity.x, entity.y)
+        path = str(props.get("path", "") or "")
+        points = world.path_points(path) if (path and world is not None) else []
+        if not points:
+            dx = float(props.get("distance_x", 0.0) or 0.0)
+            dy = float(props.get("distance_y", 0.0) or 0.0)
+            points = [(start[0] + dx, start[1] + dy)] if (dx, dy) != (0.0, 0.0) else []
+        loop = str(props.get("loop", "back"))
+        self.movers[entity.uid] = Mover(
+            entity, [start, *points],
+            speed=max(0.0, float(props.get("speed", 40.0))),
+            pause=max(0.0, float(props.get("pause", 0.5))),
+            loop=loop if loop in LOOPS else "back",
+            asleep=bool(props.get("on_screen", False)))
 
     def _velocity(self, mover: Mover, dt: float) -> tuple[float, float]:
         """Vitesse pour cette image ; passe au point suivant à l'arrivée."""

@@ -87,6 +87,7 @@ class LogicManager(Manager):
         events.subscribe("trigger.enter", lambda zone, other: self._zone(zone, other, "enter"))
         events.subscribe("trigger.exit", lambda zone, other: self._zone(zone, other, "exit"))
         events.subscribe("entity.removed", self._on_removed)
+        events.subscribe("entity.added", self._on_added)
         events.subscribe("graph.node", self._on_node)
 
     # --- scène ------------------------------------------------------------
@@ -94,20 +95,32 @@ class LogicManager(Manager):
     def _on_scene_loaded(self, scene) -> None:
         self.attached = []
         for entity in scene.all_entities():
-            component = entity.get_component(COMPONENT)
-            path = str(component.props.get("graph") or "").strip() if component else ""
-            if not path:
-                continue
-            events = self._events(path, f"entité {entity.name}")
-            if events is None:
-                continue
-            inputs = []
-            for name in events:
-                kind, action = graph_format.split_event(name)
-                if kind in graph_format.INPUT_EVENTS and action:
-                    inputs.append((kind, action, name))
-            self.attached.append(Attached(entity, path, inputs))
+            self._attach(entity)
         for attached in list(self.attached):
+            self._fire(attached, graph_format.DEFAULT_EVENT)
+
+    def _attach(self, entity: EntityData) -> Attached | None:
+        """Branche le graphe du composant ``Logic`` de ``entity`` (``None`` : pas de graphe)."""
+        component = entity.get_component(COMPONENT)
+        path = str(component.props.get("graph") or "").strip() if component else ""
+        if not path or any(a.entity is entity for a in self.attached):
+            return None
+        events = self._events(path, f"entité {entity.name}")
+        if events is None:
+            return None
+        inputs = []
+        for name in events:
+            kind, action = graph_format.split_event(name)
+            if kind in graph_format.INPUT_EVENTS and action:
+                inputs.append((kind, action, name))
+        attached = Attached(entity, path, inputs)
+        self.attached.append(attached)
+        return attached
+
+    def _on_added(self, entity: EntityData) -> None:
+        """Une entité arrivée en cours de jeu : son graphe démarre tout de suite."""
+        attached = self._attach(entity)
+        if attached is not None:
             self._fire(attached, graph_format.DEFAULT_EVENT)
 
     def _on_removed(self, entity: EntityData) -> None:

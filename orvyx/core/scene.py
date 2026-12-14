@@ -612,6 +612,31 @@ ComponentData.register_builtin("Pushable", [
      "default": 0.25, "min": 0.0, "step": 0.05},
 ])
 
+# Générateur (SpawnManager) : fait apparaître des copies d'un modèle d'entité
+# (prefabs/*.entity) à sa place, à intervalles réguliers.
+ComponentData.register_builtin("Spawner", [
+    {"key": "prefab", "label": QT_TRANSLATE_NOOP("Components", "Entity template"), "type": "str",
+     "default": "", "source": "prefab"},
+    {"key": "start", "label": QT_TRANSLATE_NOOP("Components", "Starts"), "type": "choice",
+     "default": "auto", "choices": [
+         ("auto",    QT_TRANSLATE_NOOP("Components", "With the scene")),
+         ("screen",  QT_TRANSLATE_NOOP("Components", "When on screen")),
+         ("actions", QT_TRANSLATE_NOOP("Components", "Only with the spawner action")),
+     ]},
+    {"key": "count", "label": QT_TRANSLATE_NOOP("Components", "How many (0: endless)"),
+     "type": "int", "default": 5, "min": 0},
+    {"key": "interval", "label": QT_TRANSLATE_NOOP("Components", "Time between two (s)"),
+     "type": "float", "default": 1.0, "min": 0.0, "step": 0.1},
+    {"key": "delay", "label": QT_TRANSLATE_NOOP("Components", "First one after (s)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 0.1},
+    {"key": "alive", "label": QT_TRANSLATE_NOOP("Components", "At most at once (0: no limit)"),
+     "type": "int", "default": 0, "min": 0},
+    {"key": "spread", "label": QT_TRANSLATE_NOOP("Components", "Random spread (px)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 4.0},
+    {"key": "on_done", "label": QT_TRANSLATE_NOOP("Components", "Actions when all are gone"),
+     "type": "actions", "default": []},
+])
+
 # Vague d'une arène (WaveManager) : l'entité attend hors du jeu que le joueur entre
 # dans la zone « arena » (propriété arene), puis arrive avec la vague « wave ».
 ComponentData.register_builtin("Wave", [
@@ -692,6 +717,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Damage":          QT_TRANSLATE_NOOP("Components", "Contact damage"),
     "Attack":          QT_TRANSLATE_NOOP("Components", "Attack"),
     "Shooter":         QT_TRANSLATE_NOOP("Components", "Shooter"),
+    "Spawner":         QT_TRANSLATE_NOOP("Components", "Spawner"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -721,6 +747,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Damage",
     "Attack",
     "Shooter",
+    "Spawner",
     "Dialogue",
     "ParticleEmitter",
     "Brain",
@@ -896,11 +923,23 @@ class EntityData:
         return e
 
     def clone(self) -> "EntityData":
-        """Clone profond avec nouveau uid."""
+        """Clone profond : un nouvel uid pour elle et chacune de ses sous-entités."""
         cloned = EntityData.from_dict(self.to_dict())
-        cloned.uid  = uuid.uuid4().hex
+        cloned.renew_uids()
         cloned.name = f"{self.name}_copy"
         return cloned
+
+    def renew_uids(self) -> None:
+        """Donne un nouvel uid à l'entité et à toutes ses sous-entités (une
+        copie ne doit partager aucun uid avec l'original)."""
+        for entity in self.all_entities():
+            entity.uid = uuid.uuid4().hex
+
+    def move_by(self, dx: float, dy: float) -> None:
+        """Déplace l'entité et ses sous-entités (positions dans le monde)."""
+        for entity in self.all_entities():
+            entity.x += dx
+            entity.y += dy
 
 
 # ══════════════════════════════════════════════════════════════════════════════

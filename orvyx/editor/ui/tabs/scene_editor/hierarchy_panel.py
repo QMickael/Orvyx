@@ -72,6 +72,7 @@ class HierarchyPanel(OrvyxDockWidget):
         add_child_requested(parent_uid)
         remove_entity_requested(uid)
         duplicate_entity_requested(uid)
+        save_prefab_requested(uid)        — enregistrer comme modèle d'entité
         reparent_requested(uid, new_parent_uid | None, index)
 
     Le panneau modifie lui-même le nom, la visibilité et le verrou (en
@@ -86,6 +87,7 @@ class HierarchyPanel(OrvyxDockWidget):
     add_child_requested        = Signal(str)
     remove_entity_requested    = Signal(str)
     duplicate_entity_requested = Signal(str)
+    save_prefab_requested      = Signal(str)
     reparent_requested         = Signal(str, object, int)
 
     def __init__(self, parent=None) -> None:
@@ -388,6 +390,9 @@ class HierarchyPanel(OrvyxDockWidget):
                            lambda: self._tree.editItem(item, COL_NAME))
             menu.addAction(t.get_icon("file.copy"), translate("SceneEd", "Duplicate"),
                            lambda: self.duplicate_entity_requested.emit(uid))
+            menu.addAction(t.get_icon("file.prefab"),
+                           translate("SceneEd", "Save as entity template…"),
+                           lambda: self.save_prefab_requested.emit(uid))
             menu.addSeparator()
             menu.addAction(t.get_icon("edit.delete", "danger"), translate("SceneEd", "Delete"),
                            lambda: self.remove_entity_requested.emit(uid))

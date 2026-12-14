@@ -940,15 +940,16 @@ class SceneCanvasWidget(QWidget):
 
     @staticmethod
     def _dropped_assets(event) -> list[str]:
-        from orvyx.editor.ui.tabs.scene_editor.project_panel import is_sprite_asset
+        from orvyx.editor.ui.common.file_icons import is_scene_asset
         mime = event.mimeData()
         if not mime.hasUrls():
             return []
         return [u.toLocalFile() for u in mime.urls()
-                if u.isLocalFile() and is_sprite_asset(u.toLocalFile())]
+                if u.isLocalFile() and is_scene_asset(u.toLocalFile())]
 
     def dragEnterEvent(self, event) -> None:  # noqa: N802 (API Qt)
-        """Qt : accepte les images et sprites glissés (panneau Projet, fichiers)."""
+        """Qt : accepte les images, sprites et modèles d'entités glissés
+        (panneau Projet, fichiers)."""
         if self._doc is not None and self._dropped_assets(event):
             event.acceptProposedAction()
         else:
@@ -959,7 +960,7 @@ class SceneCanvasWidget(QWidget):
         self.dragEnterEvent(event)
 
     def dropEvent(self, event) -> None:  # noqa: N802 (API Qt)
-        """Qt : émet ``asset_dropped`` pour chaque image déposée, à la position
+        """Qt : émet ``asset_dropped`` pour chaque fichier déposé, à la position
         (aimantée) du dépôt.
         """
         paths = self._dropped_assets(event)

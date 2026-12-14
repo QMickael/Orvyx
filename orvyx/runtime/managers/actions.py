@@ -618,6 +618,33 @@ def _scroll(runner: ActionRunner, a: dict, c: Context) -> None:
     runner.engine.camera.set_scroll(float(a.get("x", 0.0)), float(a.get("y", 0.0)))
 
 
+def _spawn(runner: ActionRunner, a: dict, c: Context) -> bool:
+    at = str(a.get("at") or "")
+    x, y = float(a.get("x", 0.0) or 0.0), float(a.get("y", 0.0) or 0.0)
+    world = getattr(runner.engine, "world", None)
+    found = world.find_object(at) if (at and world is not None) else None
+    if found is not None:
+        ox, oy = found[0].object_center(found[1])
+        x, y = ox + x, oy + y
+    elif at or c.entity is not None:
+        where = runner._require_entity(at or "self", c)
+        x, y = where.x + x, where.y + y
+    return runner.engine.spawns.spawn(str(a["prefab"]), x, y, name=str(a.get("name") or "")) \
+        is not None
+
+
+def _spawner(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a.get("entity") or "self", c)
+    if not entity.has_component("Spawner"):
+        raise ValueError(f"{entity.name} n'a pas de composant Spawner")
+    run = a.get("run", True)
+    if run == "restart":
+        return runner.engine.spawns.start(entity, restart=True)
+    if run in (False, "false", "stop", 0):
+        return runner.engine.spawns.stop(entity)
+    return runner.engine.spawns.start(entity)
+
+
 def _attack(runner: ActionRunner, a: dict, c: Context) -> bool:
     entity = runner._require_entity(a.get("entity") or "self", c)
     if not entity.has_component("Attack"):
@@ -650,6 +677,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
     "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
+    "spawn": _spawn, "spawner": _spawner,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,

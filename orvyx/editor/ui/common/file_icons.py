@@ -13,6 +13,7 @@ from PySide6.QtGui import QImageReader
 PROJECT_SUFFIX = ".orvyx"
 SCENE_SUFFIXES = {".scene"}
 SPRITE_SUFFIX = ".osprite"
+PREFAB_SUFFIX = ".entity"
 CODE_SUFFIXES = {".py", ".pyi", ".json", ".toml", ".txt", ".md", ".cfg", ".ini", ".yaml", ".yml",
                  ".js", ".ts", ".html", ".css", ".sh", ".c", ".cpp", ".h", ".rs", ".lua", ".xml"}
 MAP_SUFFIXES = {".tmj", ".tmx", ".tsj", ".tsx"}
@@ -35,6 +36,12 @@ def is_sprite_asset(path: str | Path) -> bool:
     return suffix == SPRITE_SUFFIX or suffix in image_suffixes()
 
 
+def is_scene_asset(path: str | Path) -> bool:
+    """Fichier qui se dépose dans la vue de ScenEd : image, ``.osprite`` ou
+    modèle d'entité (``.entity``)."""
+    return Path(path).suffix.lower() == PREFAB_SUFFIX or is_sprite_asset(path)
+
+
 def icon_name_for(path: Path, is_dir: bool) -> str:
     """Nom d'icône (voir ``icons.ICONS``) selon le type de fichier."""
     if is_dir:
@@ -44,6 +51,8 @@ def icon_name_for(path: Path, is_dir: bool) -> str:
         return "file.scene"
     if suffix == PROJECT_SUFFIX:
         return "file.project"
+    if suffix == PREFAB_SUFFIX:
+        return "file.prefab"
     if is_sprite_asset(path):
         return "file.image"
     if suffix in MAP_SUFFIXES:

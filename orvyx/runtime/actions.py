@@ -143,6 +143,12 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "Shooter component (count, spread, cooldown…), a power-up"),
     ActionSpec("scroll", (), ("x", "y"),
                "Set the camera auto-scroll speed (pixels per second; 0 stops the view)"),
+    ActionSpec("spawn", ("prefab",), ("at", "x", "y", "name"),
+               "Make a copy of an entity template appear at a map object or an entity "
+               "(self by default), moved by x and y"),
+    ActionSpec("spawner", (), ("entity", "run"),
+               "Start (run true), stop (false) or restart (\"restart\") the entity's "
+               "Spawner component (self by default)"),
 )}
 
 #: Comparaisons d'une condition sur une variable.

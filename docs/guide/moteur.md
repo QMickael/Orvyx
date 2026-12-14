@@ -407,7 +407,41 @@ de la carte.
 Un script peut aussi faire entrer une entité en cours de partie :
 `engine.add_entity(entité)` (un renfort, un projectile). Elle est prise en
 charge comme celles de la scène : image et animation, corps, Cerveau, vie,
-dégâts, attaque, objet à ramasser.
+dégâts, attaque, tir, objet à ramasser, plateforme mobile, graphe, script,
+particules.
+
+### Modèles d'entités et générateurs
+
+Un **modèle d'entité** est une entité réutilisable, enregistrée seule dans
+un fichier `prefabs/<nom>.entity`, avec ses composants et ses sous-entités.
+Dans ScenEd, clic droit sur une entité de la hiérarchie → **Enregistrer
+comme modèle d'entité…**. Un modèle glissé depuis le panneau Projet dans la
+vue (ou double-cliqué) y pose une copie : une entité ordinaire, qui ne suit
+plus le modèle ensuite.
+
+Pendant le jeu, on fait apparaître des copies d'un modèle :
+
+- avec l'action `spawn` : `{"action": "spawn", "prefab": "prefabs/gobelin.entity", "at": "Porte"}`
+  (à un objet de carte ou à une entité, `self` par défaut, décalée de `x`
+  et `y`) ;
+- avec un **Générateur** (`Spawner`), posé là où les copies doivent
+  apparaître :
+
+| Réglage | Effet |
+|---|---|
+| Modèle d'entité | le modèle à copier |
+| Démarre | **avec la scène**, **quand il est à l'écran**, ou **seulement avec l'action `spawner`** |
+| Combien | nombre de copies (0 : sans fin) |
+| Temps entre deux, le premier après | la cadence, et le délai avant la première copie |
+| Au plus en même temps | le générateur attend qu'une copie parte avant d'en faire une autre (0 : sans limite) |
+| Dispersion au hasard | les copies apparaissent jusqu'à ce nombre de pixels de lui |
+| Actions quand tous sont partis | quand il a tout fait apparaître et que toutes ses copies ont quitté le jeu (vaincues, ramassées…) : ouvrir une porte, lancer la vague suivante |
+
+Une copie a tout ce qu'a le modèle : un ennemi avec une **Plateforme
+mobile** sur un chemin le suit depuis le générateur, un Tir tire, un script
+démarre. Les copies ne sont pas enregistrées dans la scène. Événements :
+`entity.spawned` (copie, générateur), `spawner.done` (générateur). Un
+script : `self.engine.spawns.spawn("prefabs/gobelin.entity", x, y)`.
 
 ### La démo « Baston ! »
 
@@ -1269,6 +1303,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `fire` | `entity` (`self` par défaut) | l'entité tire tout de suite avec son composant Tir |
 | `shooter` | `entity` (le joueur par défaut), tout réglage du Tir (`count`, `spread`, `cooldown`…) | change le tir de l'entité : une amélioration ramassée |
 | `scroll` | `x`, `y` (pixels par seconde) | change le défilement automatique de la vue (0 : elle s'arrête, pour un boss) |
+| `spawn` | `prefab` ; `at` (objet de carte ou entité, `self` par défaut), `x`, `y` (décalage), `name` | fait apparaître une copie d'un [modèle d'entité](#modeles-dentites-et-generateurs) |
+| `spawner` | `entity` (`self` par défaut), `run` (`true`, `false` ou `"restart"`) | démarre, arrête ou fait recommencer un Générateur |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.

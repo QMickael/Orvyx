@@ -89,6 +89,7 @@ class ScriptManager(Manager):
         events.subscribe("dialog.ended", self._on_dialog_ended)
         events.subscribe("game.new", self.reset_memory)
         events.subscribe("entity.removed", self._on_removed)
+        events.subscribe("entity.added", self._add)
         events.subscribe("entity.gone", lambda e: self.state_of(e).__setitem__(REMOVED, True))
 
     def update(self, dt: float) -> None:
@@ -368,13 +369,20 @@ class ScriptManager(Manager):
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self._stop_all()
         for entity in scene.all_entities():
-            for component in entity.components:
-                if component.type_id != "Script" or not component.props.get("path"):
-                    continue
-                path = self.engine.resources.resolve(component.props["path"])
-                cls = self.load(path)
-                if cls is not None:
-                    self._create(cls, entity, path)
+            self._add(entity)
+
+    def _add(self, entity: EntityData) -> None:
+        """Crée les comportements des composants ``Script`` de ``entity`` (au
+        chargement, ou une entité arrivée en cours de jeu)."""
+        if any(b.entity is entity for b in self.behaviours):
+            return
+        for component in entity.components:
+            if component.type_id != "Script" or not component.props.get("path"):
+                continue
+            path = self.engine.resources.resolve(component.props["path"])
+            cls = self.load(path)
+            if cls is not None:
+                self._create(cls, entity, path)
 
     def _zone(self, method: str, zone, other) -> None:
         if other.entity is not None:

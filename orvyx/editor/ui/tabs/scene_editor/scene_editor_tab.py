@@ -28,6 +28,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QMainWindow, QMenuBar, QMessageBox, QVBoxLayout
 
+from orvyx.core import prefab as prefab_format
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.editor.backend.session import decode_bytes, encode_bytes
 from orvyx.editor.ui.common.confirm import confirm_delete
@@ -307,6 +308,7 @@ class SceneEditorTab(BaseEditorTab):
         h.add_child_requested.connect(self._on_add_child)
         h.remove_entity_requested.connect(self._on_delete_entity_uid)
         h.duplicate_entity_requested.connect(self._on_duplicate_entity_uid)
+        h.save_prefab_requested.connect(self._on_save_prefab)
         h.reparent_requested.connect(self._on_reparent_requested)
 
         # Projet → onglet
@@ -854,8 +856,12 @@ class SceneEditorTab(BaseEditorTab):
         self.on_entity_selected(entity.uid)
 
     def _add_sprite_entity(self, path: str, x: float, y: float) -> None:
-        """Nouvelle entité Sprite affichant ``path`` (image ou .osprite), en (x, y)."""
+        """Nouvelle entité Sprite affichant ``path`` (image ou .osprite), en
+        (x, y) ; un modèle d'entité (``.entity``) y pose une copie du modèle."""
         if self._doc is None:
+            return
+        if Path(path).suffix.lower() == prefab_format.EXTENSION:
+            self.add_prefab_entity(path, x, y)
             return
         from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset
         entity = EntityData.create(Path(path).stem or translate("SceneEd", "Entity"), x=x, y=y)
@@ -866,6 +872,64 @@ class SceneEditorTab(BaseEditorTab):
         self._refresh_panels()
         self.on_entity_selected(entity.uid)
         self._canvas.setFocus()
+
+    def add_prefab_entity(self, path: str, x: float, y: float) -> EntityData | None:
+        """Pose dans la scène une copie du modèle d'entité ``path`` en (x, y).
+
+        Returns:
+            La nouvelle entité, ou ``None`` si le modèle ne se lit pas (message
+            dans la barre d'état).
+        """
+        if self._doc is None:
+            return None
+        try:
+            template = prefab_format.load(path)
+        except (OSError, ValueError) as e:
+            self._status.show_message(translate("SceneEd", "Cannot read the entity template: {error}")
+                                      .format(error=e), 5000)
+            return None
+        entity = prefab_format.instantiate(template, x, y)
+        self._doc.add_entity(entity, parent_uid=None, label=self._add_label(entity))
+        self._refresh_panels()
+        self.on_entity_selected(entity.uid)
+        self._canvas.setFocus()
+        return entity
+
+    def save_prefab(self, uid: str, path: str | Path) -> bool:
+        """Enregistre l'entité ``uid`` (et ses sous-entités) comme modèle dans ``path``."""
+        entity = self._doc.find_entity(uid) if self._doc is not None else None
+        if entity is None:
+            return False
+        path = Path(path)
+        if path.suffix.lower() != prefab_format.EXTENSION:
+            path = path.with_name(path.name + prefab_format.EXTENSION)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            prefab_format.save(entity, path)
+        except OSError as e:
+            self._status.show_message(translate("SceneEd", "Cannot save the entity template: {error}")
+                                      .format(error=e), 5000)
+            return False
+        self._status.show_message(translate("SceneEd", "Entity template saved: {name}")
+                                  .format(name=path.name), 4000)
+        return True
+
+    def _on_save_prefab(self, uid: str) -> None:
+        """Menu de la hiérarchie : choisir où enregistrer le modèle (dossier
+        ``prefabs`` du projet par défaut)."""
+        entity = self._doc.find_entity(uid) if self._doc is not None else None
+        if entity is None:
+            return
+        pm = self.app.project_manager
+        name = f"{entity.name}{prefab_format.EXTENSION}"
+        default = str(Path(pm.root) / prefab_format.FOLDER / name) if pm.is_open else name
+        if pm.is_open:
+            (Path(pm.root) / prefab_format.FOLDER).mkdir(parents=True, exist_ok=True)
+        path = self.app.file_manager.save_file(
+            self, translate("SceneEd", "Save as entity template"),
+            translate("SceneEd", "Entity templates (*.entity)"), kind="prefab", name=default)
+        if path:
+            self.save_prefab(uid, path)
 
     def _on_add_child(self, parent_uid: str) -> None:
         """Nouvelle entité enfant de ``parent_uid``, à la position du parent."""

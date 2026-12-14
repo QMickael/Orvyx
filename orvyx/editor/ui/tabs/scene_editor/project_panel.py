@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
 from orvyx.editor.ui.common.file_icons import (  # noqa: F401 (réexportés)
-    SCENE_SUFFIXES, icon_name_for, image_suffixes, is_sprite_asset,
+    SCENE_SUFFIXES, icon_name_for, image_suffixes, is_scene_asset, is_sprite_asset,
 )
 from orvyx.editor.ui.common.metrics import Spacing
 from orvyx.editor.ui.common.theme_manager import ThemeManager
@@ -58,7 +58,7 @@ class ProjectPanel(OrvyxDockWidget):
 
     Signaux vers SceneEditorTab :
         scene_open_requested(path)    — double-clic sur une scène
-        asset_activated(path)         — double-clic sur une image ou un sprite
+        asset_activated(path)         — double-clic sur une image, un sprite ou un modèle d'entité
     """
 
     scene_open_requested = Signal(str)
@@ -200,5 +200,5 @@ class ProjectPanel(OrvyxDockWidget):
             return                                  # la vue déplie le dossier
         if path.suffix.lower() in SCENE_SUFFIXES:
             self.scene_open_requested.emit(str(path))
-        elif is_sprite_asset(path):
+        elif is_scene_asset(path):
             self.asset_activated.emit(str(path))

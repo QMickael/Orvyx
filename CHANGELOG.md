@@ -25,6 +25,10 @@ sur TestPyPI.
 - Combat : dégâts au contact, attaque du héros, enchaînements, garde, mort et
   défaite, arènes et vagues d'ennemis, barre de vie au HUD, écrasement des
   ennemis.
+- **Modèles d'entités** (`prefabs/*.entity`, enregistrés depuis la
+  hiérarchie de ScenEd, posés par glisser-déposer) ; action `spawn` et
+  composant **Générateur** (cadence, nombre, limite à l'écran, départ avec
+  la scène, à l'écran ou par action, actions quand tous sont partis).
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,

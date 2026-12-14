@@ -48,6 +48,7 @@ from orvyx.core import controls as controls_format
 from orvyx.core import dialogue as dialogue_format
 from orvyx.core import graph as graph_format
 from orvyx.core import particles
+from orvyx.core import prefab as prefab_format
 from orvyx.core.catalog import looks_like_key
 from orvyx.core.language import LANG_FOLDER, LanguageDocument
 from orvyx.core.project import find_project_file
@@ -474,6 +475,16 @@ class _Checker:
                     if props.get("fire") == "key" and not roles.is_player(entity):
                         self.add(WARNING, path, here, "tir à la touche d'attaque sur une entité "
                                  "qui n'est pas le joueur : elle ne tirera jamais", ref)
+                elif component.type_id == "Spawner":
+                    prefab = str(props.get("prefab") or "")
+                    problems = self.prefab_problems(prefab) if prefab else \
+                        ["générateur sans modèle d'entité"]
+                    for message in problems:
+                        self.add(ERROR if prefab else WARNING, path, here, message, ref)
+                    for message in fmt.validate(props.get("on_done") or []):
+                        self.add(ERROR, path, here, f"on_done : {message}", ref)
+                    for message in self.action_refs(props.get("on_done") or [], context):
+                        self.add(ERROR, path, here, f"on_done : {message}", ref)
                 elif component.type_id == "Switch":
                     if not props.get("variable"):
                         self.add(WARNING, path, here, "interrupteur sans variable", ref)
@@ -829,6 +840,8 @@ class _Checker:
             if effect.strip().lower() not in WEATHER_NONE \
                     and particles.effect_id(effect) not in particles.WEATHER_EFFECTS:
                 problems.append(f"météo inconnue « {effect} »")
+        elif name == "spawn" and action.get("prefab"):
+            problems += self.prefab_problems(str(action["prefab"]))
         elif name == "graph" and action.get("path"):
             target = str(action["path"])
             if not self.exists(target):
@@ -838,11 +851,26 @@ class _Checker:
                 event = str(action.get("event") or graph_format.DEFAULT_EVENT)
                 if graph is not None and event not in graph_format.events(graph):
                     problems.append(f"pas d'événement « {event} » dans {target}")
+        if name == "spawn" and action.get("at") and context.objects is not None \
+                and context.entities is not None and str(action["at"]) not in context.objects \
+                and str(action["at"]) not in context.entities \
+                and str(action["at"]) not in SPECIAL_ENTITIES:
+            problems.append(f"point d'apparition introuvable « {action['at']} »")
         if name == "move" and action.get("to") and context.objects is not None \
                 and str(action["to"]) not in context.objects:
             problems.append(f"objet de carte introuvable « {action['to']} »")
         problems += self._entity_ref(action.get("entity"), context)
         return problems
+
+    def prefab_problems(self, target: str) -> list[str]:
+        """Problèmes du modèle d'entité ``target`` (absent, illisible)."""
+        if not self.exists(target):
+            return [f"modèle d'entité absent : {target}"]
+        try:
+            prefab_format.load(self.root / target)
+        except (OSError, ValueError) as e:
+            return [f"modèle d'entité illisible {target} : {e}"]
+        return []
 
     def _entity_ref(self, entity: Any, context: _Context) -> list[str]:
         if context.entities is None or not isinstance(entity, str) or entity in SPECIAL_ENTITIES:

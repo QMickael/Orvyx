@@ -68,6 +68,7 @@ class ParticleManager(Manager):
         """Écoute les scènes (après le WorldManager : les cartes sont chargées)."""
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", self._on_removed)
+        self.engine.events.subscribe("entity.added", self._add)
 
     def update(self, dt: float) -> None:
         """Émet, fait vivre et dessine les particules."""
@@ -200,19 +201,24 @@ class ParticleManager(Manager):
         for emitter in [e for e in self.emitters if e.entity is entity]:
             self.stop(emitter)
 
+    def _add(self, entity: EntityData) -> None:
+        """Fait partir l'émetteur de ``entity`` (au chargement, ou une entité
+        arrivée en cours de jeu)."""
+        component = entity.get_component("ParticleEmitter")
+        if component is None or any(e.entity is entity for e in self.emitters):
+            return
+        props = component.props
+        if props.get("screen") and _is_weather(props.get("effect")):
+            return                                   # météo : WeatherManager
+        self.emit(str(props.get("effect", "smoke")), width=float(props.get("width", 0.0)),
+                  height=float(props.get("height", 0.0)),
+                  rate=float(props.get("rate", 0.0)) or None,
+                  screen=bool(props.get("screen", False)), entity=entity, settings=props)
+
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.clear()
         for entity in scene.all_entities():
-            component = entity.get_component("ParticleEmitter")
-            if component is None:
-                continue
-            props = component.props
-            if props.get("screen") and _is_weather(props.get("effect")):
-                continue                             # météo : WeatherManager
-            self.emit(str(props.get("effect", "smoke")), width=float(props.get("width", 0.0)),
-                      height=float(props.get("height", 0.0)),
-                      rate=float(props.get("rate", 0.0)) or None,
-                      screen=bool(props.get("screen", False)), entity=entity, settings=props)
+            self._add(entity)
         world = getattr(self.engine, "world", None)
         for loaded in world.maps if world is not None else ():
             sx, sy = (abs(v) for v in loaded.scale)
