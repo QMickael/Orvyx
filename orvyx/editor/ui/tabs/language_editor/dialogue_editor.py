@@ -88,15 +88,19 @@ ACTION_LABELS = {
     "fire": QT_TRANSLATE_NOOP("LangEd", "Fire now"),
     "shooter": QT_TRANSLATE_NOOP("LangEd", "Change how it fires"),
     "scroll": QT_TRANSLATE_NOOP("LangEd", "Set the camera scrolling"),
+    "spawn": QT_TRANSLATE_NOOP("LangEd", "Make an entity appear"),
+    "spawner": QT_TRANSLATE_NOOP("LangEd", "Start or stop a spawner"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
 PARAM_KINDS = {"var": "variable", "entity": "entity", "scene": "scene", "spawn": "spawn",
                "path": "sound", "key": "dialogue", "menu": "menu", "to": "object",
-               "effect": "weather", "item": "item", "quest": "quest"}
+               "effect": "weather", "item": "item", "quest": "quest",
+               "prefab": "prefab"}
 
 # Réglages propres à une action : (action, réglage) → sorte (None : texte libre).
-ACTION_PARAM_KINDS = {("graph", "path"): "graph", ("graph", "event"): None}
+ACTION_PARAM_KINDS = {("graph", "path"): "graph", ("graph", "event"): None,
+                      ("spawn", "at"): None, ("spawn", "name"): None}
 
 # Sortes de conditions proposées : (identifiant, libellé).
 CONDITION_KINDS = (

@@ -31,6 +31,7 @@ from orvyx.runtime.managers.saves import SaveManager
 from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
+from orvyx.runtime.managers.spawns import SpawnManager
 from orvyx.runtime.managers.transition import TransitionManager
 from orvyx.runtime.managers.ui import UIManager
 from orvyx.runtime.managers.waves import WaveManager
@@ -51,7 +52,8 @@ from orvyx.runtime.managers.world import WorldManager
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
 #: juste après (elle repart de particules vidées par la scène), la vie après
 #: les entités et l'IA (les coups au contact se jugent sur les positions de
-#: cette image), les projectiles juste après (leurs impacts aussi), le rendu
+#: cette image), les projectiles juste après (leurs impacts aussi), les générateurs
+#: après les vagues (une copie entre avant les énigmes et les animations), le rendu
 #: en dernier : il dessine l'état laissé par les autres.
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
@@ -77,6 +79,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     CheckpointManager,
     PickupManager,
     WaveManager,
+    SpawnManager,
     PuzzleManager,
     InventoryManager,
     QuestManager,
@@ -96,6 +99,6 @@ __all__ = [
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
-    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
+    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "UIManager",
     "WaveManager", "WeatherManager", "WorldManager",
 ]

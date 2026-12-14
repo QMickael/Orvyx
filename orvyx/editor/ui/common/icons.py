@@ -42,6 +42,7 @@ ICONS: dict[str, str] = {
     "file.image":     "fa5s.file-image",
     "file.code":      "fa5s.file-code",
     "file.scene":     "fa5s.film",
+    "file.prefab":    "fa5s.cube",
     "file.map":       "fa5s.map",
     "file.audio":     "fa5s.file-audio",
     "file.project":   "fa5s.cube",

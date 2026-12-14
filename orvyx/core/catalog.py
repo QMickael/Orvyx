@@ -7,6 +7,7 @@ existent. :func:`build` les rassemble :
 - scènes, menus (ceux du moteur et ``menus/*.json``), sons, images ;
 - clés de dialogue et de texte des fichiers de langue ; objets (``items/*.json``) ;
 - graphes de nœuds (``logic/*.graph``) ;
+- modèles d'entités (``prefabs/*.entity``) ;
 - objets des cartes, par scène (zones, points, chemins de ronde) ;
 - variables : celles qu'une action écrit (``set``, ``add``, ``toggle``, ou un
   script : ``self.game["x"] = …``) et celles qu'une condition lit.
@@ -27,6 +28,7 @@ from typing import Any
 
 from orvyx.core import dialogue as dialogue_format
 from orvyx.core import graph as graph_format
+from orvyx.core import prefab as prefab_format
 from orvyx.core import controls as controls_format
 from orvyx.core import particles
 from orvyx.core.language import LanguageDocument
@@ -42,7 +44,8 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 
 #: Sortes de valeurs (argument ``kind`` de :meth:`Catalog.choices`).
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
-         "object", "path", "spawn", "effect", "weather", "item", "quest", "graph", "input")
+         "object", "path", "spawn", "effect", "weather", "item", "quest", "graph", "input",
+         "prefab")
 
 #: Variables de partie que le moteur écrit lui-même (inventaire, monnaie).
 ENGINE_VARIABLES = ("inventaire", "argent", "quetes")
@@ -86,6 +89,7 @@ class Catalog:
         texts: clés de texte du projet.
         sounds: fichiers son.
         graphs: graphes de nœuds (``logic/*.graph``, relatifs au projet).
+        prefabs: modèles d'entités (``prefabs/*.entity``, relatifs au projet).
         inputs: actions d'entrée du jeu (``move_up``, ``dash``…, voir
             :mod:`orvyx.core.controls`).
         images: fichiers image.
@@ -106,6 +110,7 @@ class Catalog:
     items: list[str] = field(default_factory=list)
     quests: list[str] = field(default_factory=list)
     graphs: list[str] = field(default_factory=list)
+    prefabs: list[str] = field(default_factory=list)
     inputs: list[str] = field(default_factory=lambda: list(controls_format.DEFAULT_CONTROLS))
     written: set[str] = field(default_factory=set)
     read: set[str] = field(default_factory=set)
@@ -166,7 +171,8 @@ class Catalog:
         return list({"scene": self.scenes, "menu": self.menus, "dialogue": self.dialogues,
                      "text": self.texts, "sound": self.sounds, "image": self.images,
                      "item": self.items, "quest": self.quests,
-                     "graph": self.graphs, "input": self.inputs}.get(kind, []))
+                     "graph": self.graphs, "input": self.inputs,
+                     "prefab": self.prefabs}.get(kind, []))
 
     def known(self, kind: str, value: Any, scene: str | None = None) -> bool | None:
         """La valeur existe-t-elle ? ``None`` : on ne peut pas le dire (entités
@@ -231,6 +237,10 @@ def build(root: str | Path | None) -> Catalog:
             _actions(items_format.read(path.read_text(encoding="utf-8")).get("use"), catalog)
         except (OSError, ValueError):
             pass
+
+    prefab_dir = root / prefab_format.FOLDER
+    catalog.prefabs = [_rel(root, p) for p in sorted(prefab_dir.rglob(f"*{prefab_format.EXTENSION}"))] \
+        if prefab_dir.is_dir() else []
 
     logic_dir = root / graph_format.FOLDER
     graph_files = sorted(logic_dir.rglob(f"*{graph_format.EXTENSION}")) if logic_dir.is_dir() else []
