@@ -411,6 +411,16 @@ ComponentData.register_builtin("Shooter", [
      "default": 180.0, "min": -360.0, "max": 360.0, "step": 15.0},
     {"key": "aim",       "label": QT_TRANSLATE_NOOP("Components", "Aims at its target"), "type": "bool",
      "default": False},
+    {"key": "range",     "label": QT_TRANSLATE_NOOP("Components", "Range (px, 0: unlimited)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 8.0},
+    {"key": "priority",  "label": QT_TRANSLATE_NOOP("Components", "Target"), "type": "choice",
+     "default": "nearest", "choices": [
+         ("nearest",   QT_TRANSLATE_NOOP("Components", "The nearest")),
+         ("first",     QT_TRANSLATE_NOOP("Components", "The furthest along its path")),
+         ("last",      QT_TRANSLATE_NOOP("Components", "The least far along its path")),
+         ("weakest",   QT_TRANSLATE_NOOP("Components", "The weakest")),
+         ("strongest", QT_TRANSLATE_NOOP("Components", "The strongest")),
+     ]},
     {"key": "count",     "label": QT_TRANSLATE_NOOP("Components", "Bullets per shot"), "type": "int",
      "default": 1, "min": 1},
     {"key": "spread",    "label": QT_TRANSLATE_NOOP("Components", "Angle between bullets (°)"),
@@ -562,6 +572,9 @@ ComponentData.register_builtin("Mover", [
     # Shoot'em up : immobile tant que la vue ne l'a pas atteinte.
     {"key": "on_screen", "label": QT_TRANSLATE_NOOP("Components", "Waits until it is on screen"),
      "type": "bool", "default": False},
+    # Tower defense : l'ennemi arrivé au bout du chemin fait perdre une vie.
+    {"key": "on_end", "label": QT_TRANSLATE_NOOP("Components", "Actions at the end of the path"),
+     "type": "actions", "default": []},
 ])
 
 # Briques de donjon (PuzzleManager) : coffre, porte verrouillée, interrupteur, bloc.
@@ -633,8 +646,44 @@ ComponentData.register_builtin("Spawner", [
      "type": "int", "default": 0, "min": 0},
     {"key": "spread", "label": QT_TRANSLATE_NOOP("Components", "Random spread (px)"),
      "type": "float", "default": 0.0, "min": 0.0, "step": 4.0},
+    # Tower defense : le générateur part avec sa vague (0 : selon « Démarre »).
+    {"key": "wave", "label": QT_TRANSLATE_NOOP("Components", "Wave (0: none)"),
+     "type": "int", "default": 0, "min": 0},
     {"key": "on_done", "label": QT_TRANSLATE_NOOP("Components", "Actions when all are gone"),
      "type": "actions", "default": []},
+])
+
+# Entité qui réagit au clic de la souris (ClickManager).
+ComponentData.register_builtin("Clickable", [
+    {"key": "on_click", "label": QT_TRANSLATE_NOOP("Components", "Actions when clicked"),
+     "type": "actions", "default": []},
+    {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Clickable size (px, without collider)"),
+     "type": "float", "default": 24.0, "min": 1.0, "step": 4.0},
+])
+
+# Tower defense (TowerManager) : emplacement où construire, et tour construite.
+ComponentData.register_builtin("BuildSpot", [
+    {"key": "tower_1", "label": QT_TRANSLATE_NOOP("Components", "Tower 1"), "type": "str",
+     "default": "", "source": "prefab"},
+    {"key": "tower_2", "label": QT_TRANSLATE_NOOP("Components", "Tower 2"), "type": "str",
+     "default": "", "source": "prefab"},
+    {"key": "tower_3", "label": QT_TRANSLATE_NOOP("Components", "Tower 3"), "type": "str",
+     "default": "", "source": "prefab"},
+    {"key": "tower_4", "label": QT_TRANSLATE_NOOP("Components", "Tower 4"), "type": "str",
+     "default": "", "source": "prefab"},
+    {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Clickable size (px, without collider)"),
+     "type": "float", "default": 24.0, "min": 1.0, "step": 4.0},
+])
+
+ComponentData.register_builtin("Tower", [
+    {"key": "cost", "label": QT_TRANSLATE_NOOP("Components", "Price"), "type": "int",
+     "default": 10, "min": 0},
+    {"key": "upgrade", "label": QT_TRANSLATE_NOOP("Components", "Upgrades into"), "type": "str",
+     "default": "", "source": "prefab"},
+    {"key": "sell", "label": QT_TRANSLATE_NOOP("Components", "Sold back for (% of its cost)"),
+     "type": "int", "default": 50, "min": 0, "max": 100},
+    {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Clickable size (px, without collider)"),
+     "type": "float", "default": 24.0, "min": 1.0, "step": 4.0},
 ])
 
 # Vague d'une arène (WaveManager) : l'entité attend hors du jeu que le joueur entre
@@ -718,6 +767,9 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Attack":          QT_TRANSLATE_NOOP("Components", "Attack"),
     "Shooter":         QT_TRANSLATE_NOOP("Components", "Shooter"),
     "Spawner":         QT_TRANSLATE_NOOP("Components", "Spawner"),
+    "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
+    "BuildSpot":       QT_TRANSLATE_NOOP("Components", "Tower spot"),
+    "Tower":           QT_TRANSLATE_NOOP("Components", "Tower"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -748,6 +800,9 @@ ADDABLE_COMPONENTS: list[str] = [
     "Attack",
     "Shooter",
     "Spawner",
+    "Clickable",
+    "BuildSpot",
+    "Tower",
     "Dialogue",
     "ParticleEmitter",
     "Brain",

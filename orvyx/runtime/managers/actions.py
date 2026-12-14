@@ -645,6 +645,27 @@ def _spawner(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.spawns.start(entity)
 
 
+def _wave(runner: ActionRunner, a: dict, c: Context) -> bool:
+    return runner.engine.spawns.next_wave()
+
+
+def _build(runner: ActionRunner, a: dict, c: Context) -> bool:
+    spot = runner._require_entity(a.get("entity") or "self", c)
+    if not spot.has_component("BuildSpot"):
+        raise ValueError(f"{spot.name} n'est pas un emplacement de tour (BuildSpot)")
+    return runner.engine.towers.build(spot, str(a["prefab"]), free=bool(a.get("free"))) is not None
+
+
+def _upgrade_tower(runner: ActionRunner, a: dict, c: Context) -> bool:
+    tower = runner._require_entity(a.get("entity") or "self", c)
+    return runner.engine.towers.upgrade(tower) is not None
+
+
+def _sell_tower(runner: ActionRunner, a: dict, c: Context) -> bool:
+    tower = runner._require_entity(a.get("entity") or "self", c)
+    return runner.engine.towers.sell(tower) is not None
+
+
 def _attack(runner: ActionRunner, a: dict, c: Context) -> bool:
     entity = runner._require_entity(a.get("entity") or "self", c)
     if not entity.has_component("Attack"):
@@ -677,7 +698,8 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
     "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
-    "spawn": _spawn, "spawner": _spawner,
+    "spawn": _spawn, "spawner": _spawner, "wave": _wave,
+    "build": _build, "upgrade_tower": _upgrade_tower, "sell_tower": _sell_tower,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,

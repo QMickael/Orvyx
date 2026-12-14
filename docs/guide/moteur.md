@@ -61,7 +61,10 @@ script :
 - sans chemin, **Distance X** et **Distance Y** : elle va de sa position à
   cette distance, puis revient ;
 - **Vitesse** en pixels par seconde, **Pause** à chaque bout ;
-- **Au bout** : revenir par le même chemin, repartir du début, ou s'arrêter.
+- **Au bout** : revenir par le même chemin, repartir du début, s'arrêter ou
+  disparaître ;
+- **Actions au bout du chemin** : exécutées une fois arrivée pour de bon
+  (s'arrêter, disparaître) ; un ennemi de tower defense y fait perdre une vie.
 
 Avec un collider (« Boîte de collision », sans « Corps rigide » ou avec un
 corps statique), c'est un mur qui bouge : le joueur posé dessus est emmené,
@@ -410,39 +413,6 @@ charge comme celles de la scène : image et animation, corps, Cerveau, vie,
 dégâts, attaque, tir, objet à ramasser, plateforme mobile, graphe, script,
 particules.
 
-### Modèles d'entités et générateurs
-
-Un **modèle d'entité** est une entité réutilisable, enregistrée seule dans
-un fichier `prefabs/<nom>.entity`, avec ses composants et ses sous-entités.
-Dans ScenEd, clic droit sur une entité de la hiérarchie → **Enregistrer
-comme modèle d'entité…**. Un modèle glissé depuis le panneau Projet dans la
-vue (ou double-cliqué) y pose une copie : une entité ordinaire, qui ne suit
-plus le modèle ensuite.
-
-Pendant le jeu, on fait apparaître des copies d'un modèle :
-
-- avec l'action `spawn` : `{"action": "spawn", "prefab": "prefabs/gobelin.entity", "at": "Porte"}`
-  (à un objet de carte ou à une entité, `self` par défaut, décalée de `x`
-  et `y`) ;
-- avec un **Générateur** (`Spawner`), posé là où les copies doivent
-  apparaître :
-
-| Réglage | Effet |
-|---|---|
-| Modèle d'entité | le modèle à copier |
-| Démarre | **avec la scène**, **quand il est à l'écran**, ou **seulement avec l'action `spawner`** |
-| Combien | nombre de copies (0 : sans fin) |
-| Temps entre deux, le premier après | la cadence, et le délai avant la première copie |
-| Au plus en même temps | le générateur attend qu'une copie parte avant d'en faire une autre (0 : sans limite) |
-| Dispersion au hasard | les copies apparaissent jusqu'à ce nombre de pixels de lui |
-| Actions quand tous sont partis | quand il a tout fait apparaître et que toutes ses copies ont quitté le jeu (vaincues, ramassées…) : ouvrir une porte, lancer la vague suivante |
-
-Une copie a tout ce qu'a le modèle : un ennemi avec une **Plateforme
-mobile** sur un chemin le suit depuis le générateur, un Tir tire, un script
-démarre. Les copies ne sont pas enregistrées dans la scène. Événements :
-`entity.spawned` (copie, générateur), `spawner.done` (générateur). Un
-script : `self.engine.spawns.spawn("prefabs/gobelin.entity", x, y)`.
-
 ### La démo « Baston ! »
 
 Orvyx est livré avec une démo de beat'em up, dans le dossier
@@ -464,6 +434,69 @@ composants du moteur, sans script :
 Ses images sont dessinées par l'outil `tools/examples/brawler.py` du dépôt,
 qui écrit aussi la carte et la scène.
 
+### Modèles d'entités et générateurs
+
+Un **modèle d'entité** est une entité réutilisable, enregistrée seule dans
+un fichier `prefabs/<nom>.entity`, avec ses composants et ses sous-entités.
+Dans ScenEd, clic droit sur une entité de la hiérarchie → **Enregistrer
+comme modèle d'entité…**. Un modèle glissé depuis le panneau Projet dans la
+vue (ou double-cliqué) y pose une copie : une entité ordinaire, qui ne suit
+plus le modèle ensuite.
+
+Pendant le jeu, on fait apparaître des copies d'un modèle :
+
+- avec l'action `spawn` : `{"action": "spawn", "prefab": "prefabs/gobelin.entity", "at": "Porte"}`
+  (à un objet de carte ou à une entité, `self` par défaut, décalée de `x`
+  et `y`) ;
+- avec un **Générateur** (`Spawner`), posé là où les copies doivent
+  apparaître :
+
+| Réglage | Effet |
+|---|---|
+| Modèle d'entité | le modèle à copier |
+| Démarre | **avec la scène**, **quand il est à l'écran**, ou **seulement avec l'action `spawner`** |
+| Vague | 0 : il part selon « Démarre » ; 1, 2, 3… : il part avec cette vague (voir [Tower defense](#tower-defense)) |
+| Combien | nombre de copies (0 : sans fin) |
+| Temps entre deux, le premier après | la cadence, et le délai avant la première copie |
+| Au plus en même temps | le générateur attend qu'une copie parte avant d'en faire une autre (0 : sans limite) |
+| Dispersion au hasard | les copies apparaissent jusqu'à ce nombre de pixels de lui |
+| Actions quand tous sont partis | quand il a tout fait apparaître et que toutes ses copies ont quitté le jeu (vaincues, ramassées…) : ouvrir une porte, lancer la vague suivante |
+
+Une copie a tout ce qu'a le modèle : un ennemi avec une **Plateforme
+mobile** sur un chemin le suit depuis le générateur, un Tir tire, un script
+démarre. Les copies ne sont pas enregistrées dans la scène. Événements :
+`entity.spawned` (copie, générateur), `spawner.done` (générateur). Un
+script : `self.engine.spawns.spawn("prefabs/gobelin.entity", x, y)`.
+
+### Tower defense
+
+Les briques d'un tower defense, sans script :
+
+- **les ennemis** : un modèle d'entité avec une Plateforme mobile sur le
+  chemin de la carte (**Au bout : Disparaître**, **Actions au bout du
+  chemin** : `{"action": "add", "var": "vies", "value": -1}`), une Vie, et
+  dans **À la mort** la prime : `{"action": "add", "var": "argent", "value": 5}` ;
+- **les vagues** : des Générateurs au début du chemin, avec un numéro de
+  **Vague**. La vague 1 part avec la scène ; quand tous les générateurs d'une
+  vague ont fini, la suivante part, après le délai de ses générateurs
+  (le temps de construire). L'action `wave` fait partir la prochaine tout de
+  suite : un drapeau **Cliquable** (`Clickable`, **Actions au clic**) permet
+  au joueur d'appeler une vague en avance. Les variables `vague` et `vagues`
+  s'affichent au HUD ; `spawner.waves_done` est publié après la dernière ;
+- **les tours** : un modèle d'entité avec un composant **Tour** (`Tower` :
+  **Prix**, **S'améliore en** un autre modèle, **Revendue** pour une part de
+  ce qu'elle a coûté) et un **Tir** avec une **Portée** et une **Cible** ;
+- **les emplacements** : une entité avec un **Emplacement de tour**
+  (`BuildSpot`, jusqu'à quatre tours proposées). Un clic dessus ouvre le
+  menu `build` (le jeu est en pause) : les tours et leur prix ; sur une
+  tour construite, **Améliorer** ou **Vendre**. L'argent est celui de
+  l'inventaire : sans assez d'argent, c'est refusé ;
+- **la défaite** : dans les actions au bout du chemin, après la vie perdue,
+  `{"if": {"if": "vies", "le": 0}, "then": {"action": "open_menu", "menu": "defeat"}}`.
+
+Un clic gauche sur une entité **Cliquable** exécute ses actions ; la zone
+cliquable est son collider, sinon un carré de **Taille cliquable** pixels.
+
 ### Tirs et défilement
 
 Pour un **shoot'em up** (ou des tourelles, un boss qui arrose l'écran), le
@@ -476,7 +509,9 @@ composant **Tir** (`Shooter`) fait lancer des projectiles à une entité :
 | Dégâts | points de vie retirés par projectile |
 | Image, couleur, taille | l'image du projectile, dessinée vers la droite et tournée dans sa direction ; sans image, un carré de cette couleur ; la taille est son diamètre de collision |
 | Vitesse, direction (°) | 0 : vers la droite, 90 : vers le haut, 180 : vers la gauche |
-| Vise sa cible | tire vers la cible la plus proche au lieu de la direction |
+| Vise sa cible | tire vers sa cible au lieu de la direction |
+| Portée | 0 : il vise partout ; sinon, seulement les cibles à moins de cette distance du canon, et un tireur « seul » ne tire que quand l'une d'elles est là (une tour) |
+| Cible | la plus proche, la plus avancée sur son chemin (de Plateforme mobile), la moins avancée, la plus faible ou la plus forte |
 | Projectiles par tir, angle entre les projectiles | une salve en éventail, centrée sur la direction |
 | Tourne à chaque tir (°) | la direction tourne d'un tir à l'autre : des spirales |
 | Temps entre deux tirs, premier tir après | la cadence, et le délai avant le premier tir |
@@ -1305,6 +1340,10 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `scroll` | `x`, `y` (pixels par seconde) | change le défilement automatique de la vue (0 : elle s'arrête, pour un boss) |
 | `spawn` | `prefab` ; `at` (objet de carte ou entité, `self` par défaut), `x`, `y` (décalage), `name` | fait apparaître une copie d'un [modèle d'entité](#modeles-dentites-et-generateurs) |
 | `spawner` | `entity` (`self` par défaut), `run` (`true`, `false` ou `"restart"`) | démarre, arrête ou fait recommencer un Générateur |
+| `wave` | — | fait partir la prochaine vague de générateurs tout de suite |
+| `build` | `prefab`, `entity` (l'emplacement, `self` par défaut), `free` | construit une tour sur un emplacement, en la payant (sauf `free`) |
+| `upgrade_tower` | `entity` (`self` par défaut) | améliore une tour construite, en payant l'amélioration |
+| `sell_tower` | `entity` (`self` par défaut) | vend une tour construite : une part de son prix revient |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.

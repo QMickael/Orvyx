@@ -6,6 +6,7 @@ from orvyx.runtime.managers.animation import AnimationManager
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.camera import CameraManager
 from orvyx.runtime.managers.checkpoints import CheckpointManager
+from orvyx.runtime.managers.clicks import ClickManager
 from orvyx.runtime.managers.collision import CollisionManager
 from orvyx.runtime.managers.dialog import DialogManager
 from orvyx.runtime.managers.entities import EntityManager
@@ -32,6 +33,7 @@ from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
 from orvyx.runtime.managers.spawns import SpawnManager
+from orvyx.runtime.managers.towers import TowerManager
 from orvyx.runtime.managers.transition import TransitionManager
 from orvyx.runtime.managers.ui import UIManager
 from orvyx.runtime.managers.waves import WaveManager
@@ -53,7 +55,8 @@ from orvyx.runtime.managers.world import WorldManager
 #: juste après (elle repart de particules vidées par la scène), la vie après
 #: les entités et l'IA (les coups au contact se jugent sur les positions de
 #: cette image), les projectiles juste après (leurs impacts aussi), les générateurs
-#: après les vagues (une copie entre avant les énigmes et les animations), le rendu
+#: après les vagues (une copie entre avant les énigmes et les animations), les
+#: clics et les tours juste après, le rendu
 #: en dernier : il dessine l'état laissé par les autres.
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
@@ -80,6 +83,8 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     PickupManager,
     WaveManager,
     SpawnManager,
+    ClickManager,
+    TowerManager,
     PuzzleManager,
     InventoryManager,
     QuestManager,
@@ -99,6 +104,6 @@ __all__ = [
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
-    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "UIManager",
+    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "UIManager",
     "WaveManager", "WeatherManager", "WorldManager",
 ]

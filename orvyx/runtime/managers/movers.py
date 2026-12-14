@@ -13,7 +13,10 @@ seule, à ``speed`` pixels par seconde, de point en point :
 Elle s'arrête ``pause`` secondes à chaque bout. Au bout du chemin, ``loop``
 dit si elle revient par le même chemin (``back``), repart du début
 (``cycle``), s'arrête (``stop``) ou disparaît du jeu (``remove`` : un
-vaisseau ennemi qui passe ; il revient avec la scène).
+vaisseau ennemi qui passe ; il revient avec la scène). À l'arrivée pour de
+bon (``stop``, ``remove``), elle publie ``"mover.end"`` et exécute ses
+actions ``on_end`` (tower defense : l'ennemi arrivé fait perdre une vie).
+:meth:`MoverManager.progress` dit le chemin parcouru.
 
 **Shoot'em up** : avec ``on_screen`` (« Attend d'être à l'écran »), elle ne
 part que quand la vue l'atteint (à :data:`WAKE_MARGIN` pixels près) : les
@@ -32,6 +35,7 @@ import math
 from dataclasses import dataclass, field
 
 from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.runtime import actions as fmt_actions
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.tree import translate
 
@@ -56,8 +60,10 @@ class Mover:
         index: point visé.
         step: sens de parcours (1 ou -1, pour ``back``).
         wait: pause qui reste (secondes).
-        done: arrivée pour de bon (``stop``).
+        done: arrivée pour de bon (``stop``, ``remove``).
         asleep: attend que la vue l'atteigne (``on_screen``).
+        on_end: actions à l'arrivée pour de bon.
+        travelled: distance parcourue depuis le départ (pixels).
     """
 
     entity: EntityData
@@ -70,6 +76,8 @@ class Mover:
     wait: float = 0.0
     done: bool = False
     asleep: bool = False
+    on_end: list = field(default_factory=list)
+    travelled: float = 0.0
 
 
 class MoverManager(Manager):
@@ -110,7 +118,11 @@ class MoverManager(Manager):
                         mover.entity.x, mover.entity.y, WAKE_MARGIN):
                     continue
                 mover.asleep = False
+            was_done = mover.done
             vx, vy = self._velocity(mover, dt)
+            mover.travelled += math.hypot(vx, vy) * dt
+            if mover.done and not was_done:
+                self._arrived(mover)
             if mover.done and mover.loop == "remove":
                 self.movers.pop(mover.entity.uid, None)
                 self.engine.remove_entity(mover.entity, forever=False)
@@ -157,7 +169,21 @@ class MoverManager(Manager):
             speed=max(0.0, float(props.get("speed", 40.0))),
             pause=max(0.0, float(props.get("pause", 0.5))),
             loop=loop if loop in LOOPS else "back",
-            asleep=bool(props.get("on_screen", False)))
+            asleep=bool(props.get("on_screen", False)),
+            on_end=list(fmt_actions.as_list(props.get("on_end"))))
+
+    def progress(self, entity: EntityData) -> float:
+        """Distance parcourue par ``entity`` sur son chemin (pixels ; 0 sans
+        ``Mover``) : la tour vise l'ennemi le plus avancé."""
+        mover = self.movers.get(entity.uid)
+        return mover.travelled if mover is not None else 0.0
+
+    def _arrived(self, mover: Mover) -> None:
+        """Arrivée pour de bon : ``"mover.end"``, puis les actions ``on_end``."""
+        self.engine.events.emit("mover.end", mover.entity)
+        runner = getattr(self.engine, "actions", None)
+        if mover.on_end and runner is not None:
+            runner.run(mover.on_end, entity=mover.entity, source=f"fin du chemin de {mover.entity.name}")
 
     def _velocity(self, mover: Mover, dt: float) -> tuple[float, float]:
         """Vitesse pour cette image ; passe au point suivant à l'arrivée."""

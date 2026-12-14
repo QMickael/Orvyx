@@ -71,6 +71,7 @@ class ActionSpec:
 #: Réglages du composant ``Shooter`` que l'action ``shooter`` peut changer.
 SHOOTER_KEYS: tuple[str, ...] = (
     "fire", "target", "amount", "bullet", "color", "size", "speed", "direction", "aim",
+    "range", "priority",
     "count", "spread", "spin", "cooldown", "delay", "offset_x", "offset_y", "life",
     "walls", "effect", "sound")
 
@@ -146,6 +147,15 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("spawn", ("prefab",), ("at", "x", "y", "name"),
                "Make a copy of an entity template appear at a map object or an entity "
                "(self by default), moved by x and y"),
+    ActionSpec("wave", (), (),
+               "Start the next wave of spawners now (tower defense: call a wave early)"),
+    ActionSpec("build", ("prefab",), ("entity", "free"),
+               "Build a tower (entity template with a Tower component) on a tower spot "
+               "(self by default), paying its price unless free"),
+    ActionSpec("upgrade_tower", (), ("entity",),
+               "Upgrade a built tower (self by default), paying the upgrade's price"),
+    ActionSpec("sell_tower", (), ("entity",),
+               "Sell a built tower (self by default): part of its cost comes back"),
     ActionSpec("spawner", (), ("entity", "run"),
                "Start (run true), stop (false) or restart (\"restart\") the entity's "
                "Spawner component (self by default)"),

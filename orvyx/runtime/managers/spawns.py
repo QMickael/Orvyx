@@ -16,13 +16,23 @@ copies :
   ``count`` à 0 : sans fin. Quand il a tout fait apparaître et que toutes
   ses copies ont quitté le jeu, ses actions ``on_done`` s'exécutent.
 
+**Vagues** (tower defense) : un générateur dont ``wave`` vaut 1, 2, 3…
+ne part pas selon ``start`` mais avec sa vague. La vague 1 part avec la
+scène ; quand tous les générateurs d'une vague ont fini (tout fait
+apparaître, toutes leurs copies parties), la suivante part. L'action
+``wave`` (:meth:`SpawnManager.next_wave`) fait partir la prochaine tout de
+suite, sans le délai de ses générateurs : le joueur appelle une vague en
+avance. Les variables de partie ``vague`` et ``vagues`` disent la vague
+partie et leur nombre (pour le HUD).
+
 Chaque copie entre dans le jeu comme une entité de la scène (voir
 :meth:`~orvyx.runtime.engine.Engine.add_entity`) : image, corps, IA, vie,
 tir, plateforme mobile, scripts… Elle n'est pas enregistrée dans le fichier
 de la scène.
 
-Publie ``"entity.spawned"`` (copie, générateur ou ``None``) et
-``"spawner.done"`` (générateur).
+Publie ``"entity.spawned"`` (copie, générateur ou ``None``),
+``"spawner.done"`` (générateur), ``"spawner.wave"`` (numéro de la vague qui
+part) et ``"spawner.waves_done"`` (la dernière vague est finie).
 """
 
 from __future__ import annotations
@@ -42,6 +52,8 @@ log = logging.getLogger(__name__)
 STARTS = ("auto", "screen", "actions")
 #: Un générateur « à l'écran » part quand il est à moins de ces pixels de la vue.
 SCREEN_MARGIN = 16.0
+#: Variables de partie : vague partie, et nombre de vagues.
+WAVE_VAR, WAVES_VAR = "vague", "vagues"
 
 
 def setting(entity: EntityData, key: str):
@@ -99,6 +111,10 @@ class SpawnManager(Manager):
         #: Copie → uid de son générateur.
         self._owner: dict[str, str] = {}
         self.rng = random.Random()
+        #: Dernière vague partie (0 : aucune), et nombre de vagues de la scène.
+        self.wave = 0
+        self.waves = 0
+        self._waves_done = False
 
     def setup(self) -> None:
         """Suit les scènes et les entités qui entrent ou quittent le jeu."""
@@ -182,6 +198,30 @@ class SpawnManager(Manager):
         gen.running = False
         return True
 
+    def next_wave(self, *, early: bool = True) -> bool:
+        """Fait partir la prochaine vague (``early`` : sans le délai de ses
+        générateurs).
+
+        Returns:
+            ``False`` s'il n'y a plus de vague.
+        """
+        if self.wave >= self.waves:
+            return False
+        self.wave += 1
+        for gen in self.spawners.values():
+            if self._wave_of(gen.entity) == self.wave:
+                self.start(gen.entity, restart=True)
+                if early:
+                    gen.timer = 0.0
+        self._set_var(WAVE_VAR, self.wave)
+        self.engine.events.emit("spawner.wave", self.wave)
+        return True
+
+    def wave_done(self, number: int) -> bool:
+        """Tous les générateurs de la vague ``number`` ont-ils fini ?"""
+        gens = [g for g in self.spawners.values() if self._wave_of(g.entity) == number]
+        return bool(gens) and all(g.done for g in gens)
+
     # --- boucle -----------------------------------------------------------
 
     def update(self, dt: float) -> None:
@@ -190,6 +230,7 @@ class SpawnManager(Manager):
         for gen in list(self.spawners.values()):
             entity = gen.entity
             if (not gen.running and not gen.done and gen.made == 0
+                    and not self._wave_of(entity)
                     and str(setting(entity, "start")) == "screen" and camera is not None
                     and camera.on_screen(entity.x, entity.y, SCREEN_MARGIN)):
                 self.start(entity)
@@ -234,18 +275,40 @@ class SpawnManager(Manager):
         runner = getattr(self.engine, "actions", None)
         if actions and runner is not None:
             runner.run(actions, entity=gen.entity, source=f"générateur {gen.entity.name}")
+        wave = self._wave_of(gen.entity)
+        if wave and wave == self.wave and self.wave_done(wave):
+            if self.wave < self.waves:
+                self.next_wave(early=False)
+            elif not self._waves_done:
+                self._waves_done = True
+                self.engine.events.emit("spawner.waves_done")
+
+    @staticmethod
+    def _wave_of(entity: EntityData) -> int:
+        return max(0, int(setting(entity, "wave") or 0))
+
+    def _set_var(self, name: str, value) -> None:
+        scripts = getattr(self.engine, "scripts", None)
+        if scripts is not None:
+            scripts.game[name] = value
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self.spawners.clear()
         self._owner.clear()
+        self.wave, self._waves_done = 0, False
         for entity in scene.all_entities():
             self._add(entity)
+        self.waves = max((self._wave_of(g.entity) for g in self.spawners.values()), default=0)
+        if self.waves:
+            self._set_var(WAVES_VAR, self.waves)
+            self._set_var(WAVE_VAR, 0)
+            self.next_wave(early=False)
 
     def _add(self, entity: EntityData) -> None:
         if not entity.has_component("Spawner") or entity.uid in self.spawners:
             return
         self.spawners[entity.uid] = Spawner(entity)
-        if str(setting(entity, "start")) == "auto":
+        if not self._wave_of(entity) and str(setting(entity, "start")) == "auto":
             self.start(entity)
 
     def _on_removed(self, entity: EntityData) -> None:
