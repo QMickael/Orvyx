@@ -19,6 +19,17 @@ d'un coup sur la cible (pendant le fondu, voir :mod:`.transition`).
 de la carte sont respectées, sauf sur un axe où la carte est plus petite
 que la vue.
 
+**Défilement automatique** (shoot'em up) : avec ``scroll_x`` / ``scroll_y``
+(pixels par seconde) sur la caméra principale, la vue avance seule, sans
+suivre personne, jusqu'au bord de la carte ; elle publie alors
+``"camera.scroll_end"`` (une fois). L'action ``scroll`` change la vitesse
+en jeu (0 : la vue s'arrête, pour un boss). :attr:`CameraManager.scroll_velocity`
+donne la vitesse réelle de la vue pendant la dernière image : un joueur qui
+« reste dans l'écran » (``PlayerController.on_screen``) est emporté avec elle.
+:meth:`CameraManager.view_rect` et :meth:`CameraManager.on_screen` disent ce
+qui est visible (les tirs automatiques et les ennemis qui attendent la vue
+s'en servent).
+
 **Isométrique** : la caméra travaille dans l'espace **affiché** (projeté, voir
 :mod:`orvyx.core.isometric`) : sa cible (une position du monde) est projetée,
 ses limites sont le rectangle qui contient le losange de la carte, sa zone
@@ -81,6 +92,10 @@ class CameraManager(Manager):
         hit_shake: secousse (pixels) quand le joueur est touché, 0 : aucune.
         projection: projection de l'affichage (carte isométrique), ``None`` sinon ;
             :attr:`position` et :attr:`bounds` sont alors dans l'espace affiché.
+        scroll: vitesse du défilement automatique ``(x, y)``, en pixels par
+            seconde ; ``(0, 0)`` : la vue suit sa cible.
+        scroll_velocity: vitesse réelle de la vue pendant la dernière image
+            (nulle au bout de la carte, ou sans défilement).
     """
 
     name = "camera"
@@ -104,6 +119,9 @@ class CameraManager(Manager):
         self.smoothing = 0.0
         self.dead_zone: Point = (0.0, 0.0)
         self.hit_shake = 0.0
+        self.scroll: Point = (0.0, 0.0)
+        self.scroll_velocity: Point = (0.0, 0.0)
+        self._scroll_ended = False
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -117,8 +135,11 @@ class CameraManager(Manager):
         self.engine.events.subscribe("health.hit", self._on_hit)
 
     def update(self, dt: float) -> None:
-        """Suit la cible (zone morte, limites, amorti) et fait décroître le tremblement."""
-        if self._target is not None:
+        """Suit la cible (zone morte, limites, amorti), ou défile, et fait
+        décroître le tremblement."""
+        if self.scrolling:
+            self._scroll(dt)
+        elif self._target is not None:
             goal = self._goal()
             if self.smoothing <= 0 or dt <= 0:
                 self.position = goal
@@ -156,9 +177,39 @@ class CameraManager(Manager):
 
     def snap(self) -> None:
         """Place la vue sur sa cible tout de suite, sans amorti."""
-        if self._target is not None:
+        if self._target is not None and not self.scrolling:
             target = self.display(*map(float, self._target()))
             self.position = self._clamped(target)
+
+    @property
+    def scrolling(self) -> bool:
+        """La vue défile-t-elle toute seule (voir :attr:`scroll`) ?"""
+        return self.scroll != (0.0, 0.0)
+
+    def set_scroll(self, x: float, y: float = 0.0) -> None:
+        """Règle le défilement automatique (pixels par seconde) ; ``(0, 0)``
+        l'arrête : la vue reste où elle est (elle ne revient pas à sa cible)."""
+        self.scroll = (float(x), float(y))
+        self._scroll_ended = False
+        if not self.scrolling:
+            self.scroll_velocity = (0.0, 0.0)
+            self.position = self._clamped(self.position)
+            self.follow(None)
+
+    def view_rect(self) -> Rect:
+        """Rectangle visible ``(x, y, largeur, hauteur)`` dans le monde, sans
+        le tremblement (orthogonal : en isométrique, dans l'espace affiché)."""
+        vw, vh = self.view_size()
+        x, y = self._clamped(self.position)
+        return x - vw / 2, y - vh / 2, vw, vh
+
+    def on_screen(self, x: float, y: float, margin: float = 0.0) -> bool:
+        """Le point du monde ``(x, y)`` est-il dans la vue, agrandie de
+        ``margin`` pixels de chaque côté ?"""
+        left, top, width, height = self.view_rect()
+        x, y = self.display(x, y)
+        return (left - margin <= x <= left + width + margin
+                and top - margin <= y <= top + height + margin)
 
     def shake(self, intensity: float, duration: float) -> None:
         """Fait trembler la vue.
@@ -222,6 +273,20 @@ class CameraManager(Manager):
 
     # --- suivi ------------------------------------------------------------
 
+    def _scroll(self, dt: float) -> None:
+        """Avance la vue de :attr:`scroll`, sans sortir des limites ; publie
+        ``"camera.scroll_end"`` quand elle ne peut plus avancer."""
+        if dt <= 0.0:
+            return
+        old = self._clamped(self.position)
+        new = self._clamped((old[0] + self.scroll[0] * dt, old[1] + self.scroll[1] * dt))
+        self.position = new
+        self.scroll_velocity = ((new[0] - old[0]) / dt, (new[1] - old[1]) / dt)
+        stuck = abs(new[0] - old[0]) < 1e-6 and abs(new[1] - old[1]) < 1e-6
+        if stuck and not self._scroll_ended:
+            self._scroll_ended = True
+            self.engine.events.emit("camera.scroll_end")
+
     def _clamped(self, point: Point) -> Point:
         """``point`` gardé dans les limites de la carte (centre de la vue)."""
         if self.bounds is None:
@@ -250,6 +315,7 @@ class CameraManager(Manager):
         # a peut-être déjà publié celles de la nouvelle scène.
         self.follow(None)
         self._shake_left, self._shake_offset = 0.0, (0.0, 0.0)
+        self.scroll, self.scroll_velocity, self._scroll_ended = (0.0, 0.0), (0.0, 0.0), False
         cameras = [e for e in scene.all_entities() if e.has_component("Camera")]
         main = next((e for e in cameras if _camera_props(e).get("is_main")), None)
         main = main or (cameras[0] if cameras else None)
@@ -272,6 +338,7 @@ class CameraManager(Manager):
         self.follow(lambda: (main.x, main.y))
         self.zoom = float(props.get("zoom", 1.0))
         self.background = parse_color(str(props.get("bg_color", "")), scene.bg_color)
+        self.scroll = (_number(props, "scroll_x"), _number(props, "scroll_y"))
 
     def _on_world_loaded(self, bounds: Rect | None) -> None:
         world = getattr(self.engine, "world", None)

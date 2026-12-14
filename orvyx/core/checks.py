@@ -58,6 +58,7 @@ from orvyx.runtime import brain as brain_format
 from orvyx.runtime import items as items_format
 from orvyx.runtime import quests as quests_format
 from orvyx.runtime import menus as menu_format
+from orvyx.runtime import roles
 from orvyx.runtime.texts import BUILTIN_TEXTS
 
 #: Gravité d'un problème : le jeu se trompera (erreur), ou c'est sans doute un
@@ -461,6 +462,13 @@ class _Checker:
                     if component.type_id == "Chest" and props.get("actions"):
                         for message in fmt.validate(props["actions"]):
                             self.add(ERROR, path, here, f"actions : {message}", ref)
+                elif component.type_id == "Shooter":
+                    effect = str(props.get("effect") or "")
+                    if effect and particles.effect_id(effect) is None:
+                        self.add(ERROR, path, here, f"effet de particules inconnu « {effect} »", ref)
+                    if props.get("fire") == "key" and not roles.is_player(entity):
+                        self.add(WARNING, path, here, "tir à la touche d'attaque sur une entité "
+                                 "qui n'est pas le joueur : elle ne tirera jamais", ref)
                 elif component.type_id == "Switch":
                     if not props.get("variable"):
                         self.add(WARNING, path, here, "interrupteur sans variable", ref)

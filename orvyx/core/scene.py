@@ -206,6 +206,11 @@ ComponentData.register_builtin("Camera", [
      "type": "float", "default": 0.0, "min": 0.0, "step": 8.0},
     {"key": "hit_shake", "label": QT_TRANSLATE_NOOP("Components", "Shake when the player is hit (px)"),
      "type": "float", "default": 3.0, "min": 0.0, "step": 1.0},
+    # Défilement automatique (shoot'em up) : la vue avance seule, jusqu'au bord de la carte.
+    {"key": "scroll_x", "label": QT_TRANSLATE_NOOP("Components", "Auto-scroll X (px/s)"),
+     "type": "float", "default": 0.0, "step": 4.0},
+    {"key": "scroll_y", "label": QT_TRANSLATE_NOOP("Components", "Auto-scroll Y (px/s)"),
+     "type": "float", "default": 0.0, "step": 4.0},
 ])
 
 ComponentData.register_builtin("Parallax", [
@@ -310,6 +315,9 @@ ComponentData.register_builtin("PlayerController", [
     # Combat : tenir « guard » (V, H, RB) l'arrête et pare les coups qui viennent de devant.
     {"key": "guard", "label": QT_TRANSLATE_NOOP("Components", "Can guard"),
      "type": "bool", "default": False},
+    # Shoot'em up : emporté par le défilement, il ne sort pas de la vue.
+    {"key": "on_screen", "label": QT_TRANSLATE_NOOP("Components", "Stays on screen"),
+     "type": "bool", "default": False},
 ])
 
 ComponentData.register_builtin("Health", [
@@ -369,6 +377,60 @@ ComponentData.register_builtin("Attack", [
      "type": "int", "default": 1, "min": 0},
     {"key": "shake",     "label": QT_TRANSLATE_NOOP("Components", "Camera shake on hit (px)"),
      "type": "float", "default": 0.0, "min": 0.0, "step": 0.5},
+])
+
+# Tir (ProjectileManager) : l'entité lance des projectiles ; « count » par salve,
+# écartés de « spread » degrés, dans la direction « direction » (0 : à droite,
+# 90 : en haut) ou vers sa cible (« aim »), tournée de « spin » à chaque salve.
+ComponentData.register_builtin("Shooter", [
+    {"key": "fire",      "label": QT_TRANSLATE_NOOP("Components", "Fires"), "type": "choice",
+     "default": "auto", "choices": [
+         ("auto",    QT_TRANSLATE_NOOP("Components", "On its own, when on screen")),
+         ("key",     QT_TRANSLATE_NOOP("Components", "While the attack key is held (player)")),
+         ("actions", QT_TRANSLATE_NOOP("Components", "Only with the fire action")),
+     ]},
+    {"key": "target",    "label": QT_TRANSLATE_NOOP("Components", "Hurts"), "type": "choice",
+     "default": "player", "choices": [
+         ("player",  QT_TRANSLATE_NOOP("Components", "The player")),
+         ("enemies", QT_TRANSLATE_NOOP("Components", "Enemies")),
+         ("all",     QT_TRANSLATE_NOOP("Components", "Everyone")),
+     ]},
+    {"key": "amount",    "label": QT_TRANSLATE_NOOP("Components", "Damage"), "type": "int",
+     "default": 1, "min": 0},
+    {"key": "bullet",    "label": QT_TRANSLATE_NOOP("Components", "Bullet image"), "type": "asset",
+     "default": "", "accept": "*.png"},
+    {"key": "color",     "label": QT_TRANSLATE_NOOP("Components", "Bullet color (without image)"),
+     "type": "color", "default": "#ffe066"},
+    {"key": "size",      "label": QT_TRANSLATE_NOOP("Components", "Bullet size (px)"), "type": "float",
+     "default": 4.0, "min": 1.0, "step": 1.0},
+    {"key": "speed",     "label": QT_TRANSLATE_NOOP("Components", "Bullet speed"), "type": "float",
+     "default": 200.0, "min": 0.0, "step": 10.0},
+    {"key": "direction", "label": QT_TRANSLATE_NOOP("Components", "Direction (°)"), "type": "float",
+     "default": 180.0, "min": -360.0, "max": 360.0, "step": 15.0},
+    {"key": "aim",       "label": QT_TRANSLATE_NOOP("Components", "Aims at its target"), "type": "bool",
+     "default": False},
+    {"key": "count",     "label": QT_TRANSLATE_NOOP("Components", "Bullets per shot"), "type": "int",
+     "default": 1, "min": 1},
+    {"key": "spread",    "label": QT_TRANSLATE_NOOP("Components", "Angle between bullets (°)"),
+     "type": "float", "default": 15.0, "min": 0.0, "max": 360.0, "step": 5.0},
+    {"key": "spin",      "label": QT_TRANSLATE_NOOP("Components", "Turns at each shot (°)"),
+     "type": "float", "default": 0.0, "min": -360.0, "max": 360.0, "step": 5.0},
+    {"key": "cooldown",  "label": QT_TRANSLATE_NOOP("Components", "Time between shots (s)"),
+     "type": "float", "default": 1.0, "min": 0.02, "step": 0.05},
+    {"key": "delay",     "label": QT_TRANSLATE_NOOP("Components", "First shot after (s)"),
+     "type": "float", "default": 0.5, "min": 0.0, "step": 0.1},
+    {"key": "offset_x",  "label": QT_TRANSLATE_NOOP("Components", "Muzzle X"), "type": "float",
+     "default": 0.0, "step": 1.0},
+    {"key": "offset_y",  "label": QT_TRANSLATE_NOOP("Components", "Muzzle Y"), "type": "float",
+     "default": 0.0, "step": 1.0},
+    {"key": "life",      "label": QT_TRANSLATE_NOOP("Components", "Bullet lifetime (s)"),
+     "type": "float", "default": 4.0, "min": 0.1, "step": 0.5},
+    {"key": "walls",     "label": QT_TRANSLATE_NOOP("Components", "Stopped by walls"), "type": "bool",
+     "default": True},
+    {"key": "effect",    "label": QT_TRANSLATE_NOOP("Components", "Effect on hit"), "type": "str",
+     "default": "sparkles", "source": "effect"},
+    {"key": "sound",     "label": QT_TRANSLATE_NOOP("Components", "Sound"), "type": "asset",
+     "default": "", "accept": "*.wav *.ogg *.mp3"},
 ])
 
 # Dégâts au contact (HealthManager) : l'entité blesse celles qui ont une Health
@@ -493,7 +555,11 @@ ComponentData.register_builtin("Mover", [
          ("back",  QT_TRANSLATE_NOOP("Components", "Come back the same way")),
          ("cycle", QT_TRANSLATE_NOOP("Components", "Start again from the beginning")),
          ("stop",  QT_TRANSLATE_NOOP("Components", "Stop")),
+         ("remove", QT_TRANSLATE_NOOP("Components", "Disappear")),
      ]},
+    # Shoot'em up : immobile tant que la vue ne l'a pas atteinte.
+    {"key": "on_screen", "label": QT_TRANSLATE_NOOP("Components", "Waits until it is on screen"),
+     "type": "bool", "default": False},
 ])
 
 # Briques de donjon (PuzzleManager) : coffre, porte verrouillée, interrupteur, bloc.
@@ -623,6 +689,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Health":          QT_TRANSLATE_NOOP("Components", "Health"),
     "Damage":          QT_TRANSLATE_NOOP("Components", "Contact damage"),
     "Attack":          QT_TRANSLATE_NOOP("Components", "Attack"),
+    "Shooter":         QT_TRANSLATE_NOOP("Components", "Shooter"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -651,12 +718,18 @@ ADDABLE_COMPONENTS: list[str] = [
     "Health",
     "Damage",
     "Attack",
+    "Shooter",
     "Dialogue",
     "ParticleEmitter",
     "Brain",
     "Parallax",
     "Mover",
     "Pickup",
+    "Wave",
+    "Chest",
+    "Lock",
+    "Switch",
+    "Pushable",
 ]
 
 
