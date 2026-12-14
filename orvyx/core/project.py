@@ -17,7 +17,7 @@ from orvyx.core.scene import SceneDocument
 PROJECT_EXTENSION = ".orvyx"
 
 # Templates de projet, dans l'ordre d'affichage
-TEMPLATES = ("Empty", "Platformer", "Top-down", "RPG")
+TEMPLATES = ("Empty", "Platformer", "Top-down", "Shmup", "RPG")
 
 PROJECT_FOLDERS = (
     "scenes",
@@ -95,7 +95,7 @@ def create_project(name: str, location: str | Path, *,
         ValueError: si ``template`` n'est pas dans :data:`TEMPLATES`, ou si
             ``view`` est inconnue ou impossible avec ce modèle.
     """
-    from orvyx.core import iso_template, platformer_template, topdown_template
+    from orvyx.core import iso_template, platformer_template, shmup_template, topdown_template
 
     if template not in TEMPLATES:
         raise ValueError(f"Template inconnu : {template!r} (attendu : {', '.join(TEMPLATES)})")
@@ -120,6 +120,10 @@ def create_project(name: str, location: str | Path, *,
     elif template == "Top-down":
         # Tuiles automatiques (murs, eau), héros, coffre, clé, porte, une première salle.
         topdown_template.write_project_files(root, "main", width, height)
+    elif template == "Shmup":
+        # Étoiles en parallaxe, roche, vaisseau, ennemis, boss, un premier niveau qui défile.
+        shmup_template.write_project_files(root, "main", width, height)
+        gravity = False                              # vaisseaux et tirs en ligne droite
     else:
         SceneDocument.from_template(template, name="main", width=width, height=height) \
             .save(root / MAIN_SCENE)

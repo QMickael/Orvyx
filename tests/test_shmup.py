@@ -271,3 +271,50 @@ def test_verification_du_tir(tmp_path):
     messages = [p.message for p in check_project(root) if "Shooter" in p.where]
     assert any("effet de particules inconnu" in m for m in messages)
     assert any("ne tirera jamais" in m for m in messages)
+
+
+def test_ecrase_contre_un_mur_par_le_defilement(tmp_path):
+    root = _projet(tmp_path, [_vaisseau(40, 120, on_screen=True),
+                              _camera(160, 120, scroll_x=100.0)],
+                   largeur=60, mur=(56, 0, 16, 240))                   # un mur sur toute la hauteur
+    engine = _engine(root)
+    joueur = _entite(engine, "Vaisseau")
+    ecrases = _ecoute(engine, "player.crushed")
+    _tick(engine, 2.0)
+    assert ecrases and _vie(joueur) == 0
+
+
+# ── Modèle de projet ────────────────────────────────────────────────────────
+
+def test_modele_shmup_jouable(tmp_path):
+    from orvyx.core.checks import ERROR, check_project
+    from orvyx.core.shmup_template import SCORE
+
+    root, data = core_project.create_project("Fusee", tmp_path, template="Shmup",
+                                             width=640, height=360)
+    assert data["engine"]["gravity"] is False
+    assert [p for p in check_project(root) if p.severity == ERROR] == []
+    assert (root / "menus" / "hud.json").is_file()
+    engine = _engine(root)
+    joueur = engine.entities.player.entity
+    assert engine.camera.zoom == 2.0 and engine.camera.scrolling
+    fins = _ecoute(engine, "camera.scroll_end")
+    engine.input.on_key_press(key.J, 0)                                # tire sans arrêt
+    for seconde in range(24):
+        engine.input.on_key_press(key.UP if seconde % 2 else key.DOWN, 0)
+        _tick(engine, 1.0)
+        engine.input.on_key_release(key.UP if seconde % 2 else key.DOWN, 0)
+        if fins:
+            break
+    assert fins                                                         # la vue est au bout
+    assert engine.scripts.game.get(SCORE, 0) > 0                        # des ennemis abattus
+    left, top, width, height = engine.camera.view_rect()
+    assert left <= joueur.x <= left + width or _vie(joueur) == 0
+
+
+def test_nouvelle_scene_shmup():
+    scene = SceneDocument.from_template("Shmup", width=640, height=360)
+    noms = sorted(e.name for e in scene.entities)
+    assert noms == ["Camera", "Player"]
+    camera = next(e for e in scene.entities if e.name == "Camera").get_component("Camera")
+    assert camera.props["scroll_x"] > 0 and camera.props["zoom"] == 2.0

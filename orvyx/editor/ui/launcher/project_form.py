@@ -36,6 +36,10 @@ TEMPLATE_INFO: dict[str, tuple[str, str]] = {
                                                         "and a camera.")),
     "Top-down":   ("template.top_down",
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A player seen from above, and a camera.")),
+    "Shmup":      ("template.shmup",
+                   QT_TRANSLATE_NOOP("ProjectLauncher", "A spaceship in a scrolling level: "
+                                                        "it shoots, enemies fly in, a boss "
+                                                        "waits at the end.")),
     "RPG":        ("template.rpg",
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A top-down player, a character to "
                                                         "talk to, and a camera.")),
@@ -45,6 +49,7 @@ TEMPLATE_NAMES = {
     "Empty":      QT_TRANSLATE_NOOP("ProjectLauncher", "Empty"),
     "Platformer": QT_TRANSLATE_NOOP("ProjectLauncher", "Platformer"),
     "Top-down":   QT_TRANSLATE_NOOP("ProjectLauncher", "Top-down"),
+    "Shmup":      QT_TRANSLATE_NOOP("ProjectLauncher", "Shoot'em up"),
     "RPG":        QT_TRANSLATE_NOOP("ProjectLauncher", "RPG"),
 }
 
@@ -77,7 +82,7 @@ GRAVITY_TEMPLATES = {"Platformer", "RPG"}
 #: Caractères refusés dans un nom de dossier (Windows est le plus strict)
 _FORBIDDEN = set('/\\:*?"<>|')
 
-_CARD_SIZE = QSize(150, 120)
+_CARD_SIZE = QSize(116, 108)
 
 
 class TemplateCard(QToolButton):

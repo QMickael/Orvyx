@@ -991,6 +991,14 @@ class SceneDocument:
 
             doc.entities.append(topdown_player(cx, cy))  # caméra en sous-entité
 
+        elif template == "Shmup":
+            from orvyx.core import shmup_template
+
+            zoom = shmup_template.camera_zoom(height)
+            view_w, view_h = width / zoom, height / zoom
+            doc.entities.append(shmup_template.make_camera(view_w / 2, view_h / 2, zoom))
+            doc.entities.append(shmup_template.make_player(view_w / 6, view_h / 2))
+
         elif template == "RPG":
             player = EntityData.create("Player", cx, cy)
             player.add_component("Sprite")

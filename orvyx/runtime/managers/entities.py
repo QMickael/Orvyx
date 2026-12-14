@@ -35,7 +35,9 @@ existent. Publie ``"entity.jumped"`` (entité) à chaque saut.
 **Shoot'em up** : avec « Reste dans l'écran » (``on_screen`` du
 ``PlayerController``), le joueur est emporté par le défilement automatique
 de la caméra (voir :mod:`~orvyx.runtime.managers.camera`) et ne sort pas de
-la vue : ses flèches le déplacent dans l'écran.
+la vue : ses flèches le déplacent dans l'écran. Coincé par un mur et sorti
+de la vue de plus de :data:`CRUSH_MARGIN` pixels, il est écrasé : il perd
+toute sa vie (``"player.crushed"``).
 
 Posé sur une plateforme mobile, il est emmené avec elle. Bas + saut sur une
 plateforme traversable le fait descendre à travers (voir
@@ -76,6 +78,8 @@ COYOTE_TIME = 0.1
 JUMP_BUFFER = 0.12
 #: Plateforme : relâcher le saut pendant la montée garde cette part de la vitesse.
 JUMP_CUT = 0.45
+#: Shoot'em up : sorti de la vue de plus de ces pixels, le joueur est écrasé.
+CRUSH_MARGIN = 4.0
 #: Plateforme : juste après un saut, le contact avec le sol est ignoré ce temps (s).
 GROUND_LOCK = 0.08
 
@@ -446,6 +450,9 @@ class EntityManager(Manager):
             box = Box(entity.x - half_w, entity.y - half_h, entity.x + half_w, entity.y + half_h)
         before_x, after_x = entity.x - box.x0, box.x1 - entity.x
         before_y, after_y = entity.y - box.y0, box.y1 - entity.y
+        if (entity.x < left - CRUSH_MARGIN or entity.x > left + width + CRUSH_MARGIN
+                or entity.y < top - CRUSH_MARGIN or entity.y > top + height + CRUSH_MARGIN):
+            self._crush(entity)
         x = entity.x + vx * dt
         y = entity.y + vy * dt
         if width > before_x + after_x:
@@ -453,6 +460,15 @@ class EntityManager(Manager):
         if height > before_y + after_y:
             y = max(top + before_y, min(top + height - after_y, y))
         return (x - entity.x) / dt, (y - entity.y) / dt
+
+    def _crush(self, entity: EntityData) -> None:
+        """Le joueur, coincé hors de la vue, perd toute sa vie."""
+        health = getattr(self.engine, "health", None)
+        life = health.health(entity) if health is not None else None
+        if life is None or life[0] <= 0 or health.is_invulnerable(entity):
+            return
+        self.engine.events.emit("player.crushed", entity)
+        health.hit(entity, life[0])
 
     # --- déplacement à la souris -----------------------------------------------
 
