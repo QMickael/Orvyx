@@ -25,6 +25,11 @@ sur TestPyPI.
 - Combat : dégâts au contact, attaque du héros, enchaînements, garde, mort et
   défaite, arènes et vagues d'ennemis, barre de vie au HUD, écrasement des
   ennemis.
+- **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
+  spirale ; à la touche, seul ou par action ; des centaines à l'écran),
+  défilement automatique de la caméra et actions à la fin du défilement,
+  joueur tenu dans l'écran, ennemis qui attendent la vue, actions `fire`,
+  `shooter` (améliorations, gardées d'un niveau à l'autre) et `scroll`.
 - IA : comportements prêts (patrouille, poursuite, fuite…), machine à états,
   recherche de chemin.
 - Dialogues à choix, conditions et actions sans script, journal de quêtes,
@@ -68,13 +73,17 @@ sur TestPyPI.
 - **Vérifier le projet** (et `orvyx check`) : références, images, sons,
   dialogues, menus, actions, scripts.
 - Lancer le jeu sur une scène choisie ; compiler un exécutable.
+- L'inspecteur propose tous les composants du moteur (Tir, Vague d'ennemis,
+  Coffre, Porte verrouillée, Interrupteur, Bloc poussable n'y étaient pas).
 
 ### Exemples
 
-- Quatre jeux livrés dans le paquet, faits sans script de jeu : **Hop Hop**
-  (plateforme), **Baston !** (beat'em up), **Le Donjon** (vue de dessus) et
-  **Le Village** (isométrique). Lanceur → **Exemples**, ou `orvyx example`.
-- Modèles de projet Platformer et Top-down jouables.
+- Cinq jeux livrés dans le paquet, faits sans script de jeu : **Hop Hop**
+  (plateforme), **Baston !** (beat'em up), **Escadrille** (shoot'em up),
+  **Le Donjon** (vue de dessus) et **Le Village** (isométrique). Lanceur →
+  **Exemples**, ou `orvyx example`.
+- Modèles de projet Platformer, Top-down et **Shoot'em up** jouables
+  (`orvyx init --template shmup`).
 
 ### Ligne de commande et paquet
 
