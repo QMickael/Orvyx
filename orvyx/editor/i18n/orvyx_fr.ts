@@ -1859,11 +1859,16 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     </message>
     <message>
         <location filename="../../core/examples.py" line="43"/>
+        <source>Tower defense: two maps, towers to build, upgrade and sell, waves of goblins and orcs, a flag to call the next wave.</source>
+        <translation>Tower defense : deux cartes, des tours à construire, améliorer et revendre, des vagues de gobelins et d&apos;orcs, un drapeau pour appeler la vague suivante.</translation>
+    </message>
+    <message>
+        <location filename="../../core/examples.py" line="46"/>
         <source>Top-down action-adventure: keys and locked doors, levers, chests, a pushed-block puzzle, a boss.</source>
         <translation>Action-aventure vue de dessus : clés et portes verrouillées, leviers, coffres, une énigme de bloc à pousser, un boss.</translation>
     </message>
     <message>
-        <location filename="../../core/examples.py" line="46"/>
+        <location filename="../../core/examples.py" line="49"/>
         <source>Isometric village: a quest, a hill with stairs, tile objects sorted with the characters, a staggered interior.</source>
         <translation>Village isométrique : une quête, une colline et son escalier, des objets tuiles triés avec les personnages, un intérieur décalé.</translation>
     </message>

@@ -40,6 +40,9 @@ DESCRIPTIONS = {
     "shmup": QT_TRANSLATE_NOOP(
         "Examples", "Horizontal shoot'em up: auto-scrolling, bullets and spreads, enemies "
                     "that wait for the screen, a power-up, a spiralling boss."),
+    "tower_defense": QT_TRANSLATE_NOOP(
+        "Examples", "Tower defense: two maps, towers to build, upgrade and sell, waves of "
+                    "goblins and orcs, a flag to call the next wave."),
     "dungeon": QT_TRANSLATE_NOOP(
         "Examples", "Top-down action-adventure: keys and locked doors, levers, chests, "
                     "a pushed-block puzzle, a boss."),

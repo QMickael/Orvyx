@@ -1,0 +1,38 @@
+{
+  "name": "tower_defense",
+  "title": "Les Remparts",
+  "author": "Orvyx",
+  "version": "1.0",
+  "template": "Tower-defense",
+  "icon": "",
+  "engine": {
+    "width": 960,
+    "height": 540,
+    "fps": 60,
+    "fullscreen": false,
+    "render_mode": "nearest",
+    "gravity": false,
+    "view": "orthogonal",
+    "transition": {
+      "duration": 0.3,
+      "color": "#000000"
+    },
+    "title_screen": true
+  },
+  "i18n": {
+    "default": "fr",
+    "languages": [
+      "fr",
+      "en"
+    ]
+  },
+  "scenes": [
+    "scenes/gue.scene",
+    "scenes/passe.scene"
+  ],
+  "assets": {
+    "sprites": [],
+    "tilemaps": [],
+    "sounds": []
+  }
+}

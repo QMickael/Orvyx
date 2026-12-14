@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "a7942e2a880746e693f1d72b402feaf1",
+    "name": "Cannon II",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/tour_canon2.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "Tower",
+        "props": {
+          "cost": 30,
+          "upgrade": "",
+          "sell": 60,
+          "size": 16.0
+        }
+      },
+      {
+        "type_id": "Shooter",
+        "props": {
+          "fire": "auto",
+          "target": "enemies",
+          "amount": 5,
+          "bullet": "assets/sprites/boulet.png",
+          "color": "#ffe066",
+          "size": 6.0,
+          "speed": 170.0,
+          "direction": 180.0,
+          "aim": true,
+          "range": 56.0,
+          "priority": "strongest",
+          "count": 1,
+          "spread": 15.0,
+          "spin": 0.0,
+          "cooldown": 1.2,
+          "delay": 0.0,
+          "offset_x": 0.0,
+          "offset_y": -4.0,
+          "life": 0.6294117647058823,
+          "walls": false,
+          "effect": "sparkles",
+          "sound": ""
+        }
+      }
+    ],
+    "children": []
+  }
+}

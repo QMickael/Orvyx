@@ -1,0 +1,914 @@
+{
+  "name": "gue",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "5a270eeb59e34263a06a3e8cc610fbae",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/gue.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2e4e4ee7e35d438185a63609c34f6f68",
+      "name": "Tree 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 24.0,
+            "y": 24.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "234caaf53d324e00ad4de53042c9a2a4",
+      "name": "Tower spot 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 24.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "91bc5e295120421d8e4c2c3b90a86887",
+      "name": "Tree 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 24.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "00732ee33bab4a28b6b4497635510617",
+      "name": "Tower spot 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 168.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5c0cdfd6bce14f1da2bd4efe533b3668",
+      "name": "Tower spot 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 56.0,
+            "y": 56.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "90b1196809544dfe8aeebd27513e3955",
+      "name": "Tower spot 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 232.0,
+            "y": 56.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "27af046623f24153b8db41c6b4a9d2fb",
+      "name": "Tower spot 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 72.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "77235c807451455d8e7f58735af148d9",
+      "name": "Tower spot 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 232.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "553c60a8226e46f19ef879d3a35eae24",
+      "name": "Tree 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "98beef2fdc5c4741acca426b2e368237",
+      "name": "Tree 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a74a591898234e7ca64ec8cbf1da3501",
+      "name": "Tower spot 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "49b54f8165c54173bccd4280c3507f0c",
+      "name": "Tree 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 24.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e9cae31ace0d4d1eaae94e8dbbb22679",
+      "name": "Tower spot 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/socle.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BuildSpot",
+          "props": {
+            "tower_1": "prefabs/archer.entity",
+            "tower_2": "prefabs/canon.entity",
+            "tower_3": "",
+            "tower_4": "",
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7ae890a98ebd4c959ae5d9ef2a5fe2e4",
+      "name": "Next wave",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/drapeau.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Clickable",
+          "props": {
+            "on_click": [
+              {
+                "action": "wave"
+              }
+            ],
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fb4b7da3286045318ac46548fc471715",
+      "name": "Tree 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 56.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cc64ba2167b64bdd95d565a1b397a4c8",
+      "name": "Tree 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "210cdcabc0c8448fb4e5afc0ee0b7cbd",
+      "name": "Base",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/base.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Logic",
+          "props": {
+            "graph": "logic/partie.graph"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fa8ff463afe84738a1e4964611306f19",
+      "name": "Wave 1 Gobelin 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Spawner",
+          "props": {
+            "prefab": "prefabs/gobelin.entity",
+            "start": "auto",
+            "count": 6,
+            "interval": 1.2,
+            "delay": 6.0,
+            "alive": 0,
+            "spread": 0.0,
+            "wave": 1,
+            "on_done": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1369f20487d24c858a246f0a8f742d3d",
+      "name": "Wave 2 Gobelin 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Spawner",
+          "props": {
+            "prefab": "prefabs/gobelin.entity",
+            "start": "auto",
+            "count": 10,
+            "interval": 0.8,
+            "delay": 8.0,
+            "alive": 0,
+            "spread": 0.0,
+            "wave": 2,
+            "on_done": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9f86afe2ed234ff8abc767da009643fb",
+      "name": "Wave 3 Orc 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Spawner",
+          "props": {
+            "prefab": "prefabs/orc.entity",
+            "start": "auto",
+            "count": 3,
+            "interval": 2.5,
+            "delay": 8.0,
+            "alive": 0,
+            "spread": 0.0,
+            "wave": 3,
+            "on_done": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7c6bd138e188446186c977473dceb804",
+      "name": "Wave 3 Gobelin 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Spawner",
+          "props": {
+            "prefab": "prefabs/gobelin.entity",
+            "start": "auto",
+            "count": 6,
+            "interval": 1.0,
+            "delay": 12.0,
+            "alive": 0,
+            "spread": 0.0,
+            "wave": 3,
+            "on_done": []
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "141d15b208fd4cc58940d4bcb558f3f4",
+      "name": "Wave 4 Orc 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Spawner",
+          "props": {
+            "prefab": "prefabs/orc.entity",
+            "start": "auto",
+            "count": 5,
+            "interval": 1.8,
+            "delay": 8.0,
+            "alive": 0,
+            "spread": 0.0,
+            "wave": 4,
+            "on_done": [
+              {
+                "if": {
+                  "check": "waves_done"
+                },
+                "then": [
+                  {
+                    "action": "wait",
+                    "seconds": 2.0
+                  },
+                  {
+                    "action": "goto",
+                    "scene": "scenes/passe.scene"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "284b9166c2f34a44b5ab754e8e76d83d",
+      "name": "Wave 4 Gobelin 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 8.0,
+            "y": 40.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Spawner",
+          "props": {
+            "prefab": "prefabs/gobelin.entity",
+            "start": "auto",
+            "count": 12,
+            "interval": 0.6,
+            "delay": 10.0,
+            "alive": 0,
+            "spread": 0.0,
+            "wave": 4,
+            "on_done": [
+              {
+                "if": {
+                  "check": "waves_done"
+                },
+                "then": [
+                  {
+                    "action": "wait",
+                    "seconds": 2.0
+                  },
+                  {
+                    "action": "goto",
+                    "scene": "scenes/passe.scene"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a883dd6ba8dd440bbc209c85892bb76e",
+      "name": "Camera",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 160.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Camera",
+          "props": {
+            "zoom": 3.0,
+            "is_main": true,
+            "bg_color": "#2e4a2a",
+            "smoothing": 0.0,
+            "dead_zone_width": 0.0,
+            "dead_zone_height": 0.0,
+            "hit_shake": 3.0,
+            "scroll_x": 0.0,
+            "scroll_y": 0.0,
+            "on_scroll_end": []
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

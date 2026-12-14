@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "d3027bc615154ab18ab9aa55d28663db",
+    "name": "Cannon",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/tour_canon.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "Tower",
+        "props": {
+          "cost": 25,
+          "upgrade": "prefabs/canon2.entity",
+          "sell": 60,
+          "size": 16.0
+        }
+      },
+      {
+        "type_id": "Shooter",
+        "props": {
+          "fire": "auto",
+          "target": "enemies",
+          "amount": 3,
+          "bullet": "assets/sprites/boulet.png",
+          "color": "#ffe066",
+          "size": 6.0,
+          "speed": 160.0,
+          "direction": 180.0,
+          "aim": true,
+          "range": 48.0,
+          "priority": "strongest",
+          "count": 1,
+          "spread": 15.0,
+          "spin": 0.0,
+          "cooldown": 1.4,
+          "delay": 0.0,
+          "offset_x": 0.0,
+          "offset_y": -4.0,
+          "life": 0.6,
+          "walls": false,
+          "effect": "sparkles",
+          "sound": ""
+        }
+      }
+    ],
+    "children": []
+  }
+}

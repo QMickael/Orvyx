@@ -1,0 +1,9 @@
+{
+  "language": "Français",
+  "texts": {
+    "hud.status": "Vies : {vies}    Or : {argent}    Vague {vague}/{vagues}",
+    "victory.title": "Les remparts tiennent !",
+    "victory.lives": "Vies restantes : {vies}",
+    "victory.again": "Rejouer"
+  }
+}

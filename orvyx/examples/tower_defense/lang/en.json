@@ -1,0 +1,9 @@
+{
+  "language": "English",
+  "texts": {
+    "hud.status": "Lives: {vies}    Gold: {argent}    Wave {vague}/{vagues}",
+    "victory.title": "The ramparts hold!",
+    "victory.lives": "Lives left: {vies}",
+    "victory.again": "Play again"
+  }
+}

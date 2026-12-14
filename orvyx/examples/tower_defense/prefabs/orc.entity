@@ -1,0 +1,95 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "dbb3b667c8ce4986a93fc3fc9e9b77b1",
+    "name": "Orc",
+    "visible": true,
+    "locked": false,
+    "tags": [
+      "enemy"
+    ],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/orc.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 12.0,
+          "height": 12.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 10,
+          "current": 10,
+          "invulnerable": 0.0,
+          "blink": true,
+          "steady": false,
+          "death_effect": "smoke",
+          "on_death": [
+            {
+              "action": "add",
+              "var": "argent",
+              "value": 6
+            }
+          ],
+          "remove": true
+        }
+      },
+      {
+        "type_id": "Mover",
+        "props": {
+          "path": "Route",
+          "distance_x": 0.0,
+          "distance_y": 0.0,
+          "speed": 20.0,
+          "pause": 0.0,
+          "loop": "remove",
+          "on_screen": false,
+          "on_end": [
+            {
+              "action": "add",
+              "var": "vies",
+              "value": -1
+            },
+            {
+              "if": {
+                "if": "vies",
+                "eq": 0
+              },
+              "then": [
+                {
+                  "action": "open_menu",
+                  "menu": "defeat"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "children": []
+  }
+}
