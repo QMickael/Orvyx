@@ -17,6 +17,11 @@ les projets récents et permet d'en créer un.
       reprise, porte), un héros animé qui court et saute, sa caméra, des
       pièces, une limace qu'on écrase, un ciel et des collines en parallaxe ;
     - **Top-down** : un joueur et une caméra, sans gravité ;
+    - **Shoot'em up** : un niveau qui défile tout seul (`maps/main.tmj` :
+      roche, chemins des chasseurs), un vaisseau qui reste dans l'écran et
+      tire avec la touche d'attaque, des drones, des chasseurs en zigzag,
+      des tourelles, une amélioration du tir, un cœur, un boss au bout, des
+      étoiles en parallaxe et le score au HUD ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
 4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se
    voit toujours de côté) :

@@ -3689,214 +3689,224 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
     </message>
     <message>
         <location filename="../ui/launcher/project_form.py" line="40"/>
+        <source>A spaceship in a scrolling level: it shoots, enemies fly in, a boss waits at the end.</source>
+        <translation>Un vaisseau dans un niveau qui défile : il tire, des ennemis arrivent, un boss attend au bout.</translation>
+    </message>
+    <message>
+        <location filename="../ui/launcher/project_form.py" line="44"/>
         <source>A top-down player, a character to talk to, and a camera.</source>
         <translation>Un joueur vu de dessus, un personnage à qui parler, et une caméra.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="45"/>
+        <location filename="../ui/launcher/project_form.py" line="49"/>
         <source>Empty</source>
         <translation>Vide</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="46"/>
+        <location filename="../ui/launcher/project_form.py" line="50"/>
         <source>Platformer</source>
         <translation>Plateforme</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="47"/>
+        <location filename="../ui/launcher/project_form.py" line="51"/>
         <source>Top-down</source>
         <translation>Vue de dessus</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="48"/>
+        <location filename="../ui/launcher/project_form.py" line="52"/>
+        <source>Shoot&apos;em up</source>
+        <translation>Shoot&apos;em up</translation>
+    </message>
+    <message>
+        <location filename="../ui/launcher/project_form.py" line="53"/>
         <source>RPG</source>
         <translation>RPG</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="53"/>
+        <location filename="../ui/launcher/project_form.py" line="58"/>
         <source>Orthogonal</source>
         <extracomment>Vues proposées : identifiant → (nom, description).</extracomment>
         <translation>Orthogonale</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="54"/>
+        <location filename="../ui/launcher/project_form.py" line="59"/>
         <source>Square tiles, seen from the side or from above.</source>
         <translation>Des tuiles carrées, vues de côté ou de dessus.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="56"/>
+        <location filename="../ui/launcher/project_form.py" line="61"/>
         <source>Isometric</source>
         <translation>Isométrique</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="57"/>
+        <location filename="../ui/launcher/project_form.py" line="62"/>
         <source>Diamond tiles, seen at an angle: a starter map, its tiles and the player are created.</source>
         <translation>Des tuiles en losanges, vues de biais : une carte de départ, ses tuiles et le joueur sont créés.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="135"/>
+        <location filename="../ui/launcher/project_form.py" line="140"/>
         <source>Template</source>
         <extracomment>Langues proposées pour le jeu (code ISO 639-1). Modèles qui activent la gravité par défaut Caractères refusés dans un nom de dossier (Windows est le plus strict)</extracomment>
         <translation>Modèle</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="155"/>
+        <location filename="../ui/launcher/project_form.py" line="160"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="168"/>
+        <location filename="../ui/launcher/project_form.py" line="173"/>
         <source>General</source>
         <translation>Général</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="172"/>
+        <location filename="../ui/launcher/project_form.py" line="177"/>
         <source>Project name</source>
         <translation>Nom du projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="177"/>
+        <location filename="../ui/launcher/project_form.py" line="182"/>
         <source>Window title</source>
         <translation>Titre de la fenêtre</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="179"/>
+        <location filename="../ui/launcher/project_form.py" line="184"/>
         <source>Same as the project name</source>
         <translation>Identique au nom du projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="182"/>
+        <location filename="../ui/launcher/project_form.py" line="187"/>
         <source>Author</source>
         <translation>Auteur</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="184"/>
+        <location filename="../ui/launcher/project_form.py" line="189"/>
         <source>Your name</source>
         <translation>Votre nom</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="187"/>
+        <location filename="../ui/launcher/project_form.py" line="192"/>
         <source>Location</source>
         <translation>Emplacement</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="189"/>
+        <location filename="../ui/launcher/project_form.py" line="194"/>
         <source>Folder that will contain the project</source>
         <translation>Dossier qui contiendra le projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="190"/>
-        <location filename="../ui/launcher/project_form.py" line="199"/>
+        <location filename="../ui/launcher/project_form.py" line="195"/>
+        <location filename="../ui/launcher/project_form.py" line="204"/>
         <source>Browse…</source>
         <translation>Parcourir…</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="195"/>
+        <location filename="../ui/launcher/project_form.py" line="200"/>
         <source>Icon</source>
         <translation>Icône</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="197"/>
+        <location filename="../ui/launcher/project_form.py" line="202"/>
         <source>Optional</source>
         <translation>Facultatif</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="215"/>
+        <location filename="../ui/launcher/project_form.py" line="220"/>
         <source>Window</source>
         <translation>Fenêtre</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="219"/>
+        <location filename="../ui/launcher/project_form.py" line="224"/>
         <source>Resolution</source>
         <translation>Résolution</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="233"/>
+        <location filename="../ui/launcher/project_form.py" line="238"/>
         <source>Fullscreen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="237"/>
+        <location filename="../ui/launcher/project_form.py" line="242"/>
         <source>Render mode</source>
         <translation>Mode de rendu</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="239"/>
+        <location filename="../ui/launcher/project_form.py" line="244"/>
         <source>Smooth (linear)</source>
         <translation>Lissé (linéaire)</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="240"/>
+        <location filename="../ui/launcher/project_form.py" line="245"/>
         <source>Pixel art (nearest)</source>
         <translation>Pixel art (au plus proche)</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="247"/>
+        <location filename="../ui/launcher/project_form.py" line="252"/>
         <source>Engine</source>
         <translation>Moteur</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="251"/>
+        <location filename="../ui/launcher/project_form.py" line="256"/>
         <source>Target FPS</source>
         <translation>IPS visées</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="258"/>
+        <location filename="../ui/launcher/project_form.py" line="263"/>
         <source>Physics gravity</source>
         <translation>Gravité</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="267"/>
+        <location filename="../ui/launcher/project_form.py" line="272"/>
         <source>Game languages</source>
         <translation>Langues du jeu</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="269"/>
+        <location filename="../ui/launcher/project_form.py" line="274"/>
         <source>The first checked language is the default one.</source>
         <translation>La première langue cochée est la langue par défaut.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="328"/>
+        <location filename="../ui/launcher/project_form.py" line="333"/>
         <source>A platformer is always seen from the side.</source>
         <translation>Un jeu de plateforme se voit toujours de côté.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="367"/>
+        <location filename="../ui/launcher/project_form.py" line="372"/>
         <source>Choose where to create the project</source>
         <translation>Choisir où créer le projet</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="374"/>
+        <location filename="../ui/launcher/project_form.py" line="379"/>
         <source>Choose an icon</source>
         <translation>Choisir une icône</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="374"/>
+        <location filename="../ui/launcher/project_form.py" line="379"/>
         <source>Images (*.png *.ico *.jpg)</source>
         <translation>Images (*.png *.ico *.jpg)</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="389"/>
+        <location filename="../ui/launcher/project_form.py" line="394"/>
         <source>The project will be created in {path}</source>
         <translation>Le projet sera créé dans {path}</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="396"/>
+        <location filename="../ui/launcher/project_form.py" line="401"/>
         <source>Enter a project name.</source>
         <translation>Saisissez un nom de projet.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="398"/>
+        <location filename="../ui/launcher/project_form.py" line="403"/>
         <source>The project name cannot contain / \ : * ? &quot; &lt; &gt; |</source>
         <translation>Le nom du projet ne peut pas contenir / \ : * ? &quot; &lt; &gt; |</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="400"/>
+        <location filename="../ui/launcher/project_form.py" line="405"/>
         <source>Choose a location.</source>
         <translation>Choisissez un emplacement.</translation>
     </message>
     <message>
-        <location filename="../ui/launcher/project_form.py" line="404"/>
+        <location filename="../ui/launcher/project_form.py" line="409"/>
         <source>{path} already exists and is not empty.</source>
         <translation>{path} existe déjà et n&apos;est pas vide.</translation>
     </message>

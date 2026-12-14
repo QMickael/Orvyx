@@ -156,6 +156,7 @@ ICONS: dict[str, str] = {
     "template.empty":     "fa5s.file",
     "template.platformer": "fa5s.running",
     "template.top_down":  "fa5s.map",
+    "template.shmup":     "fa5s.space-shuttle",
     "template.rpg":       "fa5s.dragon",
     # Divers
     "github":         "fa5b.github",

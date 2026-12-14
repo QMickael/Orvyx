@@ -478,6 +478,15 @@ changent le tir : `{"action": "shooter", "count": 3, "spread": 15}`. Pour un
 mobile qui recommence au début, et, dans ses actions à la mort,
 `open_menu` vers votre menu de victoire.
 
+Le modèle **Shoot'em up** (module `orvyx.core.shmup_template`, `orvyx init
+--template shmup`) décrit les niveaux en texte, un caractère par case de
+16 px : `#` roche (un mur qui blesse au contact), `P` départ, `d` drone qui
+traverse l'écran, `z` chasseur en zigzag (des points « Fighter N path 1 »,
+« … 2 »… sur la carte), `t` tourelle qui vise, `u` amélioration du tir,
+`h` cœur, `B` boss. Chaque ennemi vaincu ajoute des points à la variable
+`score`. Le zoom de la caméra est choisi pour que la vue fasse environ
+180 pixels de haut. Choisissez le rendu « Pixel art » à la création du projet.
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)
