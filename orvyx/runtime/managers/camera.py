@@ -22,7 +22,8 @@ que la vue.
 **Défilement automatique** (shoot'em up) : avec ``scroll_x`` / ``scroll_y``
 (pixels par seconde) sur la caméra principale, la vue avance seule, sans
 suivre personne, jusqu'au bord de la carte ; elle publie alors
-``"camera.scroll_end"`` (une fois). L'action ``scroll`` change la vitesse
+``"camera.scroll_end"`` (une fois) et fait les actions ``on_scroll_end`` de
+la caméra (le niveau suivant). L'action ``scroll`` change la vitesse
 en jeu (0 : la vue s'arrête, pour un boss). :attr:`CameraManager.scroll_velocity`
 donne la vitesse réelle de la vue pendant la dernière image : un joueur qui
 « reste dans l'écran » (``PlayerController.on_screen``) est emporté avec elle.
@@ -122,6 +123,7 @@ class CameraManager(Manager):
         self.scroll: Point = (0.0, 0.0)
         self.scroll_velocity: Point = (0.0, 0.0)
         self._scroll_ended = False
+        self._main: EntityData | None = None
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -286,6 +288,10 @@ class CameraManager(Manager):
         if stuck and not self._scroll_ended:
             self._scroll_ended = True
             self.engine.events.emit("camera.scroll_end")
+            actions = _camera_props(self._main).get("on_scroll_end") if self._main else None
+            runner = getattr(self.engine, "actions", None)
+            if actions and runner is not None:
+                runner.run(actions, entity=self._main, source="fin du défilement")
 
     def _clamped(self, point: Point) -> Point:
         """``point`` gardé dans les limites de la carte (centre de la vue)."""
@@ -316,6 +322,7 @@ class CameraManager(Manager):
         self.follow(None)
         self._shake_left, self._shake_offset = 0.0, (0.0, 0.0)
         self.scroll, self.scroll_velocity, self._scroll_ended = (0.0, 0.0), (0.0, 0.0), False
+        self._main = None
         cameras = [e for e in scene.all_entities() if e.has_component("Camera")]
         main = next((e for e in cameras if _camera_props(e).get("is_main")), None)
         main = main or (cameras[0] if cameras else None)
@@ -328,6 +335,7 @@ class CameraManager(Manager):
             self.background = parse_color(scene.bg_color)
             self.smoothing, self.dead_zone, self.hit_shake = 0.0, (0.0, 0.0), 0.0
             return
+        self._main = main
         props = _camera_props(main)
         self.smoothing = max(0.0, _number(props, "smoothing"))
         self.dead_zone = (max(0.0, _number(props, "dead_zone_width")),

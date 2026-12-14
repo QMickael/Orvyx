@@ -1,0 +1,9 @@
+{
+  "language": "English",
+  "texts": {
+    "hud.score": "Score: {score}",
+    "victory.title": "Mission complete!",
+    "victory.score": "Score: {score}",
+    "victory.again": "Play again"
+  }
+}

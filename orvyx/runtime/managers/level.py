@@ -33,8 +33,9 @@ SPAWN_KEYS = ("arrivee", "arrivée", "spawn")
 FADE_KEYS = ("transition",)
 FADE_COLOR_KEYS = ("couleur_transition", "transition_color")
 
-#: Composants du joueur gardés d'une scène à l'autre.
-CARRIED_COMPONENTS = ("Health",)
+#: Composants du joueur gardés d'une scène à l'autre : sa vie, et son tir
+#: (les améliorations ramassées, voir l'action ``shooter``).
+CARRIED_COMPONENTS = ("Health", "Shooter")
 
 #: Après une arrivée, les zones sont ignorées pendant le fondu puis ce
 #: temps-là (secondes) : arriver sur une porte ne renvoie pas aussitôt en arrière.

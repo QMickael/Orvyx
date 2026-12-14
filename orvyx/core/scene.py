@@ -211,6 +211,8 @@ ComponentData.register_builtin("Camera", [
      "type": "float", "default": 0.0, "step": 4.0},
     {"key": "scroll_y", "label": QT_TRANSLATE_NOOP("Components", "Auto-scroll Y (px/s)"),
      "type": "float", "default": 0.0, "step": 4.0},
+    {"key": "on_scroll_end", "label": QT_TRANSLATE_NOOP("Components", "Actions at the end of the scroll"),
+     "type": "actions", "default": []},
 ])
 
 ComponentData.register_builtin("Parallax", [

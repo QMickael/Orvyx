@@ -478,6 +478,10 @@ changent le tir : `{"action": "shooter", "count": 3, "spread": 15}`. Pour un
 mobile qui recommence au début, et, dans ses actions à la mort,
 `open_menu` vers votre menu de victoire.
 
+Sur la caméra, **Actions à la fin du défilement** (`on_scroll_end`)
+s'exécutent quand la vue arrive au bout de la carte : passer au niveau
+suivant (`wait` puis `goto`), faire entrer un boss…
+
 Le modèle **Shoot'em up** (module `orvyx.core.shmup_template`, `orvyx init
 --template shmup`) décrit les niveaux en texte, un caractère par case de
 16 px : `#` roche (un mur qui blesse au contact), `P` départ, `d` drone qui
@@ -486,6 +490,24 @@ traverse l'écran, `z` chasseur en zigzag (des points « Fighter N path 1 »,
 `h` cœur, `B` boss. Chaque ennemi vaincu ajoute des points à la variable
 `score`. Le zoom de la caméra est choisi pour que la vue fasse environ
 180 pixels de haut. Choisissez le rendu « Pixel art » à la création du projet.
+
+### La démo « Escadrille »
+
+Orvyx est livré avec une démo de shoot'em up, dans le dossier
+`orvyx/examples/shmup` du paquet installé : deux niveaux qui défilent, faits
+avec le modèle Shoot'em up, sans script :
+
+- le vaisseau : Contrôle du joueur « Reste dans l'écran », Tir à la touche
+  d'attaque (gardé d'un niveau à l'autre, comme la vie), Vie ;
+- les **drones** traversent l'écran en tirant droit devant, les
+  **chasseurs** suivent un zigzag de la carte et visent, les **tourelles**
+  visent depuis le sol ; tous attendent que la vue les atteigne ;
+- l'**amélioration** donne trois tirs en éventail (action `shooter`) ;
+- au bout du premier niveau, la caméra passe au second (actions de fin du
+  défilement) ; au bout du second, le **boss** monte et descend en tirant
+  en spirale ; vaincu, il ouvre le menu de victoire (score).
+
+La démo est écrite par l'outil `tools/examples/shmup.py` du dépôt.
 
 ### Pièges et points de reprise
 

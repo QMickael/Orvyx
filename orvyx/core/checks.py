@@ -462,6 +462,11 @@ class _Checker:
                     if component.type_id == "Chest" and props.get("actions"):
                         for message in fmt.validate(props["actions"]):
                             self.add(ERROR, path, here, f"actions : {message}", ref)
+                elif component.type_id == "Camera" and props.get("on_scroll_end"):
+                    for message in fmt.validate(props["on_scroll_end"]):
+                        self.add(ERROR, path, here, f"on_scroll_end : {message}", ref)
+                    for message in self.action_refs(props["on_scroll_end"], context):
+                        self.add(ERROR, path, here, f"on_scroll_end : {message}", ref)
                 elif component.type_id == "Shooter":
                     effect = str(props.get("effect") or "")
                     if effect and particles.effect_id(effect) is None:

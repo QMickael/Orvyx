@@ -4,7 +4,7 @@ Une sauvegarde garde :
 
 - la scène courante (son chemin dans le projet) ;
 - la position du joueur et ses composants gardés d'une scène à l'autre
-  (``Health`` : voir :data:`~orvyx.runtime.managers.level.CARRIED_COMPONENTS`) ;
+  (``Health``, ``Shooter`` : voir :data:`~orvyx.runtime.managers.level.CARRIED_COMPONENTS`) ;
 - la mémoire des scripts : ``self.game`` et ``self.state`` de chaque entité,
   dans toutes les scènes visitées (un coffre ouvert reste ouvert) ; elle
   contient aussi l'inventaire, l'argent et le journal de quêtes, et note les

@@ -318,3 +318,25 @@ def test_nouvelle_scene_shmup():
     assert noms == ["Camera", "Player"]
     camera = next(e for e in scene.entities if e.name == "Camera").get_component("Camera")
     assert camera.props["scroll_x"] > 0 and camera.props["zoom"] == 2.0
+
+
+def test_l_amelioration_suit_le_joueur_au_niveau_suivant(tmp_path):
+    root = _projet(tmp_path, [_vaisseau(60, 120, speed=300.0)])
+    (root / "scenes" / "niveau2.scene").write_bytes((root / "scenes" / "niveau.scene").read_bytes())
+    engine = _engine(root)
+    engine.actions.run([{"action": "shooter", "count": 3}])
+    engine.level.change("scenes/niveau2.scene")
+    joueur = engine.entities.player.entity
+    assert joueur.get_component("Shooter").props["count"] == 3
+    assert engine.projectiles.fire(joueur) == 3
+
+
+def test_actions_a_la_fin_du_defilement(tmp_path):
+    camera = _camera(160, 120, scroll_x=400.0,
+                     on_scroll_end=[{"action": "set", "var": "fini", "value": True}])
+    root = _projet(tmp_path, [_vaisseau(60, 120), camera], largeur=40)
+    engine = _engine(root)
+    _tick(engine, 0.5)
+    assert not engine.scripts.game.get("fini")
+    _tick(engine, 0.5)
+    assert engine.scripts.game.get("fini") is True
