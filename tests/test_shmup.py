@@ -4,6 +4,7 @@ dans l'écran, ennemis qui attendent la vue."""
 import json
 import math
 
+import pytest
 from PIL import Image
 from pyglet.window import key
 from test_degats_contact import _ecoute, _engine, _entite, _tick, _vie
@@ -340,3 +341,70 @@ def test_actions_a_la_fin_du_defilement(tmp_path):
     assert not engine.scripts.game.get("fini")
     _tick(engine, 0.5)
     assert engine.scripts.game.get("fini") is True
+
+
+# ── Aperçu des tirs dans ScenEd ─────────────────────────────────────────────
+
+def test_apercu_des_tirs():
+    from orvyx.core import shooter
+    assert shooter.volley(180, 3, 30) == [150, 180, 210]
+    vx, vy = shooter.velocity(90, 10)
+    assert abs(vx) < 1e-9 and vy == -10                      # 90° monte : y vers le bas
+    assert shooter.preview(EntityData.create("Rien", 0, 0)) is None
+    tourelle = EntityData.create("Tourelle", 100, 50)
+    tourelle.add_component("Shooter").props.update(
+        count=3, spread=20.0, offset_x=-8.0, speed=50.0, life=2.0, aim=True)
+    apercu = shooter.preview(tourelle)
+    assert apercu.muzzle == (92.0, 50.0) and apercu.range == 100.0 and apercu.aim
+    assert apercu.shots == [[160.0, 180.0, 200.0]]          # sans rotation : un seul tir
+    tourelle.get_component("Shooter").props["spin"] = 10.0
+    apercu = shooter.preview(tourelle)
+    assert len(apercu.shots) == shooter.PREVIEW_SHOTS
+    assert apercu.shots[1] == [170.0, 190.0, 210.0]           # le tir suivant a tourné
+
+
+def test_le_moteur_tire_comme_l_apercu(tmp_path):
+    from orvyx.core import shooter
+    boss = _ennemi("Boss", 150, 60, tir={"count": 5, "spread": 30.0, "spin": 12.0,
+                                         "direction": 180.0})
+    engine = _engine(_projet(tmp_path, [_vaisseau(20, 60), boss]))
+    attendu = shooter.preview(boss, shots=2).shots
+    for tir in attendu:
+        avant = len(engine.projectiles.bullets)
+        engine.projectiles.fire(boss)
+        angles = sorted(round(_angle(b) % 360, 3) for b in engine.projectiles.bullets[avant:])
+        assert angles == sorted(round(a % 360, 3) for a in tir)
+
+
+def test_scened_dessine_les_tirs_de_la_selection():
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from orvyx.editor.ui.tabs.scene_editor.scene_canvas import SceneCanvasWidget
+    doc = SceneDocument.blank("s", 320, 240)
+    tourelle = EntityData.create("Tourelle", 160, 120)
+    tourelle.add_component("Shooter").props.update(count=3, spin=15.0)
+    caisse = EntityData.create("Caisse", 40, 40)
+    doc.add_entity(tourelle)
+    doc.add_entity(caisse)
+    canvas = SceneCanvasWidget()
+    canvas.resize(320, 240)
+    canvas.set_document(doc)
+    dessins = []
+    original = canvas._shooter_overlay.draw
+    canvas._shooter_overlay.draw = lambda painter, c, entity: (
+        dessins.append(entity.name), original(painter, c, entity))
+    canvas.grab()
+    assert dessins == []                                     # rien de sélectionné
+    canvas.set_selection([tourelle.uid])
+    canvas.grab()
+    assert dessins == ["Tourelle"]
+    canvas.set_selection([caisse.uid])                       # sans Shooter : rien
+    canvas.grab()
+    assert dessins == ["Tourelle"]
+
+
+def test_toutes_les_actions_ont_un_libelle():
+    pytest.importorskip("PySide6")
+    from orvyx.editor.ui.tabs.language_editor.dialogue_editor import ACTION_LABELS
+    assert set(fmt.ACTIONS) <= set(ACTION_LABELS)

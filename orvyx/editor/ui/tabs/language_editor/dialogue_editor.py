@@ -85,6 +85,9 @@ ACTION_LABELS = {
     "graph": QT_TRANSLATE_NOOP("LangEd", "Run a logic graph"),
     "boost": QT_TRANSLATE_NOOP("LangEd", "Speed up for a moment"),
     "attack": QT_TRANSLATE_NOOP("LangEd", "Attack"),
+    "fire": QT_TRANSLATE_NOOP("LangEd", "Fire now"),
+    "shooter": QT_TRANSLATE_NOOP("LangEd", "Change how it fires"),
+    "scroll": QT_TRANSLATE_NOOP("LangEd", "Set the camera scrolling"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).
