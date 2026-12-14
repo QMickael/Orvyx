@@ -1,0 +1,52 @@
+{
+  "format": "orvyx.graph",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "event",
+      "x": 0,
+      "y": 0,
+      "params": {
+        "event": "start"
+      }
+    },
+    {
+      "id": "lives",
+      "type": "action",
+      "x": 220,
+      "y": 0,
+      "params": {
+        "action": "set",
+        "var": "vies",
+        "value": 10
+      }
+    },
+    {
+      "id": "money",
+      "type": "action",
+      "x": 440,
+      "y": 0,
+      "params": {
+        "action": "set",
+        "var": "argent",
+        "value": 40
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "start",
+      "out": "out",
+      "to": "lives",
+      "in": "in"
+    },
+    {
+      "from": "lives",
+      "out": "out",
+      "to": "money",
+      "in": "in"
+    }
+  ],
+  "comments": []
+}

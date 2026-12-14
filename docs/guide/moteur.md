@@ -508,6 +508,23 @@ Les vies et l'argent de départ sont dans le graphe `logic/partie.graph`
 (sur la Base), relancé à chaque chargement de la scène ; le menu `victory`
 s'ouvre quand la dernière vague est finie (test `waves_done`).
 
+### La démo « Les Remparts »
+
+Orvyx est livré avec une démo de tower defense, dans le dossier
+`orvyx/examples/tower_defense` du paquet installé : deux cartes faites avec
+le modèle Tower defense, sans script.
+
+- **Le gué** : une route en S, quatre vagues ; quand la dernière est
+  finie, la carte suivante (`goto` dans les actions des générateurs de la
+  dernière vague, avec le test `waves_done`) ;
+- **La passe** : une longue route en spirale, cinq vagues plus denses, puis
+  le menu de victoire.
+
+Les textes du HUD (`hud.status` : vies, or, vague) et de la victoire sont
+traduits en français et en anglais. La démo est écrite par l'outil
+`tools/examples/tower_defense.py` du dépôt ; un joueur automatique la finit
+dans les tests (`tests/test_demo_tower_defense.py`).
+
 ### Tirs et défilement
 
 Pour un **shoot'em up** (ou des tourelles, un boss qui arrose l'écran), le

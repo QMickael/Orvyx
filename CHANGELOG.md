@@ -32,7 +32,7 @@ sur TestPyPI.
 - **Tower defense** : portée et choix de la cible du Tir, actions au bout
   du chemin d'une plateforme mobile, entités cliquables, emplacements et
   tours (menu de construction, amélioration, revente), vagues de
-  générateurs.
+  générateurs ; modèle de projet « Tower defense » et démo « Les Remparts ».
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,
@@ -86,12 +86,14 @@ sur TestPyPI.
 
 ### Exemples
 
-- Cinq jeux livrés dans le paquet, faits sans script de jeu : **Hop Hop**
+- Six jeux livrés dans le paquet, faits sans script de jeu : **Hop Hop**
   (plateforme), **Baston !** (beat'em up), **Escadrille** (shoot'em up),
-  **Le Donjon** (vue de dessus) et **Le Village** (isométrique). Lanceur →
+  **Les Remparts** (tower defense), **Le Donjon** (vue de dessus) et
+  **Le Village** (isométrique). Lanceur →
   **Exemples**, ou `orvyx example`.
-- Modèles de projet Platformer, Top-down et **Shoot'em up** jouables
-  (`orvyx init --template shmup`).
+- Modèles de projet Platformer, Top-down, **Shoot'em up** et **Tower
+  defense** jouables (`orvyx init --template shmup`, `--template
+  tower-defense`).
 
 ### Ligne de commande et paquet
 

@@ -1,0 +1,12 @@
+{
+  "elements": [
+    {
+      "type": "text",
+      "text": "hud.status",
+      "anchor": "top_left",
+      "x": 20,
+      "y": 16,
+      "size": 18
+    }
+  ]
+}
