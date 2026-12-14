@@ -186,6 +186,21 @@ de « Ronde » à « Halte » quand le héros l'approche. Le jeu écrit cet éta
 dans un fichier temporaire (variable `ORVYX_STATUS_FILE`) que l'éditeur relit ;
 un jeu exporté ne l'écrit pas.
 
+### Voir les tirs
+
+Quand l'entité sélectionnée a un Tir (voir [Tirs et défilement](moteur.md#tirs-et-defilement)),
+la vue dessine une flèche par projectile, partant du canon (départ des
+tirs X et Y) : une salve en éventail se voit telle quelle. Un pointillé
+prolonge la flèche du milieu jusqu'à la portée (vitesse × durée de vie).
+Quand la direction tourne à chaque tir, les trois tirs suivants sont
+dessinés de plus en plus pâles : la spirale se devine avant de lancer le
+jeu.
+
+La couleur dit qui les projectiles blessent : rouge le joueur, vert les
+ennemis, orange tout le monde. L'étiquette résume le reste : quand l'entité
+tire, la portée, « vise sa cible » (la flèche montre alors la direction
+sans cible), la rotation.
+
 **Scène → Lancer depuis cette scène** (++shift+f5++) lance le jeu directement
 dans la scène affichée, sans menu titre : pratique pour essayer une pièce sans
 traverser tout le jeu. La scène est d'abord enregistrée si elle a été

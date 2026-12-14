@@ -51,8 +51,8 @@ sur TestPyPI.
 - Design System commun (thèmes, composants, icônes), réglages, sessions,
   projets récents, lanceur de projets, commandes et raccourcis.
 - ScenEd : cartes visibles et vue isométrique, étiquettes lisibles, IA
-  visible, annulation commune, listes de choix au lieu de noms tapés, aperçu
-  des particules ; les entités animées sont dessinées par leur première
+  visible, tirs visibles (directions, salve, portée), annulation commune,
+  listes de choix au lieu de noms tapés, aperçu des particules ; les entités animées sont dessinées par leur première
   image.
 - TileMapEd : objets, tuiles automatiques (terrains de 16 tuiles), cartes
   isométriques et décalées.

@@ -40,6 +40,7 @@ from orvyx.core.scene import (
 )
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.scene_editor.ai_overlay import AIOverlay
+from orvyx.editor.ui.tabs.scene_editor.shooter_overlay import ShooterOverlay
 from orvyx.editor.ui.tabs.scene_editor.entity_labels import (
     BADGE_R, badge_icon, place_labels, spread_badges,
 )
@@ -137,6 +138,7 @@ class SceneCanvasWidget(QWidget):
         self._iso: IsoProjection | None = None     # scène isométrique (voir projection)
         self._iso_cell = 0.0
         self._ai_overlay = AIOverlay()
+        self._shooter_overlay = ShooterOverlay()
         #: État choisi dans le panneau « États de l'IA » (dessin de l'IA de la sélection).
         self.ai_state_provider = None
 
@@ -1040,12 +1042,15 @@ class SceneCanvasWidget(QWidget):
         self._draw_badges(painter)
         self._draw_labels(painter)
 
-        # IA de l'entité sélectionnée : portées, zone, ronde, distances
+        # IA et tirs de l'entité sélectionnée : portées, zone, ronde, distances
         if len(self._selected_uids) == 1:
             entity = self._doc.find_entity(next(iter(self._selected_uids)))
             if entity is not None and entity.has_component("Brain"):
                 state = self.ai_state_provider() if self.ai_state_provider else ""
                 self._ai_overlay.draw(painter, self, self._doc, entity, self._asset_root, state)
+            # Tirs : directions, salve, portée
+            if entity is not None and entity.has_component("Shooter"):
+                self._shooter_overlay.draw(painter, self, entity)
 
         # Gizmo sélection
         if self._doc:

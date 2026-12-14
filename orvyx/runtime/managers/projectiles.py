@@ -33,6 +33,7 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
+from orvyx.core import shooter
 from orvyx.core.scene import ComponentData, EntityData, SceneDocument
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
@@ -104,11 +105,7 @@ class Gun:
 def setting(entity: EntityData, key: str) -> Any:
     """Réglage ``key`` du ``Shooter`` de ``entity`` (sa valeur par défaut s'il manque)."""
     component = entity.get_component("Shooter")
-    props = component.props if component is not None else {}
-    if key in props:
-        return props[key]
-    return next((f["default"] for f in ComponentData.REGISTRY.get("Shooter", [])
-                 if f["key"] == key), None)
+    return shooter.setting(component.props if component is not None else {}, key)
 
 
 def _color(value: str) -> tuple[int, int, int, int]:
@@ -198,12 +195,11 @@ class ProjectileManager(Manager):
                 base = math.degrees(math.atan2(-(cy - y), cx - x))
         base += gun.turn
         gun.turn = (gun.turn + float(setting(entity, "spin"))) % 360.0
-        count = max(1, int(setting(entity, "count")))
-        spread = float(setting(entity, "spread"))
+        angles = shooter.volley(base, int(setting(entity, "count")), float(setting(entity, "spread")))
         speed = max(0.0, float(setting(entity, "speed")))
-        for i in range(count):
-            angle = math.radians(base + (i - (count - 1) / 2) * spread)
-            self._launch(entity, x, y, speed * math.cos(angle), -speed * math.sin(angle))
+        for angle in angles:
+            self._launch(entity, x, y, *shooter.velocity(angle, speed))
+        count = len(angles)
         gun.shots += 1
         sound = str(setting(entity, "sound") or "")
         audio = getattr(self.engine, "sound", None)
