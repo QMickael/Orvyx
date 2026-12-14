@@ -68,6 +68,12 @@ class ActionSpec:
     one_of: tuple[str, ...] = field(default=())
 
 
+#: Réglages du composant ``Shooter`` que l'action ``shooter`` peut changer.
+SHOOTER_KEYS: tuple[str, ...] = (
+    "fire", "target", "amount", "bullet", "color", "size", "speed", "direction", "aim",
+    "count", "spread", "spin", "cooldown", "delay", "offset_x", "offset_y", "life",
+    "walls", "effect", "sound")
+
 #: Actions connues du moteur.
 ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("set", ("var",), ("value", "entity"),
@@ -130,6 +136,13 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("boost", (), ("factor", "duration", "entity"),
                "Speed up the player (or entity) for a moment: speed × factor (2 by default) "
                "for duration seconds (0.3 by default)"),
+    ActionSpec("fire", (), ("entity",),
+               "Make the entity (self by default) fire now with its Shooter component"),
+    ActionSpec("shooter", (), ("entity", *SHOOTER_KEYS),
+               "Change how the entity (the player by default) fires: any setting of the "
+               "Shooter component (count, spread, cooldown…), a power-up"),
+    ActionSpec("scroll", (), ("x", "y"),
+               "Set the camera auto-scroll speed (pixels per second; 0 stops the view)"),
 )}
 
 #: Comparaisons d'une condition sur une variable.

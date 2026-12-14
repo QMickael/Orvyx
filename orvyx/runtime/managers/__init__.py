@@ -22,6 +22,7 @@ from orvyx.runtime.managers.particles import ParticleManager
 from orvyx.runtime.managers.physics import PhysicsManager
 from orvyx.runtime.managers.pickups import PickupManager
 from orvyx.runtime.managers.preferences import PreferencesManager
+from orvyx.runtime.managers.projectiles import ProjectileManager
 from orvyx.runtime.managers.puzzles import PuzzleManager
 from orvyx.runtime.managers.quests import QuestManager
 from orvyx.runtime.managers.render import RenderManager
@@ -50,7 +51,7 @@ from orvyx.runtime.managers.world import WorldManager
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
 #: juste après (elle repart de particules vidées par la scène), la vie après
 #: les entités et l'IA (les coups au contact se jugent sur les positions de
-#: cette image), le rendu
+#: cette image), les projectiles juste après (leurs impacts aussi), le rendu
 #: en dernier : il dessine l'état laissé par les autres.
 DEFAULT_MANAGERS: list[type[Manager]] = [
     ResourceManager,
@@ -72,6 +73,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     EntityManager,
     AIManager,
     HealthManager,
+    ProjectileManager,
     CheckpointManager,
     PickupManager,
     WaveManager,
@@ -92,7 +94,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CheckpointManager", "CollisionManager",
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
-    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "PuzzleManager", "QuestManager",
+    "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "UIManager",
     "WaveManager", "WeatherManager", "WorldManager",

@@ -117,6 +117,7 @@ fond, et la façon dont elle suit le joueur :
 | Amorti du suivi (s) | la vue rejoint le joueur en douceur : en ce temps-là, elle fait environ les deux tiers du chemin (0,15 s par défaut ; 0 : elle colle au joueur) |
 | Largeur et hauteur de la zone morte | rectangle au centre de la vue, en pixels du monde, où le joueur bouge sans que la vue le suive (0 : aucune) ; ScenEd le dessine en pointillés dans le cadre de la caméra |
 | Secousse quand le joueur est touché (px) | la vue tremble un quart de seconde à chaque coup reçu (3 par défaut ; 0 : jamais) |
+| Défilement automatique X et Y (px/s) | la vue avance seule à cette vitesse, sans suivre personne, jusqu'au bord de la carte (shoot'em up, voir [Tirs et défilement](#tirs-et-defilement)) ; 0 : elle suit son entité |
 
 La vue ne sort jamais de la carte : au bord, elle s'arrête, et repart dès que
 le joueur revient vers le centre. Une carte plus petite que la vue est
@@ -428,6 +429,54 @@ composants du moteur, sans script :
 
 Ses images sont dessinées par l'outil `tools/examples/brawler.py` du dépôt,
 qui écrit aussi la carte et la scène.
+
+### Tirs et défilement
+
+Pour un **shoot'em up** (ou des tourelles, un boss qui arrose l'écran), le
+composant **Tir** (`Shooter`) fait lancer des projectiles à une entité :
+
+| Réglage | Effet |
+|---|---|
+| Tire | **seul, quand il est à l'écran** (un ennemi), **tant que la touche d'attaque est tenue** (le joueur : J, C, bouton X), ou **seulement avec l'action `fire`** |
+| Blesse | le joueur, les ennemis ou tout le monde (comme les dégâts au contact) ; jamais le tireur |
+| Dégâts | points de vie retirés par projectile |
+| Image, couleur, taille | l'image du projectile, dessinée vers la droite et tournée dans sa direction ; sans image, un carré de cette couleur ; la taille est son diamètre de collision |
+| Vitesse, direction (°) | 0 : vers la droite, 90 : vers le haut, 180 : vers la gauche |
+| Vise sa cible | tire vers la cible la plus proche au lieu de la direction |
+| Projectiles par tir, angle entre les projectiles | une salve en éventail, centrée sur la direction |
+| Tourne à chaque tir (°) | la direction tourne d'un tir à l'autre : des spirales |
+| Temps entre deux tirs, premier tir après | la cadence, et le délai avant le premier tir |
+| Départ des tirs X et Y | décalage du canon par rapport à l'entité |
+| Durée de vie, arrêté par les murs, effet à l'impact, son | — |
+
+Un projectile disparaît en touchant une entité qu'il blesse, hors de la
+vue, contre un mur ou au bout de sa durée de vie. Ce ne sont pas des
+entités : on peut en avoir des centaines. Événements : `projectile.fired`
+(tireur, nombre), `projectile.hit` (entité touchée, tireur). Un script peut
+en lancer un lui-même : `self.engine.projectiles.shoot(x, y, vx, vy, target="player")`.
+
+Le **défilement** se règle sur la caméra principale (posée seule dans la
+scène, pas sous le joueur) : **Défilement automatique X** (ou Y pour un
+défilement vertical), en pixels par seconde. La vue avance jusqu'au bord de
+la carte, puis publie `camera.scroll_end`. L'action `scroll` la règle en
+jeu : `{"action": "scroll", "x": 0}` l'arrête devant un boss.
+
+Sur le joueur, **Reste dans l'écran** (Contrôle du joueur) : il est emporté
+par le défilement et ne sort pas de la vue ; ses flèches le déplacent dans
+l'écran. Mettez à son Rigid Body une gravité de 0 (ou désactivez la gravité
+du projet).
+
+Les ennemis se posent le long du niveau avec une **Plateforme mobile**
+(`Mover`) cochée **Attend d'être à l'écran** : ils ne partent que quand la
+vue les atteint. **Au bout : Disparaître** les retire du jeu en fin de
+trajet (un vaisseau qui traverse l'écran). Un ennemi au Tir « seul » ne tire
+que quand il est à l'écran.
+
+Pour les **améliorations**, un objet à ramasser (Pickup) dont les actions
+changent le tir : `{"action": "shooter", "count": 3, "spread": 15}`. Pour un
+**boss**, combinez une Vie imperturbable, un Tir qui tourne, une Plateforme
+mobile qui recommence au début, et, dans ses actions à la mort,
+`open_menu` vers votre menu de victoire.
 
 ### Pièges et points de reprise
 
@@ -1186,6 +1235,9 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `wait` | `seconds` | attend avant les actions suivantes (le temps s'arrête quand le jeu est en pause) |
 | `graph` | `path`, `event` (`start` par défaut) | exécute un [graphe de nœuds](#graphes-de-nuds) |
 | `boost` | `factor` (2 par défaut), `duration` (0,3 s par défaut), `entity` (le joueur par défaut) | le joueur fonce : sa vitesse est multipliée un court instant |
+| `fire` | `entity` (`self` par défaut) | l'entité tire tout de suite avec son composant Tir |
+| `shooter` | `entity` (le joueur par défaut), tout réglage du Tir (`count`, `spread`, `cooldown`…) | change le tir de l'entité : une amélioration ramassée |
+| `scroll` | `x`, `y` (pixels par seconde) | change le défilement automatique de la vue (0 : elle s'arrête, pour un boss) |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.

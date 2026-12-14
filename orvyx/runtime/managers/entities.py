@@ -32,6 +32,11 @@ Le saut est indulgent : il part encore juste après avoir quitté un bord
 clips ``jump`` (montée) et ``fall`` (chute) sont joués en l'air s'ils
 existent. Publie ``"entity.jumped"`` (entité) à chaque saut.
 
+**Shoot'em up** : avec « Reste dans l'écran » (``on_screen`` du
+``PlayerController``), le joueur est emporté par le défilement automatique
+de la caméra (voir :mod:`~orvyx.runtime.managers.camera`) et ne sort pas de
+la vue : ses flèches le déplacent dans l'écran.
+
 Posé sur une plateforme mobile, il est emmené avec elle. Bas + saut sur une
 plateforme traversable le fait descendre à travers (voir
 :mod:`~orvyx.runtime.managers.physics`).
@@ -45,6 +50,7 @@ from dataclasses import dataclass, field
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.health import Box, collider_box
 from orvyx.runtime.managers.render import Drawable
 from orvyx.runtime.sprites import SPRITE_LAYER_BASE, create_sprite, sync_sprite
 from orvyx.runtime.tree import translate
@@ -104,6 +110,7 @@ class Actor:
         guard: le joueur peut se mettre en garde (``PlayerController.guard``) ;
             ``guarding`` : il l'est pendant cette image.
         attack_clip: clip du coup en cours (``attack``, ``attack2``… dans une suite).
+        on_screen: emporté par le défilement, il reste dans la vue (shoot'em up).
     """
 
     entity: EntityData
@@ -128,6 +135,7 @@ class Actor:
     guard: bool = False
     guarding: bool = False
     attack_clip: str = "attack"
+    on_screen: bool = False
     _coyote: float = 0.0
     _buffer: float = 0.0
     _lock: float = 0.0
@@ -259,6 +267,7 @@ class EntityManager(Manager):
                                                                          DEFAULT_JUMP_HEIGHT)))
                 actor.air_jumps = max(0, int(controller.props.get("air_jumps", 0)))
                 actor.guard = bool(controller.props.get("guard", False))
+                actor.on_screen = bool(controller.props.get("on_screen", False))
             actor.sides = sides_only(entity)
             if actor.sides:
                 actor.facing = "right"
@@ -403,9 +412,11 @@ class EntityManager(Manager):
         if projection is not None and actor.moving and not (actor.iso_axes or on_route):
             dx, dy = projection.map_vector(dx, dy)      # la direction voulue à l'écran
         vx, vy = dx * speed, dy * speed
+        if actor.on_screen:
+            vx, vy = self._keep_on_screen(actor, vx, vy, dt)
         physics = getattr(self.engine, "physics", None)
         if physics is None or not physics.set_velocity(actor.entity, vx, vy):
-            if actor.moving:
+            if (vx, vy) != (0.0, 0.0):
                 self.move(actor, vx * dt, vy * dt)
         if actor.moving:
             actor.facing = facing(dx, dy, actor.facing, actor.sides)
@@ -416,6 +427,32 @@ class EntityManager(Manager):
             animation.play(actor.entity, clip, actor.facing,
                            motion=(dx, dy) if actor.moving else None)
 
+
+    def _keep_on_screen(self, actor: Actor, vx: float, vy: float,
+                        dt: float) -> tuple[float, float]:
+        """Vitesse de ``actor`` emporté par le défilement de la vue, réduite
+        pour qu'il n'en sorte pas (son collider, sinon son image, reste dedans)."""
+        camera = getattr(self.engine, "camera", None)
+        if camera is None or camera.projection is not None or dt <= 0.0:
+            return vx, vy
+        svx, svy = camera.scroll_velocity
+        vx, vy = vx + svx, vy + svy
+        left, top, width, height = camera.view_rect()
+        left, top = left + svx * dt, top + svy * dt          # la vue aura avancé
+        entity = actor.entity
+        box = collider_box(entity)
+        if box.x0 == box.x1 and actor.drawable is not None:  # sans collider : son image
+            half_w, half_h = abs(actor.drawable.width) / 2, abs(actor.drawable.height) / 2
+            box = Box(entity.x - half_w, entity.y - half_h, entity.x + half_w, entity.y + half_h)
+        before_x, after_x = entity.x - box.x0, box.x1 - entity.x
+        before_y, after_y = entity.y - box.y0, box.y1 - entity.y
+        x = entity.x + vx * dt
+        y = entity.y + vy * dt
+        if width > before_x + after_x:
+            x = max(left + before_x, min(left + width - after_x, x))
+        if height > before_y + after_y:
+            y = max(top + before_y, min(top + height - after_y, y))
+        return (x - entity.x) / dt, (y - entity.y) / dt
 
     # --- déplacement à la souris -----------------------------------------------
 

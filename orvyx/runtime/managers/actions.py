@@ -599,6 +599,25 @@ def _boost(runner: ActionRunner, a: dict, c: Context) -> bool:
     return True
 
 
+def _fire(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a.get("entity") or "self", c)
+    if not entity.has_component("Shooter"):
+        raise ValueError(f"{entity.name} n'a pas de composant Shooter")
+    return runner.engine.projectiles.fire(entity) > 0
+
+
+def _shooter(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = runner._require_entity(a.get("entity") or "player", c)
+    changes = {k: v for k, v in a.items() if k in fmt.SHOOTER_KEYS}
+    if not runner.engine.projectiles.set_shooter(entity, **changes):
+        raise ValueError(f"réglage de tir inconnu : {sorted(changes)}")
+    return True
+
+
+def _scroll(runner: ActionRunner, a: dict, c: Context) -> None:
+    runner.engine.camera.set_scroll(float(a.get("x", 0.0)), float(a.get("y", 0.0)))
+
+
 def _attack(runner: ActionRunner, a: dict, c: Context) -> bool:
     entity = runner._require_entity(a.get("entity") or "self", c)
     if not entity.has_component("Attack"):
@@ -630,7 +649,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "weather": _weather, "save": _save, "quit": _quit, "call": _call, "emit": _emit,
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
-    "attack": _attack,
+    "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,

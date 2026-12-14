@@ -12,7 +12,12 @@ seule, à ``speed`` pixels par seconde, de point en point :
 
 Elle s'arrête ``pause`` secondes à chaque bout. Au bout du chemin, ``loop``
 dit si elle revient par le même chemin (``back``), repart du début
-(``cycle``) ou s'arrête (``stop``).
+(``cycle``), s'arrête (``stop``) ou disparaît du jeu (``remove`` : un
+vaisseau ennemi qui passe ; il revient avec la scène).
+
+**Shoot'em up** : avec ``on_screen`` (« Attend d'être à l'écran »), elle ne
+part que quand la vue l'atteint (à :data:`WAKE_MARGIN` pixels près) : les
+ennemis posés le long du niveau attendent le défilement.
 
 Avec un collider (corps cinématique), c'est la physique qui la déplace : le
 joueur posé dessus est emmené (voir
@@ -31,7 +36,9 @@ from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.tree import translate
 
 #: Fins de chemin possibles.
-LOOPS = ("back", "cycle", "stop")
+LOOPS = ("back", "cycle", "stop", "remove")
+#: Une entité qui attend la vue part quand elle en est à moins de ces pixels.
+WAKE_MARGIN = 8.0
 #: À cette distance d'un point (pixels), on y est.
 ARRIVE = 0.5
 
@@ -50,6 +57,7 @@ class Mover:
         step: sens de parcours (1 ou -1, pour ``back``).
         wait: pause qui reste (secondes).
         done: arrivée pour de bon (``stop``).
+        asleep: attend que la vue l'atteigne (``on_screen``).
     """
 
     entity: EntityData
@@ -61,6 +69,7 @@ class Mover:
     step: int = 1
     wait: float = 0.0
     done: bool = False
+    asleep: bool = False
 
 
 class MoverManager(Manager):
@@ -93,8 +102,18 @@ class MoverManager(Manager):
 
     def update(self, dt: float) -> None:
         """Fait avancer chaque entité vers son prochain point."""
-        for mover in self.movers.values():
+        for mover in list(self.movers.values()):
+            if mover.asleep:
+                camera = getattr(self.engine, "camera", None)
+                if camera is not None and not camera.on_screen(
+                        mover.entity.x, mover.entity.y, WAKE_MARGIN):
+                    continue
+                mover.asleep = False
             vx, vy = self._velocity(mover, dt)
+            if mover.done and mover.loop == "remove":
+                self.movers.pop(mover.entity.uid, None)
+                self.engine.remove_entity(mover.entity, forever=False)
+                continue
             physics = getattr(self.engine, "physics", None)
             if physics is None or not physics.set_kinematic_velocity(mover.entity, vx, vy):
                 if (vx, vy) != (0.0, 0.0):
@@ -131,7 +150,8 @@ class MoverManager(Manager):
                 entity, [start, *points],
                 speed=max(0.0, float(props.get("speed", 40.0))),
                 pause=max(0.0, float(props.get("pause", 0.5))),
-                loop=loop if loop in LOOPS else "back")
+                loop=loop if loop in LOOPS else "back",
+                asleep=bool(props.get("on_screen", False)))
 
     def _velocity(self, mover: Mover, dt: float) -> tuple[float, float]:
         """Vitesse pour cette image ; passe au point suivant à l'arrivée."""
@@ -160,7 +180,7 @@ class MoverManager(Manager):
             mover.index = (mover.index + 1) % len(mover.points)
             return
         if at_end:
-            if mover.loop == "stop":
+            if mover.loop in ("stop", "remove"):
                 mover.done = True
                 return
             mover.step = -mover.step
