@@ -35,7 +35,9 @@ sur TestPyPI.
   générateurs ; modèle de projet « Tower defense » et démo « Les Remparts ».
 - **Course vue de dessus** : Contrôle du joueur en mode « Véhicule »
   (accélérer, freiner, reculer, tourner, déraper), surfaces des tuiles
-  (herbe, sable, boue, glace) réglées dans TileMapEd.
+  (herbe, sable, boue, glace) réglées dans TileMapEd ; passages de course
+  à franchir dans l'ordre, tours, chronos et meilleur tour (composants
+  Passage de course et Course, action `race`, test `race_finished`).
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,

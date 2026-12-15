@@ -645,6 +645,13 @@ def _spawner(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.spawns.start(entity)
 
 
+def _race(runner: ActionRunner, a: dict, c: Context) -> bool:
+    if a.get("run", True) in (False, "false", "stop", 0):
+        runner.engine.race.stop()
+        return True
+    return runner.engine.race.start()
+
+
 def _wave(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.spawns.next_wave()
 
@@ -698,7 +705,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
     "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
-    "spawn": _spawn, "spawner": _spawner, "wave": _wave,
+    "spawn": _spawn, "spawner": _spawner, "wave": _wave, "race": _race,
     "build": _build, "upgrade_tower": _upgrade_tower, "sell_tower": _sell_tower,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
@@ -771,6 +778,7 @@ _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "player_near": _check_player_near, "player_far": _check_player_far,
     "health_below": _check_health_below,
     "waves_done": lambda runner, cond, c: runner.engine.spawns.all_waves_done(),
+    "race_finished": lambda runner, cond, c: runner.engine.race.finished(),
     "has_item": lambda runner, cond, c: runner.engine.inventory.has(
         cond["item"], int(cond.get("count", 1))),
     "quest_active": lambda runner, cond, c: runner.engine.quests.is_active(cond["quest"]),

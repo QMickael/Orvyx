@@ -156,6 +156,9 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "Upgrade a built tower (self by default), paying the upgrade's price"),
     ActionSpec("sell_tower", (), ("entity",),
                "Sell a built tower (self by default): part of its cost comes back"),
+    ActionSpec("race", (), ("run",),
+               "Start (run true, by default: chronos at zero) or stop (false) the race of "
+               "the scene (race gates)"),
     ActionSpec("spawner", (), ("entity", "run"),
                "Start (run true), stop (false) or restart (\"restart\") the entity's "
                "Spawner component (self by default)"),
@@ -178,6 +181,7 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "player_far": ("distance",),  # … à plus de ``distance`` pixels
     "health_below": ("percent",), # la vie de l'entité est sous ``percent`` % de son maximum
     "waves_done": (),             # la dernière vague des générateurs est finie (tower defense)
+    "race_finished": (),          # le joueur a passé l'arrivée de la course
     # Tests d'une entité qui a un Brain à états (voir orvyx.runtime.brain) :
     "sees_player": (),            # le joueur est à portée de vue, sans mur entre eux
     "timer": ("seconds",),        # l'entité est dans son état depuis ``seconds`` secondes

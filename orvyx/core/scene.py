@@ -699,6 +699,32 @@ ComponentData.register_builtin("Tower", [
      "type": "float", "default": 24.0, "min": 1.0, "step": 4.0},
 ])
 
+# Course (RaceManager) : une porte à franchir, dans l'ordre (0 : la ligne
+# de départ et d'arrivée) ; un rectangle centré sur l'entité, tourné avec elle.
+ComponentData.register_builtin("RaceGate", [
+    {"key": "order", "label": QT_TRANSLATE_NOOP("Components", "Order (0: finish line)"),
+     "type": "int", "default": 1, "min": 0},
+    {"key": "width", "label": QT_TRANSLATE_NOOP("Components", "Width"), "type": "float",
+     "default": 16.0, "min": 1.0, "step": 4.0},
+    {"key": "height", "label": QT_TRANSLATE_NOOP("Components", "Height"), "type": "float",
+     "default": 64.0, "min": 1.0, "step": 4.0},
+])
+
+# Réglages de la course de la scène (un seul, sur la ligne d'arrivée par exemple).
+ComponentData.register_builtin("Race", [
+    {"key": "laps", "label": QT_TRANSLATE_NOOP("Components", "Laps"), "type": "int",
+     "default": 3, "min": 1},
+    {"key": "start", "label": QT_TRANSLATE_NOOP("Components", "Starts"), "type": "choice",
+     "default": "auto", "choices": [
+         ("auto",    QT_TRANSLATE_NOOP("Components", "With the scene")),
+         ("actions", QT_TRANSLATE_NOOP("Components", "With the race action")),
+     ]},
+    {"key": "on_lap", "label": QT_TRANSLATE_NOOP("Components", "Actions at each lap (player)"),
+     "type": "actions", "default": []},
+    {"key": "on_finish", "label": QT_TRANSLATE_NOOP("Components", "Actions at the finish (player)"),
+     "type": "actions", "default": []},
+])
+
 # Vague d'une arène (WaveManager) : l'entité attend hors du jeu que le joueur entre
 # dans la zone « arena » (propriété arene), puis arrive avec la vague « wave ».
 ComponentData.register_builtin("Wave", [
@@ -783,6 +809,8 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
     "BuildSpot":       QT_TRANSLATE_NOOP("Components", "Tower spot"),
     "Tower":           QT_TRANSLATE_NOOP("Components", "Tower"),
+    "RaceGate":        QT_TRANSLATE_NOOP("Components", "Race gate"),
+    "Race":            QT_TRANSLATE_NOOP("Components", "Race"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -816,6 +844,8 @@ ADDABLE_COMPONENTS: list[str] = [
     "Clickable",
     "BuildSpot",
     "Tower",
+    "RaceGate",
+    "Race",
     "Dialogue",
     "ParticleEmitter",
     "Brain",

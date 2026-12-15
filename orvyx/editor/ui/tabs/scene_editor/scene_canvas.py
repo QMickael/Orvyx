@@ -1235,7 +1235,67 @@ class SceneCanvasWidget(QWidget):
             if has_cc:
                 self._draw_circle_collider(painter, entity, is_selected)
 
+        # ── Passage de course ─────────────────────────────────────────────────
+        if entity.has_component("RaceGate"):
+            self._draw_race_gate(painter, entity, is_selected)
+
         painter.restore()
+
+        if entity.has_component("RaceGate"):
+            self._draw_race_gate_number(painter, entity, rotation, is_selected)
+
+    def _draw_race_gate_number(self, painter: QPainter, entity: EntityData, rotation: float,
+                               selected: bool) -> None:
+        """Le numéro d'un passage, droit, au-dessus de son emprise (le badge
+        de l'entité en occupe le centre)."""
+        props = entity.get_component("RaceGate").props
+        order = int(props.get("order", 1) or 0)
+        if not order:
+            return
+        w, h = float(props.get("width", 16.0)), float(props.get("height", 64.0))
+        a = math.radians(rotation)
+        half_y = abs(w / 2 * math.sin(a)) + abs(h / 2 * math.cos(a))
+        top = self.world_to_screen(entity.x, entity.y - half_y)
+        font = QFont()
+        font.setPixelSize(12)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QColor(self._sel_color if selected
+                              else ThemeManager.instance().get_color("warning")))
+        painter.drawText(QRectF(top.x() - 30, top.y() - 16, 60, 15),
+                         Qt.AlignmentFlag.AlignCenter, str(order))
+
+    def _draw_race_gate(self, painter: QPainter, entity: EntityData, selected: bool) -> None:
+        """Le rectangle d'un passage de course (le painter est déjà tourné
+        avec l'entité) : un damier pour la ligne d'arrivée, un cadre et son
+        numéro pour les autres."""
+        props = entity.get_component("RaceGate").props
+        w, h = float(props.get("width", 16.0)), float(props.get("height", 64.0))
+        order = int(props.get("order", 1) or 0)
+        rect = QRectF(self.world_to_screen(entity.x - w / 2, entity.y - h / 2),
+                      self.world_to_screen(entity.x + w / 2, entity.y + h / 2)).normalized()
+        color = QColor(self._sel_color if selected else ThemeManager.instance().get_color("warning"))
+        if order == 0:
+            cells_x = max(1, round(w / 8))
+            cells_y = max(1, round(h / 8))
+            cw, ch = rect.width() / cells_x, rect.height() / cells_y
+            theme = ThemeManager.instance()
+            dark, light = QColor(theme.get_color("window.bg")), QColor(theme.get_color("text"))
+            dark.setAlpha(160)
+            light.setAlpha(160)
+            for i in range(cells_x):
+                for j in range(cells_y):
+                    painter.fillRect(QRectF(rect.x() + i * cw, rect.y() + j * ch, cw, ch),
+                                     dark if (i + j) % 2 else light)
+        else:
+            fill = QColor(color)
+            fill.setAlpha(40)
+            painter.fillRect(rect, fill)
+        painter.setPen(QPen(color, 2.0 if selected else 1.5,
+                            Qt.PenStyle.SolidLine if order == 0 else Qt.PenStyle.DashLine))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(rect)
+
 
     def _draw_badges(self, painter: QPainter) -> None:
         """Un rond avec l'icône du type de chaque entité sans image."""

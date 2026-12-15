@@ -15,7 +15,7 @@ from orvyx.runtime.managers import (
     AIManager, ActionRunner, CollisionManager, AnimationManager, CameraManager, EntityManager, HealthManager, InputManager, InventoryManager, ObjectManager, ProjectileManager, QuestManager,
     LevelManager, LogicManager, MoverManager, CheckpointManager, PickupManager, PuzzleManager, PhysicsManager, RenderManager, ResourceManager, ScreenManager, UIManager,
     WorldManager, DialogManager, LanguageManager, PreferencesManager, SaveManager, SoundManager,
-    ParallaxManager, ParticleManager, ScriptManager, SpawnManager, TowerManager, TransitionManager, WaveManager, WeatherManager,
+    ParallaxManager, ParticleManager, ScriptManager, SpawnManager, TowerManager, RaceManager, TransitionManager, WaveManager, WeatherManager,
 )
 from orvyx.runtime.managers.camera import parse_color
 from orvyx.runtime.project import Project
@@ -101,7 +101,7 @@ def test_engine_managers_par_defaut_dans_l_ordre(root):
     assert [type(m) for m in engine.managers] == [
         ResourceManager, LanguageManager, PreferencesManager, InputManager, ScreenManager,
         SaveManager, LevelManager, TransitionManager, ActionRunner, LogicManager, DialogManager, ScriptManager, MoverManager, PhysicsManager, CollisionManager, WorldManager, EntityManager,
-        AIManager, HealthManager, ProjectileManager, CheckpointManager, PickupManager, WaveManager, SpawnManager, ClickManager, TowerManager, PuzzleManager, InventoryManager, QuestManager, ObjectManager, AnimationManager, ParticleManager, WeatherManager, CameraManager,
+        AIManager, HealthManager, ProjectileManager, CheckpointManager, PickupManager, WaveManager, SpawnManager, ClickManager, TowerManager, RaceManager, PuzzleManager, InventoryManager, QuestManager, ObjectManager, AnimationManager, ParticleManager, WeatherManager, CameraManager,
         ParallaxManager, SoundManager, UIManager,
         RenderManager]
     assert engine.window is None
