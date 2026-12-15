@@ -79,7 +79,7 @@ ANCHORS: dict[str, tuple[float, float]] = {
 
 #: Réglages d'un menu et de ses éléments.
 MENU_KEYS = ("name", "background", "opaque", "pauses_game", "back", "close_on_pause", "flow",
-             "elements", "size", "color", "selected_color", "font", "health_bar")
+             "elements", "size", "color", "selected_color", "font", "health_bar", "board")
 ELEMENT_KEYS = ("type", "id", "text", "image", "action", "value", "anchor", "x", "y", "width",
                 "height", "size", "color", "selected_color", "font", "if", "order", "margin",
                 "after", "hide_if_failed", "step", "entity", "back")
@@ -112,6 +112,8 @@ DEFAULT_MENUS: dict[str, dict] = {
              "hide_if_failed": True},
             {"type": "button", "id": "new_game", "text": "menu.new_game",
              "action": {"action": "new_game"}},
+            {"type": "button", "id": "scores", "text": "menu.scores",
+             "action": {"action": "open_menu", "menu": "scores"}, "if": {"check": "has_scores"}},
             {"type": "button", "id": "options", "text": "menu.options",
              "action": {"action": "open_menu", "menu": "options"}},
             {"type": "button", "id": "quit", "text": "menu.quit", "action": {"action": "quit"}},
@@ -199,6 +201,17 @@ DEFAULT_MENUS: dict[str, dict] = {
              "action": {"action": "close_menu"}},
         ],
     },
+    # Meilleurs scores (ScoresScreen) : « table » devient une ligne par score
+    # (le texte de « table » reste quand elle est vide).
+    "scores": {
+        "close_on_pause": True,
+        "elements": [
+            {"type": "text", "text": "menu.scores", "size": 32, "margin": 24},
+            {"type": "text", "id": "table", "text": "menu.scores_none", "size": 20},
+            {"type": "button", "id": "back", "text": "menu.back",
+             "action": {"action": "close_menu"}},
+        ],
+    },
     # Boutique (action « shop », ShopScreen) : « items » devient une ligne par objet
     # à acheter (ou à vendre), « money » l'argent du joueur, « message » le résultat
     # du dernier achat, « mode » passe de l'achat à la vente (si la boutique achète).
@@ -233,6 +246,10 @@ DEFAULT_MENUS: dict[str, dict] = {
         "back": False,
         "elements": [
             {"type": "text", "text": "menu.defeat", "size": 32, "margin": 36},
+            {"type": "text", "id": "score", "text": "menu.final_score", "size": 20,
+             "if": {"if": "score", "gt": 0}},
+            {"type": "text", "id": "record", "text": "menu.new_record", "size": 20,
+             "color": "#ffd966", "margin": 24, "if": {"check": "new_record"}},
             {"type": "button", "id": "load_game", "text": "menu.load_game",
              "action": {"action": "load_game"}, "if": {"check": "saved"},
              "hide_if_failed": True},

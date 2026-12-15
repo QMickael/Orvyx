@@ -356,6 +356,9 @@ ComponentData.register_builtin("Health", [
      "default": []},
     {"key": "remove",     "label": QT_TRANSLATE_NOOP("Components", "Disappears at death"), "type": "bool",
      "default": True},
+    # Points ajoutés au score (variable « score ») quand elle est vaincue.
+    {"key": "points",     "label": QT_TRANSLATE_NOOP("Components", "Points when defeated (score)"),
+     "type": "int", "default": 0, "min": 0},
 ])
 
 # Attaque (HealthManager) : la touche « attack » (le joueur), ou engine.health.attack,

@@ -30,6 +30,7 @@ from orvyx.runtime.managers.quests import QuestManager
 from orvyx.runtime.managers.render import RenderManager
 from orvyx.runtime.managers.resources import ResourceManager
 from orvyx.runtime.managers.saves import SaveManager
+from orvyx.runtime.managers.score import ScoreManager
 from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
@@ -92,6 +93,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     PuzzleManager,
     InventoryManager,
     QuestManager,
+    ScoreManager,
     ObjectManager,
     AnimationManager,
     ParticleManager,
@@ -108,6 +110,6 @@ __all__ = [
     "DialogManager", "EffectManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
-    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "RaceManager", "UIManager",
+    "ResourceManager", "SaveManager", "ScoreManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "RaceManager", "UIManager",
     "WaveManager", "WeatherManager", "WorldManager",
 ]

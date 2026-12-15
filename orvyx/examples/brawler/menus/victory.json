@@ -11,7 +11,16 @@
     {
       "type": "text",
       "text": "victory.score",
-      "margin": 30
+      "margin": 12
+    },
+    {
+      "type": "text",
+      "text": "menu.new_record",
+      "color": "#ffd966",
+      "margin": 18,
+      "if": {
+        "check": "new_record"
+      }
     },
     {
       "type": "button",

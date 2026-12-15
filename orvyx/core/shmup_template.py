@@ -487,10 +487,13 @@ def write_project_files(root: Path, name: str, width: int, height: int) -> Path:
 
 
 def hud() -> dict:
-    """Menu ``hud`` du modèle : le score (la vie du joueur est toujours affichée)."""
+    """Menu ``hud`` du modèle : le score et le meilleur score (la vie du joueur
+    est toujours affichée)."""
     return {"elements": [
         {"type": "text", "text": "Score {score}", "anchor": "top_right", "x": -90, "y": 25,
          "size": 18},
+        {"type": "text", "text": "Record {meilleur_score}", "anchor": "top_right", "x": -90,
+         "y": 48, "size": 14, "color": "#a0a0a0"},
     ]}
 
 

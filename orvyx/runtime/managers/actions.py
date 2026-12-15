@@ -676,6 +676,16 @@ def _check_has_effect(runner: ActionRunner, cond: dict, c: Context) -> bool:
     return runner.engine.effects.has(entity, str(cond.get("kind") or "") or None)
 
 
+def _score(runner: ActionRunner, a: dict, c: Context) -> bool:
+    runner.engine.score.add(int(a["points"]))
+    return True
+
+
+def _record_score(runner: ActionRunner, a: dict, c: Context) -> bool:
+    runner.engine.score.record(str(a.get("board") or "main"))
+    return True
+
+
 def _rumble(runner: ActionRunner, a: dict, c: Context) -> bool:
     runner.engine.input.rumble(float(a.get("strength", 1.0)), float(a.get("duration", 0.5)))
     return True                    # sans manette : rien, mais ce n'est pas une erreur
@@ -736,6 +746,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
     "spawn": _spawn, "spawner": _spawner, "wave": _wave, "race": _race, "rumble": _rumble,
     "effect": _effect, "cure": _cure,
+    "score": _score, "record_score": _record_score,
     "build": _build, "upgrade_tower": _upgrade_tower, "sell_tower": _sell_tower,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
@@ -807,6 +818,9 @@ _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "title_screen": _check_title_screen, "languages": _check_languages,
     "controller": lambda runner, cond, c: bool(runner.engine.input.controllers),
     "has_effect": _check_has_effect,
+    "has_scores": lambda runner, cond, c: bool(
+        runner.engine.score.table(str(cond.get("board") or "main"))),
+    "new_record": lambda runner, cond, c: bool(runner.engine.scripts.game.get("nouveau_record")),
     "player_near": _check_player_near, "player_far": _check_player_far,
     "health_below": _check_health_below,
     "waves_done": lambda runner, cond, c: runner.engine.spawns.all_waves_done(),

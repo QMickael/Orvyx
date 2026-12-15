@@ -391,7 +391,9 @@ VICTORY = {
     "opaque": True, "back": False,
     "elements": [
         {"type": "text", "text": "victory.title", "size": 36, "margin": 30},
-        {"type": "text", "text": "victory.score", "margin": 30},
+        {"type": "text", "text": "victory.score", "margin": 12},
+        {"type": "text", "text": "menu.new_record", "color": "#ffd966", "margin": 18,
+         "if": {"check": "new_record"}},
         {"type": "button", "text": "victory.again", "action": {"action": "new_game"}},
         {"type": "button", "text": "menu.main_menu",
          "action": {"action": "open_menu", "menu": "title"}},

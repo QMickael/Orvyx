@@ -54,6 +54,10 @@ SHOP_MENU = "shop"
 QUESTS_MENU = "quests"
 #: Touches du joueur (depuis les options).
 CONTROLS_MENU = "controls"
+#: Meilleurs scores (depuis le menu titre).
+SCORES_MENU = "scores"
+#: Couleur de la ligne du dernier score enregistré.
+LATEST_SCORE_COLOR = "#ffd966"
 
 log = logging.getLogger(__name__)
 
@@ -806,6 +810,52 @@ class ControlsScreen(MenuScreen):
         super().update(dt)
 
 
+def date_text(iso: str, language: str) -> str:
+    """Date ``AAAA-MM-JJ`` pour le joueur : ``JJ/MM/AAAA`` en français,
+    telle quelle sinon."""
+    parts = iso.split("-")
+    if language == "fr" and len(parts) == 3:
+        return "/".join(reversed(parts))
+    return iso
+
+
+class ScoresScreen(MenuScreen):
+    """Meilleurs scores (menu ``scores``).
+
+    L'élément d'``id`` ``table`` devient une ligne par score (texte
+    ``menu.scores_line`` : ``{rank}``, ``{score}``, ``{date}``) ; la ligne du
+    dernier score enregistré est en couleur. Sans score, le texte de
+    ``table`` reste. ``board`` (réglage du menu) choisit la table.
+    """
+
+    def __init__(self, manager: ScreenManager) -> None:
+        super().__init__(manager, SCORES_MENU)
+
+    @property
+    def elements(self) -> list[dict]:
+        """Les éléments du menu, avec la table."""
+        score = getattr(self.engine, "score", None)
+        board = str(self.menu.get("board") or "main")
+        table = score.table(board) if score is not None else []
+        latest = score.last if score is not None else None
+        language = getattr(self.engine, "language", None)
+        code = language.current if language is not None else ""
+        elements: list[dict] = []
+        for element in super().elements:
+            if element.get("id") != "table" or not table:
+                elements.append(element)
+                continue
+            rest = {k: v for k, v in element.items() if k not in ("id", "text")}
+            for rank, entry in enumerate(table, start=1):
+                line = {**rest, "id": f"score:{rank}",
+                        "text": self.text("menu.scores_line", rank=rank, score=entry["score"],
+                                          date=date_text(entry["date"], code))}
+                if latest == (board, rank):
+                    line["color"] = LATEST_SCORE_COLOR
+                elements.append(line)
+        return elements
+
+
 class OptionsScreen(MenuScreen):
     """Options (menu ``options``) : plein écran, langue, volumes."""
 
@@ -817,7 +867,7 @@ class OptionsScreen(MenuScreen):
 SCREEN_CLASSES: dict[str, type[MenuScreen]] = {
     "title": TitleScreen, "pause": PauseScreen, "options": OptionsScreen,
     "inventory": InventoryScreen, "shop": ShopScreen, "quests": QuestsScreen,
-    "controls": ControlsScreen,
+    "controls": ControlsScreen, "scores": ScoresScreen,
 }
 
 
