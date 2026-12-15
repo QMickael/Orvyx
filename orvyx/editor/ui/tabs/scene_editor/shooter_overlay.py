@@ -33,7 +33,7 @@ FONT_PX = 10
 # Opacité des tirs suivants (``spin``) : de la plus forte à la plus faible.
 NEXT_ALPHA = (150, 100, 60)
 
-TARGET_ROLES = {"player": "danger", "enemies": "success", "all": "warning"}
+TARGET_ROLES = {"player": "danger", "enemies": "success", "all": "warning", "foes": "info"}
 
 
 class ShooterOverlay:
@@ -126,7 +126,8 @@ class ShooterOverlay:
     def _text(data: shooter.ShotPreview) -> str:
         who = {"player": translate("SceneEd", "Hurts the player"),
                "enemies": translate("SceneEd", "Hurts enemies"),
-               "all": translate("SceneEd", "Hurts everyone")}.get(data.target, "")
+               "all": translate("SceneEd", "Hurts everyone"),
+               "foes": translate("SceneEd", "Hurts the other camps")}.get(data.target, "")
         when = {"auto": translate("SceneEd", "on its own"),
                 "key": translate("SceneEd", "with the attack key"),
                 "actions": translate("SceneEd", "with the fire action")}.get(data.fire, "")

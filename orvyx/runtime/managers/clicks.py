@@ -13,7 +13,8 @@ proche l'emporte. Le jeu en pause (un menu ouvert) ne reçoit pas de clic.
 Sans souris — à la manette ou au clavier —, quand la scène n'a pas de joueur
 à diriger (un tower defense), les directions (``move_*``) passent d'une
 entité cliquable à la plus proche dans cette direction, encadrée, et
-``confirm`` la « clique ». Bouger la souris retire le cadre.
+``confirm`` la « clique » (pas en vue libre : elles déplacent la vue). Bouger
+la souris retire le cadre.
 
 Publie ``"entity.clicked"`` (entité) et ``"click.focused"`` (entité ou
 ``None``).
@@ -117,8 +118,10 @@ class ClickManager(Manager):
 
     def navigates(self) -> bool:
         """Les directions choisissent-elles les entités cliquables ? (Oui quand la
-        scène n'a pas de joueur à diriger.)"""
-        if self.engine.scene is None:
+        scène n'a pas de joueur à diriger, sauf en vue libre : elles déplacent
+        alors la vue.)"""
+        if self.engine.scene is None or getattr(getattr(self.engine, "camera", None),
+                                                "free", False):
             return False
         entities = getattr(self.engine, "entities", None)
         return entities is None or entities.player is None

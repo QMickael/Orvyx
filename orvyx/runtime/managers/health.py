@@ -8,8 +8,9 @@ Une entité a de la vie avec un composant ``Health`` (``current`` sur
   ``amount`` points, au plus une fois par ``cooldown`` secondes pour ce
   couple, et elle est repoussée (``knockback``, en pixels par seconde, par la
   physique : il faut un corps dynamique). ``target`` choisit qui est blessé :
-  le joueur (``player``), les ennemis (``enemies``, tag ``ennemi``) ou tous
-  (``all``) ;
+  le joueur (``player``), les ennemis (``enemies``, tag ``ennemi``), tous
+  (``all``) ou les entités des autres camps (``foes``, jeu de stratégie : voir
+  :mod:`orvyx.runtime.camps`) ;
 - par l'action ``damage`` (``{"action": "damage", "amount": 2}``), ou un
   script (``engine.health.hit(entité, 2)``).
 
@@ -76,13 +77,13 @@ import math
 from dataclasses import dataclass
 
 from orvyx.core.scene import EntityData, SceneDocument
-from orvyx.runtime import roles
+from orvyx.runtime import camps, roles
 from orvyx.runtime.managers.base import Manager
 
 log = logging.getLogger(__name__)
 
 #: Cibles d'un composant ``Damage``.
-TARGETS = ("player", "enemies", "all")
+TARGETS = ("player", "enemies", "all", "foes")
 #: Noms (casse ignorée) de l'état du Brain où passe une entité morte.
 DEAD_STATES = ("dead", "mort")
 #: Durée du clip ``attack`` (secondes) et nombre de particules d'un coup.
@@ -171,10 +172,13 @@ def attack_box(entity: EntityData, facing: str, reach: float, width: float) -> B
     return Box(cx - half, box.y1, cx + half, box.y1 + reach)
 
 
-def hurts(target: str, entity: EntityData) -> bool:
-    """Un ``Damage`` de cible ``target`` blesse-t-il ``entity`` ?"""
+def hurts(target: str, entity: EntityData, camp: int = 0) -> bool:
+    """Un ``Damage`` de cible ``target``, porté par une entité du camp
+    ``camp``, blesse-t-il ``entity`` ?"""
     if target == "all":
         return True
+    if target == "foes":
+        return camps.foes(camp, entity)
     if target == "enemies":
         return roles.kind(entity) == "enemy"
     return roles.is_player(entity)
@@ -374,9 +378,10 @@ class HealthManager(Manager):
             particles.burst(effect, cx, cy, ATTACK_PARTICLES,
                             width=box.x1 - box.x0, height=box.y1 - box.y0)
         target = str(props.get("target", "enemies"))
+        camp = camps.camp_of(entity)
         hit = []
         for victim in list(self._victims):
-            if victim is entity or not hurts(target, victim) \
+            if victim is entity or not hurts(target, victim, camp) \
                     or box.gap(collider_box(victim)) > 0.0:
                 continue
             if self.hit(victim, amount, entity, knockback, float(props.get("stun", 0.2))):
@@ -539,10 +544,11 @@ class HealthManager(Manager):
         if self.is_dead(dealer) or int(props.get("amount", 1)) <= 0:
             return
         target = str(props.get("target", "player"))
+        camp = camps.camp_of(dealer)
         reach = float(props.get("reach", 10.0))
         box = collider_box(dealer)
         for victim in self._victims:
-            if victim is dealer or not hurts(target, victim) \
+            if victim is dealer or not hurts(target, victim, camp) \
                     or (dealer.uid, victim.uid) in self._cooldowns:
                 continue
             victim_box = collider_box(victim)

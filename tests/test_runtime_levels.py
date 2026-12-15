@@ -129,7 +129,7 @@ def test_la_pause_fige_les_managers_pausables(tmp_path):
     engine.update(0.1)
     assert engine.compteur.n == 1
     assert {m.name for m in Engine(engine.project).managers if m.pausable} == {
-        "logic", "dialog", "scripts", "movers", "physics", "collision", "entities", "ai", "health", "effects", "projectiles", "pickups", "waves", "spawns", "clicks", "race", "puzzles", "objects",
+        "logic", "dialog", "scripts", "movers", "physics", "collision", "entities", "ai", "units", "health", "effects", "projectiles", "pickups", "waves", "spawns", "clicks", "race", "puzzles", "objects",
         "animation", "particles", "weather", "camera"}
 
 

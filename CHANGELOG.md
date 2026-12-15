@@ -57,6 +57,14 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- **Stratégie en temps réel**, camps et commandement : composant Unité
+  (camp, vitesse, vue), cible « Les autres camps » des attaques, tirs et
+  dégâts au contact ; sélection au clic et au rectangle (Maj pour ajouter),
+  groupes (Ctrl + chiffre), ordres au clic droit (aller en carré en
+  contournant les murs, attaquer), riposte des unités au repos, barres de
+  vie ; vue libre de la caméra (flèches, stick, bords de l'écran) ; fin de
+  partie quand un camp n'a plus rien (test `camp_defeated`), action
+  `send_units`.
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,
