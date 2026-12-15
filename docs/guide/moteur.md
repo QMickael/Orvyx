@@ -653,10 +653,26 @@ HUD, les variables de partie `tour`, `tours`, `chrono` (temps de la course,
 premier) suivent le joueur. Le test `race_finished` dit s'il a passé
 l'arrivée.
 
+Avant le départ, un **compte à rebours** (`countdown` de la Course, 3
+secondes par défaut, 0 pour aucun) laisse les coureurs sur la grille ; la
+variable `depart` vaut `3`, `2`, `1`, puis « Partez ! » une seconde, et
+reste vide le reste du temps : un texte du HUD qui l'affiche en gros suffit.
+`place` et `coureurs` donnent la place du joueur et le nombre de coureurs.
+
+Les **adversaires** sont des entités avec un **Pilote de course**
+(`RaceDriver`) : ils conduisent comme le joueur (vitesse, accélération,
+rotation, adhérence, mêmes surfaces) et visent le centre du prochain
+passage. Ajoutez des passages dans les virages pour qu'ils suivent la piste
+plutôt que de couper par l'herbe. **Prudence dans les virages** (0 à 1) :
+combien ils lèvent le pied quand le virage est serré. Bloqués contre un mur,
+ils reculent pour se dégager ; arrivés, ils s'arrêtent en roue libre. Donnez
+leur un corps physique (RigidBody et collider rond) pour qu'ils se heurtent
+aux murs et aux autres coureurs.
+
 En script, `engine.race` tient les coureurs (`racer(entité)` : tour,
 temps des tours, meilleur tour), `standings()` (le classement) et
 `place_of(entité)` ; `join(entité)` fait courir une autre entité. Publie
-`race.started`, `race.checkpoint` (entité, ordre), `race.lap` (entité, tour,
+`race.countdown` (secondes qui restent), `race.started`, `race.checkpoint` (entité, ordre), `race.lap` (entité, tour,
 temps) et `race.finished` (entité, temps, place).
 
 ### Pièges et points de reprise

@@ -132,6 +132,7 @@ ICONS: dict[str, str] = {
     "entity.brain":   "fa5s.brain",
     "entity.generic": "fa5s.dot-circle",
     "entity.race_gate": "fa5s.flag-checkered",
+    "entity.race_driver": "fa5s.car",
     "view.collider":  "fa5s.vector-square",
     "tool.zoom":      "fa5s.search",
     "entity.add":     "fa5s.plus-circle",

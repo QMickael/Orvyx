@@ -527,9 +527,10 @@ class _Checker:
         """Une course : une ligne d'arrivée (passage d'ordre 0), un seul réglage."""
         gates = [e for e in entities if e.has_component("RaceGate")]
         races = [e for e in entities if e.has_component("Race")]
-        if (gates or races) and not any(
+        drivers = [e for e in entities if e.has_component("RaceDriver")]
+        if (gates or races or drivers) and not any(
                 int(e.get_component("RaceGate").props.get("order", 1) or 0) == 0 for e in gates):
-            first = (gates or races)[0]
+            first = (gates or races or drivers)[0]
             self.add(WARNING, path, f"entité « {first.name} »", "course sans ligne d'arrivée "
                      "(un passage d'ordre 0) : les tours ne comptent pas", ("entity", first.uid))
         for extra in races[1:]:

@@ -37,7 +37,9 @@ sur TestPyPI.
   (accélérer, freiner, reculer, tourner, déraper), surfaces des tuiles
   (herbe, sable, boue, glace) réglées dans TileMapEd ; passages de course
   à franchir dans l'ordre, tours, chronos et meilleur tour (composants
-  Passage de course et Course, action `race`, test `race_finished`).
+  Passage de course et Course, action `race`, test `race_finished`) ;
+  compte à rebours au départ, adversaires (composant Pilote de course),
+  place du joueur.
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,
