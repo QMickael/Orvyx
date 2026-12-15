@@ -1024,6 +1024,21 @@ class TilemapDocument:
         put(new)
         self._undo.push(UndoCommand(f"Solid tile {local}", lambda: put(old), lambda: put(new)))
 
+    def set_tile_surface(self, tileset: TilesetRef, local: int, value) -> None:
+        """Donne la surface ``value`` (:class:`~orvyx.core.surfaces.Surface`,
+        ``None`` : aucune) à la tuile ``local`` de ``tileset`` ; annulable."""
+        from orvyx.core import surfaces
+        old = surfaces.surface(tileset, local)
+        if old == value:
+            return
+
+        def put(v):
+            surfaces.set_surface(tileset, local, v)
+            self._mark_modified()
+
+        put(value)
+        self._undo.push(UndoCommand(f"Surface tile {local}", lambda: put(old), lambda: put(value)))
+
     def set_tile_stairs(self, tileset: TilesetRef, local: int, stairs: bool) -> None:
         """Fait de la tuile ``local`` de ``tileset`` un escalier ou non (voir
         :mod:`orvyx.core.levels`) ; annulable."""

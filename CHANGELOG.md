@@ -33,6 +33,9 @@ sur TestPyPI.
   du chemin d'une plateforme mobile, entités cliquables, emplacements et
   tours (menu de construction, amélioration, revente), vagues de
   générateurs ; modèle de projet « Tower defense » et démo « Les Remparts ».
+- **Course vue de dessus** : Contrôle du joueur en mode « Véhicule »
+  (accélérer, freiner, reculer, tourner, déraper), surfaces des tuiles
+  (herbe, sable, boue, glace) réglées dans TileMapEd.
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,

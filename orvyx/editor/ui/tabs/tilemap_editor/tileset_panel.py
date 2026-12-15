@@ -19,11 +19,12 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QHBoxLayout, QInputDialog, QMessageBox, QScrollArea, QSpinBox, QTabWidget,
+    QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QLabel, QMessageBox, QScrollArea, QSpinBox,
+    QTabWidget,
     QVBoxLayout, QWidget,
 )
 
-from orvyx.core import levels, solid_tiles
+from orvyx.core import levels, solid_tiles, surfaces
 from orvyx.editor.ui.common.metrics import Spacing
 
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
@@ -32,6 +33,29 @@ from orvyx.editor.ui.common.theme_manager import ThemeManager
 
 if TYPE_CHECKING:
     from orvyx.core.tilemap import TilemapDocument, TilesetRef
+
+
+#: Surfaces proposées pour une tuile : clé → libellé (voir :mod:`orvyx.core.surfaces`).
+SURFACE_PRESETS = (
+    ("road",   QT_TRANSLATE_NOOP("TileMapEd", "Road")),
+    ("grass",  QT_TRANSLATE_NOOP("TileMapEd", "Grass (slower)")),
+    ("sand",   QT_TRANSLATE_NOOP("TileMapEd", "Sand (slower, slides)")),
+    ("mud",    QT_TRANSLATE_NOOP("TileMapEd", "Mud (much slower)")),
+    ("ice",    QT_TRANSLATE_NOOP("TileMapEd", "Ice (slides)")),
+    ("custom", QT_TRANSLATE_NOOP("TileMapEd", "Custom (Tiled properties)")),
+)
+SURFACES = {"road": None, "grass": surfaces.GRASS, "sand": surfaces.SAND, "mud": surfaces.MUD,
+            "ice": surfaces.ICE, "custom": None}
+
+
+def surface_index(found) -> int:
+    """Rang dans :data:`SURFACE_PRESETS` de la surface ``found`` d'une tuile."""
+    if found is None:
+        return 0
+    for i, (key, _label) in enumerate(SURFACE_PRESETS):
+        if key not in ("road", "custom") and SURFACES[key] == found:
+            return i
+    return len(SURFACE_PRESETS) - 1
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -158,6 +182,16 @@ class TilesetView(QWidget):
             size = max(6, int(min(tw, th) / 4))
             corner = QRect(int((col + 1) * tw) - size - 1, int(row * th) + 1, size, size)
             painter.fillRect(corner, solid)
+
+        # Tuiles qui ont une surface (course) : un coin bas-gauche
+        ground = t.get_color("warning")
+        for local in range(self._ts.tile_count):
+            if surfaces.surface(self._ts, local) is None:
+                continue
+            col, row = local % max(1, cols), local // max(1, cols)
+            size = max(6, int(min(tw, th) / 4))
+            painter.fillRect(QRect(int(col * tw) + 1, int((row + 1) * th) - size - 1, size, size),
+                             ground)
 
         # Hover
         if self._hover_tx >= 0:
@@ -313,13 +347,24 @@ class TilesetPanel(OrvyxDockWidget):
         self.stairs_check = QCheckBox()
         self.stairs_check.toggled.connect(self._on_stairs_edited)
         solid_row.addWidget(self.stairs_check)
+        self.surface_label = QLabel()
+        self.surface_combo = QComboBox()
+        for key, _label in SURFACE_PRESETS:
+            self.surface_combo.addItem("", key)
+        self.surface_combo.currentIndexChanged.connect(self._on_surface_edited)
         solid_row.addStretch(1)
         lo.addLayout(solid_row)
+        surface_row = QHBoxLayout()
+        surface_row.setContentsMargins(Spacing.SM, 0, Spacing.SM, Spacing.XS)
+        surface_row.addWidget(self.surface_label)
+        surface_row.addWidget(self.surface_combo, 1)
+        lo.addLayout(surface_row)
         self._solid_busy = False
         self.setWidget(self._content)
 
         self._update_actions()
         self._apply_theme()
+        self._retranslate()                 # le parent l'a appelé avant les réglages
 
     # ── thème / langue ────────────────────────────────────────────────────
 
@@ -353,6 +398,12 @@ class TilesetPanel(OrvyxDockWidget):
             self.solid_size.setToolTip(translate(
                 "TileMapEd", "Footprint: the side of the wall, centred in the cell "
                 "(100 %: the whole cell; less: a tree trunk)."))
+            self.surface_label.setText(translate("TileMapEd", "Surface"))
+            self.surface_combo.setToolTip(translate(
+                "TileMapEd", "What the chosen tile does to vehicles: grass and mud slow "
+                "them down, ice makes them slide."))
+            for i, (_key, label) in enumerate(SURFACE_PRESETS):
+                self.surface_combo.setItemText(i, translate("TileMapEd", label))
             self.stairs_check.setText(translate("TileMapEd", "Stairs"))
             self.stairs_check.setToolTip(translate(
                 "TileMapEd", "The chosen tile is a staircase: it links the level of its "
@@ -383,6 +434,9 @@ class TilesetPanel(OrvyxDockWidget):
         self.solid_check.setChecked(value > 0.0)
         self.solid_size.setValue(round(value * 100) if value > 0.0 else 100)
         self.solid_size.setEnabled(value > 0.0)
+        found = surfaces.surface(ts, local) if ts is not None and local is not None else None
+        self.surface_combo.setEnabled(local is not None)
+        self.surface_combo.setCurrentIndex(surface_index(found))
         self.stairs_check.setEnabled(local is not None)
         self.stairs_check.setChecked(ts is not None and local is not None
                                      and levels.is_stairs(ts, local))
@@ -405,6 +459,23 @@ class TilesetPanel(OrvyxDockWidget):
         if self._solid_busy:
             return
         self.set_solid(self.solid_size.value() / 100 if self.solid_check.isChecked() else 0.0)
+
+    def set_surface(self, key: str) -> bool:
+        """Donne à la tuile choisie la surface ``key`` de :data:`SURFACE_PRESETS`
+        (``"road"`` : aucune) ; annulable. ``False`` sans tuile choisie."""
+        ts, local = self.current_tileset(), self.selected_local()
+        if ts is None or local is None or key not in SURFACES:
+            return False
+        if key == "custom":                          # réglée à la main dans Tiled : gardée
+            return False
+        self._doc.set_tile_surface(ts, local, SURFACES[key])
+        self.refresh_solid()
+        self.edited.emit()
+        return True
+
+    def _on_surface_edited(self, index: int) -> None:
+        if not self._solid_busy and index >= 0:
+            self.set_surface(self.surface_combo.itemData(index))
 
     def set_stairs(self, stairs: bool) -> bool:
         """Fait de la tuile choisie un escalier ou non (voir
