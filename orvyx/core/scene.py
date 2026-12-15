@@ -218,6 +218,11 @@ ComponentData.register_builtin("Camera", [
      "type": "bool", "default": False},
     {"key": "pan_speed", "label": QT_TRANSLATE_NOOP("Components", "Free view speed (screen px/s)"),
      "type": "float", "default": 480.0, "min": 0.0, "step": 40.0},
+    # Jeu de stratégie : minicarte en haut à droite, brouillard de guerre.
+    {"key": "minimap", "label": QT_TRANSLATE_NOOP("Components", "Minimap"),
+     "type": "bool", "default": False},
+    {"key": "fog", "label": QT_TRANSLATE_NOOP("Components", "Fog of war"),
+     "type": "bool", "default": False},
 ])
 
 ComponentData.register_builtin("Parallax", [
@@ -1320,7 +1325,7 @@ class SceneDocument:
             doc.entities.append(shmup_template.make_camera(view_w / 2, view_h / 2, zoom))
             doc.entities.append(shmup_template.make_player(view_w / 6, view_h / 2))
 
-        elif template in ("Tower-defense", "Racing"):
+        elif template in ("Tower-defense", "Racing", "Strategy"):
             from orvyx.core import td_template
 
             zoom = td_template.camera_zoom(height)

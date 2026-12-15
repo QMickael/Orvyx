@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "3763cc7a80864eb08948e0258e51e425",
+    "name": "Archery range",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/1/camp_de_tir.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 40.0,
+          "height": 40.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Building",
+        "props": {
+          "camp": 1,
+          "cost_food": 0,
+          "cost_wood": 175,
+          "cost_gold": 0,
+          "cost_stone": 0,
+          "time": 25.0,
+          "population": 0,
+          "sight": 128.0,
+          "drop_food": false,
+          "drop_wood": false,
+          "drop_gold": false,
+          "drop_stone": false,
+          "unit_1": "prefabs/1/archer.entity",
+          "unit_2": "",
+          "unit_3": "",
+          "unit_4": "",
+          "size": 32.0
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 350,
+          "current": 350,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 0
+        }
+      }
+    ],
+    "children": []
+  }
+}

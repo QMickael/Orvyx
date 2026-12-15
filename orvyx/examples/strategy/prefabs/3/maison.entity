@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "6824a1ade2a34554a67916bfe3a544c8",
+    "name": "House",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/3/maison.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 32.0,
+          "height": 32.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Building",
+        "props": {
+          "camp": 3,
+          "cost_food": 0,
+          "cost_wood": 30,
+          "cost_gold": 0,
+          "cost_stone": 0,
+          "time": 12.0,
+          "population": 5,
+          "sight": 128.0,
+          "drop_food": false,
+          "drop_wood": false,
+          "drop_gold": false,
+          "drop_stone": false,
+          "unit_1": "",
+          "unit_2": "",
+          "unit_3": "",
+          "unit_4": "",
+          "size": 32.0
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 150,
+          "current": 150,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 50
+        }
+      }
+    ],
+    "children": []
+  }
+}

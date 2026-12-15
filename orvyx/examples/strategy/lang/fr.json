@@ -1,0 +1,8 @@
+{
+  "language": "Français",
+  "texts": {
+    "hud.stocks": "Nourriture {nourriture}   Bois {bois}   Or {or}   Pierre {pierre}   Population {population}/{population_max}",
+    "victory.title": "Victoire !",
+    "victory.next": "Carte suivante"
+  }
+}

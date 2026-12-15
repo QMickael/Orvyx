@@ -31,6 +31,10 @@ les projets récents et permet d'en créer un.
       glace, pneus), la voiture du joueur et trois adversaires, des passages
       à franchir dans l'ordre, trois tours, un compte à rebours, le chrono,
       le meilleur tour et la place au HUD ;
+    - **Stratégie** : deux camps, chacun avec un forum, des villageois et un
+      milicien, des arbres, des baies, de l'or et de la pierre ; vous
+      récoltez, construisez et formez une armée contre un adversaire mené
+      par l'ordinateur, avec brouillard de guerre et minicarte ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
 4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se
    voit toujours de côté) :

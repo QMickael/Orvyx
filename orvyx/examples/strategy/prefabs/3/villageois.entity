@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "0d26113cd7d742cf92d5e3f1e5fa4806",
+    "name": "Villager",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/3/villageois.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 10.0,
+          "height": 12.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Unit",
+        "props": {
+          "camp": 3,
+          "speed": 45.0,
+          "sight": 100.0,
+          "size": 12.0,
+          "cost_food": 50,
+          "cost_wood": 0,
+          "cost_gold": 0,
+          "cost_stone": 0,
+          "time": 8.0,
+          "population": 1
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 25,
+          "current": 25,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 10
+        }
+      },
+      {
+        "type_id": "Attack",
+        "props": {
+          "amount": 1,
+          "target": "foes",
+          "range": 6.0,
+          "width": 12.0,
+          "cooldown": 1.0,
+          "knockback": 0.0,
+          "effect": "sparkles",
+          "stun": 0.0,
+          "windup": 0.0,
+          "combo": 1,
+          "finisher": 1,
+          "shake": 0.0
+        }
+      },
+      {
+        "type_id": "Worker",
+        "props": {
+          "capacity": 10,
+          "gather_rate": 0.8,
+          "build_rate": 1.0,
+          "build_1": "prefabs/3/maison.entity",
+          "build_2": "prefabs/3/ferme.entity",
+          "build_3": "prefabs/3/entrepot.entity",
+          "build_4": "prefabs/3/caserne.entity",
+          "build_5": "prefabs/3/camp_de_tir.entity",
+          "build_6": "prefabs/3/tour.entity"
+        }
+      }
+    ],
+    "children": []
+  }
+}

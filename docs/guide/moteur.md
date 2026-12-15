@@ -123,6 +123,8 @@ fond, et la façon dont elle suit le joueur :
 | Défilement automatique X et Y (px/s) | la vue avance seule à cette vitesse, sans suivre personne, jusqu'au bord de la carte (shoot'em up, voir [Tirs et défilement](#tirs-et-defilement)) ; 0 : elle suit son entité |
 | Vue libre (flèches, bords de l'écran) | la vue ne suit personne : les flèches, le stick, et la souris posée au bord de la fenêtre la déplacent (jeu de stratégie, voir [Stratégie en temps réel](#strategie-en-temps-reel)) |
 | Vitesse de la vue libre | en pixels de l'écran par seconde (480 par défaut) |
+| Minicarte | une petite carte du monde en haut à droite (jeu de stratégie, voir [Carte et brouillard](#carte-et-brouillard)) |
+| Brouillard de guerre | ce que les unités et bâtiments du joueur ne voient pas est caché (voir [Carte et brouillard](#carte-et-brouillard)) |
 
 La vue ne sort jamais de la carte : au bord, elle s'arrête, et repart dès que
 le joueur revient vers le centre. Une carte plus petite que la vue est
@@ -886,6 +888,54 @@ camp. À intervalle régulier (plus souvent en difficile), elle :
 La difficulté change aussi la vitesse de récolte de ses ouvriers (× 0,7 en
 facile, × 1,3 en difficile), la taille et l'heure de ses attaques.
 Événement : `strategy.attack` (camp, unités, cible).
+
+#### Carte et brouillard
+
+Deux cases de la caméra principale :
+
+- **Minicarte** : en haut à droite de l'écran, le monde en petit : le sol,
+  les murs, les gisements (couleur de leur ressource), les unités et les
+  bâtiments (couleur de leur camp), le brouillard et le cadre de la vue. Un
+  clic (ou un glissé) dessus y amène la vue, un clic droit y envoie les
+  unités choisies ;
+- **Brouillard de guerre** : la carte est couverte de cases de 32 px,
+  **noires** tant qu'elles n'ont jamais été vues, **assombries** une fois
+  vues, **claires** à portée de vue d'une unité (**Portée de vue** de
+  l'Unité) ou d'un bâtiment (**Portée de vue** du Bâtiment) du joueur. Dans
+  une case assombrie, on voit le terrain, les gisements et les bâtiments
+  adverses, pas les unités adverses (ni leur barre de vie). Pas de brouillard
+  sur une carte isométrique.
+
+Un script passe par `self.engine.fog` : `visible_at(x, y)`, `shown(entité)`,
+`reveal_all()` (tout révéler, en fin de partie par exemple).
+
+#### Le modèle Stratégie
+
+Le modèle **Stratégie** (module `orvyx.core.rts_template`, `orvyx init
+--template strategy`) crée une partie à deux camps : chacun a un forum
+(il reçoit toutes les ressources et forme des villageois), trois villageois
+et un milicien ; l'adversaire est mené par l'ordinateur (Normal). Les
+villageois construisent maisons, fermes (un bâtiment qui est aussi un
+gisement de nourriture), entrepôt, caserne (miliciens), camp de tir
+(archers) et tour de guet (elle tire, comme le forum). Chaque camp a ses
+modèles d'entités (`prefabs/1/`, `prefabs/2/`) et ses images, à sa couleur.
+La carte est décrite en texte, un caractère par case de 16 px : `.` herbe,
+`~` eau, `T` arbre, `B` buisson de baies, `G` or, `P` pierre, `1` à `4` le
+forum d'un camp. La caméra est en vue libre, avec minicarte et brouillard ;
+le HUD montre les réserves, le menu `victory` s'ouvre quand tous les
+adversaires sont vaincus.
+
+### La démo « Deux Rives »
+
+Orvyx est livré avec une démo de stratégie, dans le dossier
+`orvyx/examples/strategy` du paquet installé : deux cartes faites avec le
+modèle Stratégie, sans script.
+
+- **La Plaine** : un adversaire facile, de l'autre côté d'une grande
+  plaine semée de bosquets et de mines ; à la victoire, le menu propose la
+  carte suivante ;
+- **Les Deux Rives** : une rivière que l'on passe à trois gués, deux
+  adversaires (normal et difficile), qui se battent aussi entre eux.
 
 ### Pièges et points de reprise
 

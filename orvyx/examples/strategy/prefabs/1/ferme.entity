@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "5f56fc2b0a4a4d65a9925d034cf2b9cc",
+    "name": "Farm",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/1/ferme.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 32.0,
+          "height": 32.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Building",
+        "props": {
+          "camp": 1,
+          "cost_food": 0,
+          "cost_wood": 60,
+          "cost_gold": 0,
+          "cost_stone": 0,
+          "time": 10.0,
+          "population": 0,
+          "sight": 128.0,
+          "drop_food": false,
+          "drop_wood": false,
+          "drop_gold": false,
+          "drop_stone": false,
+          "unit_1": "",
+          "unit_2": "",
+          "unit_3": "",
+          "unit_4": "",
+          "size": 32.0
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 100,
+          "current": 100,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 0
+        }
+      },
+      {
+        "type_id": "Deposit",
+        "props": {
+          "resource": "food",
+          "amount": 250,
+          "size": 32.0
+        }
+      }
+    ],
+    "children": []
+  }
+}

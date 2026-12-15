@@ -107,7 +107,7 @@ class ProjectManager(QObject):
             location: dossier où le créer.
             width: largeur de la fenêtre du jeu (px).
             height: hauteur de la fenêtre du jeu (px).
-            template: modèle (``Empty``, ``Platformer``, ``Top-down``, ``Shmup``, ``Tower-defense``, ``Racing``, ``RPG``).
+            template: modèle (``Empty``, ``Platformer``, ``Top-down``, ``Shmup``, ``Tower-defense``, ``Racing``, ``Strategy``, ``RPG``).
             title: titre du jeu.
             author: auteur.
             icon: icône du jeu (chemin dans le projet).

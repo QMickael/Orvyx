@@ -1,0 +1,8191 @@
+{
+  "name": "plaine",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "ffd5403b84874400b5676c9b4f8ecb44",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/plaine.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6f91386004de48aeab5e05b99ccfdd2f",
+      "name": "Tree 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 24.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0fc074ce4d47404593b0bed2ebc6486f",
+      "name": "Tree 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 40.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e2bcf0f1353446869b8bb8c328aecdc0",
+      "name": "Tree 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4a165c9e37974bf69f4b19e1d606f98b",
+      "name": "Tree 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 104.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ce0439ed08a9435590392a82384afe73",
+      "name": "Tree 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5f359e4af98b4a648b413e05990926fa",
+      "name": "Tree 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 168.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cf43fcff85934c83a66c5f1dd1eaeea1",
+      "name": "Tree 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1af47ff3ba8a48db82631d786c7c0d19",
+      "name": "Tree 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 200.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5bea374d898b46eb9f823f55a46e63a1",
+      "name": "Tree 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 216.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f2aee0f7254c462c9d9b33634055354d",
+      "name": "Tree 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2833e080791c45e99d5a80ae0c467405",
+      "name": "Tree 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ea0542b5c2d142588340291ffbe23922",
+      "name": "Tree 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "38dd10f0871d4fb3acbad4fa21a4a3fa",
+      "name": "Tree 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cc1ecc3cb67a48c4a383a7e33dd26a76",
+      "name": "Tree 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "724f0db3f6ef42d28e08bceebd94ed1f",
+      "name": "Tree 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 360.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "51e395ac6df24074a416378fd7db112e",
+      "name": "Tree 16",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 392.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "df3b7b4474824a218ccd363f1876fa4f",
+      "name": "Tree 17",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 408.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "566556ec7be54c55a626a163acd1a249",
+      "name": "Tree 18",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 440.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a73a2e1ddd7c4eb98cb2ae42a290d65c",
+      "name": "Tree 19",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 456.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ce0860df751741448fc61cb9c73c5ca3",
+      "name": "Tree 20",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 536.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6feb5826598548fc9fb0fc0c0492b1bf",
+      "name": "Tree 21",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d8bec87900cc45e49dc3265a15a2701d",
+      "name": "Tree 22",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9677f3eb7475490ba1a266636c595084",
+      "name": "Tree 23",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ccbf319fa16b4b00a290fa815881b1e1",
+      "name": "Tree 24",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e7f1defbfe5e4842bccbf8066aebbf4f",
+      "name": "Tree 25",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f62817aa9748494795ee8d513b47ba0c",
+      "name": "Tree 26",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "eee167f5ac644fa79df20990e2ef9ee7",
+      "name": "Tree 27",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 648.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "904af4cc2a264fcd896c91fb764bb48a",
+      "name": "Tree 28",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 664.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "50c23406705d465082da2dbea7c99827",
+      "name": "Tree 29",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9f286f58eb094ab0876cb8935b49a58e",
+      "name": "Tree 30",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 760.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fd2fb26882bd4b90a106b208d8e1c286",
+      "name": "Tree 31",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 776.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2c20a6c4048343d088e67be9a92a214b",
+      "name": "Tree 32",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8ec9b4913d82435e90acd9928e808602",
+      "name": "Tree 33",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 808.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4ed2e6b7896f4672a5bd3bb0ae397d17",
+      "name": "Tree 34",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 824.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "470317c784184c498d10e2bcf916707f",
+      "name": "Tree 35",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 856.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "73b09e6a06e644aaa88f381516b25592",
+      "name": "Tree 36",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 872.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dffbdafad6de4ac2a2401d08d40ba3bc",
+      "name": "Tree 37",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 888.0,
+            "y": 8.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "96c4d4236559411681986eca23c633f9",
+      "name": "Gold 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 376.0,
+            "y": 56.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "390c49d983f1443e95bf22999681b50f",
+      "name": "Tree 38",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 456.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3c03c81f6deb4ef5a36e4e38e93d572f",
+      "name": "Tree 39",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 472.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "134162d5a3a04d2ebcc4af7d3fca3a51",
+      "name": "Gold 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2450abca87ce4c2da5878620cf92cb98",
+      "name": "Gold 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 376.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6e3aebe874b64581837a08f6985b76cb",
+      "name": "Tree 40",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 456.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a777c357287041eda36d3bc6668e1d72",
+      "name": "Tree 41",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bb11310ed8764df182bf39b1f5f5d2a1",
+      "name": "Tree 42",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8c418e2872a24148aa9784df1762f99c",
+      "name": "Tree 43",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "91f59f29a7eb4f4097313fd681bf007b",
+      "name": "Tree 44",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 440.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "49cfb3732a134d9bb9a33bc6c8d15d29",
+      "name": "Tree 45",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 456.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "17e0be71ad6a45958ae1d614221f7192",
+      "name": "Tree 46",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f7b7a730a50a4f20b7ed16ef1dba2c59",
+      "name": "Tree 47",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ee1228556dbe47c5a52953ef4dc11f9f",
+      "name": "Tree 48",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bdbdb6782ac64677b69702a01292b9f2",
+      "name": "Tree 49",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 504.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5958491509f84e1db96e9609594dcc4c",
+      "name": "Tree 50",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e424d77ba2f64204bebea3d74e908b98",
+      "name": "Tree 51",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "110461b7cc9f4eabb9cf828af6b14cc8",
+      "name": "Tree 52",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "23df3a1e64d641bcb68796789b7d1fe4",
+      "name": "Tree 53",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6657e9ade9c54afaa69f3236ea3b9b45",
+      "name": "Tree 54",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f6ba103f3fb945ababe022d1072e6ac5",
+      "name": "Stone 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 168.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2e1e2b5a003e40409433f895964043b4",
+      "name": "Tree 55",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4350a6015f664dcbabbb9fc7e1be601f",
+      "name": "Tree 56",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7a38ef209478402facbeafddd9db1b58",
+      "name": "Tree 57",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "961e299eb66f45c6b5bdf5d9307c9c8d",
+      "name": "Stone 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "845eca821a324bc5ba37c2750baa44c6",
+      "name": "Tree 58",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 200.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "235d2ace995240c6a57dc2ed77cae739",
+      "name": "Stone 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 200.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "358a83fba435401b8a1a944242d45289",
+      "name": "Tree 59",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 200.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ea0dd8e16a514d43b2842a0050dbb1cd",
+      "name": "Tree 60",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6cf41c3af3f847f9b0ab8dc3cb796d82",
+      "name": "Tree 61",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4aff3a4be3464a6d8a1e0a5e01184656",
+      "name": "Tree 62",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c701676016ab46d399f6f6d13cc19664",
+      "name": "Tree 63",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c8e5a1ba1fb6488fa93521e67c536ae3",
+      "name": "Tree 64",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3f648796987b44d795a85abdac99ef81",
+      "name": "Tree 65",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a0ae2a3950a64c1f9984b149b7e256db",
+      "name": "Tree 66",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "59207b2e764848a89085248fbadece60",
+      "name": "Tree 67",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "234c133108de4801bbd4ea34b1ddb180",
+      "name": "Tree 68",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6b7ed41226f940449fb2e549e30a4bc1",
+      "name": "Tree 69",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 216.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "567a28223c0b41b694b2aa32f720f233",
+      "name": "Berry bush 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 232.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/baies.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "food",
+            "amount": 150,
+            "size": 12.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e07ea2aa3b734ca9812bf61af6b5cfd7",
+      "name": "Tree 70",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 232.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b387786153bc4de795029a74bdd00557",
+      "name": "Tree 71",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 232.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2a08e8365e8e4149ab04092bb4a8c263",
+      "name": "Tree 72",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 648.0,
+            "y": 232.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8200e95526f749c5a8bc62585c866192",
+      "name": "Berry bush 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/baies.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "food",
+            "amount": 150,
+            "size": 12.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "17246357e1a843c184dfa65e6d8105a4",
+      "name": "Gold 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 232.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b15ad0e50e9b4211a1fe4664aa224e29",
+      "name": "Gold 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4005da5714b3463f876299bc2ec9906e",
+      "name": "Tree 73",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7036dc0782d94f2c8bda80ed65048988",
+      "name": "Tree 74",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "25204219ebdb4e18a3dfd705cecd9431",
+      "name": "Tree 75",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 760.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f439d7cf8fe3427b8ff2a04833cd0c14",
+      "name": "Tree 76",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 776.0,
+            "y": 248.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dadef34b0c464b7f8ae3b1e9b45bf83e",
+      "name": "Stone 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 104.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8ba723da62344435be2e8fd1be1669a8",
+      "name": "Tree 77",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "57a2a62a42144af381f27c1d8eb8773e",
+      "name": "Gold 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "23bd7d24209346e4b6e2bd71b9f1eab4",
+      "name": "Tree 78",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "518d43abfbab44a8826e180760fc65ba",
+      "name": "Tree 79",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ff190cc9cc2a4a7993b8a834922fd476",
+      "name": "Tree 80",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 776.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "93a46c1ae9954814b3ddb88177cf49e0",
+      "name": "Stone 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 264.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6d49ff9452e64e898e3b1d923e127ae7",
+      "name": "Tree 81",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 232.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3d3b7f954a3248c88738b83a1b051b58",
+      "name": "Tree 82",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "78e26c3290b9471a94b39bface74dedf",
+      "name": "Gold 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6bd9dd2fe5fc4ae2839f80a0c54a3062",
+      "name": "Gold 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cbe664ad11874498aff64d4e7b08fb1c",
+      "name": "Tree 83",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 360.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cf5f855e817a4c55b32806fb5ab4f737",
+      "name": "Gold 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fac507db18274f6a90b3ed137eaadbad",
+      "name": "Stone 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "98eb87ed97d24218a76c7e1457b8609f",
+      "name": "Stone 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "db7849caf18040c2a4b7be2d6e779ebe",
+      "name": "Stone 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 120.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9d724ae5811d439ca6f819b9623e7369",
+      "name": "Tree 84",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 328.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a462cf286b964b798b5421057e652141",
+      "name": "Tree 85",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 360.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "598111ee27d8496e82277a9342985ff3",
+      "name": "Gold 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "497f958ff4844dec84ba0d924755f180",
+      "name": "Stone 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 760.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2482bdc1628a41c199f18f1febc239e5",
+      "name": "Tree 86",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 264.0,
+            "y": 312.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "80bb66e179304e318901c0f3133822b3",
+      "name": "Tree 87",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 392.0,
+            "y": 312.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "26305f532a214dc080bf6cbb04f47133",
+      "name": "Gold 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 312.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/or.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "gold",
+            "amount": 800,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fe4be7315af44bbf911ee08223f3c929",
+      "name": "Tree 88",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "193cce3054a7438cbbbeee6e2479882a",
+      "name": "Berry bush 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/baies.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "food",
+            "amount": 150,
+            "size": 12.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b7426eccf23740d6891526474f2d4846",
+      "name": "Tree 89",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 776.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3d88ac69dd144d2cb2a6dc951795cb8f",
+      "name": "Tree 90",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "105894f91dda4b44b15b1b92abf604b1",
+      "name": "Tree 91",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 328.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4c7e89c768eb45d0bca745919d618d4c",
+      "name": "Tree 92",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e0e561314fa84e32bf0b86bb1e743907",
+      "name": "Tree 93",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 360.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "43930e0fb4aa4867a02eefd0e7a91ad6",
+      "name": "Tree 94",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 392.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4b5b61b1e1444a89b1848f94cfab95a0",
+      "name": "Berry bush 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/baies.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "food",
+            "amount": 150,
+            "size": 12.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c30a25778c824fb4b4e08b8ea464d83e",
+      "name": "Tree 95",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6f3cc5dc3cad4085ad9773dbd0d9cbc7",
+      "name": "Tree 96",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 760.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "62f30dc569384cd3bc04bddf2ce6f363",
+      "name": "Tree 97",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "df7229bac25a4c6d922e82e43f5e661b",
+      "name": "Tree 98",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3982d7979ba143cbb13bfb3d2cae7296",
+      "name": "Tree 99",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6b8c82440ad14a4c94054b8ae733497b",
+      "name": "Tree 100",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 360.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0502d85f0a2541b0adad6fec938dacc1",
+      "name": "Tree 101",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 376.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b751478be22f4e76b66f22df4940b984",
+      "name": "Tree 102",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 376.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bad98ee0ceeb4cb4bda40f6c8771e14c",
+      "name": "Tree 103",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 616.0,
+            "y": 376.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ca50cf4dac1f4d6daaa0a647cab30b97",
+      "name": "Tree 104",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6eb0e1f9e7564f199fc91ac59571a8e0",
+      "name": "Tree 105",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4e975190fbda423ca85bb9cad1d5bd11",
+      "name": "Tree 106",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 408.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d1aa112f2cc546ae87949be8d04da86a",
+      "name": "Tree 107",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 408.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "24849a894c044a128688f903dbd22575",
+      "name": "Tree 108",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 408.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2f987cae71ba42c88b3b8fe92d8c3d27",
+      "name": "Tree 109",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 408.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e592b39ca41f4a5b94089f75386b46c2",
+      "name": "Tree 110",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 424.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0064ad86ed624ba19a0439d3e1e432cf",
+      "name": "Tree 111",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 424.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ee41cdf02f7c4eaeb2b91d9512a79dc2",
+      "name": "Tree 112",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 584.0,
+            "y": 424.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0f7dcf22e74c40e8b6843b7da12ca509",
+      "name": "Tree 113",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 424.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f1e609846a6549a6bdfb2d8b846eea9a",
+      "name": "Tree 114",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 424.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "85f1cd409b0743d0b6e067a0c9398088",
+      "name": "Stone 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 440.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5f8a6fb1444949e9b36b08a8d567dd32",
+      "name": "Stone 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 328.0,
+            "y": 440.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "90e781074c474c01bef7720188a9a9de",
+      "name": "Tree 115",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 440.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "debb164c8c714ff99b4bab460433a7d8",
+      "name": "Tree 116",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 440.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3a572413b49644b4af8f2b487d9fc283",
+      "name": "Stone 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 328.0,
+            "y": 456.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/pierre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "stone",
+            "amount": 400,
+            "size": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "622730416c514bbaaf131b5e04282f8e",
+      "name": "Tree 117",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 472.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e81704cf1352405fb7616722180967c3",
+      "name": "Tree 118",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 488.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a62c15c9ba3245d080d4ee736197e1d9",
+      "name": "Tree 119",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 488.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ccda1bdea9c2457797649b0f63214a57",
+      "name": "Tree 120",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 504.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4b0e58069d614a8584e21ee41f9cbbcd",
+      "name": "Tree 121",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 168.0,
+            "y": 504.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bec457a5f20548c99f459b01aa213bde",
+      "name": "Tree 122",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 504.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bdcaeea80d374e12a354a3d7ebdbb9ae",
+      "name": "Tree 123",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 200.0,
+            "y": 504.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "24348d1d72994379a0a087d9525eae29",
+      "name": "Tree 124",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 520.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "71363e0cbb5a45f5af0ad586df0b5408",
+      "name": "Tree 125",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 520.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "448efb11da3046d8bdd7609a7550d55f",
+      "name": "Tree 126",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 152.0,
+            "y": 536.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "06f549cab0434d0994b2e6f946ea1258",
+      "name": "Tree 127",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 24.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d710c0d90b264907b1bf253b6b259ffb",
+      "name": "Tree 128",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 72.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0dcfb17804a04dcb88face6ec337f23c",
+      "name": "Tree 129",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 104.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ebd30afe2cbb463a9c51f89028ecdbaf",
+      "name": "Tree 130",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 120.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "568d0baa90e7497891d8fd8711f4e66b",
+      "name": "Tree 131",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 152.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "815a93a2ae9a4566a2931163f4a2ccf1",
+      "name": "Tree 132",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 168.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "50c0e506a5624f708232be6806011d2b",
+      "name": "Tree 133",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3d03d344a3034d54ba6996a3671b8d2f",
+      "name": "Tree 134",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 216.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "39aaa4ae935f472093264b4bdaa8829a",
+      "name": "Tree 135",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e8e48e110cfd4534a139a7933757a78c",
+      "name": "Tree 136",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b647d41bf6bb420da6666157b8693185",
+      "name": "Tree 137",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 328.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b8923ea6220f49eb8f59249c9082ee38",
+      "name": "Tree 138",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4c672238ccd94c76b3caf0261f7a3112",
+      "name": "Tree 139",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 360.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b8fc596a7b7b43bf9a9a97051ee9185a",
+      "name": "Tree 140",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 376.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7df172ce81504512b44e2c3e472787fe",
+      "name": "Tree 141",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 392.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "93fdc8812a67422bae4a72bbb033d18e",
+      "name": "Tree 142",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 440.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "903838fdf7e149758cdac147ae970389",
+      "name": "Tree 143",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 456.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b11a6fab74ef49669a8c60471a5551fe",
+      "name": "Tree 144",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 472.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4dce3fbfb2ff4919b3432313595be571",
+      "name": "Tree 145",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 488.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c0b385a7a3a545f9aa5bf330987c1f98",
+      "name": "Tree 146",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 504.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "eb3969316a9246c59fbc425f7fcbca19",
+      "name": "Tree 147",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 536.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c86d2cefe7b84d0eb408e26f69ea3c30",
+      "name": "Tree 148",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a21f551f9fca47279776673a78429e4d",
+      "name": "Tree 149",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cc622d22fab84e61811536a419dbfca3",
+      "name": "Tree 150",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e0e85e49cd4141a089b3031f3adacc19",
+      "name": "Tree 151",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 664.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d783919d23b84b1b91c0915022dcc912",
+      "name": "Tree 152",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 680.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0d5c99dcdbd747c582fcf03d96c11edf",
+      "name": "Tree 153",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "240b19af9d954cce9f47bb37ccc4f01a",
+      "name": "Tree 154",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "126a2dd025b545a28c412346beec13e3",
+      "name": "Tree 155",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 760.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1410a72ee0a34364bc03b92b256dd7d4",
+      "name": "Tree 156",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 808.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cccf53668f194af3b628f4da5253e852",
+      "name": "Tree 157",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 824.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "97c4845fb25c43fba69ef9474658d9db",
+      "name": "Tree 158",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 840.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8278b639465f4bfa98e3dfd655bd187b",
+      "name": "Tree 159",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 856.0,
+            "y": 568.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/arbre.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Deposit",
+          "props": {
+            "resource": "wood",
+            "amount": 100,
+            "size": 14.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "38f5129ce470447684390475de242ab6",
+      "name": "Camp 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Camp",
+          "props": {
+            "camp": 1,
+            "food": 200,
+            "wood": 200,
+            "gold": 100,
+            "stone": 150,
+            "max_population": 75,
+            "ai": "none",
+            "workers": 12,
+            "army": 6,
+            "first_attack": 180.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "731ca520bd0a4a719768b8c71de02a15",
+      "name": "Town center 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 144.0,
+            "y": 144.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/1/forum.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 48.0,
+            "height": 48.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Building",
+          "props": {
+            "camp": 1,
+            "cost_food": 0,
+            "cost_wood": 275,
+            "cost_gold": 0,
+            "cost_stone": 100,
+            "time": 60.0,
+            "population": 5,
+            "sight": 192.0,
+            "drop_food": true,
+            "drop_wood": true,
+            "drop_gold": true,
+            "drop_stone": true,
+            "unit_1": "prefabs/1/villageois.entity",
+            "unit_2": "",
+            "unit_3": "",
+            "unit_4": "",
+            "size": 32.0
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 600,
+            "current": 600,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 0
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "foes",
+            "amount": 3,
+            "bullet": "assets/sprites/fleche.png",
+            "color": "#ffe066",
+            "size": 3.0,
+            "speed": 220.0,
+            "direction": 180.0,
+            "aim": true,
+            "range": 120.0,
+            "priority": "nearest",
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 2.0,
+            "delay": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 0.8,
+            "walls": false,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1cfd1f6f18c64cd8bbc3abb1b2657165",
+      "name": "Villager 1.1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 124.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/1/villageois.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 1,
+            "speed": 45.0,
+            "sight": 100.0,
+            "size": 12.0,
+            "cost_food": 50,
+            "cost_wood": 0,
+            "cost_gold": 0,
+            "cost_stone": 0,
+            "time": 8.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 25,
+            "current": 25,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 0
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "foes",
+            "range": 6.0,
+            "width": 12.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Worker",
+          "props": {
+            "capacity": 10,
+            "gather_rate": 0.8,
+            "build_rate": 1.0,
+            "build_1": "prefabs/1/maison.entity",
+            "build_2": "prefabs/1/ferme.entity",
+            "build_3": "prefabs/1/entrepot.entity",
+            "build_4": "prefabs/1/caserne.entity",
+            "build_5": "prefabs/1/camp_de_tir.entity",
+            "build_6": "prefabs/1/tour.entity"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "53238d98b7f642e9999a6318802383d0",
+      "name": "Villager 1.2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 144.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/1/villageois.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 1,
+            "speed": 45.0,
+            "sight": 100.0,
+            "size": 12.0,
+            "cost_food": 50,
+            "cost_wood": 0,
+            "cost_gold": 0,
+            "cost_stone": 0,
+            "time": 8.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 25,
+            "current": 25,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 0
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "foes",
+            "range": 6.0,
+            "width": 12.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Worker",
+          "props": {
+            "capacity": 10,
+            "gather_rate": 0.8,
+            "build_rate": 1.0,
+            "build_1": "prefabs/1/maison.entity",
+            "build_2": "prefabs/1/ferme.entity",
+            "build_3": "prefabs/1/entrepot.entity",
+            "build_4": "prefabs/1/caserne.entity",
+            "build_5": "prefabs/1/camp_de_tir.entity",
+            "build_6": "prefabs/1/tour.entity"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "27f88c0d11544c119e0aa2855fd0ca2d",
+      "name": "Villager 1.3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 164.0,
+            "y": 184.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/1/villageois.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 1,
+            "speed": 45.0,
+            "sight": 100.0,
+            "size": 12.0,
+            "cost_food": 50,
+            "cost_wood": 0,
+            "cost_gold": 0,
+            "cost_stone": 0,
+            "time": 8.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 25,
+            "current": 25,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 0
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "foes",
+            "range": 6.0,
+            "width": 12.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Worker",
+          "props": {
+            "capacity": 10,
+            "gather_rate": 0.8,
+            "build_rate": 1.0,
+            "build_1": "prefabs/1/maison.entity",
+            "build_2": "prefabs/1/ferme.entity",
+            "build_3": "prefabs/1/entrepot.entity",
+            "build_4": "prefabs/1/caserne.entity",
+            "build_5": "prefabs/1/camp_de_tir.entity",
+            "build_6": "prefabs/1/tour.entity"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e33a66de791a409d8d7e39738688cff1",
+      "name": "Militia 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 164.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/1/milicien.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 1,
+            "speed": 40.0,
+            "sight": 110.0,
+            "size": 12.0,
+            "cost_food": 60,
+            "cost_wood": 0,
+            "cost_gold": 20,
+            "cost_stone": 0,
+            "time": 10.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 60,
+            "current": 60,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 0
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 6,
+            "target": "foes",
+            "range": 8.0,
+            "width": 14.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3b8f3f4bf9ef40bb88ae13948dacfc6b",
+      "name": "Camp 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Camp",
+          "props": {
+            "camp": 2,
+            "food": 200,
+            "wood": 200,
+            "gold": 100,
+            "stone": 150,
+            "max_population": 75,
+            "ai": "easy",
+            "workers": 12,
+            "army": 6,
+            "first_attack": 180.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "51bf2fc72e7648d6a6b6c4b8bb484edb",
+      "name": "Town center 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 752.0,
+            "y": 432.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/2/forum.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 48.0,
+            "height": 48.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Building",
+          "props": {
+            "camp": 2,
+            "cost_food": 0,
+            "cost_wood": 275,
+            "cost_gold": 0,
+            "cost_stone": 100,
+            "time": 60.0,
+            "population": 5,
+            "sight": 192.0,
+            "drop_food": true,
+            "drop_wood": true,
+            "drop_gold": true,
+            "drop_stone": true,
+            "unit_1": "prefabs/2/villageois.entity",
+            "unit_2": "",
+            "unit_3": "",
+            "unit_4": "",
+            "size": 32.0
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 600,
+            "current": 600,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 50
+          }
+        },
+        {
+          "type_id": "Shooter",
+          "props": {
+            "fire": "auto",
+            "target": "foes",
+            "amount": 3,
+            "bullet": "assets/sprites/fleche.png",
+            "color": "#ffe066",
+            "size": 3.0,
+            "speed": 220.0,
+            "direction": 180.0,
+            "aim": true,
+            "range": 120.0,
+            "priority": "nearest",
+            "count": 1,
+            "spread": 15.0,
+            "spin": 0.0,
+            "cooldown": 2.0,
+            "delay": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "life": 0.8,
+            "walls": false,
+            "effect": "sparkles",
+            "sound": ""
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "82d4ce7b21e34426b5e17ace23d89af1",
+      "name": "Villager 2.1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 732.0,
+            "y": 472.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/2/villageois.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 2,
+            "speed": 45.0,
+            "sight": 100.0,
+            "size": 12.0,
+            "cost_food": 50,
+            "cost_wood": 0,
+            "cost_gold": 0,
+            "cost_stone": 0,
+            "time": 8.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 25,
+            "current": 25,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 10
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "foes",
+            "range": 6.0,
+            "width": 12.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Worker",
+          "props": {
+            "capacity": 10,
+            "gather_rate": 0.8,
+            "build_rate": 1.0,
+            "build_1": "prefabs/2/maison.entity",
+            "build_2": "prefabs/2/ferme.entity",
+            "build_3": "prefabs/2/entrepot.entity",
+            "build_4": "prefabs/2/caserne.entity",
+            "build_5": "prefabs/2/camp_de_tir.entity",
+            "build_6": "prefabs/2/tour.entity"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3a05b00aec584a4ca725177fb486e761",
+      "name": "Villager 2.2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 752.0,
+            "y": 472.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/2/villageois.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 2,
+            "speed": 45.0,
+            "sight": 100.0,
+            "size": 12.0,
+            "cost_food": 50,
+            "cost_wood": 0,
+            "cost_gold": 0,
+            "cost_stone": 0,
+            "time": 8.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 25,
+            "current": 25,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 10
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "foes",
+            "range": 6.0,
+            "width": 12.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Worker",
+          "props": {
+            "capacity": 10,
+            "gather_rate": 0.8,
+            "build_rate": 1.0,
+            "build_1": "prefabs/2/maison.entity",
+            "build_2": "prefabs/2/ferme.entity",
+            "build_3": "prefabs/2/entrepot.entity",
+            "build_4": "prefabs/2/caserne.entity",
+            "build_5": "prefabs/2/camp_de_tir.entity",
+            "build_6": "prefabs/2/tour.entity"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a88a90fded3348679ab5d583df8194c6",
+      "name": "Villager 2.3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 772.0,
+            "y": 472.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/2/villageois.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 2,
+            "speed": 45.0,
+            "sight": 100.0,
+            "size": 12.0,
+            "cost_food": 50,
+            "cost_wood": 0,
+            "cost_gold": 0,
+            "cost_stone": 0,
+            "time": 8.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 25,
+            "current": 25,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 10
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 1,
+            "target": "foes",
+            "range": 6.0,
+            "width": 12.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        },
+        {
+          "type_id": "Worker",
+          "props": {
+            "capacity": 10,
+            "gather_rate": 0.8,
+            "build_rate": 1.0,
+            "build_1": "prefabs/2/maison.entity",
+            "build_2": "prefabs/2/ferme.entity",
+            "build_3": "prefabs/2/entrepot.entity",
+            "build_4": "prefabs/2/caserne.entity",
+            "build_5": "prefabs/2/camp_de_tir.entity",
+            "build_6": "prefabs/2/tour.entity"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dc0b915e573b487391fe1be80f214508",
+      "name": "Militia 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 452.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/2/milicien.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "BoxCollider",
+          "props": {
+            "width": 10.0,
+            "height": 12.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": true
+          }
+        },
+        {
+          "type_id": "Unit",
+          "props": {
+            "camp": 2,
+            "speed": 40.0,
+            "sight": 110.0,
+            "size": 12.0,
+            "cost_food": 60,
+            "cost_wood": 0,
+            "cost_gold": 20,
+            "cost_stone": 0,
+            "time": 10.0,
+            "population": 1
+          }
+        },
+        {
+          "type_id": "Health",
+          "props": {
+            "maximum": 60,
+            "current": 60,
+            "invulnerable": 0.0,
+            "blink": false,
+            "steady": false,
+            "death_effect": "dust",
+            "on_death": [],
+            "remove": true,
+            "points": 10
+          }
+        },
+        {
+          "type_id": "Attack",
+          "props": {
+            "amount": 6,
+            "target": "foes",
+            "range": 8.0,
+            "width": 14.0,
+            "cooldown": 1.0,
+            "knockback": 0.0,
+            "effect": "sparkles",
+            "stun": 0.0,
+            "windup": 0.0,
+            "combo": 1,
+            "finisher": 1,
+            "shake": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c383954e27834e8fa6c3eabc80b6c2ca",
+      "name": "Camera",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 144,
+            "y": 144,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Camera",
+          "props": {
+            "zoom": 2.0,
+            "is_main": true,
+            "bg_color": "#3c6a35",
+            "smoothing": 0.0,
+            "dead_zone_width": 0.0,
+            "dead_zone_height": 0.0,
+            "hit_shake": 3.0,
+            "scroll_x": 0.0,
+            "scroll_y": 0.0,
+            "on_scroll_end": [],
+            "free": true,
+            "pan_speed": 480.0,
+            "minimap": true,
+            "fog": true
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

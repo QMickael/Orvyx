@@ -1,0 +1,8 @@
+{
+  "language": "English",
+  "texts": {
+    "hud.stocks": "Food {nourriture}   Wood {bois}   Gold {or}   Stone {pierre}   Population {population}/{population_max}",
+    "victory.title": "Victory!",
+    "victory.next": "Next map"
+  }
+}

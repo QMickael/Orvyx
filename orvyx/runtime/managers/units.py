@@ -834,10 +834,11 @@ class UnitManager(Manager):
         scene = self.engine.scene
         shown: set[str] = set()
         chosen = {e.uid for e in self.selection}
+        fog = getattr(self.engine, "fog", None)
         if health is not None and scene is not None:
             for entity in scene.all_entities():
-                if not camps.camp_of(entity):
-                    continue
+                if not camps.camp_of(entity) or (fog is not None and not fog.shown(entity)):
+                    continue                     # (pas de barre dans le brouillard)
                 life = health.health(entity)
                 if life is None or life[0] <= 0 or (life[0] >= life[1] and entity.uid not in chosen):
                     continue

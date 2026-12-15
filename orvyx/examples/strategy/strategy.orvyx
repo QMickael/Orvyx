@@ -1,0 +1,38 @@
+{
+  "name": "strategy",
+  "title": "Deux Rives",
+  "author": "Orvyx",
+  "version": "1.0",
+  "template": "Strategy",
+  "icon": "",
+  "engine": {
+    "width": 960,
+    "height": 540,
+    "fps": 60,
+    "fullscreen": false,
+    "render_mode": "nearest",
+    "gravity": false,
+    "view": "orthogonal",
+    "transition": {
+      "duration": 0.3,
+      "color": "#000000"
+    },
+    "title_screen": true
+  },
+  "i18n": {
+    "default": "fr",
+    "languages": [
+      "fr",
+      "en"
+    ]
+  },
+  "scenes": [
+    "scenes/plaine.scene",
+    "scenes/rives.scene"
+  ],
+  "assets": {
+    "sprites": [],
+    "tilemaps": [],
+    "sounds": []
+  }
+}

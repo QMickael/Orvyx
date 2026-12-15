@@ -5,7 +5,7 @@ import sys
 from orvyx.core.project import TEMPLATES, create_project
 
 # Nom en ligne de commande → nom de template du projet
-CLI_TEMPLATES = {t.lower(): t for t in TEMPLATES}   # empty, platformer, top-down, shmup, tower-defense, racing, rpg
+CLI_TEMPLATES = {t.lower(): t for t in TEMPLATES}   # empty, platformer, top-down, shmup, tower-defense, racing, strategy, rpg
 CLI_TEMPLATES["blank"] = "Empty"                     # ancien nom, conservé
 
 
