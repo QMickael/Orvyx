@@ -652,6 +652,11 @@ def _race(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.race.start()
 
 
+def _rumble(runner: ActionRunner, a: dict, c: Context) -> bool:
+    runner.engine.input.rumble(float(a.get("strength", 1.0)), float(a.get("duration", 0.5)))
+    return True                    # sans manette : rien, mais ce n'est pas une erreur
+
+
 def _wave(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.spawns.next_wave()
 
@@ -705,7 +710,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "new_game": _new_game, "continue": _continue, "damage": _damage, "heal": _heal,
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
     "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
-    "spawn": _spawn, "spawner": _spawner, "wave": _wave, "race": _race,
+    "spawn": _spawn, "spawner": _spawner, "wave": _wave, "race": _race, "rumble": _rumble,
     "build": _build, "upgrade_tower": _upgrade_tower, "sell_tower": _sell_tower,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
@@ -775,6 +780,7 @@ def _check_health_below(runner: ActionRunner, cond: dict, c: Context) -> bool:
 _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "scene": _check_scene, "in_zone": _check_in_zone, "saved": _check_saved,
     "title_screen": _check_title_screen, "languages": _check_languages,
+    "controller": lambda runner, cond, c: bool(runner.engine.input.controllers),
     "player_near": _check_player_near, "player_far": _check_player_far,
     "health_below": _check_health_below,
     "waves_done": lambda runner, cond, c: runner.engine.spawns.all_waves_done(),

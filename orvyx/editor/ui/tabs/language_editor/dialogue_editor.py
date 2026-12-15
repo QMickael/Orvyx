@@ -92,6 +92,7 @@ ACTION_LABELS = {
     "spawner": QT_TRANSLATE_NOOP("LangEd", "Start or stop a spawner"),
     "wave": QT_TRANSLATE_NOOP("LangEd", "Start the next wave"),
     "race": QT_TRANSLATE_NOOP("LangEd", "Start or stop the race"),
+    "rumble": QT_TRANSLATE_NOOP("LangEd", "Make the gamepad vibrate"),
     "build": QT_TRANSLATE_NOOP("LangEd", "Build a tower"),
     "upgrade_tower": QT_TRANSLATE_NOOP("LangEd", "Upgrade a tower"),
     "sell_tower": QT_TRANSLATE_NOOP("LangEd", "Sell a tower"),

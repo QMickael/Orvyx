@@ -75,11 +75,11 @@ def test_document_d_un_menu(tmp_path):
 def test_ordre_de_navigation(tmp_path):
     doc = MenuDocument.open(_projet(tmp_path), "options")
     nav = doc.navigation()
-    assert nav == [1, 2, 3, 4, 5, 6]
-    doc.move_in_navigation(6, -5)                          # « Retour » en premier
-    assert doc.navigation() == [6, 1, 2, 3, 4, 5]
-    assert [doc.elements[i].get("order") for i in (6, 1, 2)] == [1, 2, 3]
-    doc.move_in_navigation(6, 5)                           # à sa place : plus de « order »
+    assert nav == [1, 2, 3, 4, 5, 6, 7]
+    doc.move_in_navigation(7, -6)                          # « Retour » en premier
+    assert doc.navigation() == [7, 1, 2, 3, 4, 5, 6]
+    assert [doc.elements[i].get("order") for i in (7, 1, 2)] == [1, 2, 3]
+    doc.move_in_navigation(7, 6)                           # à sa place : plus de « order »
     assert doc.navigation() == nav and all("order" not in e for e in doc.elements)
 
 

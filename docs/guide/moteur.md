@@ -1101,6 +1101,29 @@ au jeu.
 **Commandes par défaut** rend celles du jeu. Ses choix sont gardés dans ses
 réglages (voir plus bas), avec la langue et les volumes.
 
+Quand une manette est branchée, chaque ligne montre aussi ses boutons
+(« Attaque : J, C · X ») ; valider la ligne à la manette, puis appuyer sur
+le nouveau bouton (Start annule). Choisir un bouton pour une direction
+(`move_up`…) garde le stick et la croix.
+
+### Manette
+
+- Une manette **branchée pendant le jeu** est reconnue tout de suite ; une
+  manette **débranchée** pendant la partie ouvre la pause (événements
+  `input.pad_connected` et `input.pad_disconnected`).
+- **Conduite** : les gâchettes sont dosées, la droite accélère et la gauche
+  freine, en plus du stick et des touches.
+- **Vibrations** : la manette vibre un peu quand le joueur est touché ;
+  l'action `rumble` (`strength` de 0 à 1, `duration` en secondes) la fait
+  vibrer quand on veut (un coffre qui s'ouvre, une explosion). Le joueur les
+  coupe dans **Options → Vibrations**, case qui n'apparaît qu'avec une
+  manette branchée (test `controller`) ; son choix est gardé dans ses
+  réglages.
+- **Entités cliquables** : quand la scène n'a pas de joueur à diriger (un
+  tower defense), les directions passent d'une entité cliquable à la plus
+  proche dans cette direction, encadrée en jaune, et `confirm` la clique.
+  Bouger la souris retire le cadre. Les flèches du clavier font de même.
+
 La [vérification du projet](editeur.md#verifier-le-projet) signale une
 touche, un bouton ou un axe inconnu (erreur), une touche liée à plusieurs
 actions du jeu, et un script qui lit une action que le jeu ne définit pas
@@ -1469,6 +1492,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `upgrade_tower` | `entity` (`self` par défaut) | améliore une tour construite, en payant l'amélioration |
 | `sell_tower` | `entity` (`self` par défaut) | vend une tour construite : une part de son prix revient |
 | `race` | `run` (`true` par défaut, ou `false`) | fait partir la [course](#tours-de-piste) (chronos à zéro) ou l'arrête |
+| `rumble` | `strength` (0 à 1, 1 par défaut), `duration` (secondes, 0,5 par défaut) | fait vibrer la [manette](#manette), sauf si le joueur a coupé les vibrations |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.
@@ -1494,7 +1518,8 @@ ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
 `{"check": "player_near", "distance": 40}` (le joueur est à moins de 40 pixels
 de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`,
 `{"check": "waves_done"}` (la dernière vague est finie),
-`{"check": "race_finished"}` (le joueur a passé l'arrivée).
+`{"check": "race_finished"}` (le joueur a passé l'arrivée),
+`{"check": "controller"}` (une manette est branchée).
 Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
 `event` (`event`), voir [États et transitions](#etats-et-transitions).
 

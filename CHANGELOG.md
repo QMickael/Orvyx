@@ -41,6 +41,11 @@ sur TestPyPI.
   compte à rebours au départ, adversaires (composant Pilote de course),
   place du joueur ; modèle de projet « Course » (`orvyx init --template
   racing`) et démo « Grand Prix ».
+- **Manette** : branchée ou débranchée en jeu (pause), gâchettes dosées pour
+  la conduite, vibrations (quand le joueur est touché, action `rumble`, case
+  dans les options, test `controller`), boutons montrés et changés dans
+  Options → Commandes, entités cliquables choisies au stick quand il n'y a
+  pas de joueur à diriger.
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,
