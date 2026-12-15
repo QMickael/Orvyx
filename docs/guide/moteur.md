@@ -632,6 +632,33 @@ l'adhérence et de la prise de l'accélérateur (glace). En script,
 `engine.world.surface_at(x, y)` rend la surface d'un point. La conduite
 elle-même est dans `orvyx.runtime.vehicle` (`Vehicle`), sans pyglet.
 
+### Tours de piste
+
+Une course se trace avec des **Passages de course** (composant
+`RaceGate`) : un rectangle (largeur × hauteur) centré sur l'entité et
+tourné avec elle. Celui d'**ordre 0** est la ligne de départ et d'arrivée
+(un damier dans ScenEd) ; les autres (1, 2, 3…, numérotés dans ScenEd) se
+franchissent dans l'ordre, des trous dans la suite ne gênent pas. Un tour
+compte quand le coureur repasse la ligne après les avoir tous franchis :
+couper la piste ou la faire à l'envers ne compte pas. Franchir, c'est
+entrer dans le rectangle : faites des passages assez larges pour couvrir la
+piste, et placez le départ juste avant la ligne.
+
+Un composant **Course** (`Race`, un seul par scène, sur la ligne par
+exemple) règle le nombre de **tours**, le **départ** (avec la scène, ou avec
+l'action `race`) et des actions **à chaque tour** et **à l'arrivée** du
+joueur (ouvrir un menu de victoire, passer à la course suivante…). Pour le
+HUD, les variables de partie `tour`, `tours`, `chrono` (temps de la course,
+`1:05.32`), `chrono_tour` (tour en cours) et `meilleur_tour` (`-` avant le
+premier) suivent le joueur. Le test `race_finished` dit s'il a passé
+l'arrivée.
+
+En script, `engine.race` tient les coureurs (`racer(entité)` : tour,
+temps des tours, meilleur tour), `standings()` (le classement) et
+`place_of(entité)` ; `join(entité)` fait courir une autre entité. Publie
+`race.started`, `race.checkpoint` (entité, ordre), `race.lap` (entité, tour,
+temps) et `race.finished` (entité, temps, place).
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)
@@ -1398,6 +1425,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `build` | `prefab`, `entity` (l'emplacement, `self` par défaut), `free` | construit une tour sur un emplacement, en la payant (sauf `free`) |
 | `upgrade_tower` | `entity` (`self` par défaut) | améliore une tour construite, en payant l'amélioration |
 | `sell_tower` | `entity` (`self` par défaut) | vend une tour construite : une part de son prix revient |
+| `race` | `run` (`true` par défaut, ou `false`) | fait partir la [course](#tours-de-piste) (chronos à zéro) ou l'arrête |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.
@@ -1421,7 +1449,9 @@ ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
 `{"check": "has_item", "item": "cle"}`,
 `{"check": "quest_active", "quest": "pont"}` (`quest_done` : terminée),
 `{"check": "player_near", "distance": 40}` (le joueur est à moins de 40 pixels
-de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`.
+de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`,
+`{"check": "waves_done"}` (la dernière vague est finie),
+`{"check": "race_finished"}` (le joueur a passé l'arrivée).
 Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
 `event` (`event`), voir [États et transitions](#etats-et-transitions).
 

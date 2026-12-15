@@ -248,3 +248,125 @@ def test_surface_d_une_tuile_dans_tilemaped(tmp_path, monkeypatch):
         tab.shutdown()
         tab.deleteLater()
         app.set_language("en")
+
+
+# ── Tours de piste ──────────────────────────────────────────────────────────
+
+def _porte(nom, x, y, ordre, **props):
+    porte = EntityData.create(nom, x, y)
+    porte.add_component("RaceGate").props.update(order=ordre, width=16.0, height=40.0, **props)
+    return porte
+
+
+def _circuit(tmp_path, tours=2, depart="auto", rotation=0.0):
+    """Ligne en (60, 80), passages 1 en (160, 20) et 3 en (260, 80) (un trou
+    dans la suite : 2 manque) ; la voiture part en (24, 80)."""
+    root = _projet(tmp_path)
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    ligne = _porte("Ligne", 60, 80, 0)
+    ligne.add_component("Race").props.update(
+        laps=tours, start=depart,
+        on_lap=[{"action": "set", "var": "bip", "value": 1}],
+        on_finish=[{"action": "set", "var": "arrivee", "value": 1}])
+    un = _porte("Passage 1", 160, 20, 1)
+    if rotation:
+        un.get_component("Transform").props["rotation"] = rotation
+    scene.entities += [ligne, un, _porte("Passage 3", 260, 80, 3)]
+    scene.save(root / core_project.MAIN_SCENE)
+    return root
+
+
+def _aller(engine, x, y):
+    voiture = engine.entities.player.entity
+    voiture.x, voiture.y = x, y
+    _tick(engine, 0.1)
+
+
+def _un_tour(engine):
+    for x, y in ((160, 20), (300, 20), (260, 80), (300, 140), (60, 80), (100, 80)):
+        _aller(engine, x, y)
+
+
+def test_format_du_chrono():
+    from orvyx.runtime.managers.race import format_time
+    assert format_time(65.326) == "1:05.32" and format_time(0) == "0:00.00"
+    assert format_time(600.0) == "10:00.00"
+
+
+def test_un_tour_compte_seulement_dans_l_ordre(tmp_path):
+    engine = _engine(_circuit(tmp_path))
+    course, jeu = engine.race, engine.scripts.game
+    assert course.active and course.running and course.checkpoints == [1, 3]
+    tours, arrivees = [], []
+    engine.events.subscribe("race.lap", lambda e, n, t: tours.append(n))
+    engine.events.subscribe("race.finished", lambda e, t, p: arrivees.append(p))
+    assert (jeu["tour"], jeu["tours"], jeu["meilleur_tour"]) == (1, 2, "-")
+    _aller(engine, 60, 80)                     # la ligne, sans avoir fait le tour : rien
+    _aller(engine, 260, 80)                    # le passage 3 avant le 1 : rien
+    _aller(engine, 60, 120)
+    _aller(engine, 60, 80)
+    assert tours == [] and course.racer(engine.entities.player.entity).next == 1
+    _aller(engine, 100, 80)
+    _un_tour(engine)
+    assert tours == [1] and jeu["tour"] == 2 and jeu.get("bip") == 1
+    assert jeu["meilleur_tour"] != "-" and jeu["chrono"] > jeu["chrono_tour"]
+    _un_tour(engine)
+    assert tours == [1, 2] and arrivees == [1] and jeu.get("arrivee") == 1
+    assert course.finished() and jeu["tour"] == 2
+    chrono = jeu["chrono"]
+    _tick(engine, 1.0)                         # arrivé : son chrono ne bouge plus
+    assert jeu["chrono"] == chrono
+    engine.stop()
+
+
+def test_course_lancee_par_action_et_porte_tournee(tmp_path):
+    engine = _engine(_circuit(tmp_path, tours=1, depart="actions", rotation=90.0))
+    course = engine.race
+    assert not course.running
+    _tick(engine, 0.5)
+    assert engine.scripts.game["chrono"] == "0:00.00"
+    assert engine.actions.run({"action": "race"}) and course.running
+    # Tournée d'un quart de tour, la porte 1 est couchée : 40 de large, 16 de haut.
+    _aller(engine, 160 + 15, 20)
+    assert course.racer(engine.entities.player.entity).next == 3
+    for x, y in ((260, 80), (60, 120), (60, 80)):
+        _aller(engine, x, y)
+    assert course.finished()
+    assert engine.actions.run({"if": {"check": "race_finished"},
+                               "then": [{"action": "set", "var": "ok", "value": 1}]})
+    assert engine.scripts.game.get("ok") == 1
+    engine.actions.run({"action": "race", "run": False})
+    assert not course.running
+    engine.stop()
+
+
+def test_classement(tmp_path):
+    engine = _engine(_circuit(tmp_path))
+    course = engine.race
+    rival = EntityData.create("Rival", 24, 80)
+    engine.add_entity(rival)
+    course.join(rival)
+    _aller(engine, 100, 80)
+    assert course.place_of(engine.entities.player.entity) == 1 and course.place_of(rival) == 2
+    rival.x, rival.y = 160, 20                  # il passe le 1 : devant
+    _tick(engine, 0.1)
+    assert course.place_of(rival) == 1
+    engine.stop()
+
+
+def test_verifications_de_la_course(tmp_path):
+    from orvyx.core.checks import WARNING, check_project
+    root = _circuit(tmp_path)
+    assert [p for p in check_project(root) if p.where != "i18n"] == []
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    ligne = next(e for e in scene.all_entities() if e.name == "Ligne")
+    ligne.get_component("RaceGate").props["order"] = 2
+    ligne.get_component("Race").props["on_finish"] = [{"action": "inconnue"}]
+    autre = EntityData.create("Autre", 0, 0)
+    autre.add_component("Race")
+    scene.entities.append(autre)
+    scene.save(root / core_project.MAIN_SCENE)
+    messages = [(p.severity, p.message) for p in check_project(root)]
+    assert any(s == WARNING and "ligne d'arrivée" in m for s, m in messages)
+    assert any(s == WARNING and "plusieurs réglages" in m for s, m in messages)
+    assert any("on_finish" in m for _, m in messages)

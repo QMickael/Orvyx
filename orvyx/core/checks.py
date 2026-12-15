@@ -492,6 +492,12 @@ class _Checker:
                         target = str(props.get(key) or "")
                         for message in self.tower_problems(target) if target else ():
                             self.add(ERROR, path, here, f"{key} : {message}", ref)
+                elif component.type_id == "Race":
+                    for key in ("on_lap", "on_finish"):
+                        for message in fmt.validate(props.get(key) or []):
+                            self.add(ERROR, path, here, f"{key} : {message}", ref)
+                        for message in self.action_refs(props.get(key) or [], context):
+                            self.add(ERROR, path, here, f"{key} : {message}", ref)
                 elif component.type_id == "Clickable" and props.get("on_click"):
                     for message in fmt.validate(props["on_click"]):
                         self.add(ERROR, path, here, f"on_click : {message}", ref)
@@ -514,7 +520,22 @@ class _Checker:
                         self.add(ERROR, path, here, f"on_death : {message}", ref)
                     for message in self.action_refs(props["on_death"], context):
                         self.add(ERROR, path, here, f"on_death : {message}", ref)
+        self.check_race(path, entities)
         return maps
+
+    def check_race(self, path: Path, entities) -> None:
+        """Une course : une ligne d'arrivée (passage d'ordre 0), un seul réglage."""
+        gates = [e for e in entities if e.has_component("RaceGate")]
+        races = [e for e in entities if e.has_component("Race")]
+        if (gates or races) and not any(
+                int(e.get_component("RaceGate").props.get("order", 1) or 0) == 0 for e in gates):
+            first = (gates or races)[0]
+            self.add(WARNING, path, f"entité « {first.name} »", "course sans ligne d'arrivée "
+                     "(un passage d'ordre 0) : les tours ne comptent pas", ("entity", first.uid))
+        for extra in races[1:]:
+            self.add(WARNING, path, f"entité « {extra.name} », Race", "plusieurs réglages de "
+                     f"course dans la scène : seul celui de « {races[0].name} » compte",
+                     ("entity", extra.uid))
 
     def check_brain(self, path: Path, entity, props: dict, context: _Context) -> None:
         where, ref = f"entité « {entity.name} », Brain", ("entity", entity.uid)

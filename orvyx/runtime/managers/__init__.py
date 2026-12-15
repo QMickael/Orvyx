@@ -34,6 +34,7 @@ from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
 from orvyx.runtime.managers.spawns import SpawnManager
 from orvyx.runtime.managers.towers import TowerManager
+from orvyx.runtime.managers.race import RaceManager
 from orvyx.runtime.managers.transition import TransitionManager
 from orvyx.runtime.managers.ui import UIManager
 from orvyx.runtime.managers.waves import WaveManager
@@ -85,6 +86,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     SpawnManager,
     ClickManager,
     TowerManager,
+    RaceManager,
     PuzzleManager,
     InventoryManager,
     QuestManager,
@@ -104,6 +106,6 @@ __all__ = [
     "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
-    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "UIManager",
+    "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "RaceManager", "UIManager",
     "WaveManager", "WeatherManager", "WorldManager",
 ]
