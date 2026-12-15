@@ -453,6 +453,78 @@ class EconomyManager(Manager):
             self._ghost.delete()
             self._ghost = None
 
+    # --- sauvegarde --------------------------------------------------------
+
+    def export_state(self) -> dict | None:
+        """État à sauvegarder (voir :mod:`.saves`) : réserves, population
+        maximale, chantiers, files de formation, gisements entamés, travail
+        des ouvriers. ``None`` sans économie."""
+        if not self.active:
+            return None
+        scene = self.engine.scene
+        units = getattr(self.engine, "units", None)
+        tasks = {}
+        for unit in (units.units.values() if units is not None else ()):
+            task = unit.task
+            if isinstance(task, Task) and task.target is not None:
+                tasks[unit.entity.uid] = {
+                    "kind": task.kind, "target": task.target.uid, "resource": task.resource,
+                    "carried": task.carried, "phase": task.phase,
+                    "dropoff": task.dropoff.uid if task.dropoff is not None else None}
+        return {
+            "stocks": {str(c): dict(stock) for c, stock in self.stocks.items()},
+            "max_population": {str(c): n for c, n in self.max_population.items()},
+            "sites": {uid: site.progress for uid, site in self.sites.items()},
+            "productions": {uid: {"queue": list(p.queue), "progress": p.progress,
+                                  "rally": list(p.rally) if p.rally is not None else None}
+                            for uid, p in self.productions.items()},
+            "deposits": {e.uid: _int(_props(e, "Deposit"), "amount")
+                         for e in (scene.all_entities() if scene is not None else ())
+                         if e.has_component("Deposit")},
+            "tasks": tasks,
+        }
+
+    def import_state(self, state: dict) -> None:
+        """Reprend l'état sauvegardé par :meth:`export_state` (la scène et ses
+        entités sont en place)."""
+        find = self._find
+        for camp, stock in state.get("stocks", {}).items():
+            self.stocks[int(camp)] = {r: max(0, int(stock.get(r, 0))) for r in RESOURCES}
+        for camp, n in state.get("max_population", {}).items():
+            self.max_population[int(camp)] = max(0, int(n))
+        for uid, amount in state.get("deposits", {}).items():
+            deposit = find(uid)
+            if deposit is not None:
+                _props(deposit, "Deposit")["amount"] = int(amount)
+        for uid, progress in state.get("sites", {}).items():
+            site = find(uid)
+            if site is None:
+                continue
+            self.sites[uid] = Site(site, float(progress))
+            drawable = self._drawable(site)
+            if drawable is not None:
+                drawable.set_style(opacity=SITE_OPACITY)
+        for uid, saved in state.get("productions", {}).items():
+            if find(uid) is None or not isinstance(saved, dict):
+                continue
+            rally = saved.get("rally")
+            self.productions[uid] = Production(
+                queue=[str(p) for p in saved.get("queue", [])][:QUEUE_SIZE],
+                progress=float(saved.get("progress", 0.0)),
+                rally=(float(rally[0]), float(rally[1])) if rally else None)
+        units = getattr(self.engine, "units", None)
+        for uid, saved in state.get("tasks", {}).items():
+            worker, target = find(uid), find(str(saved.get("target")))
+            unit = units.unit(worker) if units is not None and worker is not None else None
+            if unit is None or target is None or saved.get("kind") not in ("gather", "build"):
+                continue
+            dropoff = find(str(saved.get("dropoff"))) if saved.get("dropoff") else None
+            unit.task = Task(str(saved["kind"]), target, str(saved.get("resource", "")),
+                             float(saved.get("carried", 0.0)), str(saved.get("phase", "go")),
+                             dropoff)
+        for camp in set(self.stocks) | {camps.PLAYER_CAMP}:
+            self._publish(camp)
+
     # --- formation ---------------------------------------------------------
 
     def offers(self, building: EntityData) -> list[str]:

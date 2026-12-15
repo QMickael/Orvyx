@@ -135,6 +135,21 @@ class StrategyManager(Manager):
         self._train_army(mind)
         self._attack(mind)
 
+    def export_state(self) -> dict | None:
+        """Où en est l'IA de chaque camp (voir :mod:`.saves`) ; ``None`` sans IA."""
+        if not self.minds:
+            return None
+        return {"minds": {str(c): {"clock": m.clock, "attacks": m.attacks}
+                          for c, m in self.minds.items()}}
+
+    def import_state(self, state: dict) -> None:
+        """Reprend l'état sauvegardé par :meth:`export_state`."""
+        for camp, saved in state.get("minds", {}).items():
+            mind = self.minds.get(int(camp))
+            if mind is not None and isinstance(saved, dict):
+                mind.clock = float(saved.get("clock", 0.0))
+                mind.attacks = max(0, int(saved.get("attacks", 0)))
+
     # --- interne : économie -----------------------------------------------
 
     def _gather(self, mind: Mind) -> None:

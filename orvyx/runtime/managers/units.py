@@ -251,6 +251,36 @@ class UnitManager(Manager):
         self._draw(dt)
         self._judge(dt)
 
+    # --- sauvegarde --------------------------------------------------------
+
+    def export_state(self) -> dict | None:
+        """Ordres des unités, à sauvegarder (voir :mod:`.saves`) ; ``None`` sans unité.
+        Le travail des ouvriers est sauvegardé par l'économie."""
+        if not self.units:
+            return None
+        orders = {}
+        for uid, unit in self.units.items():
+            orders[uid] = {"order": unit.order,
+                           "goal": list(unit.goal) if unit.goal is not None else None,
+                           "target": unit.target.uid if unit.target is not None else None,
+                           "auto": unit.auto, "post": list(unit.post)}
+        return {"orders": orders}
+
+    def import_state(self, state: dict) -> None:
+        """Reprend les ordres sauvegardés par :meth:`export_state`."""
+        for uid, saved in state.get("orders", {}).items():
+            unit = self.units.get(uid)
+            order = saved.get("order") if isinstance(saved, dict) else None
+            if unit is None or order not in ORDERS:
+                continue
+            goal, target = saved.get("goal"), saved.get("target")
+            self._command(unit, order, goal=(float(goal[0]), float(goal[1])) if goal else None,
+                          target=self._find(str(target)) if target else None)
+            unit.auto = bool(saved.get("auto", False))
+            post = saved.get("post")
+            if post:
+                unit.post = (float(post[0]), float(post[1]))
+
     # --- sélection --------------------------------------------------------
 
     def select(self, entities: list[EntityData], add: bool = False) -> None:
