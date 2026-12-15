@@ -1156,7 +1156,7 @@ class SceneDocument:
             doc.entities.append(shmup_template.make_camera(view_w / 2, view_h / 2, zoom))
             doc.entities.append(shmup_template.make_player(view_w / 6, view_h / 2))
 
-        elif template == "Tower-defense":
+        elif template in ("Tower-defense", "Racing"):
             from orvyx.core import td_template
 
             zoom = td_template.camera_zoom(height)

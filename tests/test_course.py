@@ -449,3 +449,78 @@ def test_un_adversaire_bloque_recule(tmp_path):
         recule = recule or pilote.reverse > 0.0
     assert recule
     engine.stop()
+
+
+# ── Modèle de projet Course ─────────────────────────────────────────────────
+
+def _modele(tmp_path):
+    root, data = core_project.create_project("course", tmp_path, template="Racing",
+                                             width=1280, height=720, languages=["fr"],
+                                             default_lang="fr")
+    return root, data
+
+
+def conduire(engine, secondes, fini):
+    """Pilote le joueur au clavier : il vise le prochain passage, lève le
+    pied dans les virages serrés ; rend vrai dès que ``fini()``."""
+    from pyglet.window import key
+    inp = engine.input
+    tenues: set = set()
+    for _ in range(round(secondes * 60)):
+        joueur = engine.entities.player
+        coureur = engine.race.racer(joueur.entity)
+        voulues = set()
+        cible = engine.race._target(coureur) if coureur is not None else None
+        if cible is not None and not coureur.finished:
+            v = joueur.vehicle
+            angle = math.degrees(math.atan2(cible[1] - joueur.entity.y, cible[0] - joueur.entity.x))
+            ecart = (angle - v.heading + 180.0) % 360.0 - 180.0
+            if ecart > 6:
+                voulues.add(key.RIGHT)
+            elif ecart < -6:
+                voulues.add(key.LEFT)
+            voulues.add(key.UP if abs(ecart) < 70 or v.speed < 40 else key.DOWN)
+        for k in tenues - voulues:
+            inp.on_key_release(k, 0)
+        for k in voulues - tenues:
+            inp.on_key_press(k, 0)
+        tenues = voulues
+        engine.update(DT)
+        if fini():
+            return True
+    return False
+
+
+def test_modele_course(tmp_path):
+    from orvyx.core import race_template
+    from orvyx.core.checks import ERROR, check_project
+    root, data = _modele(tmp_path)
+    assert data["engine"]["gravity"] is False
+    assert not [p for p in check_project(root) if p.severity == ERROR]
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    portes = {e.get_component("RaceGate").props["order"]: e for e in scene.all_entities()
+              if e.has_component("RaceGate")}
+    assert sorted(portes) == list(range(8))
+    ligne = portes[0].get_component("RaceGate").props
+    assert (ligne["width"], ligne["height"]) == (16.0, 48.0)       # en travers de la route
+    sept = portes[7].get_component("RaceGate").props
+    assert (sept["width"], sept["height"]) == (48.0, 16.0)
+    assert len([e for e in scene.all_entities() if e.has_component("RaceDriver")]) == 3
+    carte = TilemapDocument.load_file(root / "maps" / "main.tmj")
+    jeu = carte.tilesets[0]
+    assert surfaces.surface(jeu, race_template.MUD) == surfaces.MUD
+    assert race_template.gate_rect(list(race_template.STARTER_TRACK), 12, 4) == \
+        (12.5 * 16, 4.5 * 16, 16.0, 48.0)
+
+
+def test_le_modele_se_court_jusqu_a_l_arrivee(tmp_path):
+    root, _ = _modele(tmp_path)
+    engine = _engine(root)
+    jeu = engine.scripts.game
+    assert engine.race.holding and jeu["depart"] == "3" and jeu["coureurs"] == 4
+    arrivees = []
+    engine.events.subscribe("race.finished", lambda e, t, p: arrivees.append(e.name))
+    assert conduire(engine, 150.0, lambda: "finish" in engine.screens.names), arrivees
+    assert "Player" in arrivees
+    assert jeu["meilleur_tour"] != "-" and 1 <= jeu["place"] <= 4
+    engine.stop()
