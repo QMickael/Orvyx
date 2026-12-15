@@ -861,6 +861,32 @@ Un script passe par `self.engine.economy` : `stock`, `add`, `pay`,
 `economy.changed`, `economy.delivered`, `building.placed`,
 `building.completed`, `unit.trained`, `economy.refused`.
 
+#### Adversaires menés par l'ordinateur
+
+Sur le composant **Camp** d'un adversaire, **Mené par l'ordinateur** :
+**Facile**, **Normal** ou **Difficile** (**Non** : personne ne le mène ; le
+camp 1, celui du joueur, ne l'est jamais). L'IA joue avec les mêmes règles
+que le joueur, avec les ouvriers, bâtiments et modèles d'entités de son
+camp. À intervalle régulier (plus souvent en difficile), elle :
+
+- envoie ses ouvriers au repos récolter la ressource dont elle manque le
+  plus ;
+- forme des ouvriers jusqu'à en avoir **Ordinateur : ouvriers voulus** ;
+- construit une maison quand la population approche du maximum, un
+  bâtiment qui forme des combattants si elle n'en a pas, un dépôt près des
+  gisements trop loin des siens ; elle laisse un passage autour ;
+- forme des combattants sans arrêt ;
+- **défend** : un de ses bâtiments ou une de ses unités touché, ses
+  combattants au repos vont attaquer l'agresseur ;
+- **attaque** : passé **Ordinateur : première attaque après**, dès qu'elle a
+  **Ordinateur : attaque avec** combattants au repos, ils avancent en
+  attaquant vers le bâtiment adverse le plus proche. Chaque attaque rend la
+  suivante plus grosse.
+
+La difficulté change aussi la vitesse de récolte de ses ouvriers (× 0,7 en
+facile, × 1,3 en difficile), la taille et l'heure de ses attaques.
+Événement : `strategy.attack` (camp, unités, cible).
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)

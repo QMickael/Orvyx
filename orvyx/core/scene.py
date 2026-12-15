@@ -802,6 +802,20 @@ ComponentData.register_builtin("Camp", [
      "type": "int", "default": 100, "min": 0},
     {"key": "max_population", "label": QT_TRANSLATE_NOOP("Components", "Population at most"),
      "type": "int", "default": 200, "min": 0},
+    # L'IA qui mène ce camp (StrategyManager) : jamais le camp 1, celui du joueur.
+    {"key": "ai", "label": QT_TRANSLATE_NOOP("Components", "Led by the computer"),
+     "type": "choice", "default": "none", "choices": [
+         ("none",   QT_TRANSLATE_NOOP("Components", "No")),
+         ("easy",   QT_TRANSLATE_NOOP("Components", "Easy")),
+         ("normal", QT_TRANSLATE_NOOP("Components", "Normal")),
+         ("hard",   QT_TRANSLATE_NOOP("Components", "Hard")),
+     ]},
+    {"key": "workers", "label": QT_TRANSLATE_NOOP("Components", "Computer: workers wanted"),
+     "type": "int", "default": 12, "min": 0},
+    {"key": "army", "label": QT_TRANSLATE_NOOP("Components", "Computer: attacks with (units)"),
+     "type": "int", "default": 6, "min": 1},
+    {"key": "first_attack", "label": QT_TRANSLATE_NOOP("Components", "Computer: first attack after (s)"),
+     "type": "float", "default": 180.0, "min": 0.0, "step": 10.0},
 ])
 
 # Entité qui réagit au clic de la souris (ClickManager).

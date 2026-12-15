@@ -57,6 +57,10 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- **Stratégie : adversaires menés par l'ordinateur** : sur le composant
+  Camp, une difficulté (facile, normal, difficile) ; l'IA récolte, forme
+  ses ouvriers, construit maisons, casernes et dépôts, forme son armée,
+  défend son camp et attaque par vagues de plus en plus grosses.
 - **Stratégie : économie et production** : ressources (nourriture, bois, or,
   pierre), gisements, ouvriers qui récoltent et construisent, bâtiments qui
   bloquent le passage, logent, reçoivent les ressources et forment des
