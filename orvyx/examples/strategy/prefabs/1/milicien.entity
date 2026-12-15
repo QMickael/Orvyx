@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "87512b44906c4d0b94e20f8a3fd41a6f",
+    "name": "Militia",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/1/milicien.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 10.0,
+          "height": 12.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Unit",
+        "props": {
+          "camp": 1,
+          "speed": 40.0,
+          "sight": 110.0,
+          "size": 12.0,
+          "cost_food": 60,
+          "cost_wood": 0,
+          "cost_gold": 20,
+          "cost_stone": 0,
+          "time": 10.0,
+          "population": 1
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 60,
+          "current": 60,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 0
+        }
+      },
+      {
+        "type_id": "Attack",
+        "props": {
+          "amount": 6,
+          "target": "foes",
+          "range": 8.0,
+          "width": 14.0,
+          "cooldown": 1.0,
+          "knockback": 0.0,
+          "effect": "sparkles",
+          "stun": 0.0,
+          "windup": 0.0,
+          "combo": 1,
+          "finisher": 1,
+          "shake": 0.0
+        }
+      }
+    ],
+    "children": []
+  }
+}

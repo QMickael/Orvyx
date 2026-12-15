@@ -1,0 +1,44 @@
+{
+  "opaque": false,
+  "back": false,
+  "elements": [
+    {
+      "type": "text",
+      "text": "victory.title",
+      "size": 36,
+      "margin": 30
+    },
+    {
+      "type": "button",
+      "text": "victory.next",
+      "action": [
+        {
+          "action": "close_menu"
+        },
+        {
+          "action": "goto",
+          "scene": "scenes/rives.scene"
+        }
+      ],
+      "if": {
+        "check": "scene",
+        "scene": "scenes/plaine.scene"
+      }
+    },
+    {
+      "type": "button",
+      "text": "menu.restart",
+      "action": {
+        "action": "restart"
+      }
+    },
+    {
+      "type": "button",
+      "text": "menu.main_menu",
+      "action": {
+        "action": "open_menu",
+        "menu": "title"
+      }
+    }
+  ]
+}

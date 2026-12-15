@@ -41,7 +41,7 @@ autonome avec `orvyx build`.
 > **Version alpha (0.2).** Tout ce qui précède marche et est testé, mais les
 > formats et l'API peuvent encore changer avant la 1.0.
 
-## Sept jeux d'exemple
+## Huit jeux d'exemple
 
 Livrés avec le paquet et faits sans script de jeu : à ouvrir depuis le
 lanceur de l'éditeur (**Exemples**) ou avec `orvyx example`.
@@ -51,7 +51,7 @@ lanceur de l'éditeur (**Exemples**) ou avec `orvyx example`.
 | ![Hop Hop](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/platformer.png) **Hop Hop** — plateforme : trois niveaux, plateformes mobiles, pics, ennemis à écraser | ![Baston !](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/brawler.png) **Baston !** — beat'em up : enchaînements, garde, vagues d'ennemis, boss |
 | ![Le Donjon](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/dungeon.png) **Le Donjon** — vue de dessus : clés, portes, leviers, bloc à pousser, boss | ![Le Village](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/village.png) **Le Village** — isométrique : quête, colline et escalier, intérieur en carte décalée |
 | ![Escadrille](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/shmup.png) **Escadrille** — shoot'em up : défilement automatique, tirs en éventail, boss en spirale | ![Les Remparts](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/tower_defense.png) **Les Remparts** — tower defense : tours à construire et améliorer, vagues de gobelins et d'orcs |
-| ![Grand Prix](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/racing.png) **Grand Prix** — course vue de dessus : adversaires, tours et chronos, herbe, boue et glace | |
+| ![Grand Prix](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/racing.png) **Grand Prix** — course vue de dessus : adversaires, tours et chronos, herbe, boue et glace | ![Deux Rives](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/strategy.png) **Deux Rives** — stratégie en temps réel : récolte, construction, armées contre l'ordinateur, brouillard de guerre |
 
 ## L'éditeur
 
@@ -113,7 +113,7 @@ orvyx/
 ├── core/        modèle partagé, sans Qt : projet, scène, sprite, carte, annulation
 ├── runtime/     moteur du jeu (pyglet + pymunk), en managers
 ├── cli/         commande `orvyx`
-├── examples/    les sept jeux d'exemple
+├── examples/    les huit jeux d'exemple
 └── editor/
     ├── app.py       OrvyxApp : l'application et ses services
     ├── backend/     réglages, session, projet, fichiers, lancement du jeu

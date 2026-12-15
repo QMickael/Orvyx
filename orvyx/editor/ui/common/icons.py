@@ -162,6 +162,7 @@ ICONS: dict[str, str] = {
     "template.shmup":     "fa5s.space-shuttle",
     "template.tower_defense": "fa5s.chess-rook",
     "template.racing": "fa5s.flag-checkered",
+    "template.strategy": "fa5s.chess-rook",
     "template.rpg":       "fa5s.dragon",
     # Divers
     "github":         "fa5b.github",

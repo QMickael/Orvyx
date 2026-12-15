@@ -285,7 +285,8 @@ class EconomyManager(Manager):
         sent = []
         for entity in workers:
             unit = self._worker(entity)
-            if unit is None or resource not in RESOURCES:
+            if unit is None or resource not in RESOURCES \
+                    or not self.usable(deposit, camps.camp_of(entity)):
                 continue
             self._assign(unit, Task("gather", deposit, resource))
             sent.append(entity)
@@ -303,13 +304,25 @@ class EconomyManager(Manager):
                 sent.append(entity)
         return sent
 
+    def usable(self, deposit: EntityData, camp: int | None = None) -> bool:
+        """Le gisement ``deposit`` peut-il être récolté (par le camp ``camp``) ?
+        Un gisement qui est aussi un bâtiment (une ferme) ne l'est que fini, et
+        par son camp."""
+        if not deposit.has_component("Deposit") or not self._alive(deposit):
+            return False
+        owner = camps.camp_of(deposit)
+        if not owner:
+            return True
+        return deposit.uid not in self.sites and (camp is None or owner == camp)
+
     def nearest_deposit(self, x: float, y: float, resource: str,
-                        reach: float = math.inf) -> EntityData | None:
-        """Le gisement de ``resource`` le plus proche de ``(x, y)``, à ``reach`` au plus."""
+                        reach: float = math.inf, camp: int | None = None) -> EntityData | None:
+        """Le gisement de ``resource`` le plus proche de ``(x, y)``, à ``reach`` au
+        plus, que le camp ``camp`` peut récolter (voir :meth:`usable`)."""
         scene = self.engine.scene
         best, best_d = None, reach
         for entity in scene.all_entities() if scene is not None else ():
-            if not entity.has_component("Deposit") or not self._alive(entity) \
+            if not self.usable(entity, camp) \
                     or str(_props(entity, "Deposit").get("resource")) != resource:
                 continue
             nx, ny = nearest_point(body_box(entity), x, y)
@@ -550,7 +563,8 @@ class EconomyManager(Manager):
         props = _props(entity, "Worker")
         capacity = max(1, _int(props, "capacity", 10))
         if task.phase in ("go", "work") and (task.target is None or not self._alive(task.target)):
-            task.target = self.nearest_deposit(entity.x, entity.y, task.resource, SEARCH_RADIUS)
+            task.target = self.nearest_deposit(entity.x, entity.y, task.resource, SEARCH_RADIUS,
+                                               camp)
             task.phase = "go"
             if task.target is None:
                 if task.carried >= 1.0:
@@ -573,7 +587,7 @@ class EconomyManager(Manager):
             task.phase = "go"
             if task.target is None or not self._alive(task.target):
                 task.target = self.nearest_deposit(entity.x, entity.y, task.resource,
-                                                   SEARCH_RADIUS)
+                                                   SEARCH_RADIUS, camp)
                 if task.target is None:
                     return False
             return True
@@ -640,9 +654,13 @@ class EconomyManager(Manager):
         """Bâtiment fini : un dépôt fait récolter son gisement le plus proche."""
         if site is None or not self._alive(site) or site.uid in self.sites:
             return False
+        if self.usable(site, camps.camp_of(unit.entity)):       # une ferme : on la cultive
+            unit.task = Task("gather", site, str(_props(site, "Deposit").get("resource")))
+            return True
         for resource in RESOURCES:
             if accepts(site, resource):
-                deposit = self.nearest_deposit(site.x, site.y, resource, SEARCH_RADIUS)
+                deposit = self.nearest_deposit(site.x, site.y, resource, SEARCH_RADIUS,
+                                               camps.camp_of(unit.entity))
                 if deposit is not None:
                     unit.task = Task("gather", deposit, resource)
                     return True
@@ -712,7 +730,7 @@ class EconomyManager(Manager):
         self._publish(camps.camp_of(building))
         self.engine.events.emit("unit.trained", unit, building)
         if production.rally is not None:
-            deposit = self._deposit_at(*production.rally)
+            deposit = self._deposit_at(*production.rally, camps.camp_of(building))
             if deposit is not None and unit.has_component("Worker"):
                 self.gather([unit], deposit)
             else:
@@ -921,10 +939,10 @@ class EconomyManager(Manager):
 
     # --- interne : clics droits des unités -------------------------------------
 
-    def _deposit_at(self, x: float, y: float) -> EntityData | None:
+    def _deposit_at(self, x: float, y: float, camp: int | None = None) -> EntityData | None:
         scene = self.engine.scene
         for entity in scene.all_entities() if scene is not None else ():
-            if entity.has_component("Deposit") and self._alive(entity):
+            if self.usable(entity, camp):
                 box = body_box(entity)
                 if box.x0 <= x <= box.x1 and box.y0 <= y <= box.y1:
                     return entity
@@ -936,7 +954,7 @@ class EconomyManager(Manager):
         unit_manager = self.engine.units
         workers = [e for e in units if e.has_component("Worker")]
         others = [e for e in units if not e.has_component("Worker")]
-        deposit = self._deposit_at(*point)
+        deposit = self._deposit_at(*point, camps.PLAYER_CAMP)
         site = unit_manager.entity_at(*point, camp=camps.PLAYER_CAMP)
         if workers and deposit is not None:
             self.gather(workers, deposit)

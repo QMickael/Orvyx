@@ -46,6 +46,9 @@ DESCRIPTIONS = {
     "racing": QT_TRANSLATE_NOOP(
         "Examples", "Top-down racing: two tracks, rivals, laps and lap times, grass, mud "
                     "and ice, a countdown."),
+    "strategy": QT_TRANSLATE_NOOP(
+        "Examples", "Real-time strategy: gather, build and train an army against camps "
+                    "led by the computer, on two maps with fog of war and a minimap."),
     "dungeon": QT_TRANSLATE_NOOP(
         "Examples", "Top-down action-adventure: keys and locked doors, levers, chests, "
                     "a pushed-block puzzle, a boss."),

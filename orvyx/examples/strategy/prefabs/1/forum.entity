@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "4c6882c24da24da3a6856241c2246c9f",
+    "name": "Town center",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/1/forum.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 48.0,
+          "height": 48.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Building",
+        "props": {
+          "camp": 1,
+          "cost_food": 0,
+          "cost_wood": 275,
+          "cost_gold": 0,
+          "cost_stone": 100,
+          "time": 60.0,
+          "population": 5,
+          "sight": 192.0,
+          "drop_food": true,
+          "drop_wood": true,
+          "drop_gold": true,
+          "drop_stone": true,
+          "unit_1": "prefabs/1/villageois.entity",
+          "unit_2": "",
+          "unit_3": "",
+          "unit_4": "",
+          "size": 32.0
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 600,
+          "current": 600,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 0
+        }
+      },
+      {
+        "type_id": "Shooter",
+        "props": {
+          "fire": "auto",
+          "target": "foes",
+          "amount": 3,
+          "bullet": "assets/sprites/fleche.png",
+          "color": "#ffe066",
+          "size": 3.0,
+          "speed": 220.0,
+          "direction": 180.0,
+          "aim": true,
+          "range": 120.0,
+          "priority": "nearest",
+          "count": 1,
+          "spread": 15.0,
+          "spin": 0.0,
+          "cooldown": 2.0,
+          "delay": 0.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "life": 0.8,
+          "walls": false,
+          "effect": "sparkles",
+          "sound": ""
+        }
+      }
+    ],
+    "children": []
+  }
+}

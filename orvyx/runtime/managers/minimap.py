@@ -1,0 +1,267 @@
+"""MinimapManager : la minicarte d'un jeu de stratégie.
+
+Avec « Minicarte » cochée sur la caméra principale (``minimap``), une petite
+carte du monde est dessinée en haut à droite de l'écran : le sol (couleur de
+fond de la caméra), les murs de la carte, les gisements (couleur de leur
+ressource), les unités et bâtiments (couleur de leur camp), le brouillard de
+guerre (voir :mod:`.fog`) et le cadre de la vue.
+
+Un clic gauche (ou glissé) dessus y amène la vue ; un clic droit y envoie
+les unités choisies. Les points sont recalculés toutes les
+:data:`INTERVAL` secondes, le cadre de la vue à chaque image.
+"""
+
+from __future__ import annotations
+
+from orvyx.core.scene import SceneDocument
+from orvyx.runtime import camps
+from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.fog import UNSEEN, VISIBLE
+from orvyx.runtime.managers.health import Box
+from orvyx.runtime.managers.units import body_box
+
+#: Plus grand côté de la minicarte, et sa marge au bord de l'écran (pixels de l'écran).
+SIZE = 170.0
+MARGIN = 10.0
+#: Intervalle entre deux mises à jour des points (secondes).
+INTERVAL = 0.15
+#: Murs au-delà desquels on ne les dessine plus (cartes faites de tuiles solides).
+MAX_WALLS = 400
+#: Couleurs : cadre, murs, vue, gisements par ressource, brouillard.
+BORDER = (230, 230, 230, 255)
+WALL_COLOR = (40, 60, 90, 255)
+VIEW_COLOR = (255, 255, 255, 255)
+RESOURCE_COLORS = {"food": (220, 90, 120, 255), "wood": (30, 90, 40, 255),
+                   "gold": (250, 210, 60, 255), "stone": (160, 160, 170, 255)}
+FOG = {UNSEEN: (0, 0, 0, 255), 1: (0, 0, 0, 130)}
+UI_LAYER = 20
+
+
+class MinimapManager(Manager):
+    """Minicarte (``engine.minimap``).
+
+    Attributes:
+        active: la scène a-t-elle une minicarte ?
+        area: rectangle de la minicarte à l'écran (``None`` : aucune).
+    """
+
+    name = "minimap"
+    pausable = True
+
+    def __init__(self, engine) -> None:
+        super().__init__(engine)
+        self.active = False
+        self.area: Box | None = None
+        self._bounds = (0.0, 0.0, 1.0, 1.0)
+        self._scale = 1.0
+        self._walls: list[tuple[float, float, float, float]] = []
+        self._static: list = []
+        self._dots: list = []
+        self._fog: list = []
+        self._view: list = []
+        self._wait = 0.0
+        self._fog_version = -1
+        self._dragging = False
+
+    def setup(self) -> None:
+        """Suit les cartes (leurs murs) et les scènes."""
+        self.engine.events.subscribe("world.loaded", self._on_world_loaded)
+        self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
+
+    def shutdown(self) -> None:
+        """Retire la minicarte."""
+        self._clear()
+
+    def update(self, dt: float) -> None:
+        """Clics sur la minicarte, points, brouillard et cadre de la vue."""
+        if not self.active:
+            return
+        self._read_input()
+        self._wait -= dt
+        if self._wait <= 0.0:
+            self._wait = INTERVAL
+            self._draw_dots()
+            self._draw_fog()
+        self._draw_view()
+
+    # --- API --------------------------------------------------------------
+
+    def contains(self, mouse: tuple[float, float] | None) -> bool:
+        """La souris (pixels de l'écran, y vers le bas) est-elle sur la minicarte ?"""
+        area = self.area
+        return (self.active and area is not None and mouse is not None
+                and area.x0 <= mouse[0] <= area.x1 and area.y0 <= mouse[1] <= area.y1)
+
+    def to_world(self, sx: float, sy: float) -> tuple[float, float]:
+        """Point de la minicarte (écran) → point du monde."""
+        bx, by, _bw, _bh = self._bounds
+        return bx + (sx - self.area.x0) / self._scale, by + (sy - self.area.y0) / self._scale
+
+    def to_map(self, x: float, y: float) -> tuple[float, float]:
+        """Point du monde → point de la minicarte (écran)."""
+        bx, by, _bw, _bh = self._bounds
+        return self.area.x0 + (x - bx) * self._scale, self.area.y0 + (y - by) * self._scale
+
+    # --- interne ----------------------------------------------------------
+
+    def _read_input(self) -> None:
+        inp = getattr(self.engine, "input", None)
+        camera = getattr(self.engine, "camera", None)
+        if inp is None or camera is None:
+            return
+        if inp.clicked and self.contains(inp.mouse):
+            self._dragging = True
+        if not inp.mouse_down:
+            self._dragging = False
+        if self._dragging and inp.mouse is not None and self.area is not None:
+            mx = min(max(inp.mouse[0], self.area.x0), self.area.x1)
+            my = min(max(inp.mouse[1], self.area.y0), self.area.y1)
+            camera.center_on(*self.to_world(mx, my))
+        if inp.right_clicked and self.contains(inp.mouse):
+            units = getattr(self.engine, "units", None)
+            if units is not None and units.selected_units:
+                units.order_move(units.selected_units, self.to_world(*inp.mouse))
+
+    def _on_world_loaded(self, bounds) -> None:
+        physics = getattr(self.engine, "physics", None)
+        walls = physics.wall_bounds() if physics is not None else []
+        self._walls = walls if len(walls) <= MAX_WALLS else []
+
+    def _on_scene_loaded(self, scene: SceneDocument) -> None:
+        self._clear()
+        camera = getattr(self.engine, "camera", None)
+        world = getattr(self.engine, "world", None)
+        bounds = getattr(world, "bounds", None)
+        if camera is None or not camera.minimap or bounds is None:
+            return
+        bx, by, bw, bh = (float(v) for v in bounds)
+        self._bounds = (bx, by, bw, bh)
+        self._scale = SIZE / max(bw, bh, 1.0)
+        width, height = bw * self._scale, bh * self._scale
+        view_w = self.engine.view_size[0]
+        self.area = Box(view_w - MARGIN - width, MARGIN, view_w - MARGIN, MARGIN + height)
+        self.active = True
+        self._draw_static(camera)
+        self._wait = 0.0
+
+    def _draw_static(self, camera) -> None:
+        render = getattr(self.engine, "render", None)
+        if render is None or not render.active:
+            return
+        a = self.area
+        add = self._static.append
+        add(render.add_rect(self, a.x0 - 1, a.y0 - 1, a.x1 - a.x0 + 2, a.y1 - a.y0 + 2, BORDER,
+                            layer=UI_LAYER))
+        add(render.add_rect(self, a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0,
+                            (*camera.background, 255), layer=UI_LAYER + 1))
+        for left, y_a, right, y_b in self._walls:
+            x0, y0 = self.to_map(left, min(y_a, y_b))
+            x1, y1 = self.to_map(right, max(y_a, y_b))
+            x0, x1 = max(a.x0, x0), min(a.x1, x1)
+            y0, y1 = max(a.y0, y0), min(a.y1, y1)
+            if x1 > x0 and y1 > y0:
+                add(render.add_rect(self, x0, y0, max(1.0, x1 - x0), max(1.0, y1 - y0),
+                                    WALL_COLOR, layer=UI_LAYER + 2))
+
+    def _pool(self, pool: list, index: int, layer: int):
+        render = self.engine.render
+        while len(pool) <= index:
+            pool.append(render.add_rect(self, 0, 0, 1, 1, (0, 0, 0, 0), layer=layer))
+        return pool[index]
+
+    def _draw_dots(self) -> None:
+        render = getattr(self.engine, "render", None)
+        scene = self.engine.scene
+        if render is None or not render.active or scene is None:
+            return
+        fog = getattr(self.engine, "fog", None)
+        units = getattr(self.engine, "units", None)
+        count = 0
+        for entity in scene.all_entities():
+            deposit = entity.get_component("Deposit")
+            camp = camps.camp_of(entity)
+            if deposit is None and not camp:
+                continue
+            if units is not None and not units._alive(entity):
+                continue
+            if fog is not None and not fog.shown(entity):
+                continue
+            box = body_box(entity)
+            x, y = self.to_map(*box.center)
+            if deposit is not None:
+                color, size = RESOURCE_COLORS.get(str(deposit.props.get("resource")),
+                                                  (200, 200, 200, 255)), 2.0
+            else:
+                color = (*camps.color(camp), 255)
+                size = max(2.0, (box.x1 - box.x0) * self._scale) \
+                    if entity.has_component("Building") else 2.5
+            dot = self._pool(self._dots, count, UI_LAYER + 4)
+            dot.set(x=x - size / 2, y=y - size / 2, width=size, height=size, color=color,
+                    visible=True)
+            count += 1
+        for dot in self._dots[count:]:
+            dot.set(visible=False)
+
+    def _draw_fog(self) -> None:
+        """Brouillard de la minicarte : une bande par suite de cases semblables."""
+        fog = getattr(self.engine, "fog", None)
+        render = getattr(self.engine, "render", None)
+        if fog is None or not fog.active or render is None or not render.active \
+                or fog.version == self._fog_version:
+            return
+        self._fog_version = fog.version
+        from orvyx.runtime.managers.fog import CELL
+
+        count = 0
+        step = CELL * self._scale
+        ox, oy = fog.origin
+        for r in range(fog.rows):
+            row = fog.cells[r * fog.cols:(r + 1) * fog.cols]
+            c = 0
+            while c < fog.cols:
+                state = row[c]
+                end = c
+                while end + 1 < fog.cols and row[end + 1] == state:
+                    end += 1
+                if state != VISIBLE:
+                    x, y = self.to_map(ox + c * CELL, oy + r * CELL)
+                    x1 = min(self.area.x1, x + (end - c + 1) * step)
+                    y1 = min(self.area.y1, y + step)
+                    band = self._pool(self._fog, count, UI_LAYER + 5)
+                    band.set(x=x, y=y, width=max(0.5, x1 - x), height=max(0.5, y1 - y),
+                             color=FOG[state], visible=True)
+                    count += 1
+                c = end + 1
+        for band in self._fog[count:]:
+            band.set(visible=False)
+
+    def _draw_view(self) -> None:
+        render = getattr(self.engine, "render", None)
+        camera = getattr(self.engine, "camera", None)
+        if render is None or not render.active or camera is None:
+            return
+        left, top, width, height = camera.view_rect()
+        x0, y0 = self.to_map(left, top)
+        x1, y1 = self.to_map(left + width, top + height)
+        a = self.area
+        x0, x1 = max(a.x0, x0), min(a.x1, x1)
+        y0, y1 = max(a.y0, y0), min(a.y1, y1)
+        if not self._view:
+            self._view = [render.add_rect(self, 0, 0, 1, 1, VIEW_COLOR, layer=UI_LAYER + 6)
+                          for _ in range(4)]
+        w, h = max(1.0, x1 - x0), max(1.0, y1 - y0)
+        top_edge, bottom_edge, left_edge, right_edge = self._view
+        top_edge.set(x=x0, y=y0, width=w, height=1)
+        bottom_edge.set(x=x0, y=y1 - 1, width=w, height=1)
+        left_edge.set(x=x0, y=y0, width=1, height=h)
+        right_edge.set(x=x1 - 1, y=y0, width=1, height=h)
+
+    def _clear(self) -> None:
+        render = getattr(self.engine, "render", None)
+        if render is not None:
+            render.remove_owner(self)
+        self._static, self._dots, self._fog, self._view = [], [], [], []
+        self.active, self.area = False, None
+        self._fog_version = -1
+        self._dragging = False
+

@@ -57,6 +57,11 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- **Stratégie : carte, modèle et démo** : minicarte (clic pour y aller,
+  clic droit pour y envoyer les unités) et brouillard de guerre, cochés sur
+  la caméra ; fermes (un bâtiment qui est aussi un gisement de son camp) ;
+  modèle de projet Stratégie et démo « Deux Rives » (deux cartes, jusqu'à
+  deux adversaires).
 - **Stratégie : adversaires menés par l'ordinateur** : sur le composant
   Camp, une difficulté (facile, normal, difficile) ; l'IA récolte, forme
   ses ouvriers, construit maisons, casernes et dépôts, forme son armée,

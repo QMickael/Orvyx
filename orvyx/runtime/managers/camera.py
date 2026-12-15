@@ -134,6 +134,7 @@ class CameraManager(Manager):
         self._main: EntityData | None = None
         #: Vue libre (voir le module) et sa vitesse, en pixels de l'écran par seconde.
         self.free = False
+        self.minimap = self.fog = False
         self.pan_speed = 480.0
 
     # --- cycle de vie -----------------------------------------------------
@@ -367,6 +368,7 @@ class CameraManager(Manager):
         self.scroll, self.scroll_velocity, self._scroll_ended = (0.0, 0.0), (0.0, 0.0), False
         self._main = None
         self.free = False
+        self.minimap = self.fog = False
         cameras = [e for e in scene.all_entities() if e.has_component("Camera")]
         main = next((e for e in cameras if _camera_props(e).get("is_main")), None)
         main = main or (cameras[0] if cameras else None)
@@ -393,6 +395,8 @@ class CameraManager(Manager):
         self.scroll = (_number(props, "scroll_x"), _number(props, "scroll_y"))
         self.free = bool(props.get("free", False))
         self.pan_speed = max(0.0, _number(props, "pan_speed"))
+        self.minimap = bool(props.get("minimap", False))
+        self.fog = bool(props.get("fog", False))
         if self.free:
             self.follow(None)                   # elle part de là et ne suit personne
 

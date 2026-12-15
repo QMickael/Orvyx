@@ -48,6 +48,10 @@ TEMPLATE_INFO: dict[str, tuple[str, str]] = {
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A top-down race: drive a car against "
                                                         "three rivals, laps, lap times and a "
                                                         "countdown.")),
+    "Strategy":   ("template.strategy",
+                   QT_TRANSLATE_NOOP("ProjectLauncher", "Real-time strategy: gather, build, "
+                                                        "train an army and beat a camp led "
+                                                        "by the computer.")),
     "RPG":        ("template.rpg",
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A top-down player, a character to "
                                                         "talk to, and a camera.")),
@@ -60,6 +64,7 @@ TEMPLATE_NAMES = {
     "Shmup":      QT_TRANSLATE_NOOP("ProjectLauncher", "Shoot'em up"),
     "Tower-defense": QT_TRANSLATE_NOOP("ProjectLauncher", "Tower defense"),
     "Racing":     QT_TRANSLATE_NOOP("ProjectLauncher", "Racing"),
+    "Strategy":   QT_TRANSLATE_NOOP("ProjectLauncher", "Strategy"),
     "RPG":        QT_TRANSLATE_NOOP("ProjectLauncher", "RPG"),
 }
 

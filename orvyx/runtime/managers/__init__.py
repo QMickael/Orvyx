@@ -12,12 +12,14 @@ from orvyx.runtime.managers.dialog import DialogManager
 from orvyx.runtime.managers.economy import EconomyManager
 from orvyx.runtime.managers.effects import EffectManager
 from orvyx.runtime.managers.entities import EntityManager
+from orvyx.runtime.managers.fog import FogManager
 from orvyx.runtime.managers.health import HealthManager
 from orvyx.runtime.managers.input import InputManager
 from orvyx.runtime.managers.inventory import InventoryManager
 from orvyx.runtime.managers.language import LanguageManager
 from orvyx.runtime.managers.level import LevelManager
 from orvyx.runtime.managers.logic import LogicManager
+from orvyx.runtime.managers.minimap import MinimapManager
 from orvyx.runtime.managers.movers import MoverManager
 from orvyx.runtime.managers.objects import ObjectManager
 from orvyx.runtime.managers.parallax import ParallaxManager
@@ -105,6 +107,8 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     ParticleManager,
     WeatherManager,
     CameraManager,
+    FogManager,
+    MinimapManager,
     ParallaxManager,
     SoundManager,
     UIManager,
@@ -113,7 +117,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CheckpointManager", "CollisionManager",
-    "DialogManager", "EconomyManager", "EffectManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
+    "DialogManager", "EconomyManager", "EffectManager", "EntityManager", "FogManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MinimapManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScoreManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "StrategyManager", "ClickManager", "TowerManager", "RaceManager", "UIManager", "UnitManager",

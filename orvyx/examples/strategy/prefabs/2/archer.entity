@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "entity": {
+    "uid": "ecf6b964d9854f48866e301b82618d2c",
+    "name": "Archer",
+    "visible": true,
+    "locked": false,
+    "tags": [],
+    "components": [
+      {
+        "type_id": "Transform",
+        "props": {
+          "x": 0.0,
+          "y": 0.0,
+          "rotation": 0.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      },
+      {
+        "type_id": "Sprite",
+        "props": {
+          "asset": "assets/sprites/2/archer.png",
+          "visible": true,
+          "opacity": 1.0,
+          "tint": "#ffffff",
+          "ground": false
+        }
+      },
+      {
+        "type_id": "BoxCollider",
+        "props": {
+          "width": 10.0,
+          "height": 12.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "is_sensor": true
+        }
+      },
+      {
+        "type_id": "Unit",
+        "props": {
+          "camp": 2,
+          "speed": 42.0,
+          "sight": 140.0,
+          "size": 12.0,
+          "cost_food": 0,
+          "cost_wood": 25,
+          "cost_gold": 45,
+          "cost_stone": 0,
+          "time": 11.0,
+          "population": 1
+        }
+      },
+      {
+        "type_id": "Health",
+        "props": {
+          "maximum": 35,
+          "current": 35,
+          "invulnerable": 0.0,
+          "blink": false,
+          "steady": false,
+          "death_effect": "dust",
+          "on_death": [],
+          "remove": true,
+          "points": 10
+        }
+      },
+      {
+        "type_id": "Shooter",
+        "props": {
+          "fire": "actions",
+          "target": "foes",
+          "amount": 4,
+          "bullet": "assets/sprites/fleche.png",
+          "color": "#ffe066",
+          "size": 3.0,
+          "speed": 220.0,
+          "direction": 180.0,
+          "aim": true,
+          "range": 110.0,
+          "priority": "nearest",
+          "count": 1,
+          "spread": 15.0,
+          "spin": 0.0,
+          "cooldown": 1.4,
+          "delay": 0.0,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "life": 0.8,
+          "walls": false,
+          "effect": "sparkles",
+          "sound": ""
+        }
+      }
+    ],
+    "children": []
+  }
+}

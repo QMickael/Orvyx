@@ -10,8 +10,10 @@ qu'ils forment. À chaque réflexion (plus souvent en difficile), elle :
    plus (au gisement le plus proche de ses dépôts) ;
 2. forme des ouvriers jusqu'à en avoir ``workers`` ;
 3. construit une maison (un bâtiment qui loge) quand la population approche
-   du maximum, un dépôt près des gisements trop loin des siens, et un
-   bâtiment qui forme des combattants s'il n'en a pas ;
+   du maximum, un bâtiment qui forme des combattants s'il n'en a pas, une
+   ferme (un bâtiment qui est aussi un gisement de nourriture) quand il n'y
+   a plus rien à cueillir près de chez elle, et un dépôt près des gisements
+   trop loin des siens ;
 4. forme des combattants sans arrêt dans ces bâtiments ;
 5. **défend** : une de ses unités ou un de ses bâtiments touché par un
    adversaire, ses combattants au repos vont l'attaquer ;
@@ -166,7 +168,7 @@ class StrategyManager(Manager):
         economy = self.engine.economy
         dropoff = economy.nearest_dropoff(mind.camp, worker.x, worker.y, resource)
         x, y = (dropoff.x, dropoff.y) if dropoff is not None else (worker.x, worker.y)
-        return economy.nearest_deposit(x, y, resource)
+        return economy.nearest_deposit(x, y, resource, camp=mind.camp)
 
     def _producers(self, mind: Mind, *, workers: bool) -> list[tuple[EntityData, str]]:
         """(bâtiment fini, modèle) qui forment des ouvriers (ou des combattants)."""
@@ -224,6 +226,13 @@ class StrategyManager(Manager):
                  and not economy._template(u).has_component("Worker"))
                 for u in economy.offers(t))]
             if self._try_build(mind, barracks, workers, self._home(mind)):
+                return
+        home = self._home(mind)                         # une ferme, s'il n'y a rien à cueillir
+        if economy.nearest_deposit(*home, "food", DROPOFF_DISTANCE, mind.camp) is None:
+            farms = [p for p, t in templates.items() if t is not None
+                     and t.has_component("Deposit")
+                     and str(t.get_component("Deposit").props.get("resource")) == "food"]
+            if self._try_build(mind, farms, workers, home):
                 return
         for resource in RESOURCES:                      # un dépôt près des gisements lointains
             deposit = self._far_deposit(mind, resource)

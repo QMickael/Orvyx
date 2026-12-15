@@ -17,7 +17,8 @@ from orvyx.core.scene import SceneDocument
 PROJECT_EXTENSION = ".orvyx"
 
 # Templates de projet, dans l'ordre d'affichage
-TEMPLATES = ("Empty", "Platformer", "Top-down", "Shmup", "Tower-defense", "Racing", "RPG")
+TEMPLATES = ("Empty", "Platformer", "Top-down", "Shmup", "Tower-defense", "Racing", "Strategy",
+             "RPG")
 
 PROJECT_FOLDERS = (
     "scenes",
@@ -96,8 +97,8 @@ def create_project(name: str, location: str | Path, *,
             ``view`` est inconnue ou impossible avec ce modèle.
     """
     from orvyx.core import (
-        iso_template, platformer_template, race_template, shmup_template, td_template,
-        topdown_template,
+        iso_template, platformer_template, race_template, rts_template, shmup_template,
+        td_template, topdown_template,
     )
 
     if template not in TEMPLATES:
@@ -134,6 +135,10 @@ def create_project(name: str, location: str | Path, *,
     elif template == "Tower-defense":
         # Route, emplacements, tours et ennemis en modèles d'entités, trois vagues.
         td_template.write_project_files(root, "main", width, height)
+        gravity = False                              # vu de dessus
+    elif template == "Strategy":
+        # Deux camps : forums, villageois, gisements ; l'adversaire mené par l'ordinateur.
+        rts_template.write_project_files(root, "main", width, height)
         gravity = False                              # vu de dessus
     else:
         SceneDocument.from_template(template, name="main", width=width, height=height) \

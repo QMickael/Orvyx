@@ -1,0 +1,12 @@
+{
+  "elements": [
+    {
+      "type": "text",
+      "text": "hud.stocks",
+      "anchor": "top_left",
+      "x": 16,
+      "y": 12,
+      "size": 16
+    }
+  ]
+}

@@ -80,6 +80,6 @@ def test_les_ressources_du_paquet_sont_la(installe):
             "from orvyx.core.examples import list_examples; print(len(list_examples())); "
             "import orvyx.editor.main")
     sortie = _run([str(python), "-c", code], travail).split()
-    assert sortie[:2] == ["[]", "7"], sortie
+    assert sortie[:2] == ["[]", "8"], sortie
     _run([str(bindir / "orvyx"), "example", "village", str(travail)], travail)
     _run([str(bindir / "orvyx"), "check", str(travail / "village")], travail)
