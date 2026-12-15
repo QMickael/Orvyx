@@ -12,8 +12,9 @@ carte est couverte de cases de :data:`CELL` pixels :
 
 Les unités adverses hors de vue ne sont pas dessinées (ni leur barre de vie).
 La minicarte (voir :mod:`.minimap`) suit le même brouillard. Le brouillard
-est recalculé toutes les :data:`INTERVAL` secondes ; il ne s'applique pas
-aux cartes isométriques.
+est recalculé toutes les :data:`INTERVAL` secondes. Sur une carte
+isométrique, les cases restent carrées dans l'espace de la carte : elles
+sont dessinées en losanges.
 """
 
 from __future__ import annotations
@@ -60,7 +61,7 @@ class FogManager(Manager):
         self.cols = self.rows = 0
         self.cells = bytearray()
         self.version = 0
-        self._dots: list = []
+        self._patches: list = []
         self._drawn = bytearray()
         self._wait = 0.0
         self._hidden: set[str] = set()
@@ -159,22 +160,22 @@ class FogManager(Manager):
         render = getattr(self.engine, "render", None)
         if render is None or not render.active:
             return
-        if not self._dots:
+        if not self._patches:                        # (coins partagés : ni joint ni recouvrement)
             ox, oy = self.origin
-            self._dots = [render.add_dot(self, ox + (i % self.cols + 0.5) * CELL,
-                                         oy + (i // self.cols + 0.5) * CELL, CELL + 1.0,
-                                         (0, 0, 0, 255), layer=LAYER)
-                          for i in range(self.cols * self.rows)]
-            self._drawn = bytearray([UNSEEN]) * len(self._dots)
+            self._patches = [render.add_patch(self, ox + (i % self.cols) * CELL,
+                                              oy + (i // self.cols) * CELL, CELL, CELL,
+                                              (0, 0, 0, 255), layer=LAYER)
+                             for i in range(self.cols * self.rows)]
+            self._drawn = bytearray([UNSEEN]) * len(self._patches)
         for i, state in enumerate(self.cells):
             if state == self._drawn[i]:
                 continue
             self._drawn[i] = state
-            dot = self._dots[i]
+            patch = self._patches[i]
             if state == VISIBLE:
-                dot.hide()
+                patch.hide()
             else:
-                dot.place(dot.x, dot.y, dot.size, (0, 0, 0, ALPHA[state]))
+                patch.set_color((0, 0, 0, ALPHA[state]))
 
     def _hide_foes(self) -> None:
         """Cache les unités adverses hors de vue (et les montre en vue)."""
@@ -204,8 +205,7 @@ class FogManager(Manager):
         camera = getattr(self.engine, "camera", None)
         world = getattr(self.engine, "world", None)
         bounds = getattr(world, "bounds", None)
-        if camera is None or not camera.fog or bounds is None \
-                or getattr(world, "projection", None) is not None:
+        if camera is None or not camera.fog or bounds is None:
             return
         bx, by, bw, bh = bounds
         self.origin = (float(bx), float(by))
@@ -218,7 +218,7 @@ class FogManager(Manager):
         render = getattr(self.engine, "render", None)
         if render is not None:
             render.remove_owner(self)
-        self._dots, self._drawn = [], bytearray()
+        self._patches, self._drawn = [], bytearray()
         self.active = False
         self.cols = self.rows = 0
         self.cells = bytearray()

@@ -296,6 +296,60 @@ class Dot:
             self.shape = None
 
 
+class Patch:
+    """Rectangle plein du monde, dessiné projeté : un rectangle sur une carte
+    orthogonale, un losange en isométrique (une case du brouillard de guerre).
+    Créé par :meth:`RenderManager.add_patch`.
+
+    Attributes:
+        x: bord gauche, en pixels du monde.
+        y: bord haut (y vers le bas).
+        width: largeur, dans le monde.
+        height: hauteur, dans le monde.
+        color: ``(r, g, b, a)``.
+        layer: ordre de dessin parmi les images du monde.
+        visible: affiché ?
+        shape: l'objet pyglet (``None`` si le rendu est inactif).
+    """
+
+    def __init__(self, render: RenderManager, owner: object, x: float, y: float,
+                 width: float, height: float, color, layer: int) -> None:
+        self._render = render
+        self.owner = owner
+        self.layer = layer
+        self.x, self.y, self.width, self.height = x, y, width, height
+        self.color = _rgba(color)
+        self.visible = True
+        self.shape = render._create_patch(self)
+
+    def corners(self) -> list[tuple[float, float]]:
+        """Les quatre coins à l'écran (y vers le haut, celui de pyglet)."""
+        to_screen = self._render.to_screen
+        x0, y0, x1, y1 = self.x, self.y, self.x + self.width, self.y + self.height
+        return [(sx, -sy) for sx, sy in (to_screen(x0, y0), to_screen(x1, y0),
+                                         to_screen(x1, y1), to_screen(x0, y1))]
+
+    def set_color(self, color) -> None:
+        """Recolore le rectangle (et le montre)."""
+        self.color, self.visible = _rgba(color), True
+        if self.shape is not None:
+            self.shape.color = self.color
+            self.shape.visible = True
+
+    def hide(self) -> None:
+        """Cache le rectangle (gardé pour être réutilisé)."""
+        self.visible = False
+        if self.shape is not None:
+            self.shape.visible = False
+
+    def delete(self) -> None:
+        """Retire le rectangle."""
+        self._render._forget(self)
+        if self.shape is not None:
+            self.shape.delete()
+            self.shape = None
+
+
 class Shadow:
     """Ombre au sol d'une entité : une ellipse sombre centrée sur ses pieds
     (projetée en isométrique). Créée par :meth:`RenderManager.add_shadow`.
@@ -518,6 +572,13 @@ class RenderManager(Manager):
         self._owned[id(owner)].append(dot)
         return dot
 
+    def add_patch(self, owner: object, x: float, y: float, width: float, height: float,
+                  color, layer: int = 0) -> Patch:
+        """Ajoute un rectangle du monde, dessiné projeté (voir :class:`Patch`)."""
+        patch = Patch(self, owner, x, y, width, height, color, layer)
+        self._owned[id(owner)].append(patch)
+        return patch
+
     def add_shadow(self, owner: object, x: float, y: float, width: float,
                    color=(0, 0, 0, 70), layer: int = 0) -> Shadow:
         """Ajoute une ombre au sol (voir :class:`Shadow`)."""
@@ -595,6 +656,14 @@ class RenderManager(Manager):
                                         color=dot.color, batch=self.batch,
                                         group=self._layer(dot.layer))
         return shape
+
+    def _create_patch(self, patch: Patch) -> Any | None:
+        if not self.active:
+            return None
+        import pyglet
+
+        return pyglet.shapes.Polygon(*patch.corners(), color=patch.color, batch=self.batch,
+                                     group=self._layer(patch.layer))
 
     def _create_shadow(self, shadow: Shadow) -> Any | None:
         if not self.active:

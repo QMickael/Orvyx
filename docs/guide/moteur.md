@@ -897,14 +897,16 @@ Deux cases de la caméra principale :
   les murs, les gisements (couleur de leur ressource), les unités et les
   bâtiments (couleur de leur camp), le brouillard et le cadre de la vue. Un
   clic (ou un glissé) dessus y amène la vue, un clic droit y envoie les
-  unités choisies ;
+  unités choisies. Sur une carte isométrique, elle montre la carte telle
+  qu'on la voit, en losange ;
 - **Brouillard de guerre** : la carte est couverte de cases de 32 px,
   **noires** tant qu'elles n'ont jamais été vues, **assombries** une fois
   vues, **claires** à portée de vue d'une unité (**Portée de vue** de
   l'Unité) ou d'un bâtiment (**Portée de vue** du Bâtiment) du joueur. Dans
   une case assombrie, on voit le terrain, les gisements et les bâtiments
-  adverses, pas les unités adverses (ni leur barre de vie). Pas de brouillard
-  sur une carte isométrique.
+  adverses, pas les unités adverses (ni leur barre de vie). Sur une carte
+  isométrique, les cases restent carrées dans l'espace de la carte : elles
+  sont dessinées en losanges.
 
 Un script passe par `self.engine.fog` : `visible_at(x, y)`, `shown(entité)`,
 `reveal_all()` (tout révéler, en fin de partie par exemple).
