@@ -7,7 +7,8 @@ ressource), les unités et bâtiments (couleur de leur camp), le brouillard de
 guerre (voir :mod:`.fog`) et le cadre de la vue.
 
 Un clic gauche (ou glissé) dessus y amène la vue ; un clic droit y envoie
-les unités choisies. Les points sont recalculés toutes les
+les unités choisies. Sur une carte isométrique, la minicarte montre la carte
+telle qu'on la voit, en losange. Les points sont recalculés toutes les
 :data:`INTERVAL` secondes, le cadre de la vue à chaque image.
 """
 
@@ -53,6 +54,8 @@ class MinimapManager(Manager):
         self.active = False
         self.area: Box | None = None
         self._bounds = (0.0, 0.0, 1.0, 1.0)
+        self._display = self._bounds
+        self._projection = None
         self._scale = 1.0
         self._walls: list[tuple[float, float, float, float]] = []
         self._static: list = []
@@ -93,14 +96,25 @@ class MinimapManager(Manager):
                 and area.x0 <= mouse[0] <= area.x1 and area.y0 <= mouse[1] <= area.y1)
 
     def to_world(self, sx: float, sy: float) -> tuple[float, float]:
-        """Point de la minicarte (écran) → point du monde."""
-        bx, by, _bw, _bh = self._bounds
-        return bx + (sx - self.area.x0) / self._scale, by + (sy - self.area.y0) / self._scale
+        """Point de la minicarte (écran) → point du monde (gardé dans la carte)."""
+        dx, dy, _dw, _dh = self._display
+        x, y = dx + (sx - self.area.x0) / self._scale, dy + (sy - self.area.y0) / self._scale
+        if self._projection is not None:
+            x, y = self._projection.to_map(x, y)
+        bx, by, bw, bh = self._bounds
+        return min(max(x, bx), bx + bw), min(max(y, by), by + bh)
 
     def to_map(self, x: float, y: float) -> tuple[float, float]:
         """Point du monde → point de la minicarte (écran)."""
-        bx, by, _bw, _bh = self._bounds
-        return self.area.x0 + (x - bx) * self._scale, self.area.y0 + (y - by) * self._scale
+        if self._projection is not None:
+            x, y = self._projection.to_screen(x, y)
+        dx, dy, _dw, _dh = self._display
+        return self.area.x0 + (x - dx) * self._scale, self.area.y0 + (y - dy) * self._scale
+
+    def _from_display(self, x: float, y: float) -> tuple[float, float]:
+        """Point affiché du monde (projeté en isométrique) → point de la minicarte."""
+        dx, dy, _dw, _dh = self._display
+        return self.area.x0 + (x - dx) * self._scale, self.area.y0 + (y - dy) * self._scale
 
     # --- interne ----------------------------------------------------------
 
@@ -134,10 +148,13 @@ class MinimapManager(Manager):
         bounds = getattr(world, "bounds", None)
         if camera is None or not camera.minimap or bounds is None:
             return
-        bx, by, bw, bh = (float(v) for v in bounds)
-        self._bounds = (bx, by, bw, bh)
-        self._scale = SIZE / max(bw, bh, 1.0)
-        width, height = bw * self._scale, bh * self._scale
+        self._bounds = tuple(float(v) for v in bounds)
+        self._projection = getattr(world, "projection", None)
+        display = world.display_bounds if self._projection is not None else bounds
+        self._display = tuple(float(v) for v in display)
+        _dx, _dy, dw, dh = self._display
+        self._scale = SIZE / max(dw, dh, 1.0)
+        width, height = dw * self._scale, dh * self._scale
         view_w = self.engine.view_size[0]
         self.area = Box(view_w - MARGIN - width, MARGIN, view_w - MARGIN, MARGIN + height)
         self.active = True
@@ -154,9 +171,10 @@ class MinimapManager(Manager):
                             layer=UI_LAYER))
         add(render.add_rect(self, a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0,
                             (*camera.background, 255), layer=UI_LAYER + 1))
-        for left, y_a, right, y_b in self._walls:
-            x0, y0 = self.to_map(left, min(y_a, y_b))
-            x1, y1 = self.to_map(right, max(y_a, y_b))
+        for left, y_a, right, y_b in self._walls:      # (en iso : le rectangle englobant)
+            corners = [self.to_map(x, y) for x in (left, right) for y in (y_a, y_b)]
+            x0, x1 = min(c[0] for c in corners), max(c[0] for c in corners)
+            y0, y1 = min(c[1] for c in corners), max(c[1] for c in corners)
             x0, x1 = max(a.x0, x0), min(a.x1, x1)
             y0, y1 = max(a.y0, y0), min(a.y1, y1)
             if x1 > x0 and y1 > y0:
@@ -210,39 +228,68 @@ class MinimapManager(Manager):
                 or fog.version == self._fog_version:
             return
         self._fog_version = fog.version
-        from orvyx.runtime.managers.fog import CELL
-
         count = 0
-        step = CELL * self._scale
-        ox, oy = fog.origin
-        for r in range(fog.rows):
-            row = fog.cells[r * fog.cols:(r + 1) * fog.cols]
-            c = 0
-            while c < fog.cols:
-                state = row[c]
-                end = c
-                while end + 1 < fog.cols and row[end + 1] == state:
-                    end += 1
-                if state != VISIBLE:
-                    x, y = self.to_map(ox + c * CELL, oy + r * CELL)
-                    x1 = min(self.area.x1, x + (end - c + 1) * step)
-                    y1 = min(self.area.y1, y + step)
-                    band = self._pool(self._fog, count, UI_LAYER + 5)
-                    band.set(x=x, y=y, width=max(0.5, x1 - x), height=max(0.5, y1 - y),
-                             color=FOG[state], visible=True)
-                    count += 1
-                c = end + 1
+        a = self.area
+        for state, x0, y0, x1, y1 in self._fog_runs(fog):
+            x0, x1 = max(a.x0, x0), min(a.x1, x1)
+            y0, y1 = max(a.y0, y0), min(a.y1, y1)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            band = self._pool(self._fog, count, UI_LAYER + 5)
+            band.set(x=x0, y=y0, width=max(0.5, x1 - x0), height=max(0.5, y1 - y0),
+                     color=FOG[state], visible=True)
+            count += 1
         for band in self._fog[count:]:
             band.set(visible=False)
+
+    def _fog_runs(self, fog):
+        """Bandes ``(état, x0, y0, x1, y1)`` (minicarte) des cases pas en vue, par
+        suites de cases semblables : sur une même ligne de la carte, ou, en
+        isométrique, sur une même ligne de l'écran (des losanges côte à côte,
+        couverts chacun par une bande de leur largeur et de la moitié de leur
+        hauteur : les bandes de deux lignes voisines s'emboîtent)."""
+        from orvyx.runtime.managers.fog import CELL
+
+        ox, oy = fog.origin
+        cols, rows, cells = fog.cols, fog.rows, fog.cells
+        if self._projection is None:
+            lines = ([(c, r) for c in range(cols)] for r in range(rows))
+        else:
+            lines = ([(i, k - i) for i in range(max(0, k - rows + 1), min(cols - 1, k) + 1)]
+                     for k in range(cols + rows - 1))
+        for line in lines:
+            n = 0
+            while n < len(line):
+                state = cells[line[n][1] * cols + line[n][0]]
+                end = n
+                while end + 1 < len(line) and \
+                        cells[line[end + 1][1] * cols + line[end + 1][0]] == state:
+                    end += 1
+                if state != VISIBLE:
+                    first, last = line[n], line[end]
+                    if self._projection is None:
+                        x0, y0 = self.to_map(ox + first[0] * CELL, oy + first[1] * CELL)
+                        x1, y1 = self.to_map(ox + (last[0] + 1) * CELL, oy + (last[1] + 1) * CELL)
+                    else:
+                        half_w = CELL * self._projection.ratio * self._scale
+                        quarter_h = CELL * self._scale / 4
+                        fx, fy = self.to_map(ox + (first[0] + 0.5) * CELL,
+                                             oy + (first[1] + 0.5) * CELL)
+                        lx, _ = self.to_map(ox + (last[0] + 0.5) * CELL,
+                                            oy + (last[1] + 0.5) * CELL)
+                        x0, x1 = fx - half_w, lx + half_w
+                        y0, y1 = fy - quarter_h, fy + quarter_h
+                    yield state, x0, y0, x1, y1
+                n = end + 1
 
     def _draw_view(self) -> None:
         render = getattr(self.engine, "render", None)
         camera = getattr(self.engine, "camera", None)
         if render is None or not render.active or camera is None:
             return
-        left, top, width, height = camera.view_rect()
-        x0, y0 = self.to_map(left, top)
-        x1, y1 = self.to_map(left + width, top + height)
+        left, top, width, height = camera.view_rect()      # (affichée : projetée en iso)
+        x0, y0 = self._from_display(left, top)
+        x1, y1 = self._from_display(left + width, top + height)
         a = self.area
         x0, x1 = max(a.x0, x0), min(a.x1, x1)
         y0, y1 = max(a.y0, y0), min(a.y1, y1)
