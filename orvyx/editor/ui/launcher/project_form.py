@@ -44,6 +44,10 @@ TEMPLATE_INFO: dict[str, tuple[str, str]] = {
                       QT_TRANSLATE_NOOP("ProjectLauncher", "Enemies walk along a road: build "
                                                            "and upgrade towers to stop them, "
                                                            "wave after wave.")),
+    "Racing":     ("template.racing",
+                   QT_TRANSLATE_NOOP("ProjectLauncher", "A top-down race: drive a car against "
+                                                        "three rivals, laps, lap times and a "
+                                                        "countdown.")),
     "RPG":        ("template.rpg",
                    QT_TRANSLATE_NOOP("ProjectLauncher", "A top-down player, a character to "
                                                         "talk to, and a camera.")),
@@ -55,6 +59,7 @@ TEMPLATE_NAMES = {
     "Top-down":   QT_TRANSLATE_NOOP("ProjectLauncher", "Top-down"),
     "Shmup":      QT_TRANSLATE_NOOP("ProjectLauncher", "Shoot'em up"),
     "Tower-defense": QT_TRANSLATE_NOOP("ProjectLauncher", "Tower defense"),
+    "Racing":     QT_TRANSLATE_NOOP("ProjectLauncher", "Racing"),
     "RPG":        QT_TRANSLATE_NOOP("ProjectLauncher", "RPG"),
 }
 
@@ -89,7 +94,7 @@ _FORBIDDEN = set('/\\:*?"<>|')
 
 _CARD_SIZE = QSize(116, 92)
 #: Cartes de modèles par rangée.
-CARDS_PER_ROW = 3
+CARDS_PER_ROW = 4
 
 
 class TemplateCard(QToolButton):

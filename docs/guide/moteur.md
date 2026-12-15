@@ -675,6 +675,15 @@ temps des tours, meilleur tour), `standings()` (le classement) et
 `race.countdown` (secondes qui restent), `race.started`, `race.checkpoint` (entité, ordre), `race.lap` (entité, tour,
 temps) et `race.finished` (entité, temps, place).
 
+Le modèle **Course** (module `orvyx.core.race_template`, `orvyx init
+--template racing`) décrit le circuit en texte, un caractère par case de
+16 px : `#` route, `.` herbe, `:` sable, `~` boue, `i` glace (des surfaces
+de tuiles), `W` pneus et `T` arbres (des murs), `0` la ligne d'arrivée,
+`1` à `9` les passages, `P` le départ du joueur, `R` celui d'un adversaire.
+Un passage couvre la route en travers, sur toute sa largeur. La caméra suit
+la voiture du joueur, avec une vue d'environ 180 pixels de haut. Choisissez
+le rendu « Pixel art » à la création du projet.
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)

@@ -27,6 +27,10 @@ les projets récents et permet d'en créer un.
       tours à construire et à améliorer (des modèles d'entités, dans
       `prefabs/`), un drapeau pour appeler la vague suivante, les vies,
       l'argent et la vague au HUD ;
+    - **Course** : un circuit (`maps/main.tmj` : route, herbe, sable, boue,
+      glace, pneus), la voiture du joueur et trois adversaires, des passages
+      à franchir dans l'ordre, trois tours, un compte à rebours, le chrono,
+      le meilleur tour et la place au HUD ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
 4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se
    voit toujours de côté) :
