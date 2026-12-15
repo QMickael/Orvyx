@@ -36,6 +36,7 @@ from orvyx.runtime.managers.screens import ScreenManager
 from orvyx.runtime.managers.scripts import ScriptManager
 from orvyx.runtime.managers.sound import SoundManager
 from orvyx.runtime.managers.spawns import SpawnManager
+from orvyx.runtime.managers.strategy import StrategyManager
 from orvyx.runtime.managers.towers import TowerManager
 from orvyx.runtime.managers.race import RaceManager
 from orvyx.runtime.managers.transition import TransitionManager
@@ -58,7 +59,7 @@ from orvyx.runtime.managers.world import WorldManager
 #: physique (ce qu'ils déplacent est pris en compte dans le pas), les particules après le monde
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
 #: juste après (elle repart de particules vidées par la scène), la vie après
-#: les entités, l'IA, les unités d'un jeu de stratégie et leur économie (les coups au contact se jugent sur les positions de
+#: les entités, l'IA, les unités d'un jeu de stratégie et leur économie et l'IA des camps adverses (les coups au contact se jugent sur les positions de
 #: cette image), les effets juste après (poison, fin d'un ralenti), les projectiles juste après (leurs impacts aussi), les générateurs
 #: après les vagues (une copie entre avant les énigmes et les animations), les
 #: clics et les tours juste après, le rendu
@@ -84,6 +85,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     AIManager,
     UnitManager,
     EconomyManager,
+    StrategyManager,
     HealthManager,
     EffectManager,
     ProjectileManager,
@@ -114,6 +116,6 @@ __all__ = [
     "DialogManager", "EconomyManager", "EffectManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
-    "ResourceManager", "SaveManager", "ScoreManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "RaceManager", "UIManager", "UnitManager",
+    "ResourceManager", "SaveManager", "ScoreManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "StrategyManager", "ClickManager", "TowerManager", "RaceManager", "UIManager", "UnitManager",
     "WaveManager", "WeatherManager", "WorldManager",
 ]

@@ -348,13 +348,15 @@ class EconomyManager(Manager):
 
     # --- construction ------------------------------------------------------
 
-    def can_place(self, prefab: str, x: float, y: float) -> bool:
+    def can_place(self, prefab: str, x: float, y: float, *, margin: float = 0.0) -> bool:
         """Le bâtiment ``prefab`` tient-il en ``(x, y)`` (ni mur, ni bâtiment, ni
-        gisement, dans la carte) ?"""
+        gisement, dans la carte), avec ``margin`` pixels libres autour ?"""
         template = self._template(prefab)
         if template is None:
             return False
         box = self._box_at(template, x, y)
+        if margin > 0.0:
+            box = Box(box.x0 - margin, box.y0 - margin, box.x1 + margin, box.y1 + margin)
         world = getattr(self.engine, "world", None)
         bounds = getattr(world, "bounds", None)
         if bounds is not None:
@@ -586,6 +588,9 @@ class EconomyManager(Manager):
         self.engine.units.halt(unit, dt)
         self._swing(unit, task, dt)
         rate = max(0.0, float(props.get("gather_rate", 1.0) or 0.0))
+        strategy = getattr(self.engine, "strategy", None)
+        if strategy is not None:                       # selon la difficulté de l'IA
+            rate *= strategy.gather_factor(camps.camp_of(unit.entity))
         before = int(task.carried)
         task.carried = min(float(capacity), task.carried + rate * dt)
         taken = int(task.carried) - before
