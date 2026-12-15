@@ -696,6 +696,18 @@ ComponentData.register_builtin("Spawner", [
      "type": "actions", "default": []},
 ])
 
+# Prix d'une unité ou d'un bâtiment d'un jeu de stratégie, par ressource.
+_COSTS = (
+    {"key": "cost_food", "label": QT_TRANSLATE_NOOP("Components", "Costs food"),
+     "type": "int", "default": 0, "min": 0},
+    {"key": "cost_wood", "label": QT_TRANSLATE_NOOP("Components", "Costs wood"),
+     "type": "int", "default": 0, "min": 0},
+    {"key": "cost_gold", "label": QT_TRANSLATE_NOOP("Components", "Costs gold"),
+     "type": "int", "default": 0, "min": 0},
+    {"key": "cost_stone", "label": QT_TRANSLATE_NOOP("Components", "Costs stone"),
+     "type": "int", "default": 0, "min": 0},
+)
+
 # Unité d'un jeu de stratégie (UnitManager) : son camp (1 : le joueur), sa vitesse,
 # sa vue (elle attaque d'elle-même l'adversaire qui y entre), sa taille de sélection.
 ComponentData.register_builtin("Unit", [
@@ -707,6 +719,89 @@ ComponentData.register_builtin("Unit", [
      "default": 96.0, "min": 0.0, "step": 8.0},
     {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Selection size (px, without collider)"),
      "type": "float", "default": 16.0, "min": 1.0, "step": 2.0},
+    # Formée dans un bâtiment (EconomyManager) : son prix, son temps, sa place.
+    *_COSTS,
+    {"key": "time", "label": QT_TRANSLATE_NOOP("Components", "Training time (s)"),
+     "type": "float", "default": 10.0, "min": 0.1, "step": 1.0},
+    {"key": "population", "label": QT_TRANSLATE_NOOP("Components", "Population"),
+     "type": "int", "default": 1, "min": 0},
+])
+
+# Bâtiment d'un jeu de stratégie (EconomyManager) : camp, prix, construction, ce
+# qu'il loge, reçoit et forme. Il bloque le passage des unités.
+ComponentData.register_builtin("Building", [
+    {"key": "camp", "label": QT_TRANSLATE_NOOP("Components", "Camp (1: the player)"),
+     "type": "int", "default": 1, "min": 1, "max": 8},
+    *_COSTS,
+    {"key": "time", "label": QT_TRANSLATE_NOOP("Components", "Construction time (s)"),
+     "type": "float", "default": 20.0, "min": 0.1, "step": 1.0},
+    {"key": "population", "label": QT_TRANSLATE_NOOP("Components", "Houses (population)"),
+     "type": "int", "default": 0, "min": 0},
+    {"key": "sight", "label": QT_TRANSLATE_NOOP("Components", "Sight range"), "type": "float",
+     "default": 128.0, "min": 0.0, "step": 8.0},
+    {"key": "drop_food", "label": QT_TRANSLATE_NOOP("Components", "Receives food"),
+     "type": "bool", "default": False},
+    {"key": "drop_wood", "label": QT_TRANSLATE_NOOP("Components", "Receives wood"),
+     "type": "bool", "default": False},
+    {"key": "drop_gold", "label": QT_TRANSLATE_NOOP("Components", "Receives gold"),
+     "type": "bool", "default": False},
+    {"key": "drop_stone", "label": QT_TRANSLATE_NOOP("Components", "Receives stone"),
+     "type": "bool", "default": False},
+    *({"key": f"unit_{i}", "label": label, "type": "str", "default": "", "source": "prefab"}
+      for i, label in enumerate((QT_TRANSLATE_NOOP("Components", "Trains unit 1"),
+                                 QT_TRANSLATE_NOOP("Components", "Trains unit 2"),
+                                 QT_TRANSLATE_NOOP("Components", "Trains unit 3"),
+                                 QT_TRANSLATE_NOOP("Components", "Trains unit 4")), 1)),
+    {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Selection size (px, without collider)"),
+     "type": "float", "default": 32.0, "min": 1.0, "step": 4.0},
+])
+
+# Ouvrier (avec une Unité) : récolte les gisements et construit des bâtiments.
+ComponentData.register_builtin("Worker", [
+    {"key": "capacity", "label": QT_TRANSLATE_NOOP("Components", "Carries at most"),
+     "type": "int", "default": 10, "min": 1},
+    {"key": "gather_rate", "label": QT_TRANSLATE_NOOP("Components", "Gathers per second"),
+     "type": "float", "default": 1.0, "min": 0.0, "step": 0.1},
+    {"key": "build_rate", "label": QT_TRANSLATE_NOOP("Components", "Building speed"),
+     "type": "float", "default": 1.0, "min": 0.0, "step": 0.1},
+    *({"key": f"build_{i}", "label": label, "type": "str", "default": "", "source": "prefab"}
+      for i, label in enumerate((QT_TRANSLATE_NOOP("Components", "Builds 1"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 2"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 3"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 4"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 5"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 6")), 1)),
+])
+
+# Gisement : un arbre, une mine, un buisson… que les ouvriers récoltent.
+ComponentData.register_builtin("Deposit", [
+    {"key": "resource", "label": QT_TRANSLATE_NOOP("Components", "Resource"), "type": "choice",
+     "default": "wood", "choices": [
+         ("food",  QT_TRANSLATE_NOOP("Components", "Food")),
+         ("wood",  QT_TRANSLATE_NOOP("Components", "Wood")),
+         ("gold",  QT_TRANSLATE_NOOP("Components", "Gold")),
+         ("stone", QT_TRANSLATE_NOOP("Components", "Stone")),
+     ]},
+    {"key": "amount", "label": QT_TRANSLATE_NOOP("Components", "Amount (0: endless)"),
+     "type": "int", "default": 100, "min": 0},
+    {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Selection size (px, without collider)"),
+     "type": "float", "default": 16.0, "min": 1.0, "step": 2.0},
+])
+
+# Réglages d'un camp (sur n'importe quelle entité) : réserves de départ, population.
+ComponentData.register_builtin("Camp", [
+    {"key": "camp", "label": QT_TRANSLATE_NOOP("Components", "Camp (1: the player)"),
+     "type": "int", "default": 1, "min": 1, "max": 8},
+    {"key": "food", "label": QT_TRANSLATE_NOOP("Components", "Food at the start"),
+     "type": "int", "default": 200, "min": 0},
+    {"key": "wood", "label": QT_TRANSLATE_NOOP("Components", "Wood at the start"),
+     "type": "int", "default": 200, "min": 0},
+    {"key": "gold", "label": QT_TRANSLATE_NOOP("Components", "Gold at the start"),
+     "type": "int", "default": 100, "min": 0},
+    {"key": "stone", "label": QT_TRANSLATE_NOOP("Components", "Stone at the start"),
+     "type": "int", "default": 100, "min": 0},
+    {"key": "max_population", "label": QT_TRANSLATE_NOOP("Components", "Population at most"),
+     "type": "int", "default": 200, "min": 0},
 ])
 
 # Entité qui réagit au clic de la souris (ClickManager).
@@ -867,6 +962,10 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Afflict":         QT_TRANSLATE_NOOP("Components", "Inflicted effect"),
     "Spawner":         QT_TRANSLATE_NOOP("Components", "Spawner"),
     "Unit":            QT_TRANSLATE_NOOP("Components", "Unit"),
+    "Building":        QT_TRANSLATE_NOOP("Components", "Building"),
+    "Worker":          QT_TRANSLATE_NOOP("Components", "Worker"),
+    "Deposit":         QT_TRANSLATE_NOOP("Components", "Resource deposit"),
+    "Camp":            QT_TRANSLATE_NOOP("Components", "Camp"),
     "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
     "BuildSpot":       QT_TRANSLATE_NOOP("Components", "Tower spot"),
     "Tower":           QT_TRANSLATE_NOOP("Components", "Tower"),
@@ -905,6 +1004,10 @@ ADDABLE_COMPONENTS: list[str] = [
     "Afflict",
     "Spawner",
     "Unit",
+    "Building",
+    "Worker",
+    "Deposit",
+    "Camp",
     "Clickable",
     "BuildSpot",
     "Tower",

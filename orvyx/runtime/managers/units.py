@@ -239,8 +239,10 @@ class UnitManager(Manager):
         """Lit la souris (sélection, ordres), fait agir les unités, les écarte,
         dessine sélection et barres, juge la fin de partie."""
         self._clock += dt
-        if self.units or self.selection:
-            if self._has_player_camp():
+        economy = getattr(self.engine, "economy", None)
+        has_buildings = economy is not None and economy.active
+        if self.units or self.selection or has_buildings:
+            if has_buildings or self._has_player_camp():
                 self._read_input()
             self._find_paths()
             for unit in list(self.units.values()):
@@ -371,6 +373,11 @@ class UnitManager(Manager):
         if inp is None:
             return
         self._read_groups(inp)
+        if self._ui_captures(inp.mouse):
+            if inp.clicked:
+                self._press, self._dragging = None, False
+            if inp.clicked or inp.right_clicked:
+                return
         if inp.clicked and inp.mouse is not None:
             self._press = inp.mouse
             self._dragging = False
@@ -383,10 +390,20 @@ class UnitManager(Manager):
             else:
                 self._click(self._press, inp.shift)
             self._press, self._dragging = None, False
-        if inp.right_clicked and inp.mouse is not None and self.selected_units:
+        if inp.right_clicked and inp.mouse is not None and self.selection:
             point = self._world_point(inp.mouse)
             if point is not None:
                 self._right_click(point)
+
+    def _ui_captures(self, mouse: Point | None) -> bool:
+        """La souris sert-elle à l'interface (panneau de commandes, bâtiment à
+        poser, minicarte) plutôt qu'aux unités ?"""
+        for name in ("economy", "minimap"):
+            manager = getattr(self.engine, name, None)
+            test = getattr(manager, "wants_mouse", None) or getattr(manager, "contains", None)
+            if test is not None and test(mouse):
+                return True
+        return False
 
     def _click(self, mouse: Point, add: bool) -> None:
         """Clic gauche (sans glisser) : choisit l'unité ou le bâtiment cliqué."""
@@ -425,15 +442,16 @@ class UnitManager(Manager):
             self.select(inside, add=add)
 
     def _right_click(self, point: Point) -> None:
-        """Ordre du clic droit : attaquer l'adversaire cliqué, sinon aller là."""
+        """Ordre du clic droit : attaquer l'adversaire cliqué, sinon aller là
+        (l'économie peut s'en charger avant : récolter, construire, rallier)."""
         units = self.selected_units
         target = self.entity_at(*point, foe_of=camps.PLAYER_CAMP)
-        if target is not None and target.has_component("Health"):
+        if units and target is not None and target.has_component("Health"):
             self.order_attack(units, target)
             return
-        handled = []
+        handled: list = []
         self.engine.events.emit("units.right_click", units, point, handled)
-        if handled:                              # l'économie s'en est chargée (récolte…)
+        if handled or not units:                 # récolte, chantier, ralliement…
             return
         self.order_move(units, point)
         self._mark(point)
@@ -511,8 +529,8 @@ class UnitManager(Manager):
         self._walk(unit, 0.0, 0.0, dt)
 
     def _look_for_foes(self, unit: Unit, dt: float) -> None:
-        if unit.target is not None:
-            return
+        if unit.target is not None or unit.entity.has_component("Worker"):
+            return                                # un ouvrier ne cherche pas la bagarre
         unit.scan -= dt
         if unit.scan > 0.0:
             return
@@ -609,6 +627,15 @@ class UnitManager(Manager):
         health = getattr(self.engine, "health", None)
         if health is not None:
             health.attack(entity, toward)
+
+    def walk_to(self, unit: Unit, goal: Point, dt: float, *, stop: float = ARRIVE) -> bool:
+        """Un pas de ``unit`` vers ``goal`` (en contournant les murs) ; ``True``
+        une fois arrivée, ou bloquée."""
+        return self._go(unit, goal, dt, stop=stop)
+
+    def halt(self, unit: Unit, dt: float) -> None:
+        """``unit`` reste où elle est pendant cette image."""
+        self._walk(unit, 0.0, 0.0, dt)
 
     def _go(self, unit: Unit, goal: Point, dt: float, *, stop: float = ARRIVE,
             chasing: bool = False) -> bool:
