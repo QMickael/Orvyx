@@ -1,0 +1,49 @@
+{
+  "opaque": false,
+  "back": false,
+  "elements": [
+    {
+      "type": "text",
+      "text": "finish.title",
+      "size": 36,
+      "margin": 20
+    },
+    {
+      "type": "text",
+      "text": "finish.times",
+      "margin": 30
+    },
+    {
+      "type": "button",
+      "text": "finish.next",
+      "action": [
+        {
+          "action": "close_menu"
+        },
+        {
+          "action": "goto",
+          "scene": "scenes/lac.scene"
+        }
+      ],
+      "if": {
+        "check": "scene",
+        "scene": "scenes/parc.scene"
+      }
+    },
+    {
+      "type": "button",
+      "text": "menu.restart",
+      "action": {
+        "action": "restart"
+      }
+    },
+    {
+      "type": "button",
+      "text": "menu.main_menu",
+      "action": {
+        "action": "open_menu",
+        "menu": "title"
+      }
+    }
+  ]
+}

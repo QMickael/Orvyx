@@ -40,7 +40,7 @@ sur TestPyPI.
   Passage de course et Course, action `race`, test `race_finished`) ;
   compte à rebours au départ, adversaires (composant Pilote de course),
   place du joueur ; modèle de projet « Course » (`orvyx init --template
-  racing`).
+  racing`) et démo « Grand Prix ».
 - **Shoot'em up** : composant Tir (projectiles en éventail, visés, en
   spirale ; à la touche, seul ou par action ; des centaines à l'écran),
   défilement automatique de la caméra et actions à la fin du défilement,
@@ -94,10 +94,10 @@ sur TestPyPI.
 
 ### Exemples
 
-- Six jeux livrés dans le paquet, faits sans script de jeu : **Hop Hop**
+- Sept jeux livrés dans le paquet, faits sans script de jeu : **Hop Hop**
   (plateforme), **Baston !** (beat'em up), **Escadrille** (shoot'em up),
-  **Les Remparts** (tower defense), **Le Donjon** (vue de dessus) et
-  **Le Village** (isométrique). Lanceur →
+  **Les Remparts** (tower defense), **Grand Prix** (course), **Le Donjon**
+  (vue de dessus) et **Le Village** (isométrique). Lanceur →
   **Exemples**, ou `orvyx example`.
 - Modèles de projet Platformer, Top-down, **Shoot'em up** et **Tower
   defense** jouables (`orvyx init --template shmup`, `--template

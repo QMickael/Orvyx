@@ -1,0 +1,26 @@
+{
+  "elements": [
+    {
+      "type": "text",
+      "text": "hud.lap",
+      "anchor": "top_left",
+      "x": 20,
+      "y": 16,
+      "size": 18
+    },
+    {
+      "type": "text",
+      "text": "hud.place",
+      "anchor": "top_right",
+      "x": -20,
+      "y": 16,
+      "size": 22
+    },
+    {
+      "type": "text",
+      "text": "{depart}",
+      "anchor": "center",
+      "size": 64
+    }
+  ]
+}
