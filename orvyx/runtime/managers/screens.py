@@ -35,6 +35,7 @@ from orvyx.core import controls as controls_format
 from orvyx.runtime import actions as actions_format
 from orvyx.runtime import menus, roles
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.input import PAD
 from orvyx.runtime.managers.language import builtin_text
 from orvyx.runtime.texts import format_text
 
@@ -323,6 +324,8 @@ class MenuScreen(Screen):
         if binding == "language":
             language = getattr(self.engine, "language", None)
             return language.current if language is not None else ""
+        if binding == "rumble":
+            return bool(self.engine.input.rumble_enabled)
         return None
 
     def _value_text(self, element: dict) -> str:
@@ -349,6 +352,8 @@ class MenuScreen(Screen):
             if window is not None and bool(window.fullscreen) != bool(value):
                 window.set_fullscreen(bool(value))
                 self.engine.events.emit("window.fullscreen_changed", bool(window.fullscreen))
+        elif binding == "rumble":
+            self.engine.input.set_rumble(bool(value))
 
     def _cycle(self, element: dict, step: int) -> None:
         language = getattr(self.engine, "language", None)
@@ -657,11 +662,12 @@ class QuestsScreen(MenuScreen):
 
 
 class ControlsScreen(MenuScreen):
-    """Commandes (menu ``controls``) : le joueur change ses touches.
+    """Commandes (menu ``controls``) : le joueur change ses touches et ses boutons.
 
     L'élément d'``id`` ``actions`` devient une ligne par action (« Attaque :
-    J, C ») ; valider une ligne attend la nouvelle touche (Échap, ou le bouton
-    « cancel » de la manette, annule). Une touche déjà prise par une autre
+    J, C », suivi de « · X » quand une manette est branchée) ; valider une
+    ligne attend la nouvelle touche, ou le nouveau bouton de la manette (Échap,
+    ou le bouton de ``pause`` de la manette, annule). Une touche déjà prise par une autre
     action du jeu est refusée, avec un message (élément ``message``) ; le
     bouton ``reset`` rend les commandes du jeu. Les choix sont gardés dans les
     préférences du joueur (InputManager, PreferencesManager).
@@ -700,9 +706,17 @@ class ControlsScreen(MenuScreen):
             kind = element.get("id")
             if kind == "actions":
                 rest = {k: v for k, v in element.items() if k not in ("type", "id", "text")}
+                pad = bool(inp.controllers)
                 for action in inp.actions():
-                    keys = self.text("controls.press_key") if action == self.waiting \
-                        else ", ".join(map(self.key_text, inp.key_names(action))) or "—"
+                    if action == self.waiting:
+                        keys = self.text("controls.press_button" if inp.device == PAD
+                                         else "controls.press_key")
+                    else:
+                        keys = ", ".join(map(self.key_text, inp.key_names(action))) or "—"
+                        buttons = ", ".join(controls_format.input_label(f, n)
+                                            for f, n in inp.pad_names(action))
+                        if pad and buttons:
+                            keys = f"{keys}  ·  {buttons}"
                     elements.append({**rest, "type": "button", "id": f"action:{action}",
                                      "text": f"{self.action_label(action)}  :  {keys}"})
             elif kind == "message":
@@ -720,6 +734,7 @@ class ControlsScreen(MenuScreen):
             self.waiting = element_id[7:]
             self.message = ""
             inp.capture(self.key_chosen)
+            inp.capture_pad(self.button_chosen)
             self.refresh()
             return True
         if element_id == "reset":
@@ -753,8 +768,34 @@ class ControlsScreen(MenuScreen):
         self.refresh()
         return ok
 
+    def button_chosen(self, field_name: str, name: str) -> bool:
+        """Le bouton (ou l'axe) ``name`` de la manette a été appuyé pour l'action
+        attendue ; le bouton de la pause annule.
+
+        Returns:
+            ``True`` s'il lui est maintenant lié.
+        """
+        action, self.waiting = self.waiting, None
+        inp = self.engine.input
+        ok = False
+        pause = inp.controls.get("pause")
+        if action is None or (pause is not None and name in getattr(pause, field_name)
+                              and action != "pause"):
+            self.message = ""
+        else:
+            users = inp.pad_users_of(field_name, name, besides=action)
+            if users:
+                self.message = self.text(
+                    "controls.in_use", input=controls_format.input_label(field_name, name),
+                    action=", ".join(self.action_label(a) for a in users))
+            else:
+                ok = inp.set_pad(action, field_name, [name])
+                self.message = ""
+        self.refresh()
+        return ok
+
     def update(self, dt: float) -> None:
-        """Pendant l'attente d'une touche, seul « cancel » (manette) compte."""
+        """Pendant l'attente d'une touche ou d'un bouton, rien d'autre ne compte."""
         if self.waiting is not None:
             inp = self.engine.input
             if not inp.capturing or inp.pressed("cancel"):
@@ -906,6 +947,19 @@ class ScreenManager(Manager):
             return self.top
         self.menu(name)
         screen = SCREEN_CLASSES[name](self) if name in SCREEN_CLASSES else MenuScreen(self, name)
+        self.push(screen)
+        return screen
+
+    def open_pause(self) -> MenuScreen | None:
+        """Ouvre la pause si l'on est en train de jouer (aucun menu ouvert)
+        — une manette débranchée, par exemple.
+
+        Returns:
+            L'écran de pause, ``None`` si un menu était déjà ouvert.
+        """
+        if len(self.stack) != 1 or not isinstance(self.stack[0], GameScreen):
+            return None
+        screen = PauseScreen(self)
         self.push(screen)
         return screen
 

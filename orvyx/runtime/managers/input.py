@@ -26,6 +26,13 @@ pause          P, Échap                         Start
 défaut de pyglet) ; on quitte par le menu. Les axes (stick, croix) déclenchent
 les actions ``move_*`` (pour parcourir les menus), sans fausser
 :meth:`InputManager.axis`, qui garde l'inclinaison analogique.
+
+Une manette branchée pendant le jeu est reconnue ; une manette débranchée
+pendant la partie ouvre la pause (événements ``"input.pad_connected"`` et
+``"input.pad_disconnected"``, avec la manette). :attr:`InputManager.device`
+dit ce dont le joueur s'est servi en dernier (clavier, souris ou manette) ;
+:meth:`InputManager.rumble` fait vibrer les manettes (sauf si le joueur a
+coupé les vibrations dans les options).
 """
 
 from __future__ import annotations
@@ -65,6 +72,18 @@ DEADZONE = 0.3
 #: Au-delà, un axe (stick, croix, gâchette) déclenche son action.
 STICK_ACTION = 0.5
 
+#: Gâchettes (axes qui ne sont pas des directions).
+TRIGGERS = ("lefttrigger", "righttrigger")
+
+#: En dessous, une gâchette est ignorée (conduite).
+TRIGGER_DEADZONE = 0.1
+
+#: Appareils dont le joueur se sert (:attr:`InputManager.device`).
+KEYBOARD, MOUSE, PAD = "keyboard", "mouse", "pad"
+
+#: Vibration quand le joueur est touché : force (0 à 1) et durée (secondes).
+HURT_RUMBLE = (0.6, 0.25)
+
 
 def key_name(symbol: int) -> str | None:
     """Nom d'une touche pyglet dans le format des commandes (``None`` : non gérée)."""
@@ -91,7 +110,16 @@ class InputManager(Manager):
         self.buttons: dict[str, set[str]] = {}
         self.axes: dict[str, set[str]] = {}
         self.controllers: list = []
+        #: Dernier appareil utilisé : :data:`KEYBOARD`, :data:`MOUSE` ou :data:`PAD`.
+        self.device = KEYBOARD
+        #: Le joueur veut-il que les manettes vibrent (options) ?
+        self.rumble_enabled = True
+        self._controller_manager = None
         self._capture = None                   # fonction qui reçoit la prochaine touche
+        self._pad_capture = None               # fonction qui reçoit le prochain bouton
+        self._pad_inputs: set[tuple[str, str]] = set()     # (champ, nom) tenus cette image
+        self._pad_previous: set[tuple[str, str]] = set()
+        self._triggers = (0.0, 0.0)
         self._held: set[int] = set()
         self._incoming: set[int] = set()
         self._down: set[str] = set()
@@ -119,6 +147,8 @@ class InputManager(Manager):
         preferences = getattr(self.engine, "preferences", None)
         if preferences is not None:
             self.load_controls(preferences.controls)
+            self.rumble_enabled = preferences.rumble
+        self.engine.events.subscribe("health.hit", self._on_hit)
         window = self.engine.window
         if window is None:
             return
@@ -133,11 +163,15 @@ class InputManager(Manager):
         try:
             import pyglet
 
-            for controller in pyglet.input.get_controllers():
-                controller.open()
-                self.controllers.append(controller)
+            manager = pyglet.input.ControllerManager()
+            manager.push_handlers(on_connect=self.connect, on_disconnect=self.disconnect)
+            self._controller_manager = manager
+            controllers = manager.get_controllers()
         except Exception as e:  # noqa: BLE001 — pas de manette n'empêche pas de jouer
             log.info("Manettes indisponibles : %s", e)
+            return
+        for controller in controllers:
+            self.connect(controller, announce=False)
 
     def update(self, dt: float) -> None:
         """Fige l'état des actions pour cette image."""
@@ -146,6 +180,13 @@ class InputManager(Manager):
         self._incoming.clear()
         down = {action for action, keys in self.keys.items() if keys & held}
         buttons, axes, stick = self._read_controllers()
+        self._pad_previous = self._pad_inputs
+        self._pad_inputs = {("buttons", b) for b in buttons} | {("axes", a) for a in axes}
+        if self._pad_inputs - self._pad_previous:
+            self.device = PAD
+            if self._pad_capture is not None:
+                self._deliver_pad(sorted(self._pad_inputs - self._pad_previous)[0])
+                buttons, axes = set(), set()   # le bouton choisi ne déclenche rien
         down |= {action for action, names in self.buttons.items() if names & buttons}
         self._keys_down = set(down)
         down |= {action for action, names in self.axes.items() if names & axes}
@@ -168,7 +209,90 @@ class InputManager(Manager):
             except Exception:  # noqa: BLE001
                 pass
         self.controllers.clear()
+        if self._controller_manager is not None:
+            try:
+                self._controller_manager.remove_handlers(on_connect=self.connect,
+                                                         on_disconnect=self.disconnect)
+            except Exception:  # noqa: BLE001
+                pass
+            self._controller_manager = None
         self.release_all()
+
+    # --- manettes branchées -----------------------------------------------
+
+    def connect(self, controller, *, announce: bool = True) -> None:
+        """Une manette est branchée : on l'ouvre et on la lit
+        (événement ``"input.pad_connected"``)."""
+        if controller in self.controllers:
+            return
+        try:
+            controller.open()
+        except Exception as e:  # noqa: BLE001 — une manette rebelle n'arrête pas le jeu
+            log.info("Manette impossible à ouvrir : %s", e)
+            return
+        self.controllers.append(controller)
+        if announce:
+            log.info("Manette branchée : %s", getattr(controller, "name", "?"))
+            self.engine.events.emit("input.pad_connected", controller)
+
+    def disconnect(self, controller) -> None:
+        """Une manette est débranchée (événement ``"input.pad_disconnected"``) :
+        pendant la partie, le jeu se met en pause."""
+        if controller not in self.controllers:
+            return
+        self.controllers.remove(controller)
+        try:
+            controller.close()
+        except Exception:  # noqa: BLE001
+            pass
+        log.info("Manette débranchée : %s", getattr(controller, "name", "?"))
+        self.engine.events.emit("input.pad_disconnected", controller)
+        screens = getattr(self.engine, "screens", None)
+        if screens is not None and not self.controllers and not self.engine.paused:
+            screens.open_pause()
+
+    # --- vibrations -------------------------------------------------------
+
+    def rumble(self, strength: float = 1.0, duration: float = 0.5) -> bool:
+        """Fait vibrer les manettes (``strength`` de 0 à 1, ``duration`` en secondes).
+
+        Returns:
+            ``False`` si rien n'a vibré (pas de manette, vibrations coupées).
+        """
+        strength = max(0.0, min(1.0, float(strength)))
+        duration = max(0.0, float(duration))
+        if not self.rumble_enabled or not self.controllers or strength <= 0 or duration <= 0:
+            return False
+        done = False
+        for controller in self.controllers:
+            try:
+                controller.rumble_play_strong(strength, duration)
+                controller.rumble_play_weak(strength, duration)
+                done = True
+            except Exception:  # noqa: BLE001 — manette sans moteur de vibration
+                pass
+        return done
+
+    def set_rumble(self, enabled: bool) -> None:
+        """Le joueur coupe ou rallume les vibrations (``"input.rumble_changed"``)."""
+        enabled = bool(enabled)
+        if enabled == self.rumble_enabled:
+            return
+        self.rumble_enabled = enabled
+        if not enabled:
+            for controller in self.controllers:
+                for stop in ("rumble_stop_strong", "rumble_stop_weak"):
+                    try:
+                        getattr(controller, stop)()
+                    except Exception:  # noqa: BLE001
+                        pass
+        self.engine.events.emit("input.rumble_changed", enabled)
+
+    def _on_hit(self, entity, *args) -> None:
+        """Le joueur est touché : la manette vibre un peu."""
+        entities = getattr(self.engine, "entities", None)
+        if entities is not None and any(a.entity is entity for a in entities.players):
+            self.rumble(*HURT_RUMBLE)
 
     # --- événements de la fenêtre -----------------------------------------
 
@@ -180,9 +304,11 @@ class InputManager(Manager):
         """
         if self._capture is not None:
             capture, self._capture = self._capture, None
+            self._pad_capture = None
             capture(symbol)                    # la touche choisie ne déclenche rien
             return True
         self._held.add(symbol)
+        self.device = KEYBOARD
         # Une touche enfoncée puis relâchée entre deux images compte quand même.
         self._incoming.add(symbol)
         return True if symbol == key.ESCAPE else None
@@ -202,6 +328,7 @@ class InputManager(Manager):
         """pyglet : la souris bouge."""
         self._mouse_in = self._to_screen(x, y)
         self._moved_in = True
+        self.device = MOUSE
 
     def on_mouse_drag(self, x: float, y: float, dx: float, dy: float, buttons: int,
                       modifiers: int) -> None:
@@ -213,6 +340,7 @@ class InputManager(Manager):
         self._mouse_in = self._to_screen(x, y)
         if button == 1:                              # pyglet.window.mouse.LEFT
             self._clicked_in = True
+            self.device = MOUSE
             self.mouse_down = True
 
     def on_mouse_release(self, x: float, y: float, button: int, modifiers: int) -> None:
@@ -282,6 +410,46 @@ class InputManager(Manager):
         self._changed()
         return True
 
+    def set_pad(self, action: str, field_name: str, names: list[str]) -> bool:
+        """Choix du joueur : ``action`` se déclenche avec ces boutons (``field_name``
+        ``"buttons"``) ou ces axes (``"axes"``) de la manette.
+
+        Ils remplacent les boutons et les gâchettes de l'action ; ses directions
+        (stick, croix) restent, sauf si le choix est lui-même une direction :
+        elles sont alors remplacées.
+
+        Returns:
+            ``False`` : action inconnue, champ inconnu ou aucun nom valide.
+        """
+        known = {"buttons": controls_format.BUTTONS, "axes": controls_format.AXES}.get(field_name)
+        control = self.controls.get(action)
+        if known is None or control is None:
+            return False
+        valid = list(dict.fromkeys(n for n in names if n in known))
+        if not valid:
+            return False
+        directions = [a for a in control.axes if a not in TRIGGERS]
+        if any(n not in TRIGGERS for n in valid if field_name == "axes"):
+            directions = []
+        overrides = self.player_controls.setdefault(action, {})
+        overrides["buttons"] = valid if field_name == "buttons" else []
+        overrides["axes"] = directions + (valid if field_name == "axes" else [])
+        self._changed()
+        return True
+
+    def pad_users_of(self, field_name: str, name: str, *, besides: str | None = None) -> list[str]:
+        """Comme :meth:`users_of`, pour un bouton ou un axe de la manette."""
+        return [a for a, c in self.controls.items() if a != besides and name in getattr(c, field_name)
+                and not (controls_format.compatible(a, besides) if besides is not None
+                         else a in controls_format.MENU_ACTIONS)]
+
+    def pad_names(self, action: str) -> list[tuple[str, str]]:
+        """Boutons et axes de ``action`` : ``(champ, nom)``."""
+        control = self.controls.get(action)
+        if control is None:
+            return []
+        return [(f, n) for f in ("buttons", "axes") for n in getattr(control, f)]
+
     def reset_controls(self) -> None:
         """Oublie les choix du joueur : retour aux commandes du jeu."""
         self.player_controls = {}
@@ -298,14 +466,26 @@ class InputManager(Manager):
         pour une touche que le format ne connaît pas."""
         self._capture = lambda symbol: callback(key_name(symbol))
 
+    def capture_pad(self, callback) -> None:
+        """Le prochain bouton (ou axe) de manette enfoncé est donné à
+        ``callback(champ, nom)`` (``"buttons"``/``"axes"``) au lieu de déclencher
+        une action. Sert avec :meth:`capture` : le premier des deux gagne."""
+        self._pad_capture = callback
+
     def cancel_capture(self) -> None:
-        """Abandonne :meth:`capture`."""
+        """Abandonne :meth:`capture` et :meth:`capture_pad`."""
         self._capture = None
+        self._pad_capture = None
 
     @property
     def capturing(self) -> bool:
-        """Une touche est-elle attendue (:meth:`capture`) ?"""
-        return self._capture is not None
+        """Une touche ou un bouton est-il attendu (:meth:`capture`, :meth:`capture_pad`) ?"""
+        return self._capture is not None or self._pad_capture is not None
+
+    def _deliver_pad(self, entry: tuple[str, str]) -> None:
+        callback, self._pad_capture = self._pad_capture, None
+        self._capture = None
+        callback(*entry)
 
     # --- API --------------------------------------------------------------
 
@@ -351,27 +531,43 @@ class InputManager(Manager):
     def driving(self) -> tuple[float, float]:
         """Volant et gaz d'un véhicule : ``(steer, throttle)``, chacun de -1 à 1,
         sans réduire les diagonales (on accélère et on tourne à fond ensemble).
-        Haut accélère, bas freine ; le stick s'ajoute aux touches."""
+        Haut accélère, bas freine ; le stick s'ajoute aux touches, et les
+        gâchettes de la manette aussi (droite : gaz, gauche : frein), dosées."""
         held = self._keys_down
         steer = float("move_right" in held) - float("move_left" in held) + self._stick[0]
         throttle = float("move_up" in held) - float("move_down" in held) - self._stick[1]
+        throttle += self._triggers[1] - self._triggers[0]
         return max(-1.0, min(1.0, steer)), max(-1.0, min(1.0, throttle))
 
     # --- manettes ---------------------------------------------------------
 
+    def triggers(self) -> tuple[float, float]:
+        """Gâchettes gauche et droite de la manette, de 0 à 1 (la plus enfoncée
+        des manettes branchées)."""
+        return self._triggers
+
     def _read_controllers(self) -> tuple[set[str], set[str], tuple[float, float]]:
-        """Boutons enfoncés, axes actifs et direction analogique (stick gauche + croix)."""
+        """Boutons enfoncés, axes actifs et direction analogique (stick gauche + croix) ;
+        retient l'enfoncement des gâchettes (:meth:`triggers`)."""
         buttons: set[str] = set()
         axes: set[str] = set()
         sx = sy = 0.0
+        left = right = 0.0
         for controller in self.controllers:
             for name in controls_format.BUTTONS:
                 if getattr(controller, name, False) is True:
                     buttons.add(name)
             for name in ("lefttrigger", "righttrigger"):
                 value = getattr(controller, name, 0.0)
-                if isinstance(value, (int, float)) and value > STICK_ACTION:
+                if not isinstance(value, (int, float)) or isinstance(value, bool):
+                    continue
+                if value > STICK_ACTION:
                     axes.add(name)
+                pressure = float(value) if value > TRIGGER_DEADZONE else 0.0
+                if name == "lefttrigger":
+                    left = max(left, pressure)
+                else:
+                    right = max(right, pressure)
             for stick in ("leftstick", "rightstick", "dpad"):
                 vec = getattr(controller, stick, None)
                 if vec is None or math.hypot(vec[0], vec[1]) < DEADZONE:
@@ -385,4 +581,5 @@ class InputManager(Manager):
                 if stick != "rightstick":
                     sx += vec[0]
                     sy -= vec[1]
+        self._triggers = (min(1.0, left), min(1.0, right))
         return buttons, axes, (sx, sy)

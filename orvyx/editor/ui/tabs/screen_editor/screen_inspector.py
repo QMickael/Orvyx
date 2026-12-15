@@ -57,6 +57,7 @@ VALUE_LABELS = {
     "music_volume": QT_TRANSLATE_NOOP("ScreenEd", "Music volume"),
     "sound_volume": QT_TRANSLATE_NOOP("ScreenEd", "Sounds volume"),
     "fullscreen": QT_TRANSLATE_NOOP("ScreenEd", "Fullscreen"),
+    "rumble": QT_TRANSLATE_NOOP("ScreenEd", "Gamepad vibrations"),
     "language": QT_TRANSLATE_NOOP("ScreenEd", "Language"),
 }
 OPAQUE_LABELS = (

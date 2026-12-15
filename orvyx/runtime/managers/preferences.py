@@ -1,6 +1,6 @@
 """PreferencesManager : les Options du joueur, gardées d'un lancement à l'autre.
 
-Langue, volumes, plein écran et touches (page « Commandes ») choisis dans
+Langue, volumes, plein écran, vibrations de la manette et touches (page « Commandes ») choisis dans
 le menu Options sont écrits dans
 ``settings.json``, dans le dossier du joueur (:attr:`Project.user_dir
 <orvyx.runtime.project.Project.user_dir>`), jamais dans le projet : un jeu
@@ -37,7 +37,7 @@ SETTINGS_FILE = "settings.json"
 #: Version du format du fichier.
 VERSION = 1
 #: Réglages gardés.
-KEYS = ("language", "music_volume", "sound_volume", "fullscreen", "controls")
+KEYS = ("language", "music_volume", "sound_volume", "fullscreen", "rumble", "controls")
 
 
 def _volume(value) -> float | None:
@@ -50,7 +50,8 @@ class PreferencesManager(Manager):
     """Relit les Options du joueur au démarrage et les écrit quand elles changent.
 
     Écoute ``"language.changed"``, ``"sound.volume_changed"``,
-    ``"window.fullscreen_changed"`` et ``"input.controls_changed"``.
+    ``"window.fullscreen_changed"``, ``"input.rumble_changed"`` et
+    ``"input.controls_changed"``.
 
     Le fichier est lu dès la création du moteur : la fenêtre, créée avant
     :meth:`Engine.start <orvyx.runtime.engine.Engine.start>`, s'ouvre en plein
@@ -83,6 +84,12 @@ class PreferencesManager(Manager):
         """Plein écran choisi par le joueur (``None`` : celui du manifeste)."""
         self._ensure_loaded()
         return self.values.get("fullscreen")
+
+    @property
+    def rumble(self) -> bool:
+        """Vibrations de la manette (vraies tant que le joueur ne les a pas coupées)."""
+        self._ensure_loaded()
+        return self.values.get("rumble", True)
 
     @property
     def controls(self) -> dict:
@@ -176,6 +183,7 @@ class PreferencesManager(Manager):
         events.subscribe("sound.volume_changed", self._on_volume)
         events.subscribe("window.fullscreen_changed",
                          lambda on: self._changed("fullscreen", on))
+        events.subscribe("input.rumble_changed", lambda on: self._changed("rumble", on))
         events.subscribe("input.controls_changed",
                          lambda controls: self._changed("controls", controls))
 
@@ -216,7 +224,7 @@ class PreferencesManager(Manager):
             return value if isinstance(value, str) and value else None
         if key in ("music_volume", "sound_volume"):
             return _volume(value)
-        if key == "fullscreen":
+        if key in ("fullscreen", "rumble"):
             return value if isinstance(value, bool) else None
         if key == "controls":
             return controls_format.player_overrides(value)

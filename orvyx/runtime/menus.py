@@ -67,7 +67,7 @@ ELEMENT_TYPES = ("text", "image", "button", "slider", "checkbox", "choice", "bar
 FOCUSABLE = ("button", "slider", "checkbox", "choice")
 
 #: Valeurs réglables par un curseur, une case ou un choix.
-BINDINGS = {"slider": ("music_volume", "sound_volume"), "checkbox": ("fullscreen",),
+BINDINGS = {"slider": ("music_volume", "sound_volume"), "checkbox": ("fullscreen", "rumble"),
             "choice": ("language",)}
 
 #: Ancrages : fraction de la largeur et de la hauteur de la fenêtre.
@@ -149,6 +149,8 @@ DEFAULT_MENUS: dict[str, dict] = {
             {"type": "slider", "id": "music", "text": "options.music", "value": "music_volume"},
             {"type": "slider", "id": "sounds", "text": "options.sounds",
              "value": "sound_volume"},
+            {"type": "checkbox", "id": "rumble", "text": "options.rumble", "value": "rumble",
+             "if": {"check": "controller"}},
             {"type": "button", "id": "controls", "text": "menu.controls",
              "action": {"action": "open_menu", "menu": "controls"}},
             {"type": "button", "id": "back", "text": "menu.back",
