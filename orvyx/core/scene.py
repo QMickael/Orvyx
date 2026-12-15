@@ -710,6 +710,20 @@ ComponentData.register_builtin("RaceGate", [
      "default": 64.0, "min": 1.0, "step": 4.0},
 ])
 
+# Adversaire d'une course : il conduit seul, vers le prochain passage.
+ComponentData.register_builtin("RaceDriver", [
+    {"key": "speed", "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
+     "default": 110.0, "min": 0.0, "step": 5.0},
+    {"key": "acceleration", "label": QT_TRANSLATE_NOOP("Components", "Vehicle acceleration"),
+     "type": "float", "default": 150.0, "min": 0.0, "step": 10.0},
+    {"key": "turn_speed", "label": QT_TRANSLATE_NOOP("Components", "Vehicle turn speed (°/s)"),
+     "type": "float", "default": 200.0, "min": 0.0, "step": 10.0},
+    {"key": "grip", "label": QT_TRANSLATE_NOOP("Components", "Vehicle grip (0 to 1)"),
+     "type": "float", "default": 0.85, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "caution", "label": QT_TRANSLATE_NOOP("Components", "Slows down in tight turns (0 to 1)"),
+     "type": "float", "default": 0.6, "min": 0.0, "max": 1.0, "step": 0.1},
+])
+
 # Réglages de la course de la scène (un seul, sur la ligne d'arrivée par exemple).
 ComponentData.register_builtin("Race", [
     {"key": "laps", "label": QT_TRANSLATE_NOOP("Components", "Laps"), "type": "int",
@@ -719,6 +733,8 @@ ComponentData.register_builtin("Race", [
          ("auto",    QT_TRANSLATE_NOOP("Components", "With the scene")),
          ("actions", QT_TRANSLATE_NOOP("Components", "With the race action")),
      ]},
+    {"key": "countdown", "label": QT_TRANSLATE_NOOP("Components", "Countdown (s, 0: none)"),
+     "type": "int", "default": 3, "min": 0},
     {"key": "on_lap", "label": QT_TRANSLATE_NOOP("Components", "Actions at each lap (player)"),
      "type": "actions", "default": []},
     {"key": "on_finish", "label": QT_TRANSLATE_NOOP("Components", "Actions at the finish (player)"),
@@ -811,6 +827,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Tower":           QT_TRANSLATE_NOOP("Components", "Tower"),
     "RaceGate":        QT_TRANSLATE_NOOP("Components", "Race gate"),
     "Race":            QT_TRANSLATE_NOOP("Components", "Race"),
+    "RaceDriver":      QT_TRANSLATE_NOOP("Components", "Race driver"),
     "Dialogue":        QT_TRANSLATE_NOOP("Components", "Dialogue"),
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
@@ -846,6 +863,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Tower",
     "RaceGate",
     "Race",
+    "RaceDriver",
     "Dialogue",
     "ParticleEmitter",
     "Brain",

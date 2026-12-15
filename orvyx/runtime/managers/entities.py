@@ -406,6 +406,8 @@ class EntityManager(Manager):
         stopped = ((dialog is not None and dialog.active)
                    or (health is not None and (health.is_dead(entity)
                                                or health.is_stunned(entity))))
+        race = getattr(self.engine, "race", None)
+        stopped = stopped or (race is not None and race.holding)   # sur la grille de départ
         steer, throttle = (0.0, 0.0) if stopped else self.engine.input.driving()
         top = vehicle.max_speed
         if actor.boost_time > 0.0:                       # élan : plus vite un moment

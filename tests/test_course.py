@@ -258,14 +258,14 @@ def _porte(nom, x, y, ordre, **props):
     return porte
 
 
-def _circuit(tmp_path, tours=2, depart="auto", rotation=0.0):
+def _circuit(tmp_path, tours=2, depart="auto", rotation=0.0, compte=0):
     """Ligne en (60, 80), passages 1 en (160, 20) et 3 en (260, 80) (un trou
     dans la suite : 2 manque) ; la voiture part en (24, 80)."""
     root = _projet(tmp_path)
     scene = SceneDocument.load(root / core_project.MAIN_SCENE)
     ligne = _porte("Ligne", 60, 80, 0)
     ligne.add_component("Race").props.update(
-        laps=tours, start=depart,
+        laps=tours, start=depart, countdown=compte,
         on_lap=[{"action": "set", "var": "bip", "value": 1}],
         on_finish=[{"action": "set", "var": "arrivee", "value": 1}])
     un = _porte("Passage 1", 160, 20, 1)
@@ -370,3 +370,82 @@ def test_verifications_de_la_course(tmp_path):
     assert any(s == WARNING and "ligne d'arrivée" in m for s, m in messages)
     assert any(s == WARNING and "plusieurs réglages" in m for s, m in messages)
     assert any("on_finish" in m for _, m in messages)
+
+
+# ── Départ et adversaires ───────────────────────────────────────────────────
+
+def test_compte_a_rebours_puis_depart(tmp_path):
+    from pyglet.window import key
+    engine = _engine(_circuit(tmp_path, compte=3))
+    course, jeu = engine.race, engine.scripts.game
+    comptes = []
+    engine.events.subscribe("race.countdown", lambda n: comptes.append(n))
+    assert course.holding and not course.running and jeu["depart"] == "3"
+    engine.input.on_key_press(key.UP, 0)
+    _tick(engine, 1.5)
+    voiture = engine.entities.player
+    assert voiture.entity.x == pytest.approx(24) and jeu["depart"] == "2"   # sur la grille
+    assert jeu["chrono"] == "0:00.00"
+    _tick(engine, 1.6)
+    assert course.running and jeu["depart"] == "Partez !" and comptes == [2, 1]
+    assert voiture.entity.x > 24
+    _tick(engine, 1.2)
+    assert jeu["depart"] == ""
+    engine.stop()
+
+
+def _piste(tmp_path, pilotes=1):
+    """Boucle : ligne en (60, 80), passages 1 (290, 80), 2 (290, 25), 3 (30, 25)."""
+    root = _projet(tmp_path)
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    ligne = _porte("Ligne", 60, 80, 0)
+    ligne.add_component("Race").props.update(laps=2, countdown=0)
+    scene.entities += [ligne]
+    for i, (x, y) in enumerate(((290, 80), (290, 25), (30, 25)), 1):
+        porte = _porte(f"Passage {i}", x, y, i)
+        porte.get_component("RaceGate").props.update(width=40.0, height=40.0)
+        scene.entities.append(porte)
+    for i in range(pilotes):
+        rival = EntityData.create(f"Rival {i + 1}", 30, 70 + 20 * i)
+        rival.add_component("RaceDriver").props.update(speed=90.0 + 10 * i)
+        scene.entities.append(rival)
+    scene.save(root / core_project.MAIN_SCENE)
+    return root
+
+
+def test_un_adversaire_fait_la_course_seul(tmp_path):
+    engine = _engine(_piste(tmp_path, pilotes=2))
+    course, jeu = engine.race, engine.scripts.game
+    assert len(course.drivers) == 2 and jeu["coureurs"] == 3
+    arrivees = []
+    engine.events.subscribe("race.finished", lambda e, t, p: arrivees.append((e.name, p)))
+    for _ in range(60 * 60):
+        engine.update(DT)
+        if len(arrivees) == 2:
+            break
+    assert [n for n, _ in arrivees] == ["Rival 2", "Rival 1"], arrivees   # le plus rapide d'abord
+    rival = next(e for e in engine.scene.all_entities() if e.name == "Rival 1")
+    assert rival.get_component("Transform").props["rotation"] != 0.0
+    assert jeu["place"] == 3                    # le joueur n'a pas bougé : dernier
+    engine.stop()
+
+
+def test_un_adversaire_bloque_recule(tmp_path):
+    root = _piste(tmp_path)
+    scene = SceneDocument.load(root / core_project.MAIN_SCENE)
+    rival = next(e for e in scene.all_entities() if e.name == "Rival 1")
+    rival.add_component("RigidBody").props.update(friction=0.0, gravity_scale=0.0)
+    rival.add_component("CircleCollider").props.update(radius=5.0)
+    mur = EntityData.create("Mur", 120, 80)                 # en travers, devant lui
+    mur.add_component("RigidBody").props.update(is_static=True)
+    mur.add_component("BoxCollider").props.update(width=8.0, height=60.0)
+    scene.entities.append(mur)
+    scene.save(root / core_project.MAIN_SCENE)
+    engine = _engine(root)
+    pilote = next(iter(engine.race.drivers.values()))
+    recule = False
+    for _ in range(60 * 6):
+        engine.update(DT)
+        recule = recule or pilote.reverse > 0.0
+    assert recule
+    engine.stop()
