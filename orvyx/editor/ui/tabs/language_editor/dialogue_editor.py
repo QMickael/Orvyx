@@ -93,6 +93,8 @@ ACTION_LABELS = {
     "wave": QT_TRANSLATE_NOOP("LangEd", "Start the next wave"),
     "race": QT_TRANSLATE_NOOP("LangEd", "Start or stop the race"),
     "rumble": QT_TRANSLATE_NOOP("LangEd", "Make the gamepad vibrate"),
+    "effect": QT_TRANSLATE_NOOP("LangEd", "Give an effect (slow, poison…)"),
+    "cure": QT_TRANSLATE_NOOP("LangEd", "Remove an effect"),
     "build": QT_TRANSLATE_NOOP("LangEd", "Build a tower"),
     "upgrade_tower": QT_TRANSLATE_NOOP("LangEd", "Upgrade a tower"),
     "sell_tower": QT_TRANSLATE_NOOP("LangEd", "Sell a tower"),
@@ -106,7 +108,8 @@ PARAM_KINDS = {"var": "variable", "entity": "entity", "scene": "scene", "spawn":
 
 # Réglages propres à une action : (action, réglage) → sorte (None : texte libre).
 ACTION_PARAM_KINDS = {("graph", "path"): "graph", ("graph", "event"): None,
-                      ("spawn", "at"): None, ("spawn", "name"): None}
+                      ("spawn", "at"): None, ("spawn", "name"): None,
+                      ("effect", "kind"): "status", ("cure", "kind"): "status"}
 
 # Sortes de conditions proposées : (identifiant, libellé).
 CONDITION_KINDS = (

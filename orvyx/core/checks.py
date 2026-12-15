@@ -874,6 +874,10 @@ class _Checker:
             if effect.strip().lower() not in WEATHER_NONE \
                     and particles.effect_id(effect) not in particles.WEATHER_EFFECTS:
                 problems.append(f"météo inconnue « {effect} »")
+        elif name in ("effect", "cure") and action.get("kind") \
+                and str(action["kind"]) not in fmt.EFFECTS:
+            problems.append(f"effet inconnu « {action['kind']} » (attendu : "
+                            f"{', '.join(fmt.EFFECTS)})")
         elif name == "spawn" and action.get("prefab"):
             problems += self.prefab_problems(str(action["prefab"]))
         elif name == "build" and action.get("prefab"):

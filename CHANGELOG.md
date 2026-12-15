@@ -41,6 +41,10 @@ sur TestPyPI.
   compte à rebours au départ, adversaires (composant Pilote de course),
   place du joueur ; modèle de projet « Course » (`orvyx init --template
   racing`) et démo « Grand Prix ».
+- **Effets** passagers : ralenti, hâte, poison, régénération, étourdissement
+  (composant Effet infligé au contact, aux coups et aux tirs, actions
+  `effect` et `cure`, test `has_effect`, teinte de l'entité) ; tour de givre
+  dans le modèle Tower defense et la démo « Les Remparts ».
 - **Manette** : branchée ou débranchée en jeu (pause), gâchettes dosées pour
   la conduite, vibrations (quand le joueur est touché, action `rumble`, case
   dans les options, test `controller`), boutons montrés et changés dans

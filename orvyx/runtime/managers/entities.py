@@ -59,6 +59,7 @@ from dataclasses import dataclass, field
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import roles
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.effects import speed_factor
 from orvyx.runtime.managers.health import Box, collider_box
 from orvyx.runtime.managers.render import Drawable
 from orvyx.runtime.sprites import SPRITE_LAYER_BASE, create_sprite, sync_sprite
@@ -328,7 +329,7 @@ class EntityManager(Manager):
         """Plateforme : course, saut indulgent, saut écourté, clips en l'air."""
         physics, inp = self.engine.physics, self.engine.input
         dx = inp.axis()[0]
-        speed = actor.speed
+        speed = actor.speed * speed_factor(self.engine, actor.entity)
         if actor.boost_time > 0.0:
             speed *= actor.boost
             actor.boost_time -= dt
@@ -410,8 +411,9 @@ class EntityManager(Manager):
         stopped = stopped or (race is not None and race.holding)   # sur la grille de départ
         steer, throttle = (0.0, 0.0) if stopped else self.engine.input.driving()
         top = vehicle.max_speed
+        vehicle.max_speed = top * speed_factor(self.engine, entity)
         if actor.boost_time > 0.0:                       # élan : plus vite un moment
-            vehicle.max_speed = top * actor.boost
+            vehicle.max_speed *= actor.boost
             actor.boost_time = max(0.0, actor.boost_time - dt)
         world = getattr(self.engine, "world", None)
         surface = world.surface_at(entity.x, entity.y) if world is not None else None
@@ -437,7 +439,7 @@ class EntityManager(Manager):
             self._drive_platformer(actor, dt)
             return
         dx, dy = self.engine.input.axis()
-        speed = actor.speed
+        speed = actor.speed * speed_factor(self.engine, actor.entity)
         if actor.boost_time > 0.0:
             speed *= actor.boost
             actor.boost_time -= dt

@@ -478,6 +478,25 @@ ComponentData.register_builtin("Damage", [
      "default": 140.0, "min": 0.0, "step": 10.0},
 ])
 
+# Effet infligé (EffectManager) : qui est blessé par cette entité — au contact,
+# par ses coups ou ses projectiles — reçoit cet effet passager.
+ComponentData.register_builtin("Afflict", [
+    {"key": "kind", "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "choice",
+     "default": "slow", "choices": [
+         ("slow",   QT_TRANSLATE_NOOP("Components", "Slow")),
+         ("haste",  QT_TRANSLATE_NOOP("Components", "Haste")),
+         ("poison", QT_TRANSLATE_NOOP("Components", "Poison")),
+         ("regen",  QT_TRANSLATE_NOOP("Components", "Regeneration")),
+         ("stun",   QT_TRANSLATE_NOOP("Components", "Stun")),
+     ]},
+    {"key": "duration", "label": QT_TRANSLATE_NOOP("Components", "Duration (s)"), "type": "float",
+     "default": 3.0, "min": 0.1, "step": 0.5},
+    {"key": "strength", "label": QT_TRANSLATE_NOOP("Components", "Strength (0: default)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 0.1},
+    {"key": "chance", "label": QT_TRANSLATE_NOOP("Components", "Chance (0 to 1)"), "type": "float",
+     "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.1},
+])
+
 # Dialogue d'un personnage ou d'un objet : les répliques viennent du fichier
 # de langue du projet (lang/<code>.json, section « dialogues »).
 ComponentData.register_builtin("Dialogue", [
@@ -821,6 +840,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Damage":          QT_TRANSLATE_NOOP("Components", "Contact damage"),
     "Attack":          QT_TRANSLATE_NOOP("Components", "Attack"),
     "Shooter":         QT_TRANSLATE_NOOP("Components", "Shooter"),
+    "Afflict":         QT_TRANSLATE_NOOP("Components", "Inflicted effect"),
     "Spawner":         QT_TRANSLATE_NOOP("Components", "Spawner"),
     "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
     "BuildSpot":       QT_TRANSLATE_NOOP("Components", "Tower spot"),
@@ -857,6 +877,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Damage",
     "Attack",
     "Shooter",
+    "Afflict",
     "Spawner",
     "Clickable",
     "BuildSpot",

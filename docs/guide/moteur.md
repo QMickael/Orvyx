@@ -370,6 +370,44 @@ perdus, source), `health.healed` (entité, points rendus), `health.dead`
 30}` lit cette vie : un loup blessé peut passer dans un état « Fuite » de son
 Cerveau.
 
+### Effets
+
+Un **effet** dure quelques secondes sur une entité (le joueur, un ennemi) :
+
+| Effet | Ce qu'il fait | Force par défaut |
+|---|---|---|
+| `slow` (ralenti) | vitesse multipliée par 1 − force | 0,5 |
+| `haste` (hâte) | vitesse multipliée par 1 + force | 0,5 |
+| `poison` | perd « force » points de vie par seconde | 1 |
+| `regen` (régénération) | regagne « force » points de vie par seconde | 1 |
+| `stun` (étourdi) | ne bouge ni n'attaque | — |
+
+La vitesse compte pour le joueur, les personnages et les ennemis, ceux qui
+suivent un chemin (un tower defense) et les véhicules. Le poison ne rend pas
+invulnérable et peut tuer. Un effet repris est prolongé (la plus longue
+durée et la plus grande force l'emportent). Un boss **imperturbable**
+n'est pas étourdi. L'entité prend une teinte (bleue au ralenti, verte
+empoisonnée…), puis retrouve la sienne.
+
+On donne un effet :
+
+- **en blessant** : le composant **Effet infligé** (`Afflict` : effet,
+  durée, force — 0 pour celle par défaut —, chance de 0 à 1) le donne à qui
+  l'entité blesse, au contact (Dégâts au contact), par ses coups (Attaque)
+  ou ses projectiles (Tir). Une araignée empoisonne, une tour de givre
+  ralentit, un marteau étourdit ;
+- par l'action **`effect`** (`{"action": "effect", "kind": "haste",
+  "duration": 5}`, sur le joueur par défaut, `entity` pour une autre) : une
+  potion de vitesse, une source qui régénère. **`cure`** retire un effet
+  (`kind`), ou tous : un antidote ;
+- par un script : `engine.effects.apply(entité, "poison", 3)`,
+  `engine.effects.cure(entité)`, `engine.effects.has(entité, "slow")`.
+
+Le test `{"check": "has_effect", "kind": "poison"}` dit si le joueur (ou
+`entity`) a l'effet ; sans `kind`, s'il en a un. Le moteur publie
+`effect.started` et `effect.ended` (entité, effet). Effets inconnus dans une
+action : signalés par la [vérification du projet](editeur.md#verifier-le-projet).
+
 ### Arènes et vagues d'ennemis
 
 Dans un beat'em up, le joueur avance jusqu'à ce qu'une bande l'arrête :
@@ -504,6 +542,8 @@ l'ordre (en ligne droite de l'un à l'autre), `E` la base au bout, `o` un
 emplacement de tour, `T` un arbre, `F` le drapeau de la vague suivante. Les
 ennemis et les tours sont des modèles d'entités (`prefabs/gobelin.entity`,
 `prefabs/archer.entity`…) : modifiez-en un, toutes ses copies changent.
+Trois tours sont proposées : l'archer, le canon (lent, mais fort) et le
+givre, qui [ralentit](#effets) les ennemis touchés.
 Les vies et l'argent de départ sont dans le graphe `logic/partie.graph`
 (sur la Base), relancé à chaque chargement de la scène ; le menu `victory`
 s'ouvre quand la dernière vague est finie (test `waves_done`).
@@ -1492,6 +1532,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `upgrade_tower` | `entity` (`self` par défaut) | améliore une tour construite, en payant l'amélioration |
 | `sell_tower` | `entity` (`self` par défaut) | vend une tour construite : une part de son prix revient |
 | `race` | `run` (`true` par défaut, ou `false`) | fait partir la [course](#tours-de-piste) (chronos à zéro) ou l'arrête |
+| `effect` | `kind`, `duration` (3 par défaut), `strength`, `entity` (le joueur par défaut) | donne un [effet](#effets) : `slow`, `haste`, `poison`, `regen` ou `stun` |
+| `cure` | `kind` (tous sans), `entity` (le joueur par défaut) | retire un effet |
 | `rumble` | `strength` (0 à 1, 1 par défaut), `duration` (secondes, 0,5 par défaut) | fait vibrer la [manette](#manette), sauf si le joueur a coupé les vibrations |
 
 Les variables sont celles des scripts : la mémoire de la partie
@@ -1519,7 +1561,8 @@ ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
 de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`,
 `{"check": "waves_done"}` (la dernière vague est finie),
 `{"check": "race_finished"}` (le joueur a passé l'arrivée),
-`{"check": "controller"}` (une manette est branchée).
+`{"check": "controller"}` (une manette est branchée),
+`{"check": "has_effect", "kind": "poison"}` (le joueur a cet [effet](#effets)).
 Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
 `event` (`event`), voir [États et transitions](#etats-et-transitions).
 

@@ -652,6 +652,30 @@ def _race(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.race.start()
 
 
+def _effect_target(runner: ActionRunner, a: dict, c: Context) -> EntityData:
+    return runner._require_entity(a.get("entity") or "player", c)
+
+
+def _effect(runner: ActionRunner, a: dict, c: Context) -> bool:
+    entity = _effect_target(runner, a, c)
+    strength = a.get("strength")
+    return runner.engine.effects.apply(entity, str(a["kind"]), float(a.get("duration", 3.0)),
+                                       None if strength is None else float(strength))
+
+
+def _cure(runner: ActionRunner, a: dict, c: Context) -> bool:
+    kind = str(a.get("kind") or "") or None
+    if kind is not None and kind not in fmt.EFFECTS:
+        raise ValueError(f"effet inconnu : {kind}")
+    runner.engine.effects.cure(_effect_target(runner, a, c), kind)
+    return True
+
+
+def _check_has_effect(runner: ActionRunner, cond: dict, c: Context) -> bool:
+    entity = runner._require_entity(cond.get("entity") or "player", c)
+    return runner.engine.effects.has(entity, str(cond.get("kind") or "") or None)
+
+
 def _rumble(runner: ActionRunner, a: dict, c: Context) -> bool:
     runner.engine.input.rumble(float(a.get("strength", 1.0)), float(a.get("duration", 0.5)))
     return True                    # sans manette : rien, mais ce n'est pas une erreur
@@ -711,6 +735,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "load_game": _load_game, "restart": _restart, "respawn": _respawn, "boost": _boost,
     "attack": _attack, "fire": _fire, "shooter": _shooter, "scroll": _scroll,
     "spawn": _spawn, "spawner": _spawner, "wave": _wave, "race": _race, "rumble": _rumble,
+    "effect": _effect, "cure": _cure,
     "build": _build, "upgrade_tower": _upgrade_tower, "sell_tower": _sell_tower,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
@@ -781,6 +806,7 @@ _BUILTIN_CHECKS: dict[str, CheckHandler] = {
     "scene": _check_scene, "in_zone": _check_in_zone, "saved": _check_saved,
     "title_screen": _check_title_screen, "languages": _check_languages,
     "controller": lambda runner, cond, c: bool(runner.engine.input.controllers),
+    "has_effect": _check_has_effect,
     "player_near": _check_player_near, "player_far": _check_player_far,
     "health_below": _check_health_below,
     "waves_done": lambda runner, cond, c: runner.engine.spawns.all_waves_done(),

@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import actions as fmt_actions
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.effects import speed_factor
 from orvyx.runtime.tree import translate
 
 #: Fins de chemin possibles.
@@ -199,7 +200,10 @@ class MoverManager(Manager):
         if distance <= ARRIVE:
             self._next(mover)
             return 0.0, 0.0
-        speed = min(mover.speed, distance / dt)         # sans dépasser le point
+        health = getattr(self.engine, "health", None)
+        if health is not None and health.is_stunned(mover.entity):
+            return 0.0, 0.0                             # étourdie : elle attend
+        speed = min(mover.speed * speed_factor(self.engine, mover.entity), distance / dt)
         return dx / distance * speed, dy / distance * speed
 
     @staticmethod
