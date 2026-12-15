@@ -164,6 +164,11 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "default): slow, haste, poison, regen or stun"),
     ActionSpec("cure", (), ("kind", "entity"),
                "Remove an effect from the player (or entity); all of them without kind"),
+    ActionSpec("score", ("points",), (),
+               "Add points to the score (score variable); negative points remove some"),
+    ActionSpec("record_score", (), ("board",),
+               "Enter the score in the high score table (board: main by default); done "
+               "by itself when the defeat or victory menu opens"),
     ActionSpec("rumble", (), ("strength", "duration"),
                "Make the gamepads vibrate (strength 0 to 1, 1 by default; duration in "
                "seconds, 0.5 by default), unless the player turned vibrations off"),
@@ -189,6 +194,8 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "title_screen": (),           # le jeu a un menu titre
     "languages": (),              # le jeu propose plusieurs langues
     "controller": (),             # une manette est branchée
+    "has_scores": (),             # la table des meilleurs scores (``board``) n'est pas vide
+    "new_record": (),             # le dernier score enregistré bat la table
     "has_effect": (),             # l'entité (le joueur par défaut) a l'effet ``kind`` (un effet sans)
     "player_near": ("distance",), # le joueur est à moins de ``distance`` pixels de l'entité
     "player_far": ("distance",),  # … à plus de ``distance`` pixels

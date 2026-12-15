@@ -408,6 +408,41 @@ Le test `{"check": "has_effect", "kind": "poison"}` dit si le joueur (ou
 `effect.started` et `effect.ended` (entité, effet). Effets inconnus dans une
 action : signalés par la [vérification du projet](editeur.md#verifier-le-projet).
 
+### Score et meilleurs scores
+
+Le **score** est la variable de partie `score` (`{score}` dans un HUD) :
+
+- une entité vaincue rapporte les **Points** de sa Santé (0 par défaut ;
+  le joueur ne rapporte rien) ;
+- l'action `score` en ajoute (`{"action": "score", "points": 50}`, ou en
+  retire avec un nombre négatif, sans descendre sous 0) ; `add` sur la
+  variable marche aussi ;
+- un script : `engine.score.add(50)`.
+
+La **table des meilleurs scores** garde les 10 meilleurs, avec leur date,
+dans `scores.json`, dans le dossier du joueur (à côté de ses
+[réglages](#menus)) : elle survit à une nouvelle partie et à la relance du
+jeu. Le score y entre tout seul quand le menu `defeat` ou `victory`
+s'ouvre (si le jeu a une variable `score`), ou par l'action `record_score`
+(`board` : une table par mode de jeu, `main` par défaut). Une même partie
+n'entre qu'une fois.
+
+Variables tenues à jour, pour le HUD et les menus :
+
+- `meilleur_score` : le meilleur de la table, ou le score en cours dès qu'il
+  le dépasse (« HI-SCORE » des jeux d'arcade) ;
+- `nouveau_record` : vrai si le dernier score enregistré bat la table
+  (test `new_record`) ;
+- `classement` : sa place dans la table (0 : il n'y est pas entré).
+
+Le menu de défaite du moteur montre « Score : … » et « Nouveau record ! »
+quand il y a lieu. Le menu `scores` montre la table (le dernier score
+enregistré en couleur) ; le menu titre du moteur y mène par « Meilleurs
+scores » dès qu'elle n'est pas vide (test `has_scores`). Un script lit la
+table avec `engine.score.table()` et `engine.score.best()`, et la vide avec
+`engine.score.clear()`. Le moteur publie `score.changed` (score) et
+`score.recorded` (score, place, table).
+
 ### Arènes et vagues d'ennemis
 
 Dans un beat'em up, le joueur avance jusqu'à ce qu'une bande l'arrête :
@@ -1187,6 +1222,9 @@ jeu se fige dessous. Il propose :
   est gardée (action `restart`) ;
 - **Menu principal** (si le jeu a un menu titre) et **Quitter le jeu**.
 
+Si le jeu a un [score](#score-et-meilleurs-scores), il l'affiche, et
+« Nouveau record ! » s'il bat la table.
+
 Retour arrière et Échap ne le ferment pas. Un menu `menus/defeat.json` du
 projet le remplace (voir [Menus à soi](#menus-a-soi)) : dans ScreenEd, ouvrir
 « defeat » part de celui du moteur.
@@ -1534,6 +1572,8 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `race` | `run` (`true` par défaut, ou `false`) | fait partir la [course](#tours-de-piste) (chronos à zéro) ou l'arrête |
 | `effect` | `kind`, `duration` (3 par défaut), `strength`, `entity` (le joueur par défaut) | donne un [effet](#effets) : `slow`, `haste`, `poison`, `regen` ou `stun` |
 | `cure` | `kind` (tous sans), `entity` (le joueur par défaut) | retire un effet |
+| `score` | `points` | ajoute des points au [score](#score-et-meilleurs-scores) (négatif : en retire) |
+| `record_score` | `board` (`main` par défaut) | fait entrer le score dans la table des meilleurs scores |
 | `rumble` | `strength` (0 à 1, 1 par défaut), `duration` (secondes, 0,5 par défaut) | fait vibrer la [manette](#manette), sauf si le joueur a coupé les vibrations |
 
 Les variables sont celles des scripts : la mémoire de la partie
@@ -1562,7 +1602,9 @@ de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent":
 `{"check": "waves_done"}` (la dernière vague est finie),
 `{"check": "race_finished"}` (le joueur a passé l'arrivée),
 `{"check": "controller"}` (une manette est branchée),
-`{"check": "has_effect", "kind": "poison"}` (le joueur a cet [effet](#effets)).
+`{"check": "has_effect", "kind": "poison"}` (le joueur a cet [effet](#effets)),
+`{"check": "has_scores"}` (la table des meilleurs scores n'est pas vide) et
+`{"check": "new_record"}` (le dernier score la bat).
 Les transitions de l'IA ont en plus `sees_player`, `timer` (`seconds`) et
 `event` (`event`), voir [États et transitions](#etats-et-transitions).
 

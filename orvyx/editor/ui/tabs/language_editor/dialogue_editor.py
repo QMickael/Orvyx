@@ -95,6 +95,8 @@ ACTION_LABELS = {
     "rumble": QT_TRANSLATE_NOOP("LangEd", "Make the gamepad vibrate"),
     "effect": QT_TRANSLATE_NOOP("LangEd", "Give an effect (slow, poison…)"),
     "cure": QT_TRANSLATE_NOOP("LangEd", "Remove an effect"),
+    "score": QT_TRANSLATE_NOOP("LangEd", "Add points to the score"),
+    "record_score": QT_TRANSLATE_NOOP("LangEd", "Enter the score in the high scores"),
     "build": QT_TRANSLATE_NOOP("LangEd", "Build a tower"),
     "upgrade_tower": QT_TRANSLATE_NOOP("LangEd", "Upgrade a tower"),
     "sell_tower": QT_TRANSLATE_NOOP("LangEd", "Sell a tower"),

@@ -41,6 +41,13 @@ sur TestPyPI.
   compte à rebours au départ, adversaires (composant Pilote de course),
   place du joueur ; modèle de projet « Course » (`orvyx init --template
   racing`) et démo « Grand Prix ».
+- **Score et meilleurs scores** : points des ennemis vaincus (réglage Points
+  de la Santé), actions `score` et `record_score`, table des 10 meilleurs
+  scores gardée dans le dossier du joueur (enregistrée à la défaite et à la
+  victoire), variables `meilleur_score`, `nouveau_record` et `classement`,
+  menu `scores` et bouton « Meilleurs scores » du menu titre, tests
+  `has_scores` et `new_record` ; record dans le HUD du modèle Shoot'em up et
+  « Nouveau record ! » dans les démos « Escadrille » et « Baston ! ».
 - **Effets** passagers : ralenti, hâte, poison, régénération, étourdissement
   (composant Effet infligé au contact, aux coups et aux tirs, actions
   `effect` et `cure`, test `has_effect`, teinte de l'entité) ; tour de givre
