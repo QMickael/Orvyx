@@ -11,7 +11,15 @@ Une sauvegarde garde :
   entités retirées pour de bon (ennemis vaincus, objets ramassés), qui ne
   reviennent pas ;
 - les entités de la scène courante (version 2) : position des PNJ et des
-  ennemis, leur vie, l'état de leur ``Brain`` et le temps passé dedans.
+  ennemis, leur vie, l'état de leur ``Brain`` et le temps passé dedans ;
+- les unités et bâtiments d'un jeu de stratégie nés en cours de partie
+  (version 3, ``spawned``) : entiers, ils ne sont pas dans le fichier de la
+  scène (voir :data:`KEPT_SPAWNS`) ;
+- l'état des managers qui en ont un (version 3, ``managers``) : un manager
+  qui définit ``export_state()`` (un dictionnaire JSON, ou ``None``) et
+  ``import_state(état)`` le retrouve à la reprise, une fois la scène et ses
+  entités en place (réserves, chantiers et files de formation, ordres des
+  unités, IA des camps, brouillard déjà vu, vue libre).
 
 « Sauvegarder » (menu pause) écrit ``saves/partie.json`` dans le dossier du
 joueur (:attr:`Project.user_dir <orvyx.runtime.project.Project.user_dir>`),
@@ -21,7 +29,7 @@ relit. Format JSON versionné :
 .. code-block:: json
 
     {
-      "version": 2,
+      "version": 3,
       "saved_at": "2026-12-03T10:15:00",
       "scene": "scenes/village.scene",
       "player": {"x": 120.0, "y": 96.0,
@@ -31,11 +39,14 @@ relit. Format JSON versionné :
                     "brain": {"state": "Halte", "time": 1.5, "step": 2}}],
       "scripts": {"game": {"vu_ancien": true, "inventaire": {"potion": 1}},
                   "entities": [{"scene": "scenes/village.scene", "uid": "…",
-                                "state": {"ouvert": true}}]}
+                                "state": {"ouvert": true}}]},
+      "spawned": [{"uid": "…", "name": "Villager", "components": ["…"]}],
+      "managers": {"economy": {"stocks": {"1": {"food": 120}}}}
     }
 
-Une sauvegarde de la version 1 (sans ``entities``) se relit : les entités de
-la scène y reprennent leur place de départ.
+Une sauvegarde des versions 1 (sans ``entities``) et 2 (sans ``spawned`` ni
+``managers``) se relit : ce qu'elle ne contient pas reprend son état de
+départ.
 
 Seules les valeurs JSON (nombres, textes, listes, dictionnaires, ``True``,
 ``None``) de la mémoire des scripts sont sauvegardées ; un tuple revient en
@@ -57,8 +68,13 @@ from orvyx.runtime.tree import translate
 
 log = logging.getLogger(__name__)
 
-#: Version du format des sauvegardes (1 : sans les entités de la scène).
-VERSION = 2
+#: Version du format des sauvegardes (1 : sans les entités de la scène ; 2 :
+#: sans les entités nées en cours de partie ni l'état des managers).
+VERSION = 3
+#: Composants des entités nées en cours de partie que la sauvegarde garde
+#: (unités formées, bâtiments posés) ; les autres (ennemis d'une vague, tirs…)
+#: reviennent avec ce qui les fait naître.
+KEPT_SPAWNS = ("Unit", "Building")
 #: Dossier des sauvegardes, dans le dossier du joueur.
 SAVES_FOLDER = "saves"
 #: Emplacement par défaut.
@@ -85,6 +101,11 @@ class SaveManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self.pending: dict | None = None
+        self._initial: set[str] = set()
+
+    def setup(self) -> None:
+        """Retient les entités du fichier de chaque scène chargée."""
+        self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
 
     def update(self, dt: float) -> None:
         """Fait la reprise demandée, au début de l'image (pendant un fondu :
@@ -123,6 +144,13 @@ class SaveManager(Manager):
         scripts = getattr(engine, "scripts", None)
         if scripts is not None:
             data["scripts"] = scripts.export_memory()
+        data["spawned"] = self._export_spawned()
+        data["managers"] = {}
+        for manager in engine.managers:
+            export = getattr(manager, "export_state", None)
+            state = export() if export is not None else None
+            if state is not None:
+                data["managers"][manager.name] = state
         return data
 
     def save(self, slot: str = DEFAULT_SLOT) -> bool:
@@ -205,9 +233,53 @@ class SaveManager(Manager):
                 return
         else:
             engine.load_scene(data["scene"])
+        self._restore_spawned(data.get("spawned"))
         self._restore_player(data.get("player"))
         self._restore_entities(data.get("entities"))
+        self._restore_managers(data.get("managers"))
         engine.events.emit("game.loaded", data)
+
+    def _on_scene_loaded(self, scene) -> None:
+        self._initial = {e.uid for e in scene.all_entities()}
+
+    def _export_spawned(self) -> list[dict]:
+        """Unités et bâtiments nés en cours de partie (voir :data:`KEPT_SPAWNS`), entiers."""
+        scene = self.engine.scene
+        if scene is None:
+            return []
+        return [entity.to_dict() for entity in scene.entities
+                if entity.uid not in self._initial
+                and any(entity.has_component(c) for c in KEPT_SPAWNS)]
+
+    def _restore_spawned(self, saved) -> None:
+        """Fait revenir les unités et bâtiments nés en cours de partie."""
+        if not isinstance(saved, list):
+            return
+        from orvyx.core.scene import EntityData
+
+        for item in saved:
+            if not isinstance(item, dict):
+                continue
+            try:
+                entity = EntityData.from_dict(item)
+            except (KeyError, TypeError, ValueError) as e:
+                log.warning("Entité de la sauvegarde illisible : %s", e)
+                continue
+            self.engine.add_entity(entity)
+
+    def _restore_managers(self, saved) -> None:
+        """Rend leur état aux managers (dans l'ordre de mise à jour)."""
+        if not isinstance(saved, dict):
+            return
+        for manager in self.engine.managers:
+            state = saved.get(manager.name)
+            restore = getattr(manager, "import_state", None)
+            if restore is None or not isinstance(state, dict):
+                continue
+            try:
+                restore(state)
+            except (KeyError, TypeError, ValueError) as e:
+                log.warning("État de « %s » illisible dans la sauvegarde : %s", manager.name, e)
 
     def _export_entities(self) -> list[dict]:
         """PNJ, ennemis et entités qui ont une vie ou un ``Brain`` (hors joueur et

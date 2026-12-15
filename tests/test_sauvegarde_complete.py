@@ -74,7 +74,7 @@ def test_format_version_2(tmp_path):
     engine.health.hit(loup, 2)
     _tick(engine, 0.7)                                              # le garde passe en « Ronde »
     data = engine.saves.snapshot()
-    assert data["version"] == VERSION == 2
+    assert data["version"] == VERSION == 3
     par_nom = {next(e.name for e in engine.scene.all_entities() if e.uid == item["uid"]): item
                for item in data["entities"]}
     assert set(par_nom) == {"Loup", "Garde"}                        # ni le joueur, ni la gemme

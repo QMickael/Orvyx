@@ -88,6 +88,25 @@ class FogManager(Manager):
 
     # --- API --------------------------------------------------------------
 
+    def export_state(self) -> dict | None:
+        """Ce qui a déjà été vu (voir :mod:`.saves`) ; ``None`` sans brouillard."""
+        if not self.active:
+            return None
+        return {"cols": self.cols, "rows": self.rows,
+                "seen": "".join("0" if s == UNSEEN else "1" for s in self.cells)}
+
+    def import_state(self, state: dict) -> None:
+        """Reprend ce qui avait été vu (une carte d'une autre taille : ignoré)."""
+        seen = str(state.get("seen", ""))
+        if not self.active or (state.get("cols"), state.get("rows")) != (self.cols, self.rows) \
+                or len(seen) != len(self.cells):
+            return
+        self.cells = bytearray(max(s, EXPLORED if c == "1" else UNSEEN)
+                               for s, c in zip(self.cells, seen))
+        self.version += 1
+        self.refresh()
+        self._draw()
+
     def state_at(self, x: float, y: float) -> int:
         """État de la case du point ``(x, y)`` (sans brouillard : en vue)."""
         if not self.active:

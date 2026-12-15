@@ -1423,7 +1423,13 @@ alors en tête du menu titre et la reprend. Une sauvegarde contient :
   reviennent ni quand on repasse dans la scène, ni à la reprise (seulement
   avec une « Nouvelle partie ») ;
 - la mémoire des scripts (`self.state` et `self.game`) de toutes les scènes
-  visitées : un coffre ouvert reste vide, un garde écarté reste écarté.
+  visitées : un coffre ouvert reste vide, un garde écarté reste écarté ;
+- dans un jeu de stratégie : les unités formées et les bâtiments posés en
+  cours de partie, les réserves de chaque camp, les chantiers et leur
+  avancement, les files de formation et les points de ralliement, ce qui
+  reste dans chaque gisement, le travail des ouvriers et les ordres des
+  unités, où en est l'IA de chaque camp, ce que le brouillard a déjà
+  dévoilé et la position de la vue libre.
 
 La sauvegarde est `saves/partie.json`, dans le même dossier du joueur que les
 réglages. « Nouvelle partie » repart de zéro mais ne l'efface pas : on peut
@@ -1439,8 +1445,15 @@ quand on repasse dans la scène.
 Ce que la sauvegarde ne garde pas : la position des entités des autres scènes
 (elles reprennent leur place de départ, sauf celles déplacées par l'action
 `move` avec `"keep": true`, comme le garde de la démo), les dialogues en cours,
-les projectiles et les particules. Une sauvegarde d'une version précédente
-d'Orvyx se relit : les entités de la scène y reprennent leur place de départ.
+les projectiles et les particules ; dans un jeu de stratégie, la sélection,
+les groupes et le chemin déjà calculé des unités (elles le recalculent). Une
+sauvegarde d'une version précédente d'Orvyx se relit : ce qu'elle ne
+contient pas reprend son état de départ.
+
+Un manager (ou un script qui en ajoute un) garde son propre état en
+définissant `export_state()`, qui rend un dictionnaire JSON (ou `None` :
+rien à garder), et `import_state(etat)`, appelée à la reprise une fois la
+scène et ses entités en place.
 
 ### Menus à soi
 

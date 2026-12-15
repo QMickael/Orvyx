@@ -57,6 +57,11 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- **Sauvegarder une partie de stratégie** : les unités et bâtiments nés en
+  cours de partie, les réserves, chantiers, files de formation, gisements,
+  travail des ouvriers et ordres des unités, l'IA des camps, le brouillard
+  déjà vu et la vue reviennent à la reprise. Sauvegardes en version 3 : un
+  manager garde son état avec `export_state` / `import_state`.
 - **Stratégie sur une carte isométrique** : brouillard de guerre en
   losanges, minicarte en losange (clic, clic droit et cadre de la vue
   projetés).

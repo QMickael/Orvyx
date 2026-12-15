@@ -187,6 +187,19 @@ class CameraManager(Manager):
         (``None`` : arrête)."""
         self._target = target
 
+    def export_state(self) -> dict | None:
+        """Position d'une vue libre (voir :mod:`.saves`) ; ``None`` sinon : la
+        vue suit sa cible, elle la retrouve d'elle-même."""
+        if not self.free:
+            return None
+        return {"position": list(self.position)}
+
+    def import_state(self, state: dict) -> None:
+        """Remet la vue libre où elle était."""
+        position = state.get("position")
+        if self.free and position:
+            self.position = self._clamped((float(position[0]), float(position[1])))
+
     def center_on(self, x: float, y: float) -> None:
         """Place la vue sur le point ``(x, y)`` du monde, tout de suite (elle
         cesse de suivre sa cible)."""
