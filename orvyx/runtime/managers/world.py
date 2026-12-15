@@ -50,9 +50,10 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from orvyx.core.isometric import IsoProjection, is_isometric
+from orvyx.core.isometric import IsoProjection, MapGeometry, is_isometric
 from orvyx.core.levels import LevelMap, is_stairs, layer_level
 from orvyx.core.solid_tiles import solidity
+from orvyx.core.surfaces import ROAD, Surface, surface_cells
 from orvyx.core.staggered import StaggerGrid, is_staggered, to_isometric
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tile_objects import footprint, nearest_point
@@ -176,6 +177,9 @@ class LoadedMap:
         levels: estrades et escaliers de la carte, ``None`` si elle n'en a pas.
         screen_rect: carte décalée : son rectangle à l'écran (pixels du monde
             affiché), ``None`` sinon.
+        surfaces: surfaces des cases ``(i, j)`` qui en ont (voir
+            :mod:`orvyx.core.surfaces`).
+        cell_size: taille d'une case dans l'espace de la carte.
     """
 
     entity: EntityData
@@ -189,6 +193,8 @@ class LoadedMap:
     projection: IsoProjection | None = None
     levels: LevelMap | None = None
     screen_rect: Rect | None = None
+    surfaces: dict[tuple[int, int], Surface] = field(default_factory=dict)
+    cell_size: tuple[float, float] = (1.0, 1.0)
 
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         """Point ``(x, y)`` de la carte (pixels de la carte) → point du monde."""
@@ -430,6 +436,19 @@ class WorldManager(Manager):
 
     # --- objets des cartes ----------------------------------------------------
 
+    def surface_at(self, x: float, y: float) -> Surface:
+        """Surface du sol au point du monde ``(x, y)`` (la dernière carte de la
+        scène qui en a une là l'emporte ; :data:`~orvyx.core.surfaces.ROAD` sinon)."""
+        for loaded in reversed(self.maps):
+            if not loaded.surfaces or not loaded.contains(x, y):
+                continue
+            mx, my = loaded.to_map(x, y)
+            cw, ch = loaded.cell_size
+            found = loaded.surfaces.get((math.floor(mx / cw), math.floor(my / ch)))
+            if found is not None:
+                return found
+        return ROAD
+
     def find_object(self, name: str) -> tuple[LoadedMap, TilemapObject] | None:
         """``(carte, objet)`` du premier objet nommé ``name``, ``None`` s'il n'y en a pas."""
         for loaded in self.maps:
@@ -580,6 +599,8 @@ class WorldManager(Manager):
                 loaded.screen_rect = (ox - dx * sx, oy - dy * sy, sw * sx, sh * sy)
         levels = LevelMap(document)
         loaded.levels = levels if levels.active else None
+        loaded.cell_size = MapGeometry.of(document).cell_size
+        loaded.surfaces = surface_cells(document)
         corners = [loaded.to_world(x, y) for x, y in ((0, 0), (w, 0), (w, h), (0, h))]
         x0, y0 = min(c[0] for c in corners), min(c[1] for c in corners)
         x1, y1 = max(c[0] for c in corners), max(c[1] for c in corners)

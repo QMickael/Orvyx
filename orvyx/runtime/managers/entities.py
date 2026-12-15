@@ -39,6 +39,13 @@ la vue : ses flèches le déplacent dans l'écran. Coincé par un mur et sorti
 de la vue de plus de :data:`CRUSH_MARGIN` pixels, il est écrasé : il perd
 toute sa vie (``"player.crushed"``).
 
+**Course vue de dessus** : avec « Déplacement » à « Véhicule »
+(``steering`` du ``PlayerController``), il se conduit comme une voiture
+(voir :mod:`~orvyx.runtime.vehicle`) : haut accélère, bas freine puis
+recule, gauche et droite tournent. La rotation de son Transform suit son
+cap ; la surface du sol sous lui (``WorldManager.surface_at``) le ralentit
+ou le fait glisser.
+
 Posé sur une plateforme mobile, il est emmené avec elle. Bas + saut sur une
 plateforme traversable le fait descendre à travers (voir
 :mod:`~orvyx.runtime.managers.physics`).
@@ -56,6 +63,7 @@ from orvyx.runtime.managers.health import Box, collider_box
 from orvyx.runtime.managers.render import Drawable
 from orvyx.runtime.sprites import SPRITE_LAYER_BASE, create_sprite, sync_sprite
 from orvyx.runtime.tree import translate
+from orvyx.runtime.vehicle import Vehicle
 
 #: Vitesse du joueur sans PlayerController (pixels par seconde).
 DEFAULT_SPEED = 64.0
@@ -115,6 +123,7 @@ class Actor:
             ``guarding`` : il l'est pendant cette image.
         attack_clip: clip du coup en cours (``attack``, ``attack2``… dans une suite).
         on_screen: emporté par le défilement, il reste dans la vue (shoot'em up).
+        vehicle: se conduit comme un véhicule (``steering`` « vehicle »), ``None`` sinon.
     """
 
     entity: EntityData
@@ -140,6 +149,7 @@ class Actor:
     guarding: bool = False
     attack_clip: str = "attack"
     on_screen: bool = False
+    vehicle: Vehicle | None = None
     _coyote: float = 0.0
     _buffer: float = 0.0
     _lock: float = 0.0
@@ -272,6 +282,8 @@ class EntityManager(Manager):
                 actor.air_jumps = max(0, int(controller.props.get("air_jumps", 0)))
                 actor.guard = bool(controller.props.get("guard", False))
                 actor.on_screen = bool(controller.props.get("on_screen", False))
+                if controller.props.get("steering") == "vehicle":
+                    actor.vehicle = vehicle_of(entity, controller.props, actor.speed)
             actor.sides = sides_only(entity)
             if actor.sides:
                 actor.facing = "right"
@@ -382,7 +394,42 @@ class EntityManager(Manager):
         animation.play(entity, clip, actor.facing,
                        motion=(dx, 0.0) if actor.moving else None)
 
+    def _drive_vehicle(self, actor: Actor, dt: float) -> None:
+        """Course vue de dessus : gaz, frein, volant, surface du sol."""
+        vehicle, entity = actor.vehicle, actor.entity
+        physics = getattr(self.engine, "physics", None)
+        real = physics.velocity_of(entity) if physics is not None else None
+        if real is not None and physics.body_of(entity).dynamic:
+            vehicle.hit(*real)                           # un mur l'a peut-être arrêté
+        dialog = getattr(self.engine, "dialog", None)
+        health = getattr(self.engine, "health", None)
+        stopped = ((dialog is not None and dialog.active)
+                   or (health is not None and (health.is_dead(entity)
+                                               or health.is_stunned(entity))))
+        steer, throttle = (0.0, 0.0) if stopped else self.engine.input.driving()
+        top = vehicle.max_speed
+        if actor.boost_time > 0.0:                       # élan : plus vite un moment
+            vehicle.max_speed = top * actor.boost
+            actor.boost_time = max(0.0, actor.boost_time - dt)
+        world = getattr(self.engine, "world", None)
+        surface = world.surface_at(entity.x, entity.y) if world is not None else None
+        vx, vy = vehicle.step(throttle, steer, dt, surface)
+        vehicle.max_speed = top
+        if physics is None or not physics.set_velocity(entity, vx, vy):
+            if (vx, vy) != (0.0, 0.0):
+                self.move(actor, vx * dt, vy * dt)
+        transform = entity.get_component("Transform")
+        if transform is not None:
+            transform.props["rotation"] = round(vehicle.heading, 3)
+        actor.moving = abs(vehicle.speed) > 1.0
+        animation = getattr(self.engine, "animation", None)
+        if animation is not None:
+            animation.play(entity, "walk" if actor.moving else "idle", actor.facing)
+
     def _drive(self, actor: Actor, dt: float) -> None:
+        if actor.vehicle is not None:
+            self._drive_vehicle(actor, dt)
+            return
         if self._platformer(actor):
             self.stop_route(actor)
             self._drive_platformer(actor, dt)
@@ -552,6 +599,18 @@ class EntityManager(Manager):
                 return 0.0, 0.0
         scale = min(1.0, distance / (speed * dt)) if speed * dt > 0 else 1.0
         return (tx - x) / distance * scale, (ty - y) / distance * scale
+
+
+def vehicle_of(entity: EntityData, props: dict, speed: float) -> Vehicle:
+    """Véhicule réglé par ``props`` (un ``PlayerController``), à la vitesse
+    maximale ``speed`` ; son cap part de la rotation du Transform."""
+    transform = entity.get_component("Transform")
+    heading = float(transform.props.get("rotation", 0.0)) if transform is not None else 0.0
+    return Vehicle(max_speed=max(0.0, float(speed)),
+                   acceleration=max(0.0, float(props.get("acceleration", 160.0))),
+                   turn_speed=max(0.0, float(props.get("turn_speed", 180.0))),
+                   grip=max(0.0, min(1.0, float(props.get("grip", 0.85)))),
+                   heading=heading % 360.0)
 
 
 def sides_only(entity: EntityData) -> bool:

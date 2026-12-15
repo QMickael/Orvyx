@@ -281,6 +281,17 @@ dans le jeu de tuiles ; sur la carte, leurs murs sont tracés en pointillés
 (des losanges en isométrique). Annulable ; c'est la propriété de tuile
 `solide` de Tiled, qui se règle aussi dans Tiled.
 
+### Surfaces
+
+À côté, la liste **Surface** dit ce que la tuile choisie fait aux
+véhicules d'une course : **Route** (rien), **Herbe** (plus lent), **Sable**
+(plus lent, glisse un peu), **Boue** (bien plus lent), **Glace** (glisse).
+Les tuiles qui ont une surface sont marquées d'un coin coloré en bas à
+gauche. Annulable ; ce sont les propriétés de tuile `vitesse` (multiplie la
+vitesse maximale) et `glisse` (0 à 1) de Tiled : réglées à la main dans
+Tiled, la liste affiche **Personnalisée** et les garde. Ce que cela change
+en jeu : voir [Course vue de dessus](moteur.md#course-vue-de-dessus).
+
 ### Estrades et escaliers
 
 Clic droit sur un calque de tuiles, **Niveau…** : 0 pour le sol, 1 et plus

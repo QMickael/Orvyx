@@ -320,6 +320,19 @@ ComponentData.register_builtin("PlayerController", [
     # Shoot'em up : emporté par le défilement, il ne sort pas de la vue.
     {"key": "on_screen", "label": QT_TRANSLATE_NOOP("Components", "Stays on screen"),
      "type": "bool", "default": False},
+    # Course vue de dessus : haut accélère, bas freine, gauche/droite tournent ;
+    # l'image regarde vers la droite et tourne avec le véhicule.
+    {"key": "steering", "label": QT_TRANSLATE_NOOP("Components", "Movement"), "type": "choice",
+     "default": "free", "choices": [
+         ("free",    QT_TRANSLATE_NOOP("Components", "Free (walks where pushed)")),
+         ("vehicle", QT_TRANSLATE_NOOP("Components", "Vehicle (accelerates and turns)")),
+     ]},
+    {"key": "acceleration", "label": QT_TRANSLATE_NOOP("Components", "Vehicle acceleration"),
+     "type": "float", "default": 160.0, "min": 0.0, "step": 10.0},
+    {"key": "turn_speed", "label": QT_TRANSLATE_NOOP("Components", "Vehicle turn speed (°/s)"),
+     "type": "float", "default": 180.0, "min": 0.0, "step": 10.0},
+    {"key": "grip", "label": QT_TRANSLATE_NOOP("Components", "Vehicle grip (0 to 1)"),
+     "type": "float", "default": 0.85, "min": 0.0, "max": 1.0, "step": 0.05},
 ])
 
 ComponentData.register_builtin("Health", [

@@ -606,6 +606,32 @@ avec le modèle Shoot'em up, sans script :
 
 La démo est écrite par l'outil `tools/examples/shmup.py` du dépôt.
 
+### Course vue de dessus
+
+Sur le joueur, **Déplacement** « Véhicule » (Contrôle du joueur,
+`steering`) le conduit comme une voiture : haut accélère, bas freine puis
+recule, gauche et droite tournent ; à l'arrêt, le volant ne fait rien, et
+en marche arrière il s'inverse. Son image regarde vers la droite et tourne
+avec lui (la rotation du Transform est son cap). Les réglages :
+
+| Champ | Rôle |
+|---|---|
+| Vitesse | vitesse maximale sur la route (pixels par seconde) |
+| Accélération du véhicule | pixels par seconde² ; le frein est 2,5 fois plus fort |
+| Rotation du véhicule | degrés par seconde, à pleine vitesse |
+| Adhérence du véhicule | de 0 à 1 : à 1, il va où il regarde ; plus bas, il dérape |
+
+Avec un corps physique (RigidBody et collider), les murs l'arrêtent et lui
+prennent sa vitesse ; sans, il passe à travers. Un collider rond suit le
+mieux un véhicule qui tourne.
+
+Le **sol** compte : les tuiles peintes avec une **surface** (voir
+[Surfaces](editeur.md#surfaces)) multiplient sa vitesse maximale (herbe,
+boue : il ralentit en douceur jusqu'à la nouvelle limite) et retirent de
+l'adhérence et de la prise de l'accélérateur (glace). En script,
+`engine.world.surface_at(x, y)` rend la surface d'un point. La conduite
+elle-même est dans `orvyx.runtime.vehicle` (`Vehicle`), sans pyglet.
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)

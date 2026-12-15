@@ -389,6 +389,13 @@ class PhysicsManager(Manager):
         body.body.velocity = (body.body.velocity.x, -abs(float(speed)))
         return True
 
+    def velocity_of(self, entity: EntityData) -> tuple[float, float] | None:
+        """Vitesse réelle du corps de ``entity`` (après les chocs), ``None`` sans corps."""
+        body = self.body_of(entity)
+        if body is None:
+            return None
+        return float(body.body.velocity.x), float(body.body.velocity.y)
+
     def vertical_speed(self, entity: EntityData) -> float:
         """Vitesse verticale du corps de ``entity`` (positive : il tombe ; 0 sans corps)."""
         body = self.body_of(entity)

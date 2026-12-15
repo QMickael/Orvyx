@@ -348,6 +348,15 @@ class InputManager(Manager):
             dx, dy = dx / length, dy / length
         return dx, dy
 
+    def driving(self) -> tuple[float, float]:
+        """Volant et gaz d'un véhicule : ``(steer, throttle)``, chacun de -1 à 1,
+        sans réduire les diagonales (on accélère et on tourne à fond ensemble).
+        Haut accélère, bas freine ; le stick s'ajoute aux touches."""
+        held = self._keys_down
+        steer = float("move_right" in held) - float("move_left" in held) + self._stick[0]
+        throttle = float("move_up" in held) - float("move_down" in held) - self._stick[1]
+        return max(-1.0, min(1.0, steer)), max(-1.0, min(1.0, throttle))
+
     # --- manettes ---------------------------------------------------------
 
     def _read_controllers(self) -> tuple[set[str], set[str], tuple[float, float]]:
