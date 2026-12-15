@@ -159,6 +159,11 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("race", (), ("run",),
                "Start (run true, by default: chronos at zero) or stop (false) the race of "
                "the scene (race gates)"),
+    ActionSpec("effect", ("kind",), ("duration", "strength", "entity"),
+               "Give an effect to the player (or entity) for duration seconds (3 by "
+               "default): slow, haste, poison, regen or stun"),
+    ActionSpec("cure", (), ("kind", "entity"),
+               "Remove an effect from the player (or entity); all of them without kind"),
     ActionSpec("rumble", (), ("strength", "duration"),
                "Make the gamepads vibrate (strength 0 to 1, 1 by default; duration in "
                "seconds, 0.5 by default), unless the player turned vibrations off"),
@@ -166,6 +171,9 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                "Start (run true), stop (false) or restart (\"restart\") the entity's "
                "Spawner component (self by default)"),
 )}
+
+#: Effets passagers (voir :mod:`orvyx.runtime.managers.effects`).
+EFFECTS = ("slow", "haste", "poison", "regen", "stun")
 
 #: Comparaisons d'une condition sur une variable.
 OPERATORS = ("eq", "ne", "lt", "le", "gt", "ge", "in")
@@ -181,6 +189,7 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "title_screen": (),           # le jeu a un menu titre
     "languages": (),              # le jeu propose plusieurs langues
     "controller": (),             # une manette est branchée
+    "has_effect": (),             # l'entité (le joueur par défaut) a l'effet ``kind`` (un effet sans)
     "player_near": ("distance",), # le joueur est à moins de ``distance`` pixels de l'entité
     "player_far": ("distance",),  # … à plus de ``distance`` pixels
     "health_below": ("percent",), # la vie de l'entité est sous ``percent`` % de son maximum

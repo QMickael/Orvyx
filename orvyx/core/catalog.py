@@ -45,7 +45,7 @@ from orvyx.runtime.texts import BUILTIN_TEXTS
 #: Sortes de valeurs (argument ``kind`` de :meth:`Catalog.choices`).
 KINDS = ("scene", "menu", "dialogue", "text", "sound", "image", "variable", "entity",
          "object", "path", "spawn", "effect", "weather", "item", "quest", "graph", "input",
-         "prefab")
+         "prefab", "status")
 
 #: Variables de partie que le moteur écrit lui-même (inventaire, monnaie).
 ENGINE_VARIABLES = ("inventaire", "argent", "quetes")
@@ -168,6 +168,8 @@ class Catalog:
             return sorted(particles.EFFECTS)
         if kind == "weather":
             return list(WEATHERS)
+        if kind == "status":
+            return list(fmt.EFFECTS)
         return list({"scene": self.scenes, "menu": self.menus, "dialogue": self.dialogues,
                      "text": self.texts, "sound": self.sounds, "image": self.images,
                      "item": self.items, "quest": self.quests,

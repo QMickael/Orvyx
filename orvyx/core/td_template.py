@@ -61,6 +61,9 @@ ARCHER_IMAGE = "assets/sprites/tour_archer.png"
 ARCHER2_IMAGE = "assets/sprites/tour_archer2.png"
 CANNON_IMAGE = "assets/sprites/tour_canon.png"
 CANNON2_IMAGE = "assets/sprites/tour_canon2.png"
+FROST_IMAGE = "assets/sprites/tour_givre.png"
+FROST2_IMAGE = "assets/sprites/tour_givre2.png"
+SNOW_IMAGE = "assets/sprites/flocon.png"
 ARROW_IMAGE = "assets/sprites/fleche.png"
 BALL_IMAGE = "assets/sprites/boulet.png"
 
@@ -71,6 +74,8 @@ ARCHER = "prefabs/archer.entity"
 ARCHER2 = "prefabs/archer2.entity"
 CANNON = "prefabs/canon.entity"
 CANNON2 = "prefabs/canon2.entity"
+FROST = "prefabs/givre.entity"
+FROST2 = "prefabs/givre2.entity"
 #: Graphe qui donne les vies et l'argent de départ.
 START_GRAPH = "logic/partie.graph"
 
@@ -188,6 +193,12 @@ def _arrow(x: int, y: int) -> tuple[int, int, int, int]:
     return (230, 230, 220, 255) if x == 6 else _CLEAR
 
 
+def _snow(x: int, y: int) -> tuple[int, int, int, int]:
+    if x == 2 or y == 2 or x == y or x + y == 4:
+        return (210, 240, 255, 255) if (x, y) != (2, 2) else (255, 255, 255, 255)
+    return _CLEAR
+
+
 def _ball(x: int, y: int) -> tuple[int, int, int, int]:
     return (40, 40, 45, 255) if (x - 2.5) ** 2 + (y - 2.5) ** 2 <= 7 else _CLEAR
 
@@ -208,6 +219,9 @@ def write_images(root: Path) -> None:
     parallax.write_png(root / CANNON2_IMAGE, 16, 16, _tower((120, 40, 160), True))
     parallax.write_png(root / ARROW_IMAGE, 8, 3, _arrow)
     parallax.write_png(root / BALL_IMAGE, 6, 6, _ball)
+    parallax.write_png(root / FROST_IMAGE, 16, 16, _tower((140, 210, 250), False))
+    parallax.write_png(root / FROST2_IMAGE, 16, 16, _tower((235, 250, 255), False))
+    parallax.write_png(root / SNOW_IMAGE, 5, 5, _snow)
 
 
 # ── Modèles d'entités ───────────────────────────────────────────────────────
@@ -237,8 +251,9 @@ def make_enemy(name: str, image: str, size: int, life: int, speed: float,
 
 def make_tower(name: str, image: str, cost: int, upgrade: str, *, bullet: str, damage: int,
                reach: float, cooldown: float, speed: float, priority: str = "first",
-               size: float = 4.0) -> EntityData:
-    """Une tour : son prix, son amélioration, son tir (portée ``reach``)."""
+               size: float = 4.0, slow: tuple[float, float] | None = None) -> EntityData:
+    """Une tour : son prix, son amélioration, son tir (portée ``reach``) ;
+    ``slow`` : ``(force, durée)`` du ralenti donné à qui est touché (givre)."""
     tower = EntityData.create(name, 0, 0)
     tower.add_component("Sprite").props["asset"] = image
     tower.add_component("Tower").props.update(cost=cost, upgrade=upgrade, sell=60, size=16.0)
@@ -246,6 +261,9 @@ def make_tower(name: str, image: str, cost: int, upgrade: str, *, bullet: str, d
         fire="auto", target="enemies", aim=True, range=reach, priority=priority, amount=damage,
         bullet=bullet, size=size, speed=speed, cooldown=cooldown, delay=0.0, offset_y=-4.0,
         life=reach / speed + 0.3, walls=False, effect="sparkles")
+    if slow is not None:
+        tower.add_component("Afflict").props.update(kind="slow", strength=slow[0],
+                                                    duration=slow[1])
     return tower
 
 
@@ -263,6 +281,10 @@ def prefabs() -> dict[str, EntityData]:
         CANNON2: make_tower("Cannon II", CANNON2_IMAGE, 30, "", bullet=BALL_IMAGE, damage=5,
                             reach=56.0, cooldown=1.2, speed=170.0, priority="strongest",
                             size=6.0),
+        FROST: make_tower("Frost", FROST_IMAGE, 20, FROST2, bullet=SNOW_IMAGE, damage=1,
+                          reach=52.0, cooldown=1.0, speed=180.0, size=5.0, slow=(0.4, 2.0)),
+        FROST2: make_tower("Frost II", FROST2_IMAGE, 20, "", bullet=SNOW_IMAGE, damage=1,
+                           reach=60.0, cooldown=0.8, speed=190.0, size=5.0, slow=(0.6, 3.0)),
     }
 
 
@@ -316,10 +338,11 @@ def _road_cells(points: list[tuple[int, int]]) -> set[tuple[int, int]]:
 
 
 def make_spot(x: float, y: float, name: str) -> EntityData:
-    """Un emplacement de tour : l'archer ou le canon."""
+    """Un emplacement de tour : l'archer, le canon ou le givre (qui ralentit)."""
     spot = EntityData.create(name, x, y)
     spot.add_component("Sprite").props["asset"] = SPOT_IMAGE
-    spot.add_component("BuildSpot").props.update(tower_1=ARCHER, tower_2=CANNON, size=16.0)
+    spot.add_component("BuildSpot").props.update(tower_1=ARCHER, tower_2=CANNON, tower_3=FROST,
+                                                 size=16.0)
     return spot
 
 

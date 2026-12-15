@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "4dfa1b3617d744fdb4e3c2d328e81065",
+      "uid": "3a93aac78ce44afe9b6da40addc806f0",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "385f7e7b0fd84b7fa6d37076a39c1d12",
+      "uid": "528a294f1f9242f4a951587377df64d6",
       "name": "Tree 1",
       "visible": true,
       "locked": false,
@@ -63,7 +63,7 @@
       "children": []
     },
     {
-      "uid": "a5246bc372374edda831be4d6b7316b7",
+      "uid": "6a698aa220ab4f309e68218b90da7dbd",
       "name": "Tree 2",
       "visible": true,
       "locked": false,
@@ -93,7 +93,7 @@
       "children": []
     },
     {
-      "uid": "7a2d99ff5cfc4e75ab5a6c6191296843",
+      "uid": "4d96c04293a6419fb671cc342bd63060",
       "name": "Tower spot 1",
       "visible": true,
       "locked": false,
@@ -124,7 +124,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -133,7 +133,7 @@
       "children": []
     },
     {
-      "uid": "de5cf748cc5340c18c46fca1f1b2310f",
+      "uid": "190e0ceaf96a4472a9b318eabf92307d",
       "name": "Tower spot 2",
       "visible": true,
       "locked": false,
@@ -164,7 +164,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -173,7 +173,7 @@
       "children": []
     },
     {
-      "uid": "e47f70dc0e8f4db49e2662a2bf98c06f",
+      "uid": "06cefd61b10e4343b00b2aa253fb6946",
       "name": "Tree 3",
       "visible": true,
       "locked": false,
@@ -203,7 +203,7 @@
       "children": []
     },
     {
-      "uid": "b8de86a2a81e4f59a590e54321eb3782",
+      "uid": "2d8b27898dc145589c9571261f5ecfd9",
       "name": "Tower spot 3",
       "visible": true,
       "locked": false,
@@ -234,7 +234,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -243,7 +243,7 @@
       "children": []
     },
     {
-      "uid": "de4ed3c477cf4093ab3e6ada8ac234d3",
+      "uid": "f4f71559c1834d6ab61b56a5de6323cc",
       "name": "Tower spot 4",
       "visible": true,
       "locked": false,
@@ -274,7 +274,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -283,7 +283,7 @@
       "children": []
     },
     {
-      "uid": "9c467c83d395426ab7f7436990f2ccfd",
+      "uid": "d68fa8b24c174e27893213444a0918b6",
       "name": "Tower spot 5",
       "visible": true,
       "locked": false,
@@ -314,7 +314,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -323,7 +323,7 @@
       "children": []
     },
     {
-      "uid": "c7cb1d8b77f1452bbe8e2b367aa4c683",
+      "uid": "86c341c0e3e34e16b8f2446d1befa77f",
       "name": "Tower spot 6",
       "visible": true,
       "locked": false,
@@ -354,7 +354,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -363,7 +363,7 @@
       "children": []
     },
     {
-      "uid": "4490ec96e1bd4036aceae183afb9901a",
+      "uid": "01374ae3815b41f284795b953fc99677",
       "name": "Tower spot 7",
       "visible": true,
       "locked": false,
@@ -394,7 +394,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -403,7 +403,7 @@
       "children": []
     },
     {
-      "uid": "f6e72088bab54fde854c7a9ee475fb51",
+      "uid": "3fb6b29765014083b36fbef52c5dd216",
       "name": "Tower spot 8",
       "visible": true,
       "locked": false,
@@ -434,7 +434,7 @@
           "props": {
             "tower_1": "prefabs/archer.entity",
             "tower_2": "prefabs/canon.entity",
-            "tower_3": "",
+            "tower_3": "prefabs/givre.entity",
             "tower_4": "",
             "size": 16.0
           }
@@ -443,7 +443,7 @@
       "children": []
     },
     {
-      "uid": "00200438942d4b78be77c1261e7a8160",
+      "uid": "bbb0ad5d1774424681ad27a4c21a8a76",
       "name": "Next wave",
       "visible": true,
       "locked": false,
@@ -484,7 +484,7 @@
       "children": []
     },
     {
-      "uid": "7907fcdff6e34040b28cadff76300a4d",
+      "uid": "f3d9c4660afa4c48bedcf07c89208a60",
       "name": "Tree 4",
       "visible": true,
       "locked": false,
@@ -514,7 +514,7 @@
       "children": []
     },
     {
-      "uid": "2f9e31b2f5ff4f8f944070bac4bd42c0",
+      "uid": "795140bb636d4ba194c95e20e38b4ddc",
       "name": "Tree 5",
       "visible": true,
       "locked": false,
@@ -544,7 +544,7 @@
       "children": []
     },
     {
-      "uid": "57f9be46a7bb48dbaec9c063a1e3b888",
+      "uid": "e7edb241b8bc4ed380106ea1e754e19e",
       "name": "Base",
       "visible": true,
       "locked": false,
@@ -580,7 +580,7 @@
       "children": []
     },
     {
-      "uid": "87ee58b1016144a9b7e60f335e34c262",
+      "uid": "5b07a3cde72e43be80f0d864e9ccf15e",
       "name": "Wave 1 Gobelin 1",
       "visible": true,
       "locked": false,
@@ -614,7 +614,7 @@
       "children": []
     },
     {
-      "uid": "e77287ee13eb43b4abc3f860450487f1",
+      "uid": "08dcc85d258248d1a22b62c5198c4d7a",
       "name": "Wave 2 Orc 1",
       "visible": true,
       "locked": false,
@@ -648,7 +648,7 @@
       "children": []
     },
     {
-      "uid": "ababfb5c4f384e12854f0bbd74f2defc",
+      "uid": "131493c89c8e46558ddfee1f37dbbda7",
       "name": "Wave 3 Gobelin 1",
       "visible": true,
       "locked": false,
@@ -682,7 +682,7 @@
       "children": []
     },
     {
-      "uid": "8163355a93dd48e69fdaf345c6f4c71a",
+      "uid": "7d23eb1bc1e04be18c31d85101519737",
       "name": "Wave 3 Orc 1",
       "visible": true,
       "locked": false,
@@ -716,7 +716,7 @@
       "children": []
     },
     {
-      "uid": "846ce4d621b64929a3544a4a655cdc26",
+      "uid": "4a6538a1ab33442a86b1ee812a24af3a",
       "name": "Wave 4 Orc 1",
       "visible": true,
       "locked": false,
@@ -750,7 +750,7 @@
       "children": []
     },
     {
-      "uid": "1a819deb5b624dd5b4bb1a9de236e98a",
+      "uid": "c239daf09ee7447d95230d0fcf65b9ac",
       "name": "Wave 5 Orc 1",
       "visible": true,
       "locked": false,
@@ -800,7 +800,7 @@
       "children": []
     },
     {
-      "uid": "db5d073a1c1f4ebabf0b40abd45f8fb2",
+      "uid": "87bde667680a4660b4d7d7a47e013aaf",
       "name": "Wave 5 Gobelin 1",
       "visible": true,
       "locked": false,
@@ -850,7 +850,7 @@
       "children": []
     },
     {
-      "uid": "a19837711b4e49f8a61491d696a0cef1",
+      "uid": "d78c630ef1384937b801070c499aa837",
       "name": "Camera",
       "visible": true,
       "locked": false,

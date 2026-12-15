@@ -86,6 +86,7 @@ from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import brain as fmt
 from orvyx.runtime import pathfinding
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.effects import speed_factor
 from orvyx.runtime.managers.entities import facing
 from orvyx.runtime.managers.health import attack_box, collider_box, hurts
 from orvyx.runtime.managers.physics import KIND_WALL
@@ -810,8 +811,11 @@ class AIManager(Manager):
         return None
 
     def _walk(self, brain: BrainState, vx: float, vy: float, dt: float) -> None:
-        """Vitesse ``(vx, vy)`` (pixels par seconde) ; animation et direction."""
+        """Vitesse ``(vx, vy)`` (pixels par seconde, ralentie ou accélérée par
+        les effets) ; animation et direction."""
         entity = brain.entity
+        factor = speed_factor(self.engine, entity)
+        vx, vy = vx * factor, vy * factor
         moving = (vx, vy) != (0.0, 0.0)
         physics = getattr(self.engine, "physics", None)
         if brain.side:

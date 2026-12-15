@@ -422,6 +422,34 @@ class HealthManager(Manager):
         scene = getattr(self.engine, "scene", None)
         return scene.find_entity(uid) if scene is not None else None
 
+    def wound(self, entity: EntityData, amount: int = 1) -> bool:
+        """Retire ``amount`` points de vie à ``entity`` sans coup : ni
+        invulnérabilité ni recul ni garde (le poison).
+
+        Returns:
+            ``False`` : pas de ``Health``, ou déjà morte.
+        """
+        life = self.health(entity)
+        if life is None or life[0] <= 0:
+            return False
+        current = max(0, life[0] - max(0, int(amount)))
+        entity.get_component("Health").props["current"] = current
+        self.engine.events.emit("health.hit", entity, life[0] - current, None)
+        if current <= 0:
+            log.info("%s est mort", entity.name)
+            self.engine.events.emit("health.dead", entity, None)
+            self._die(entity)
+        return True
+
+    def stun(self, entity: EntityData, seconds: float) -> None:
+        """Étourdit ``entity`` ``seconds`` secondes (0 : plus du tout) : elle ne
+        bouge ni n'attaque, et son coup armé est annulé."""
+        if seconds <= 0.0:
+            self._stunned.pop(entity.uid, None)
+            return
+        self._cancel_windup(entity)
+        self._stunned[entity.uid] = max(self._stunned.get(entity.uid, 0.0), float(seconds))
+
     def heal(self, entity: EntityData, amount: int | None = None) -> int:
         """Rend ``amount`` points de vie à ``entity`` (``None`` : toute sa vie),
         sans dépasser son maximum ; rend les points rendus."""

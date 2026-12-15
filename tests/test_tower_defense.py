@@ -242,7 +242,7 @@ def test_modele_tower_defense(tmp_path):
     assert data["engine"]["gravity"] is False
     assert {p.name for p in (root / "prefabs").glob("*.entity")} == {
         "gobelin.entity", "orc.entity", "archer.entity", "archer2.entity", "canon.entity",
-        "canon2.entity"}
+        "canon2.entity", "givre.entity", "givre2.entity"}
     assert not [p for p in check_project(root) if p.severity == ERROR]
     graphe = graph_format.read((root / td_template.START_GRAPH).read_text(encoding="utf-8"))
     assert graph_format.translate(graphe)["start"] == [

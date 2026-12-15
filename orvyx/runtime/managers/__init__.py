@@ -9,6 +9,7 @@ from orvyx.runtime.managers.checkpoints import CheckpointManager
 from orvyx.runtime.managers.clicks import ClickManager
 from orvyx.runtime.managers.collision import CollisionManager
 from orvyx.runtime.managers.dialog import DialogManager
+from orvyx.runtime.managers.effects import EffectManager
 from orvyx.runtime.managers.entities import EntityManager
 from orvyx.runtime.managers.health import HealthManager
 from orvyx.runtime.managers.input import InputManager
@@ -55,7 +56,7 @@ from orvyx.runtime.managers.world import WorldManager
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
 #: juste après (elle repart de particules vidées par la scène), la vie après
 #: les entités et l'IA (les coups au contact se jugent sur les positions de
-#: cette image), les projectiles juste après (leurs impacts aussi), les générateurs
+#: cette image), les effets juste après (poison, fin d'un ralenti), les projectiles juste après (leurs impacts aussi), les générateurs
 #: après les vagues (une copie entre avant les énigmes et les animations), les
 #: clics et les tours juste après, le rendu
 #: en dernier : il dessine l'état laissé par les autres.
@@ -79,6 +80,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     EntityManager,
     AIManager,
     HealthManager,
+    EffectManager,
     ProjectileManager,
     CheckpointManager,
     PickupManager,
@@ -103,7 +105,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CheckpointManager", "CollisionManager",
-    "DialogManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
+    "DialogManager", "EffectManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "RaceManager", "UIManager",

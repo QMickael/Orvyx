@@ -89,6 +89,13 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable
     return drawable
 
 
+def sprite_tint(entity: EntityData) -> tuple[int, int, int]:
+    """Teinte du Sprite de ``entity`` (blanc : aucune)."""
+    component = entity.get_component("Sprite")
+    tint = str(component.props.get("tint", "")) if component is not None else ""
+    return parse_color(tint, "#ffffff")
+
+
 def sync_sprite(drawable: Drawable, entity: EntityData, engine: Engine | None = None) -> None:
     """Remet ``drawable`` à la position de ``entity``, à sa hauteur (estrades)
     et à son rang de tri."""
