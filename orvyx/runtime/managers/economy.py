@@ -1,0 +1,1072 @@
+"""EconomyManager : ressources, récolte, bâtiments et production d'un jeu de stratégie.
+
+**Ressources** (:data:`RESOURCES`) : nourriture, bois, or et pierre. Chaque
+camp a ses réserves ; celles du joueur (camp 1) sont les variables de partie
+:data:`VARS` (``nourriture``, ``bois``, ``or``, ``pierre``), avec
+``population`` et ``population_max``, à afficher au HUD. Les réserves de
+départ d'un camp et sa population maximale sont dans un composant ``Camp``
+(posé sur n'importe quelle entité de la scène).
+
+- **Gisement** (``Deposit``) : un arbre, une mine, un buisson… : sa
+  ressource et sa quantité (0 : inépuisable). Vide, il quitte le jeu.
+- **Ouvrier** (``Worker``, avec une ``Unit``) : un clic droit sur un
+  gisement l'envoie récolter : il en prend ``gather_rate`` par seconde
+  jusqu'à en porter ``capacity``, va le déposer au plus proche des bâtiments
+  de son camp qui la reçoivent, et revient. Un gisement vidé, il passe au
+  plus proche de la même ressource (à :data:`SEARCH_RADIUS` pixels). Il
+  construit les bâtiments ``build_1`` à ``build_6`` (modèles d'entités).
+- **Bâtiment** (``Building``) : son camp, son prix (``cost_food``…), son
+  temps de construction (``time``), la population qu'il loge
+  (``population``), les ressources qu'il reçoit (``drop_food``…), et les
+  unités qu'il forme (``unit_1`` à ``unit_4``, des modèles d'entités qui
+  ont une ``Unit`` avec leur prix, leur temps de formation et leur
+  population). Les bâtiments bloquent le passage des unités.
+
+**Construire** : quand des ouvriers du joueur sont choisis, le panneau du bas
+propose leurs bâtiments ; un clic en prend un, qui suit la souris (rouge :
+pas la place, ou pas de quoi payer) ; un clic gauche le pose et le paie (Maj :
+en poser un autre), un clic droit renonce. Le chantier monte à mesure que
+des ouvriers y travaillent (un clic droit dessus en envoie d'autres) ; fini,
+il publie ``"building.completed"``. Un ouvrier qui finit un bâtiment qui
+reçoit des ressources se met à récolter le gisement de ces ressources le
+plus proche.
+
+**Former** : un bâtiment fini du joueur choisi montre ses unités et leur
+prix au panneau ; un clic en ajoute une à sa file (au plus
+:data:`QUEUE_SIZE`, payée tout de suite ; un clic sur la file la retire et la
+rembourse). Elle sort quand son temps est écoulé, si la population le
+permet, puis va au point de ralliement du bâtiment (clic droit avec le
+bâtiment choisi).
+
+Événements publiés : ``"economy.changed"`` (camp), ``"economy.delivered"``
+(camp, ressource, quantité), ``"building.placed"`` (chantier),
+``"building.completed"`` (bâtiment), ``"unit.trained"`` (unité, bâtiment),
+``"economy.refused"`` (camp, raison : ``"resources"``, ``"population"``,
+``"place"``, ``"queue"``).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.runtime import camps
+from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.managers.health import Box
+from orvyx.runtime.managers.units import Unit, body_box, nearest_point, size_of
+
+Point = tuple[float, float]
+
+#: Ressources, dans l'ordre d'affichage.
+RESOURCES = ("food", "wood", "gold", "stone")
+#: Variables de partie des réserves du joueur.
+VARS = {"food": "nourriture", "wood": "bois", "gold": "or", "stone": "pierre"}
+POPULATION_VAR, POPULATION_MAX_VAR = "population", "population_max"
+#: Population maximale d'un camp sans composant ``Camp``.
+DEFAULT_MAX_POPULATION = 200
+#: Réglages des bâtiments et ouvriers qui donnent ce qu'ils forment ou construisent.
+UNIT_KEYS = ("unit_1", "unit_2", "unit_3", "unit_4")
+BUILD_KEYS = ("build_1", "build_2", "build_3", "build_4", "build_5", "build_6")
+#: Unités en file d'un bâtiment, au plus.
+QUEUE_SIZE = 5
+#: Un ouvrier travaille à cette distance (pixels) d'un gisement ou d'un bâtiment.
+WORK_REACH = 6.0
+#: Distance (pixels) où un ouvrier cherche un autre gisement de la même ressource.
+SEARCH_RADIUS = 240.0
+#: Durée (secondes) d'un geste de travail (clip ``attack``).
+WORK_SWING = 0.6
+#: Part de la vie d'un chantier tout juste posé.
+SITE_HEALTH = 0.1
+#: Opacité d'un chantier, et du bâtiment qui suit la souris.
+SITE_OPACITY = 0.55
+GHOST_OPACITY = 0.6
+#: Couleurs du bâtiment qui suit la souris : posable, pas posable.
+GHOST_OK = (255, 255, 255)
+GHOST_BAD = (255, 90, 90)
+#: Grille où se posent les bâtiments (pixels du monde).
+PLACE_GRID = 16.0
+#: Panneau du bas : hauteur, côté d'un bouton, marges (pixels de l'écran).
+PANEL_HEIGHT = 64.0
+BUTTON = 44.0
+GAP = 6.0
+PANEL_COLOR = (20, 24, 30, 200)
+BUTTON_COLOR = (60, 66, 78, 255)
+BUTTON_HOVER = (95, 105, 125, 255)
+BUTTON_OFF = (45, 40, 40, 255)
+TEXT_COLOR = (235, 235, 235, 255)
+WARN_COLOR = (255, 140, 120, 255)
+PROGRESS_COLOR = (120, 220, 120, 255)
+#: Temps d'affichage d'un message du panneau (secondes).
+MESSAGE_TIME = 2.0
+UI_LAYER = 8
+
+
+@dataclass
+class Task:
+    """Travail d'un ouvrier.
+
+    Attributes:
+        kind: ``"gather"`` (récolter) ou ``"build"`` (construire).
+        target: le gisement ou le chantier.
+        resource: ressource récoltée.
+        carried: quantité portée (récolte).
+        phase: ``"go"`` (vers le gisement), ``"work"``, ``"return"`` (vers le dépôt).
+        dropoff: bâtiment où il dépose.
+    """
+
+    kind: str
+    target: EntityData | None
+    resource: str = ""
+    carried: float = 0.0
+    phase: str = "go"
+    dropoff: EntityData | None = None
+    _swing: float = 0.0
+
+
+@dataclass
+class Site:
+    """Un bâtiment en construction : avancement de 0 à 1."""
+
+    entity: EntityData
+    progress: float = 0.0
+
+
+@dataclass
+class Production:
+    """File de formation d'un bâtiment."""
+
+    queue: list[str] = field(default_factory=list)
+    progress: float = 0.0
+    rally: Point | None = None
+    waiting: bool = False
+
+
+def _props(entity: EntityData | None, name: str) -> dict:
+    component = entity.get_component(name) if entity is not None else None
+    return component.props if component is not None else {}
+
+
+def _int(props: dict, key: str, default: int = 0) -> int:
+    try:
+        return int(props.get(key, default) or 0)
+    except (TypeError, ValueError):
+        return default
+
+
+def costs_of(entity: EntityData | None) -> dict[str, int]:
+    """Prix d'un bâtiment ou d'une unité (``Building`` ou ``Unit`` : ``cost_food``…)."""
+    for name in ("Building", "Unit"):
+        props = _props(entity, name)
+        if props:
+            return {r: max(0, _int(props, f"cost_{r}")) for r in RESOURCES}
+    return dict.fromkeys(RESOURCES, 0)
+
+
+def accepts(building: EntityData, resource: str) -> bool:
+    """Le bâtiment reçoit-il ``resource`` (``drop_<ressource>``) ?"""
+    return bool(_props(building, "Building").get(f"drop_{resource}", False))
+
+
+class EconomyManager(Manager):
+    """Ressources, récolte, construction et formation (``engine.economy``).
+
+    Attributes:
+        stocks: réserves de chaque camp : camp → ressource → quantité.
+        sites: chantiers en cours, par uid.
+        productions: files de formation des bâtiments, par uid.
+        placing: modèle du bâtiment qui suit la souris (``None`` : aucun).
+    """
+
+    name = "economy"
+    pausable = True
+
+    def __init__(self, engine) -> None:
+        super().__init__(engine)
+        self.stocks: dict[int, dict[str, int]] = {}
+        self.max_population: dict[int, int] = {}
+        self.sites: dict[str, Site] = {}
+        self.productions: dict[str, Production] = {}
+        self.placing: str | None = None
+        self.active = False
+        self._ghost = None
+        self._ghost_ok = False
+        self._panel: list = []
+        self._buttons: list[tuple[Box, dict]] = []
+        self._message = ""
+        self._message_time = 0.0
+        self._barriers: dict[str, list] = {}
+
+    # --- cycle de vie -----------------------------------------------------
+
+    def setup(self) -> None:
+        """Suit les scènes, les entités, les clics droits des unités."""
+        events = self.engine.events
+        events.subscribe("scene.loaded", self._on_scene_loaded)
+        events.subscribe("entity.added", self._on_added)
+        events.subscribe("entity.removed", self._on_removed)
+        events.subscribe("units.right_click", self._on_right_click)
+        events.subscribe("units.selected", lambda *_: self.cancel_placing())
+
+    def shutdown(self) -> None:
+        """Retire ce qui est dessiné."""
+        self._clear()
+
+    def update(self, dt: float) -> None:
+        """Forme les unités, suit la souris (bâtiment à poser, panneau)."""
+        if not self.active:
+            return
+        for uid, production in list(self.productions.items()):
+            self._produce(uid, production, dt)
+        self._message_time = max(0.0, self._message_time - dt)
+        self._read_input()
+        self._draw()
+
+    # --- réserves ---------------------------------------------------------
+
+    def stock(self, camp: int, resource: str) -> int:
+        """Réserve de ``resource`` du camp ``camp``."""
+        return self.stocks.get(camp, {}).get(resource, 0)
+
+    def can_afford(self, camp: int, costs: dict[str, int]) -> bool:
+        """Le camp a-t-il de quoi payer ``costs`` ?"""
+        return all(self.stock(camp, r) >= n for r, n in costs.items())
+
+    def add(self, camp: int, resource: str, amount: int) -> None:
+        """Ajoute ``amount`` (négatif : retire) à la réserve, jamais sous 0."""
+        if resource not in RESOURCES or not camp:
+            return
+        stocks = self.stocks.setdefault(camp, dict.fromkeys(RESOURCES, 0))
+        stocks[resource] = max(0, stocks[resource] + int(amount))
+        self._publish(camp)
+
+    def pay(self, camp: int, costs: dict[str, int]) -> bool:
+        """Paie ``costs`` ; ``False`` (rien n'est payé) s'il n'y a pas de quoi."""
+        if not self.can_afford(camp, costs):
+            return False
+        stocks = self.stocks.setdefault(camp, dict.fromkeys(RESOURCES, 0))
+        for resource, amount in costs.items():
+            stocks[resource] -= amount
+        self._publish(camp)
+        return True
+
+    def refund(self, camp: int, costs: dict[str, int]) -> None:
+        """Rend ``costs`` au camp."""
+        stocks = self.stocks.setdefault(camp, dict.fromkeys(RESOURCES, 0))
+        for resource, amount in costs.items():
+            stocks[resource] += amount
+        self._publish(camp)
+
+    def population(self, camp: int) -> int:
+        """Population du camp : celle de ses unités, et de celles en formation qui
+        vont sortir."""
+        units = getattr(self.engine, "units", None)
+        total = 0
+        for entity in units.camp_units(camp) if units is not None else ():
+            total += max(0, _int(_props(entity, "Unit"), "population", 1))
+        return total
+
+    def population_cap(self, camp: int) -> int:
+        """Population que le camp peut loger : celle de ses bâtiments finis,
+        au plus son maximum (composant ``Camp``)."""
+        scene = self.engine.scene
+        room = 0
+        for entity in scene.all_entities() if scene is not None else ():
+            if camps.camp_of(entity) == camp and entity.has_component("Building") \
+                    and entity.uid not in self.sites and self._alive(entity):
+                room += max(0, _int(_props(entity, "Building"), "population"))
+        return min(room, self.max_population.get(camp, DEFAULT_MAX_POPULATION))
+
+    # --- récolte ----------------------------------------------------------
+
+    def gather(self, workers: list[EntityData], deposit: EntityData) -> list[EntityData]:
+        """Envoie les ouvriers ``workers`` récolter ``deposit`` ; rend ceux qui y vont."""
+        resource = str(_props(deposit, "Deposit").get("resource", "wood"))
+        sent = []
+        for entity in workers:
+            unit = self._worker(entity)
+            if unit is None or resource not in RESOURCES:
+                continue
+            self._assign(unit, Task("gather", deposit, resource))
+            sent.append(entity)
+        return sent
+
+    def build(self, workers: list[EntityData], site: EntityData) -> list[EntityData]:
+        """Envoie les ouvriers ``workers`` construire (ou finir) ``site``."""
+        if site.uid not in self.sites:
+            return []
+        sent = []
+        for entity in workers:
+            unit = self._worker(entity)
+            if unit is not None:
+                self._assign(unit, Task("build", site))
+                sent.append(entity)
+        return sent
+
+    def nearest_deposit(self, x: float, y: float, resource: str,
+                        reach: float = math.inf) -> EntityData | None:
+        """Le gisement de ``resource`` le plus proche de ``(x, y)``, à ``reach`` au plus."""
+        scene = self.engine.scene
+        best, best_d = None, reach
+        for entity in scene.all_entities() if scene is not None else ():
+            if not entity.has_component("Deposit") or not self._alive(entity) \
+                    or str(_props(entity, "Deposit").get("resource")) != resource:
+                continue
+            nx, ny = nearest_point(body_box(entity), x, y)
+            d = math.hypot(nx - x, ny - y)
+            if d <= best_d:
+                best, best_d = entity, d
+        return best
+
+    def nearest_dropoff(self, camp: int, x: float, y: float,
+                        resource: str) -> EntityData | None:
+        """Le bâtiment fini du camp qui reçoit ``resource`` le plus proche."""
+        scene = self.engine.scene
+        best, best_d = None, math.inf
+        for entity in scene.all_entities() if scene is not None else ():
+            if camps.camp_of(entity) != camp or entity.uid in self.sites \
+                    or not accepts(entity, resource) or not self._alive(entity):
+                continue
+            nx, ny = nearest_point(body_box(entity), x, y)
+            d = math.hypot(nx - x, ny - y)
+            if d < best_d:
+                best, best_d = entity, d
+        return best
+
+    def work(self, unit: Unit, dt: float) -> bool:
+        """Fait avancer le travail de l'ouvrier ``unit`` (appelé par les unités).
+
+        Returns:
+            ``False`` quand il n'a plus rien à faire (il se repose).
+        """
+        task = unit.task
+        if not isinstance(task, Task):
+            return False
+        if task.kind == "build":
+            return self._work_build(unit, task, dt)
+        return self._work_gather(unit, task, dt)
+
+    # --- construction ------------------------------------------------------
+
+    def can_place(self, prefab: str, x: float, y: float) -> bool:
+        """Le bâtiment ``prefab`` tient-il en ``(x, y)`` (ni mur, ni bâtiment, ni
+        gisement, dans la carte) ?"""
+        template = self._template(prefab)
+        if template is None:
+            return False
+        box = self._box_at(template, x, y)
+        world = getattr(self.engine, "world", None)
+        bounds = getattr(world, "bounds", None)
+        if bounds is not None:
+            bx, by, bw, bh = bounds
+            if box.x0 < bx or box.y0 < by or box.x1 > bx + bw or box.y1 > by + bh:
+                return False
+        physics = getattr(self.engine, "physics", None)
+        cx, cy = box.center
+        hw, hh = (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2
+        if physics is not None and physics.wall_in_box(cx, cy, hw - 0.5, hh - 0.5):
+            return False
+        scene = self.engine.scene
+        for entity in scene.all_entities() if scene is not None else ():
+            if (entity.has_component("Building") or entity.has_component("Deposit")) \
+                    and self._alive(entity) and body_box(entity).gap(box) <= 0.0 \
+                    and _overlap(body_box(entity), box):
+                return False
+        return True
+
+    def place(self, camp: int, prefab: str, x: float, y: float,
+              workers: list[EntityData] = ()) -> EntityData | None:
+        """Pose le chantier du bâtiment ``prefab`` en ``(x, y)``, le paie, et y
+        envoie ``workers``.
+
+        Returns:
+            Le chantier, ou ``None`` (``"economy.refused"`` : pas la place, ou
+            pas de quoi payer).
+        """
+        template = self._template(prefab)
+        if template is None or not self.can_place(prefab, x, y):
+            return self._refuse(camp, "place")
+        costs = costs_of(template)
+        if not self.pay(camp, costs):
+            return self._refuse(camp, "resources")
+        spawns = getattr(self.engine, "spawns", None)
+        site = spawns.spawn(prefab, x, y) if spawns is not None else None
+        if site is None:
+            self.refund(camp, costs)
+            return self._refuse(camp, "place")
+        site.get_component("Building").props["camp"] = camp
+        self._start_site(site)
+        self.engine.events.emit("building.placed", site)
+        self.build(list(workers), site)
+        return site
+
+    def complete(self, site: EntityData) -> None:
+        """Finit le chantier ``site`` tout de suite."""
+        if self.sites.pop(site.uid, None) is None:
+            return
+        health = getattr(self.engine, "health", None)
+        if health is not None:
+            health.heal(site)
+        drawable = self._drawable(site)
+        if drawable is not None:
+            drawable.set_style(opacity=1.0)
+        self.productions.setdefault(site.uid, Production())
+        self._publish(camps.camp_of(site))
+        self.engine.events.emit("building.completed", site)
+
+    def under_construction(self, entity: EntityData) -> bool:
+        """``entity`` est-il un chantier ?"""
+        return entity.uid in self.sites
+
+    def progress(self, entity: EntityData) -> float:
+        """Avancement du chantier (1 : fini, ou pas un chantier)."""
+        site = self.sites.get(entity.uid)
+        return site.progress if site is not None else 1.0
+
+    def start_placing(self, prefab: str) -> bool:
+        """Le bâtiment ``prefab`` suit la souris, à poser (joueur)."""
+        if self._template(prefab) is None:
+            return False
+        self.cancel_placing()
+        self.placing = prefab
+        return True
+
+    def cancel_placing(self) -> None:
+        """Renonce au bâtiment qui suit la souris."""
+        self.placing = None
+        if self._ghost is not None:
+            self._ghost.delete()
+            self._ghost = None
+
+    # --- formation ---------------------------------------------------------
+
+    def offers(self, building: EntityData) -> list[str]:
+        """Unités que forme ``building`` (modèles)."""
+        props = _props(building, "Building")
+        return [str(props[k]) for k in UNIT_KEYS if props.get(k)]
+
+    def buildable(self, worker: EntityData) -> list[str]:
+        """Bâtiments que construit l'ouvrier ``worker`` (modèles)."""
+        props = _props(worker, "Worker")
+        return [str(props[k]) for k in BUILD_KEYS if props.get(k)]
+
+    def train(self, building: EntityData, prefab: str) -> bool:
+        """Ajoute l'unité ``prefab`` à la file de ``building``, payée tout de suite.
+
+        Returns:
+            ``False`` (``"economy.refused"``) : bâtiment en chantier, file
+            pleine, unité inconnue, pas de quoi payer.
+        """
+        camp = camps.camp_of(building)
+        production = self.productions.get(building.uid)
+        template = self._template(prefab)
+        if production is None or template is None or building.uid in self.sites:
+            return bool(self._refuse(camp, "place"))
+        if len(production.queue) >= QUEUE_SIZE:
+            return bool(self._refuse(camp, "queue"))
+        if not self.pay(camp, costs_of(template)):
+            return bool(self._refuse(camp, "resources"))
+        production.queue.append(prefab)
+        return True
+
+    def cancel(self, building: EntityData, index: int = -1) -> bool:
+        """Retire l'unité ``index`` de la file (la dernière par défaut) et la rembourse."""
+        production = self.productions.get(building.uid)
+        if production is None or not production.queue:
+            return False
+        try:
+            prefab = production.queue.pop(index)
+        except IndexError:
+            return False
+        if index in (0, -len(production.queue) - 1):
+            production.progress = 0.0
+        self.refund(camps.camp_of(building), costs_of(self._template(prefab)))
+        return True
+
+    def queue(self, building: EntityData) -> list[str]:
+        """File de formation de ``building``."""
+        production = self.productions.get(building.uid)
+        return list(production.queue) if production is not None else []
+
+    def set_rally(self, building: EntityData, point: Point | None) -> None:
+        """Point de ralliement des unités formées par ``building``."""
+        production = self.productions.get(building.uid)
+        if production is not None:
+            production.rally = point
+
+    # --- interne : travail des ouvriers --------------------------------------
+
+    def _worker(self, entity: EntityData) -> Unit | None:
+        units = getattr(self.engine, "units", None)
+        unit = units.unit(entity) if units is not None else None
+        return unit if unit is not None and entity.has_component("Worker") else None
+
+    def _assign(self, unit: Unit, task: Task) -> None:
+        units = self.engine.units
+        units.stop([unit.entity])
+        old = unit.task
+        if isinstance(old, Task) and old.kind == "gather" and task.kind == "gather" \
+                and old.resource == task.resource:
+            task.carried = old.carried                # il garde ce qu'il porte
+        unit.task = task
+
+    def _near(self, unit: Unit, target: EntityData) -> bool:
+        return body_box(unit.entity).gap(body_box(target)) <= WORK_REACH
+
+    def _approach(self, unit: Unit, target: EntityData, dt: float) -> bool:
+        """Va vers ``target`` ; ``True`` une fois à portée de travail."""
+        if self._near(unit, target):
+            self.engine.units.halt(unit, dt)
+            return True
+        entity = unit.entity
+        mine = body_box(entity)
+        mx, my = mine.center
+        nx, ny = nearest_point(body_box(target), mx, my)
+        goal = (entity.x + nx - mx, entity.y + ny - my)
+        if self.engine.units.walk_to(unit, goal, dt):
+            # Arrivé au plus près (le chemin s'arrête à la case libre voisine).
+            return body_box(entity).gap(body_box(target)) <= WORK_REACH * 3
+        return False
+
+    def _swing(self, unit: Unit, task: Task, dt: float) -> None:
+        """Geste de travail : le clip ``attack`` de temps en temps, tourné vers la cible."""
+        task._swing -= dt
+        if task._swing > 0.0:
+            return
+        task._swing = WORK_SWING
+        actor = self.engine.units._actor(unit.entity)
+        if actor is not None and task.target is not None:
+            from orvyx.runtime.managers.entities import facing
+
+            dx, dy = task.target.x - unit.entity.x, task.target.y - unit.entity.y
+            actor.facing = facing(dx, dy, actor.facing, actor.sides)
+            actor.attacking = 0.25
+
+    def _work_gather(self, unit: Unit, task: Task, dt: float) -> bool:
+        entity = unit.entity
+        camp = camps.camp_of(entity)
+        props = _props(entity, "Worker")
+        capacity = max(1, _int(props, "capacity", 10))
+        if task.phase in ("go", "work") and (task.target is None or not self._alive(task.target)):
+            task.target = self.nearest_deposit(entity.x, entity.y, task.resource, SEARCH_RADIUS)
+            task.phase = "go"
+            if task.target is None:
+                if task.carried >= 1.0:
+                    task.phase = "return"
+                else:
+                    return False                      # plus rien à récolter près d'ici
+        if task.phase == "return":
+            if task.dropoff is None or not self._alive(task.dropoff):
+                task.dropoff = self.nearest_dropoff(camp, entity.x, entity.y, task.resource)
+                if task.dropoff is None:
+                    self.engine.units.halt(unit, dt)
+                    return True                       # il attend un dépôt, chargé
+            if not self._approach(unit, task.dropoff, dt):
+                return True
+            amount = int(task.carried)
+            if amount:
+                self.add(camp, task.resource, amount)
+                self.engine.events.emit("economy.delivered", camp, task.resource, amount)
+            task.carried, task.dropoff = 0.0, None
+            task.phase = "go"
+            if task.target is None or not self._alive(task.target):
+                task.target = self.nearest_deposit(entity.x, entity.y, task.resource,
+                                                   SEARCH_RADIUS)
+                if task.target is None:
+                    return False
+            return True
+        if task.phase == "go":
+            if self._approach(unit, task.target, dt):
+                task.phase = "work"
+            return True
+        # Récolte.
+        if not self._near(unit, task.target):
+            task.phase = "go"
+            return True
+        self.engine.units.halt(unit, dt)
+        self._swing(unit, task, dt)
+        rate = max(0.0, float(props.get("gather_rate", 1.0) or 0.0))
+        before = int(task.carried)
+        task.carried = min(float(capacity), task.carried + rate * dt)
+        taken = int(task.carried) - before
+        if taken:
+            self._take(task.target, taken)
+        if task.carried >= capacity:
+            task.phase = "return"
+        return True
+
+    def _take(self, deposit: EntityData, amount: int) -> None:
+        """Retire ``amount`` du gisement ; vide, il quitte le jeu."""
+        props = _props(deposit, "Deposit")
+        left = _int(props, "amount")
+        if left <= 0:                               # inépuisable
+            return
+        left = max(0, left - amount)
+        props["amount"] = left
+        if left == 0:
+            props["amount"] = -1                    # vidé (0 voudrait dire inépuisable)
+            self.engine.remove_entity(deposit)
+
+    def _work_build(self, unit: Unit, task: Task, dt: float) -> bool:
+        site = task.target
+        if site is None or site.uid not in self.sites or not self._alive(site):
+            return self._after_build(unit, site)
+        if not self._approach(unit, site, dt):
+            return True
+        self.engine.units.halt(unit, dt)
+        self._swing(unit, task, dt)
+        building = _props(site, "Building")
+        duration = max(0.1, float(building.get("time", 10.0) or 0.1))
+        rate = max(0.0, float(_props(unit.entity, "Worker").get("build_rate", 1.0) or 0.0))
+        record = self.sites[site.uid]
+        record.progress = min(1.0, record.progress + rate * dt / duration)
+        health = getattr(self.engine, "health", None)
+        life = health.health(site) if health is not None else None
+        if life is not None:
+            wanted = max(1, math.ceil(life[1] * max(SITE_HEALTH, record.progress)))
+            if wanted > life[0]:
+                health.heal(site, wanted - life[0])
+        if record.progress >= 1.0:
+            self.complete(site)
+            return self._after_build(unit, site)
+        return True
+
+    def _after_build(self, unit: Unit, site: EntityData | None) -> bool:
+        """Bâtiment fini : un dépôt fait récolter son gisement le plus proche."""
+        if site is None or not self._alive(site) or site.uid in self.sites:
+            return False
+        for resource in RESOURCES:
+            if accepts(site, resource):
+                deposit = self.nearest_deposit(site.x, site.y, resource, SEARCH_RADIUS)
+                if deposit is not None:
+                    unit.task = Task("gather", deposit, resource)
+                    return True
+        return False
+
+    # --- interne : chantiers et production --------------------------------
+
+    def _start_site(self, site: EntityData) -> None:
+        self.sites[site.uid] = Site(site)
+        health = getattr(self.engine, "health", None)
+        component = site.get_component("Health")
+        if component is not None and health is not None:
+            life = health.health(site)
+            component.props["current"] = max(1, math.ceil(life[1] * SITE_HEALTH))
+        drawable = self._drawable(site)
+        if drawable is not None:
+            drawable.set_style(opacity=SITE_OPACITY)
+
+    def _produce(self, uid: str, production: Production, dt: float) -> None:
+        building = self._find(uid)
+        if building is None:
+            self.productions.pop(uid, None)
+            return
+        if not production.queue:
+            production.progress = 0.0
+            return
+        prefab = production.queue[0]
+        template = self._template(prefab)
+        if template is None:
+            production.queue.pop(0)
+            return
+        camp = camps.camp_of(building)
+        if production.progress <= 0.0:
+            need = max(0, _int(_props(template, "Unit"), "population", 1))
+            if self.population(camp) + need > self.population_cap(camp):
+                if not production.waiting:
+                    production.waiting = True
+                    self._refuse(camp, "population")
+                    if camp == camps.PLAYER_CAMP:
+                        self._say("rts.population_full")
+                return                                 # en attente d'une maison
+            production.waiting = False
+        duration = max(0.1, float(_props(template, "Unit").get("time", 10.0) or 0.1))
+        production.progress += dt / duration
+        if production.progress < 1.0:
+            return
+        production.queue.pop(0)
+        production.progress = 0.0
+        self._release(building, prefab, production)
+
+    def _release(self, building: EntityData, prefab: str, production: Production) -> None:
+        """Fait sortir une unité formée devant ``building``."""
+        box = body_box(building)
+        template = self._template(prefab)
+        half = size_of(template) / 2 if template is not None else 8.0
+        x, y = (box.x0 + box.x1) / 2, box.y1 + half + 2.0
+        units = self.engine.units
+        grid = units._grid(template) if template is not None else None
+        if grid is not None:
+            x, y = units._free_point(grid, (x, y))
+        unit = self.engine.spawns.spawn(prefab, x, y)
+        if unit is None:
+            return
+        props = _props(unit, "Unit")
+        if props:
+            props["camp"] = camps.camp_of(building)
+        self._publish(camps.camp_of(building))
+        self.engine.events.emit("unit.trained", unit, building)
+        if production.rally is not None:
+            deposit = self._deposit_at(*production.rally)
+            if deposit is not None and unit.has_component("Worker"):
+                self.gather([unit], deposit)
+            else:
+                units.order_move([unit], production.rally)
+
+    # --- interne : souris et panneau --------------------------------------
+
+    def wants_mouse(self, mouse: Point | None) -> bool:
+        """La souris sert-elle au panneau ou au bâtiment à poser (les unités
+        n'en font rien) ?"""
+        if not self.active:
+            return False
+        if self.placing is not None:
+            return True
+        if mouse is None or not self._panel_shown():
+            return False
+        return mouse[1] >= self.engine.view_size[1] - PANEL_HEIGHT
+
+    def _read_input(self) -> None:
+        inp = getattr(self.engine, "input", None)
+        if inp is None:
+            return
+        if self.placing is not None:
+            self._place_with_mouse(inp)
+            return
+        if inp.clicked and inp.mouse is not None:
+            for box, button in self.layout()[1]:
+                if box.x0 <= inp.mouse[0] <= box.x1 and box.y0 <= inp.mouse[1] <= box.y1:
+                    self._press(button)
+                    return
+
+    def _press(self, button: dict) -> None:
+        kind = button.get("kind")
+        if kind == "build":
+            if self.can_afford(camps.PLAYER_CAMP, costs_of(self._template(button["prefab"]))):
+                self.start_placing(button["prefab"])
+            else:
+                self._say("rts.no_resources")
+        elif kind == "train":
+            building = button["building"]
+            if not self.train(building, button["prefab"]):
+                production = self.productions.get(building.uid)
+                full = production is not None and len(production.queue) >= QUEUE_SIZE
+                self._say("rts.queue_full" if full else "rts.no_resources")
+        elif kind == "queue":
+            self.cancel(button["building"], button["index"])
+
+    def _place_with_mouse(self, inp) -> None:
+        if inp.right_clicked:
+            self.cancel_placing()
+            return
+        if inp.mouse is None:
+            return
+        camera = self.engine.camera
+        x, y = camera.screen_to_world(inp.mouse[0], self.engine.view_size[1] - inp.mouse[1])
+        x, y = self._snap(self.placing, x, y)
+        template = self._template(self.placing)
+        ok = self.can_place(self.placing, x, y) and self.can_afford(camps.PLAYER_CAMP,
+                                                                     costs_of(template))
+        self._show_ghost(template, x, y, ok)
+        if not inp.clicked:
+            return
+        if not ok:
+            self._say("rts.no_resources" if self.can_place(self.placing, x, y)
+                      else "rts.no_room")
+            return
+        workers = [e for e in self.engine.units.selected_units if e.has_component("Worker")]
+        prefab = self.placing
+        self.place(camps.PLAYER_CAMP, prefab, x, y, workers)
+        if not inp.shift:
+            self.cancel_placing()
+
+    def _snap(self, prefab: str, x: float, y: float) -> Point:
+        """Position posée sur la grille : le bord du bâtiment sur une ligne."""
+        template = self._template(prefab)
+        box = self._box_at(template, 0.0, 0.0) if template is not None else Box(0, 0, 0, 0)
+        left = round((x + box.x0) / PLACE_GRID) * PLACE_GRID
+        top = round((y + box.y0) / PLACE_GRID) * PLACE_GRID
+        return left - box.x0, top - box.y0
+
+    def _show_ghost(self, template: EntityData, x: float, y: float, ok: bool) -> None:
+        render = getattr(self.engine, "render", None)
+        sprite = _props(template, "Sprite")
+        if render is None or not sprite.get("asset"):
+            return
+        if self._ghost is None:
+            resources = self.engine.resources
+            self._ghost = render.add_image(self, resources.resolve(str(sprite["asset"])), x, y,
+                                           anchor="center", layer=10_000_000,
+                                           opacity=GHOST_OPACITY)
+            self._ghost_ok = not ok
+        self._ghost.move(x, y)
+        if ok != self._ghost_ok:
+            self._ghost_ok = ok
+            self._ghost.set_style(color=GHOST_OK if ok else GHOST_BAD)
+
+    def _panel_shown(self) -> bool:
+        units = getattr(self.engine, "units", None)
+        return units is not None and any(camps.camp_of(e) == camps.PLAYER_CAMP
+                                         for e in units.selection)
+
+    def _say(self, key: str, **values) -> None:
+        self._message = self._text(key, **values)
+        self._message_time = MESSAGE_TIME
+
+    def _text(self, key: str, **values) -> str:
+        language = getattr(self.engine, "language", None)
+        if language is not None:
+            return language.text(key, **values)
+        from orvyx.runtime.texts import builtin_text
+
+        return builtin_text(key, **values)
+
+    def cost_text(self, costs: dict[str, int]) -> str:
+        """« 50 bois, 20 or » (sans prix : « gratuit »)."""
+        parts = [f"{n} {self._text(f'rts.{r}')}" for r, n in costs.items() if n]
+        return ", ".join(parts) if parts else self._text("rts.free")
+
+    def _lines(self) -> tuple[str, list[dict]]:
+        """Titre du panneau et ses boutons."""
+        units = self.engine.units
+        selection = [e for e in units.selection if camps.camp_of(e) == camps.PLAYER_CAMP]
+        if not selection:
+            return "", []
+        first = selection[0]
+        title = first.name if len(selection) == 1 else f"{first.name}  ×{len(selection)}"
+        buttons: list[dict] = []
+        if first.uid in self.sites:
+            title += "  —  " + self._text("rts.building",
+                                         percent=round(self.progress(first) * 100))
+            return title, buttons
+        workers = [e for e in selection if e.has_component("Worker")]
+        if workers:
+            for prefab in self.buildable(workers[0]):
+                buttons.append({"kind": "build", "prefab": prefab})
+        elif first.has_component("Building"):
+            for prefab in self.offers(first):
+                buttons.append({"kind": "train", "prefab": prefab, "building": first})
+            for index, _prefab in enumerate(self.queue(first)):
+                buttons.append({"kind": "queue", "prefab": _prefab, "building": first,
+                                "index": index})
+        return title, buttons
+
+    def layout(self) -> tuple[str, list[tuple[Box, dict]]]:
+        """Titre du panneau et ses boutons, avec leur place à l'écran (vide :
+        pas de panneau)."""
+        if not self._panel_shown():
+            return "", []
+        top = self.engine.view_size[1] - PANEL_HEIGHT
+        title, buttons = self._lines()
+        placed = []
+        x = GAP * 2
+        for i, button in enumerate(buttons):
+            placed.append((Box(x, top + 18, x + BUTTON - 8, top + 18 + BUTTON - 8), button))
+            x += BUTTON - 8 + GAP
+            if button["kind"] != "queue" and i + 1 < len(buttons) \
+                    and buttons[i + 1]["kind"] == "queue":
+                x += GAP * 3                            # la file, un peu à part
+        return title, placed
+
+    def _draw(self) -> None:
+        render = getattr(self.engine, "render", None)
+        for widget in self._panel:
+            widget.delete()
+        self._panel = []
+        title, self._buttons = self.layout()
+        if render is None or not render.active or not self._panel_shown():
+            return
+        width, height = self.engine.view_size
+        top = height - PANEL_HEIGHT
+        add = self._panel.append
+        add(render.add_rect(self, 0, top, width, PANEL_HEIGHT, PANEL_COLOR, layer=UI_LAYER))
+        add(render.add_text(self, title, GAP * 2, top + GAP, font_size=10, color=TEXT_COLOR,
+                            layer=UI_LAYER + 2))
+        inp = self.engine.input
+        hover_text = ""
+        for box, button in self._buttons:
+            hovered = inp.mouse is not None and box.x0 <= inp.mouse[0] <= box.x1 \
+                and box.y0 <= inp.mouse[1] <= box.y1
+            template = self._template(button["prefab"])
+            costs = costs_of(template)
+            affordable = self.can_afford(camps.PLAYER_CAMP, costs) or button["kind"] == "queue"
+            color = BUTTON_HOVER if hovered else BUTTON_COLOR if affordable else BUTTON_OFF
+            add(render.add_rect(self, box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, color,
+                                layer=UI_LAYER + 1))
+            asset = _props(template, "Sprite").get("asset")
+            if asset:
+                add(render.add_ui_image(self, self.engine.resources.resolve(str(asset)),
+                                        box.x0 + 4, box.y0 + 4, box.x1 - box.x0 - 8,
+                                        box.y1 - box.y0 - 8, layer=UI_LAYER + 2))
+            if button["kind"] == "queue" and button["index"] == 0:
+                production = self.productions.get(button["building"].uid)
+                done = production.progress if production is not None else 0.0
+                add(render.add_rect(self, box.x0, box.y1 - 3, (box.x1 - box.x0) * done, 3,
+                                    PROGRESS_COLOR, layer=UI_LAYER + 3))
+            if hovered and template is not None:
+                hover_text = (self._text("rts.cancel", name=template.name)
+                              if button["kind"] == "queue"
+                              else f"{template.name}  —  {self.cost_text(costs)}")
+        text, color = hover_text, TEXT_COLOR
+        if self._message_time > 0.0:
+            text, color = self._message, WARN_COLOR
+        if text:
+            add(render.add_text(self, text, width - GAP * 2, top + GAP, font_size=10,
+                                color=color, anchor_x="right", layer=UI_LAYER + 2))
+
+    # --- interne : clics droits des unités -------------------------------------
+
+    def _deposit_at(self, x: float, y: float) -> EntityData | None:
+        scene = self.engine.scene
+        for entity in scene.all_entities() if scene is not None else ():
+            if entity.has_component("Deposit") and self._alive(entity):
+                box = body_box(entity)
+                if box.x0 <= x <= box.x1 and box.y0 <= y <= box.y1:
+                    return entity
+        return None
+
+    def _on_right_click(self, units: list[EntityData], point: Point, handled: list) -> None:
+        if not self.active:
+            return
+        unit_manager = self.engine.units
+        workers = [e for e in units if e.has_component("Worker")]
+        others = [e for e in units if not e.has_component("Worker")]
+        deposit = self._deposit_at(*point)
+        site = unit_manager.entity_at(*point, camp=camps.PLAYER_CAMP)
+        if workers and deposit is not None:
+            self.gather(workers, deposit)
+        elif workers and site is not None and site.uid in self.sites:
+            self.build(workers, site)
+        elif workers and site is not None and any(
+                isinstance(t, Task) and t.carried >= 1.0 and accepts(site, t.resource)
+                for t in (unit_manager.unit(w).task for w in workers)):
+            for w in workers:                         # déposer ce qu'ils portent
+                task = unit_manager.unit(w).task
+                if isinstance(task, Task) and accepts(site, task.resource):
+                    task.phase, task.dropoff = "return", site
+        elif not units:
+            buildings = [e for e in unit_manager.selection if e.uid in self.productions]
+            for building in buildings:
+                self.set_rally(building, point)
+            if buildings:
+                unit_manager._mark(point)
+                handled.append(True)
+            return
+        else:
+            return
+        if others:
+            unit_manager.order_move(others, point)
+        unit_manager._mark(point)
+        handled.append(True)
+
+    # --- interne : entités ------------------------------------------------
+
+    def _on_scene_loaded(self, scene: SceneDocument) -> None:
+        self._clear()
+        entities = scene.all_entities()
+        self.active = any(e.has_component(n) for e in entities
+                          for n in ("Camp", "Building", "Worker", "Deposit"))
+        for entity in entities:
+            props = _props(entity, "Camp")
+            if props:
+                camp = max(1, min(camps.MAX_CAMP, _int(props, "camp", 1)))
+                self.stocks[camp] = {r: max(0, _int(props, r)) for r in RESOURCES}
+                self.max_population[camp] = max(0, _int(props, "max_population",
+                                                        DEFAULT_MAX_POPULATION))
+        for entity in entities:
+            self._on_added(entity)
+        if self.active:
+            for camp in set(self.stocks) | {camps.PLAYER_CAMP}:
+                self._publish(camp)
+
+    def _on_added(self, entity: EntityData) -> None:
+        if entity.has_component("Building"):
+            if not self.active:
+                self.active = True
+                self._publish(camps.PLAYER_CAMP)
+            self.productions.setdefault(entity.uid, Production())
+            self._block(entity)
+
+    def _on_removed(self, entity: EntityData) -> None:
+        self.sites.pop(entity.uid, None)
+        self.productions.pop(entity.uid, None)
+        shapes = self._barriers.pop(entity.uid, None)
+        physics = getattr(self.engine, "physics", None)
+        if shapes and physics is not None:
+            physics.remove_barrier(shapes)
+            self._forget_grids()
+        if entity.has_component("Unit") or entity.has_component("Building"):
+            self._publish(camps.camp_of(entity))
+
+    def _block(self, building: EntityData) -> None:
+        """Le bâtiment bloque le passage des unités (un mur pour la recherche de chemin)."""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None or building.uid in self._barriers:
+            return
+        box = body_box(building)
+        self._barriers[building.uid] = physics.add_barrier(
+            box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, name=building.name)
+        self._forget_grids()
+
+    def _forget_grids(self) -> None:
+        ai = getattr(self.engine, "ai", None)
+        if ai is not None:
+            ai.forget_grids()
+
+    def _publish(self, camp: int) -> None:
+        if camp != camps.PLAYER_CAMP or not self.active:
+            self.engine.events.emit("economy.changed", camp)
+            return
+        game = self.engine.scripts.game if getattr(self.engine, "scripts", None) else None
+        if game is not None:
+            for resource, var in VARS.items():
+                game[var] = self.stock(camp, resource)
+            game[POPULATION_VAR] = self.population(camp)
+            game[POPULATION_MAX_VAR] = self.population_cap(camp)
+        self.engine.events.emit("economy.changed", camp)
+
+    def _refuse(self, camp: int, reason: str) -> None:
+        self.engine.events.emit("economy.refused", camp, reason)
+        return None
+
+    def _clear(self) -> None:
+        self.cancel_placing()
+        render = getattr(self.engine, "render", None)
+        if render is not None:
+            render.remove_owner(self)
+        self._panel, self._buttons, self._ghost = [], [], None
+        self.stocks.clear()
+        self.max_population.clear()
+        self.sites.clear()
+        self.productions.clear()
+        self._barriers.clear()
+        self.active = False
+
+    def _template(self, prefab: str | None) -> EntityData | None:
+        spawns = getattr(self.engine, "spawns", None)
+        return spawns.template(prefab) if spawns is not None and prefab else None
+
+    @staticmethod
+    def _box_at(template: EntityData, x: float, y: float) -> Box:
+        box = body_box(template)
+        return Box(box.x0 - template.x + x, box.y0 - template.y + y,
+                   box.x1 - template.x + x, box.y1 - template.y + y)
+
+    def _drawable(self, entity: EntityData):
+        for name in ("objects", "entities"):
+            manager = getattr(self.engine, name, None)
+            found = manager.find(entity.uid) if manager is not None else None
+            if found is not None and found.drawable is not None:
+                return found.drawable
+        return None
+
+    def _alive(self, entity: EntityData) -> bool:
+        return self.engine.units._alive(entity)
+
+    def _find(self, uid: str) -> EntityData | None:
+        return self.engine.units._find(uid)
+
+
+def _overlap(a: Box, b: Box) -> bool:
+    """Les deux rectangles se recouvrent-ils (plus qu'un bord commun) ?"""
+    return a.x0 < b.x1 and b.x0 < a.x1 and a.y0 < b.y1 and b.y0 < a.y1

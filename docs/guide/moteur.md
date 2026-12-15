@@ -822,6 +822,45 @@ graphe, par exemple). Un script passe par `self.engine.units` :
 À la manette, le stick déplace la vue, mais la sélection et les ordres se
 font à la souris.
 
+#### Économie et production
+
+Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
+
+- **le camp** : une entité avec le composant **Camp** (n'importe laquelle,
+  invisible au besoin) donne les **réserves de départ** d'un camp et sa
+  **Population maximale**. Les réserves du joueur sont dans les variables
+  `nourriture`, `bois`, `or`, `pierre`, `population` et `population_max`
+  (à afficher dans le HUD : `{bois}`) ;
+- **les gisements** : un **Gisement** (`Deposit` : ressource, **Quantité**,
+  0 pour inépuisable) est un arbre, un buisson, une mine. Vidé, il
+  disparaît ;
+- **les ouvriers** : une Unité avec le composant **Ouvrier** (`Worker` :
+  **Porte au plus**, **Récolte par seconde**, **Vitesse de construction**,
+  **Construit 1** à **6** : des modèles d'entités de bâtiments). Un clic
+  droit sur un gisement : ils récoltent, rapportent au dépôt le plus proche
+  qui reçoit cette ressource, et y retournent ; le gisement vidé, ils passent
+  au plus proche de la même ressource. Un clic droit sur un chantier : ils le
+  construisent. Un ouvrier ne riposte pas ;
+- **les bâtiments** : un **Bâtiment** (`Building` : camp, **Coûte** de
+  chaque ressource, **Temps de construction**, **Loge** de la population,
+  **Reçoit** telle ressource, **Forme l'unité 1** à **4**) bloque le passage
+  des unités. Ouvrier choisi, le panneau du bas de l'écran montre ce qu'il
+  construit : un clic sur un bâtiment le fait suivre la souris (rouge : pas
+  de place ou pas de quoi le payer), un clic le pose et l'ouvrier part
+  construire ; le clic droit annule. Un chantier commence avec 10 % de sa
+  vie et ne loge, ne reçoit ni ne forme rien avant d'être fini ;
+- **la formation** : bâtiment choisi, le panneau montre les unités qu'il
+  forme (une **Unité** a elle aussi un prix, un **Temps de formation** et une
+  **Population**). Un clic les met en file (5 au plus), un clic sur la file
+  annule la dernière et rembourse ; un clic droit sur le sol fixe le point de
+  ralliement. Une formation attend tant que la population est au maximum
+  (construisez des maisons).
+
+Un script passe par `self.engine.economy` : `stock`, `add`, `pay`,
+`gather`, `build`, `place`, `train`, `cancel`, `set_rally`. Événements :
+`economy.changed`, `economy.delivered`, `building.placed`,
+`building.completed`, `unit.trained`, `economy.refused`.
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)

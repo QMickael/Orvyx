@@ -9,6 +9,7 @@ from orvyx.runtime.managers.checkpoints import CheckpointManager
 from orvyx.runtime.managers.clicks import ClickManager
 from orvyx.runtime.managers.collision import CollisionManager
 from orvyx.runtime.managers.dialog import DialogManager
+from orvyx.runtime.managers.economy import EconomyManager
 from orvyx.runtime.managers.effects import EffectManager
 from orvyx.runtime.managers.entities import EntityManager
 from orvyx.runtime.managers.health import HealthManager
@@ -57,7 +58,7 @@ from orvyx.runtime.managers.world import WorldManager
 #: physique (ce qu'ils déplacent est pris en compte dans le pas), les particules après le monde
 #: (les cartes sont chargées quand elles lisent leurs émetteurs), la météo
 #: juste après (elle repart de particules vidées par la scène), la vie après
-#: les entités, l'IA et les unités d'un jeu de stratégie (les coups au contact se jugent sur les positions de
+#: les entités, l'IA, les unités d'un jeu de stratégie et leur économie (les coups au contact se jugent sur les positions de
 #: cette image), les effets juste après (poison, fin d'un ralenti), les projectiles juste après (leurs impacts aussi), les générateurs
 #: après les vagues (une copie entre avant les énigmes et les animations), les
 #: clics et les tours juste après, le rendu
@@ -82,6 +83,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
     EntityManager,
     AIManager,
     UnitManager,
+    EconomyManager,
     HealthManager,
     EffectManager,
     ProjectileManager,
@@ -109,7 +111,7 @@ DEFAULT_MANAGERS: list[type[Manager]] = [
 
 __all__ = [
     "AIManager", "DEFAULT_MANAGERS", "ActionRunner", "AnimationManager", "CameraManager", "CheckpointManager", "CollisionManager",
-    "DialogManager", "EffectManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
+    "DialogManager", "EconomyManager", "EffectManager", "EntityManager", "HealthManager", "InputManager", "InventoryManager", "LanguageManager", "LevelManager", "LogicManager", "MoverManager", "TransitionManager",
     "Manager", "ObjectManager", "ParallaxManager", "ParticleManager", "PhysicsManager", "PickupManager", "PreferencesManager", "ProjectileManager", "PuzzleManager", "QuestManager",
     "RenderManager",
     "ResourceManager", "SaveManager", "ScoreManager", "ScreenManager", "ScriptManager", "SoundManager", "SpawnManager", "ClickManager", "TowerManager", "RaceManager", "UIManager", "UnitManager",

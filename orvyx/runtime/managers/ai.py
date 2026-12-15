@@ -308,6 +308,11 @@ class AIManager(Manager):
             grid = self._grids[key] = pathfinding.Grid.build(bounds, cell, blocked, floor_of)
         return grid
 
+    def forget_grids(self) -> None:
+        """Oublie les grilles de recherche de chemin : un obstacle a été ajouté
+        ou retiré en jeu (un bâtiment d'un jeu de stratégie)."""
+        self._grids.clear()
+
     def find_path(self, brain: BrainState, goal: tuple[float, float]
                   ) -> list[tuple[float, float]] | None:
         """Chemin (points du monde, pour l'entité) de ``brain`` jusqu'à ``goal``

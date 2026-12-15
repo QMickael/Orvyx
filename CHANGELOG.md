@@ -57,6 +57,12 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- **Stratégie : économie et production** : ressources (nourriture, bois, or,
+  pierre), gisements, ouvriers qui récoltent et construisent, bâtiments qui
+  bloquent le passage, logent, reçoivent les ressources et forment des
+  unités en file, panneau de commandes au bas de l'écran, point de
+  ralliement, population maximale ; composants Bâtiment, Ouvrier, Gisement
+  et Camp.
 - **Stratégie en temps réel**, camps et commandement : composant Unité
   (camp, vitesse, vue), cible « Les autres camps » des attaques, tirs et
   dégâts au contact ; sélection au clic et au rectangle (Maj pour ajouter),
