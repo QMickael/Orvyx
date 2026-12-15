@@ -31,6 +31,12 @@ donne la vitesse réelle de la vue pendant la dernière image : un joueur qui
 qui est visible (les tirs automatiques et les ennemis qui attendent la vue
 s'en servent).
 
+**Vue libre** (jeu de stratégie) : avec ``free``, la vue ne suit personne ;
+les directions (``move_*`` : flèches, stick) la déplacent, ainsi que la souris
+posée à moins de :data:`EDGE` pixels d'un bord de la fenêtre, à ``pan_speed``
+pixels de l'écran par seconde. :meth:`CameraManager.center_on` la place sur
+un point (minicarte, groupe d'unités rappelé).
+
 **Isométrique** : la caméra travaille dans l'espace **affiché** (projeté, voir
 :mod:`orvyx.core.isometric`) : sa cible (une position du monde) est projetée,
 ses limites sont le rectangle qui contient le losange de la carte, sa zone
@@ -57,6 +63,8 @@ DEFAULT_BACKGROUND = "#000000"
 HIT_SHAKE_TIME = 0.25
 #: Secousse de l'action ``camera_shake`` sans réglages.
 DEFAULT_SHAKE = (4.0, 0.3)
+#: Vue libre : la souris à moins de ces pixels d'un bord de la fenêtre la fait défiler.
+EDGE = 6.0
 
 
 def parse_color(value: str, default: str = DEFAULT_BACKGROUND) -> tuple[int, int, int]:
@@ -124,6 +132,9 @@ class CameraManager(Manager):
         self.scroll_velocity: Point = (0.0, 0.0)
         self._scroll_ended = False
         self._main: EntityData | None = None
+        #: Vue libre (voir le module) et sa vitesse, en pixels de l'écran par seconde.
+        self.free = False
+        self.pan_speed = 480.0
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -141,6 +152,8 @@ class CameraManager(Manager):
         décroître le tremblement."""
         if self.scrolling:
             self._scroll(dt)
+        elif self.free:
+            self._pan(dt)
         elif self._target is not None:
             goal = self._goal()
             if self.smoothing <= 0 or dt <= 0:
@@ -172,6 +185,27 @@ class CameraManager(Manager):
         """Centre la vue sur ``target()`` (un point du monde) à chaque image
         (``None`` : arrête)."""
         self._target = target
+
+    def center_on(self, x: float, y: float) -> None:
+        """Place la vue sur le point ``(x, y)`` du monde, tout de suite (elle
+        cesse de suivre sa cible)."""
+        self.follow(None)
+        self.position = self._clamped(self.display(float(x), float(y)))
+
+    def pan_direction(self) -> Point:
+        """Direction où va la vue libre : les directions du joueur, plus la
+        souris posée au bord de la fenêtre (``(0, 0)`` : elle ne bouge pas)."""
+        inp = getattr(self.engine, "input", None)
+        if inp is None:
+            return 0.0, 0.0
+        dx, dy = inp.axis()
+        if inp.mouse is not None:
+            mx, my = inp.mouse
+            width, height = self.engine.view_size
+            dx += (mx >= width - EDGE) - (mx <= EDGE)
+            dy += (my >= height - EDGE) - (my <= EDGE)
+        length = math.hypot(dx, dy)
+        return (dx / length, dy / length) if length > 1.0 else (dx, dy)
 
     def display(self, x: float, y: float) -> Point:
         """Point du monde → point affiché (projeté en isométrique)."""
@@ -293,6 +327,15 @@ class CameraManager(Manager):
             if actions and runner is not None:
                 runner.run(actions, entity=self._main, source="fin du défilement")
 
+    def _pan(self, dt: float) -> None:
+        """Vue libre : avance dans :meth:`pan_direction`, sans sortir des limites."""
+        dx, dy = self.pan_direction()
+        if (dx, dy) == (0.0, 0.0) or dt <= 0.0:
+            return
+        step = self.pan_speed / self._zoom * dt
+        x, y = self._clamped(self.position)
+        self.position = self._clamped((x + dx * step, y + dy * step))
+
     def _clamped(self, point: Point) -> Point:
         """``point`` gardé dans les limites de la carte (centre de la vue)."""
         if self.bounds is None:
@@ -323,6 +366,7 @@ class CameraManager(Manager):
         self._shake_left, self._shake_offset = 0.0, (0.0, 0.0)
         self.scroll, self.scroll_velocity, self._scroll_ended = (0.0, 0.0), (0.0, 0.0), False
         self._main = None
+        self.free = False
         cameras = [e for e in scene.all_entities() if e.has_component("Camera")]
         main = next((e for e in cameras if _camera_props(e).get("is_main")), None)
         main = main or (cameras[0] if cameras else None)
@@ -347,6 +391,10 @@ class CameraManager(Manager):
         self.zoom = float(props.get("zoom", 1.0))
         self.background = parse_color(str(props.get("bg_color", "")), scene.bg_color)
         self.scroll = (_number(props, "scroll_x"), _number(props, "scroll_y"))
+        self.free = bool(props.get("free", False))
+        self.pan_speed = max(0.0, _number(props, "pan_speed"))
+        if self.free:
+            self.follow(None)                   # elle part de là et ne suit personne
 
     def _on_world_loaded(self, bounds: Rect | None) -> None:
         world = getattr(self.engine, "world", None)

@@ -121,6 +121,8 @@ fond, et la façon dont elle suit le joueur :
 | Largeur et hauteur de la zone morte | rectangle au centre de la vue, en pixels du monde, où le joueur bouge sans que la vue le suive (0 : aucune) ; ScenEd le dessine en pointillés dans le cadre de la caméra |
 | Secousse quand le joueur est touché (px) | la vue tremble un quart de seconde à chaque coup reçu (3 par défaut ; 0 : jamais) |
 | Défilement automatique X et Y (px/s) | la vue avance seule à cette vitesse, sans suivre personne, jusqu'au bord de la carte (shoot'em up, voir [Tirs et défilement](#tirs-et-defilement)) ; 0 : elle suit son entité |
+| Vue libre (flèches, bords de l'écran) | la vue ne suit personne : les flèches, le stick, et la souris posée au bord de la fenêtre la déplacent (jeu de stratégie, voir [Stratégie en temps réel](#strategie-en-temps-reel)) |
+| Vitesse de la vue libre | en pixels de l'écran par seconde (480 par défaut) |
 
 La vue ne sort jamais de la carte : au bord, elle s'arrête, et repart dès que
 le joueur revient vers le centre. Une carte plus petite que la vue est
@@ -776,6 +778,49 @@ Les plans sont tracés par l'outil `tools/examples/racing.py` du dépôt à
 partir des virages de chaque circuit (un passage avant et après chaque
 virage) ; un joueur automatique finit la course dans les tests
 (`tests/test_demo_racing.py`).
+
+### Stratégie en temps réel
+
+Les briques d'un jeu de stratégie à la Age of Empires, sans script :
+
+- **les camps** : une **Unité** (`Unit`) ou un **Bâtiment** appartient à un
+  camp, de 1 à 8. Le camp 1 est celui du joueur, les autres sont ses
+  adversaires. La cible **Les autres camps** (`foes`) d'une Attaque, d'un Tir
+  ou de Dégâts au contact blesse les entités d'un autre camp que le sien ;
+- **les unités** : une entité avec le composant **Unité** (camp, **Vitesse**,
+  **Portée de vue**, **Taille de sélection** sans collider), une Vie, et une
+  Attaque (corps à corps) ou un Tir (à distance, **Tire** : « Avec l'action
+  fire », **Vise sa cible** coché, **Arrêté par les murs** décoché) ;
+- **la sélection** : un clic gauche sur une de ses unités la choisit, un
+  rectangle tiré à la souris choisit toutes celles qu'il couvre, Maj ajoute
+  à la sélection (ou retire l'unité cliquée), un clic sur le sol vide la
+  sélection. Une ellipse de la couleur du camp marque les unités choisies ;
+  une barre de vie apparaît au-dessus des unités choisies ou blessées ;
+- **les ordres** : un clic droit sur le sol y envoie les unités choisies,
+  rangées en carré autour du point, en contournant les murs ; un clic droit
+  sur un adversaire le fait attaquer. Une unité au corps à corps va au
+  contact ; une unité qui tire s'arrête à sa **Portée**. En chemin, elles
+  n'attaquent pas ;
+- **la riposte** : une unité au repos attaque d'elle-même l'adversaire le
+  plus proche qui entre dans sa vue, le poursuit un peu, puis revient à son
+  poste ;
+- **les groupes** : Ctrl + un chiffre retient la sélection, le chiffre la
+  rappelle ; deux fois de suite, la vue va dessus ;
+- **la vue** : une caméra en **Vue libre** se déplace avec les flèches, le
+  stick, ou la souris au bord de la fenêtre (voir [Caméra](#camera)) ;
+- **la fin de partie** : un camp qui n'a plus ni unité ni bâtiment vivant
+  est vaincu (test `{"check": "camp_defeated", "camp": 2}`). Le camp du
+  joueur vaincu, le menu de défaite s'ouvre ; tous ses adversaires vaincus,
+  le menu `victory` du projet, s'il en a un.
+
+L'action `{"action": "send_units", "to": "Gué", "camp": 2}` envoie les
+unités de combat d'un camp (2 par défaut) vers un point de la carte : elles
+avancent en attaquant ce qu'elles croisent (une attaque prévue dans un
+graphe, par exemple). Un script passe par `self.engine.units` :
+`select`, `order_move` (`attack=True` : en attaquant), `order_attack`, `stop`.
+
+À la manette, le stick déplace la vue, mais la sélection et les ordres se
+font à la souris.
 
 ### Pièges et points de reprise
 
@@ -1575,6 +1620,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `score` | `points` | ajoute des points au [score](#score-et-meilleurs-scores) (négatif : en retire) |
 | `record_score` | `board` (`main` par défaut) | fait entrer le score dans la table des meilleurs scores |
 | `rumble` | `strength` (0 à 1, 1 par défaut), `duration` (secondes, 0,5 par défaut) | fait vibrer la [manette](#manette), sauf si le joueur a coupé les vibrations |
+| `send_units` | `to` (objet de carte), `camp` (2 par défaut) | envoie les unités de combat d'un camp vers ce point, en attaquant en chemin (voir [Stratégie en temps réel](#strategie-en-temps-reel)) |
 
 Les variables sont celles des scripts : la mémoire de la partie
 (`self.game`), ou celle d'une entité (`self.state`) quand `entity` la nomme.
@@ -1601,6 +1647,7 @@ ou un test du moteur : `{"check": "scene", "scene": "scenes/maison.scene"}`,
 de l'entité ; `player_far` : à plus de), `{"check": "health_below", "percent": 30}`,
 `{"check": "waves_done"}` (la dernière vague est finie),
 `{"check": "race_finished"}` (le joueur a passé l'arrivée),
+`{"check": "camp_defeated", "camp": 2}` (ce camp n'a plus ni unité ni bâtiment),
 `{"check": "controller"}` (une manette est branchée),
 `{"check": "has_effect", "kind": "poison"}` (le joueur a cet [effet](#effets)),
 `{"check": "has_scores"}` (la table des meilleurs scores n'est pas vide) et

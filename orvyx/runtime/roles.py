@@ -6,6 +6,7 @@ Le moteur la lit dans la scène :
 
 - joueur : composant ``PlayerController`` ou tag ``joueur`` / ``player`` ;
 - PNJ et ennemis : tag ``pnj`` / ``npc`` / ``ennemi`` / ``enemy`` ;
+- unité d'un jeu de stratégie : composant ``Unit`` (voir :mod:`orvyx.runtime.camps`) ;
 - objet : entité visible avec un ``Sprite``, sans aucun des rôles ci-dessus.
 
 Les tags se règlent dans ScenEd (champ « Tags »), sans tenir compte de la casse.
@@ -31,10 +32,10 @@ def is_player(entity: EntityData) -> bool:
 
 
 def is_actor(entity: EntityData) -> bool:
-    """L'entité relève-t-elle de l'EntityManager (joueur, PNJ, ennemi, ou
-    entité qui a un ``Brain``) ?"""
+    """L'entité relève-t-elle de l'EntityManager (joueur, PNJ, ennemi,
+    entité qui a un ``Brain``, unité) ?"""
     return (is_player(entity) or bool(_tags(entity) & ACTOR_TAGS)
-            or entity.has_component("Brain"))
+            or entity.has_component("Brain") or entity.has_component("Unit"))
 
 
 def is_object(entity: EntityData) -> bool:
@@ -43,9 +44,11 @@ def is_object(entity: EntityData) -> bool:
 
 
 def kind(entity: EntityData) -> str:
-    """``"player"``, ``"npc"``, ``"enemy"`` ou ``"object"``."""
+    """``"player"``, ``"unit"``, ``"npc"``, ``"enemy"`` ou ``"object"``."""
     if is_player(entity):
         return "player"
+    if entity.has_component("Unit"):
+        return "unit"
     tags = _tags(entity)
     if tags & ENEMY_TAGS:
         return "enemy"

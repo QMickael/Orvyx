@@ -38,7 +38,7 @@ from typing import Any
 
 from orvyx.core import shooter
 from orvyx.core.scene import ComponentData, EntityData, SceneDocument
-from orvyx.runtime import roles
+from orvyx.runtime import camps, roles
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.health import Box, collider_box, hurts
 
@@ -67,8 +67,10 @@ class Bullet:
         vy: vitesse, y vers le bas.
         radius: rayon de collision.
         amount: dégâts.
-        target: ``"player"``, ``"enemies"`` ou ``"all"``.
+        target: ``"player"``, ``"enemies"``, ``"all"`` ou ``"foes"``.
         source: le tireur (``None`` s'il a quitté le jeu).
+        camp: camp du tireur (cible ``foes`` : les autres camps ; voir
+            :mod:`orvyx.runtime.camps`). Il ne sort pas du jeu hors de la vue.
         life: temps qui lui reste (secondes).
         walls: arrêté par les murs.
         effect: effet de particules à l'impact (``""`` : aucun).
@@ -87,6 +89,7 @@ class Bullet:
     walls: bool = True
     effect: str = ""
     drawable: Any = None
+    camp: int = 0
 
 
 @dataclass
@@ -180,9 +183,11 @@ class ProjectileManager(Manager):
 
     # --- API --------------------------------------------------------------
 
-    def fire(self, entity: EntityData) -> int:
+    def fire(self, entity: EntityData, at: EntityData | None = None) -> int:
         """Fait tirer ``entity`` tout de suite (composant ``Shooter``), sans
-        attendre son ``cooldown`` (qui repart de zéro).
+        attendre son ``cooldown`` (qui repart de zéro) ; avec ``aim``, vers
+        ``at`` s'il est donné (l'unité d'un jeu de stratégie vise sa cible),
+        sinon vers la cible que choisit :meth:`target_of`.
 
         Returns:
             Le nombre de projectiles lancés (0 sans ``Shooter``).
@@ -197,7 +202,7 @@ class ProjectileManager(Manager):
         y = entity.y + float(setting(entity, "offset_y"))
         base = float(setting(entity, "direction"))
         if setting(entity, "aim"):
-            aimed = self.target_of(entity)
+            aimed = at if at is not None else self.target_of(entity)
             if aimed is not None:
                 cx, cy = collider_box(aimed).center
                 base = math.degrees(math.atan2(-(cy - y), cx - x))
@@ -219,7 +224,8 @@ class ProjectileManager(Manager):
     def shoot(self, x: float, y: float, vx: float, vy: float, *, size: float = 4.0,
               amount: int = 1, target: str = "player", life: float = 4.0,
               color: str = "#ffe066", image: str = "", walls: bool = True,
-              effect: str = "sparkles", source: EntityData | None = None) -> Bullet:
+              effect: str = "sparkles", source: EntityData | None = None,
+              camp: int = 0) -> Bullet:
         """Lance un projectile sans ``Shooter`` (depuis un script).
 
         Args:
@@ -236,9 +242,10 @@ class ProjectileManager(Manager):
             walls: arrêté par les murs.
             effect: effet de particules à l'impact.
             source: le tireur (jamais touché par son propre tir).
+            camp: camp du tireur (cible ``"foes"``).
         """
         bullet = Bullet(x, y, vx, vy, max(0.5, size / 2), int(amount), target, source,
-                        float(life), bool(walls), str(effect or ""))
+                        float(life), bool(walls), str(effect or ""), camp=int(camp))
         bullet.drawable = self._drawable(bullet, image, size, color)
         self._keep(bullet)
         return bullet
@@ -305,8 +312,9 @@ class ProjectileManager(Manager):
         if mode != "auto":
             return False
         camera = getattr(self.engine, "camera", None)
-        if camera is not None and not camera.on_screen(entity.x, entity.y, FIRE_MARGIN):
-            return False
+        if camera is not None and not camps.camp_of(entity) \
+                and not camera.on_screen(entity.x, entity.y, FIRE_MARGIN):
+            return False                    # une tour d'un camp tire aussi hors de la vue
         return not float(setting(entity, "range") or 0.0) or self.target_of(entity) is not None
 
     def target_of(self, entity: EntityData) -> EntityData | None:
@@ -318,7 +326,8 @@ class ProjectileManager(Manager):
         y = entity.y + float(setting(entity, "offset_y"))
         reach = max(0.0, float(setting(entity, "range") or 0.0))
         found: list[tuple[EntityData, float]] = []
-        for other in self._targets(entity, str(setting(entity, "target"))):
+        for other in self._targets(entity, str(setting(entity, "target")),
+                                   camps.camp_of(entity)):
             cx, cy = collider_box(other).center
             distance = math.hypot(cx - x, cy - y)
             if not reach or distance <= reach:
@@ -340,14 +349,15 @@ class ProjectileManager(Manager):
 
         return min(found, key=rank)[0]
 
-    def _targets(self, shooter: EntityData | None, target: str) -> list[EntityData]:
-        """Entités vivantes qu'un tir de ``shooter`` peut blesser."""
+    def _targets(self, shooter: EntityData | None, target: str,
+                 camp: int = 0) -> list[EntityData]:
+        """Entités vivantes qu'un tir de ``shooter`` (du camp ``camp``) peut blesser."""
         scene = self.engine.scene
         health = getattr(self.engine, "health", None)
         if scene is None:
             return []
         return [e for e in scene.all_entities()
-                if e is not shooter and e.has_component("Health") and hurts(target, e)
+                if e is not shooter and e.has_component("Health") and hurts(target, e, camp)
                 and not (health is not None and health.is_dead(e))]
 
     def _launch(self, entity: EntityData, x: float, y: float, vx: float, vy: float) -> None:
@@ -355,7 +365,8 @@ class ProjectileManager(Manager):
                    amount=int(setting(entity, "amount")), target=str(setting(entity, "target")),
                    life=float(setting(entity, "life")), color=str(setting(entity, "color")),
                    image=str(setting(entity, "bullet") or ""), walls=bool(setting(entity, "walls")),
-                   effect=str(setting(entity, "effect") or ""), source=entity)
+                   effect=str(setting(entity, "effect") or ""), source=entity,
+                   camp=camps.camp_of(entity))
 
     def _keep(self, bullet: Bullet) -> None:
         self.bullets.append(bullet)
@@ -387,7 +398,7 @@ class ProjectileManager(Manager):
         camera = getattr(self.engine, "camera", None)
         physics = getattr(self.engine, "physics", None)
         health = getattr(self.engine, "health", None)
-        targets: dict[str, list[tuple[EntityData, Box]]] = {}
+        targets: dict[tuple[str, int], list[tuple[EntityData, Box]]] = {}
         walls = physics.wall_bounds() if physics is not None else []
         keep: list[Bullet] = []
         for bullet in self.bullets:
@@ -395,17 +406,19 @@ class ProjectileManager(Manager):
             bullet.x += bullet.vx * dt
             bullet.y += bullet.vy * dt
             gone = bullet.life <= 0.0 or (
-                camera is not None and not camera.on_screen(bullet.x, bullet.y, VIEW_MARGIN))
+                camera is not None and not bullet.camp
+                and not camera.on_screen(bullet.x, bullet.y, VIEW_MARGIN))
             if not gone and bullet.walls and any(
                     left <= bullet.x + bullet.radius and bullet.x - bullet.radius <= right
                     and top <= bullet.y + bullet.radius and bullet.y - bullet.radius <= bottom
                     for left, top, right, bottom in walls):      # tri rapide, puis forme exacte
                 gone = physics.wall_in_box(bullet.x, bullet.y, bullet.radius, bullet.radius)
             if not gone:
-                if bullet.target not in targets:
-                    targets[bullet.target] = [(e, collider_box(e))
-                                              for e in self._targets(None, bullet.target)]
-                for entity, box in targets[bullet.target]:
+                key = (bullet.target, bullet.camp)
+                if key not in targets:
+                    targets[key] = [(e, collider_box(e))
+                                    for e in self._targets(None, *key)]
+                for entity, box in targets[key]:
                     if entity is bullet.source or not _overlaps(bullet.x, bullet.y,
                                                                  bullet.radius, box):
                         continue

@@ -85,6 +85,7 @@ from typing import Any
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.runtime import brain as fmt
 from orvyx.runtime import pathfinding
+from orvyx.runtime.camps import camp_of
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.effects import speed_factor
 from orvyx.runtime.managers.entities import facing
@@ -478,7 +479,8 @@ class AIManager(Manager):
         component = entity.get_component("Attack")
         health = getattr(self.engine, "health", None)
         if component is None or health is None \
-                or not hurts(str(component.props.get("target", "enemies")), player):
+                or not hurts(str(component.props.get("target", "enemies")), player,
+                             camp_of(entity)):
             return False
         props = component.props
         reach = float(props.get("range", 14.0))

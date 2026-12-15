@@ -172,6 +172,9 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("rumble", (), ("strength", "duration"),
                "Make the gamepads vibrate (strength 0 to 1, 1 by default; duration in "
                "seconds, 0.5 by default), unless the player turned vibrations off"),
+    ActionSpec("send_units", ("to",), ("camp",),
+               "Send the fighting units of a camp (2 by default) to a point of the map, "
+               "attacking what they meet on the way (strategy game)"),
     ActionSpec("spawner", (), ("entity", "run"),
                "Start (run true), stop (false) or restart (\"restart\") the entity's "
                "Spawner component (self by default)"),
@@ -202,6 +205,7 @@ CHECKS: dict[str, tuple[str, ...]] = {
     "health_below": ("percent",), # la vie de l'entité est sous ``percent`` % de son maximum
     "waves_done": (),             # la dernière vague des générateurs est finie (tower defense)
     "race_finished": (),          # le joueur a passé l'arrivée de la course
+    "camp_defeated": (),          # le camp ``camp`` (2 par défaut) n'a plus ni unité ni bâtiment
     # Tests d'une entité qui a un Brain à états (voir orvyx.runtime.brain) :
     "sees_player": (),            # le joueur est à portée de vue, sans mur entre eux
     "timer": ("seconds",),        # l'entité est dans son état depuis ``seconds`` secondes

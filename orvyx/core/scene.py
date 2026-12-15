@@ -213,6 +213,11 @@ ComponentData.register_builtin("Camera", [
      "type": "float", "default": 0.0, "step": 4.0},
     {"key": "on_scroll_end", "label": QT_TRANSLATE_NOOP("Components", "Actions at the end of the scroll"),
      "type": "actions", "default": []},
+    # Vue libre (stratégie) : flèches, stick et bords de l'écran la déplacent.
+    {"key": "free", "label": QT_TRANSLATE_NOOP("Components", "Free view (arrows, screen edges)"),
+     "type": "bool", "default": False},
+    {"key": "pan_speed", "label": QT_TRANSLATE_NOOP("Components", "Free view speed (screen px/s)"),
+     "type": "float", "default": 480.0, "min": 0.0, "step": 40.0},
 ])
 
 ComponentData.register_builtin("Parallax", [
@@ -371,6 +376,7 @@ ComponentData.register_builtin("Attack", [
          ("enemies", QT_TRANSLATE_NOOP("Components", "Enemies")),
          ("player",  QT_TRANSLATE_NOOP("Components", "The player")),
          ("all",     QT_TRANSLATE_NOOP("Components", "Everyone")),
+         ("foes",    QT_TRANSLATE_NOOP("Components", "Other camps")),
      ]},
     {"key": "range",     "label": QT_TRANSLATE_NOOP("Components", "Range in front (px)"), "type": "float",
      "default": 14.0, "min": 0.0, "step": 1.0},
@@ -412,6 +418,7 @@ ComponentData.register_builtin("Shooter", [
          ("player",  QT_TRANSLATE_NOOP("Components", "The player")),
          ("enemies", QT_TRANSLATE_NOOP("Components", "Enemies")),
          ("all",     QT_TRANSLATE_NOOP("Components", "Everyone")),
+         ("foes",    QT_TRANSLATE_NOOP("Components", "Other camps")),
      ]},
     {"key": "amount",    "label": QT_TRANSLATE_NOOP("Components", "Damage"), "type": "int",
      "default": 1, "min": 0},
@@ -471,6 +478,7 @@ ComponentData.register_builtin("Damage", [
          ("player",  QT_TRANSLATE_NOOP("Components", "The player")),
          ("enemies", QT_TRANSLATE_NOOP("Components", "Enemies")),
          ("all",     QT_TRANSLATE_NOOP("Components", "Everyone")),
+         ("foes",    QT_TRANSLATE_NOOP("Components", "Other camps")),
      ]},
     # 10 px : un poursuivant de l'IA s'arrête à 14 px du joueur (centre à centre).
     {"key": "reach",     "label": QT_TRANSLATE_NOOP("Components", "Reach (px)"), "type": "float",
@@ -688,6 +696,19 @@ ComponentData.register_builtin("Spawner", [
      "type": "actions", "default": []},
 ])
 
+# Unité d'un jeu de stratégie (UnitManager) : son camp (1 : le joueur), sa vitesse,
+# sa vue (elle attaque d'elle-même l'adversaire qui y entre), sa taille de sélection.
+ComponentData.register_builtin("Unit", [
+    {"key": "camp", "label": QT_TRANSLATE_NOOP("Components", "Camp (1: the player)"),
+     "type": "int", "default": 1, "min": 1, "max": 8},
+    {"key": "speed", "label": QT_TRANSLATE_NOOP("Components", "Speed"), "type": "float",
+     "default": 40.0, "min": 0.0, "step": 5.0},
+    {"key": "sight", "label": QT_TRANSLATE_NOOP("Components", "Sight range"), "type": "float",
+     "default": 96.0, "min": 0.0, "step": 8.0},
+    {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Selection size (px, without collider)"),
+     "type": "float", "default": 16.0, "min": 1.0, "step": 2.0},
+])
+
 # Entité qui réagit au clic de la souris (ClickManager).
 ComponentData.register_builtin("Clickable", [
     {"key": "on_click", "label": QT_TRANSLATE_NOOP("Components", "Actions when clicked"),
@@ -845,6 +866,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Shooter":         QT_TRANSLATE_NOOP("Components", "Shooter"),
     "Afflict":         QT_TRANSLATE_NOOP("Components", "Inflicted effect"),
     "Spawner":         QT_TRANSLATE_NOOP("Components", "Spawner"),
+    "Unit":            QT_TRANSLATE_NOOP("Components", "Unit"),
     "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
     "BuildSpot":       QT_TRANSLATE_NOOP("Components", "Tower spot"),
     "Tower":           QT_TRANSLATE_NOOP("Components", "Tower"),
@@ -882,6 +904,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Shooter",
     "Afflict",
     "Spawner",
+    "Unit",
     "Clickable",
     "BuildSpot",
     "Tower",

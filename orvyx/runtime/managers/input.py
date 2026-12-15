@@ -134,9 +134,17 @@ class InputManager(Manager):
         self.clicked = False
         #: Le bouton gauche est tenu.
         self.mouse_down = False
+        #: Le bouton gauche vient d'être relâché (une seule image).
+        self.mouse_released = False
+        #: Le bouton droit vient d'être enfoncé (une seule image).
+        self.right_clicked = False
+        #: Touches enfoncées pendant cette image (codes pyglet), même relâchées depuis.
+        self.typed: set[int] = set()
         self._mouse_in: tuple[float, float] | None = None
         self._moved_in = False
         self._clicked_in = False
+        self._released_in = False
+        self._right_in = False
         self.load_controls()
 
     # --- cycle de vie -----------------------------------------------------
@@ -177,6 +185,7 @@ class InputManager(Manager):
         """Fige l'état des actions pour cette image."""
         self._previous = self._down
         held = self._held | self._incoming
+        self.typed = set(self._incoming)
         self._incoming.clear()
         down = {action for action, keys in self.keys.items() if keys & held}
         buttons, axes, stick = self._read_controllers()
@@ -199,6 +208,10 @@ class InputManager(Manager):
         self._stick = stick
         self.mouse_moved, self._moved_in = self._moved_in, False
         self.clicked, self._clicked_in = self._clicked_in and not blocked, False
+        self.mouse_released, self._released_in = self._released_in, False
+        self.right_clicked, self._right_in = self._right_in and not blocked, False
+        if blocked:
+            self.typed = set()
         self.mouse = self._mouse_in
 
     def shutdown(self) -> None:
@@ -336,17 +349,33 @@ class InputManager(Manager):
         self.on_mouse_motion(x, y, dx, dy)
 
     def on_mouse_press(self, x: float, y: float, button: int, modifiers: int) -> None:
-        """pyglet : un bouton de la souris est enfoncé (seul le gauche compte)."""
+        """pyglet : un bouton de la souris est enfoncé (le gauche, ou le droit
+        pour les ordres d'un jeu de stratégie)."""
         self._mouse_in = self._to_screen(x, y)
         if button == 1:                              # pyglet.window.mouse.LEFT
             self._clicked_in = True
             self.device = MOUSE
             self.mouse_down = True
+        elif button == 4:                            # pyglet.window.mouse.RIGHT
+            self._right_in = True
+            self.device = MOUSE
 
     def on_mouse_release(self, x: float, y: float, button: int, modifiers: int) -> None:
         """pyglet : un bouton de la souris est relâché."""
         if button == 1:
+            self._mouse_in = self._to_screen(x, y)
             self.mouse_down = False
+            self._released_in = True
+
+    @property
+    def shift(self) -> bool:
+        """Une touche Maj est-elle tenue ?"""
+        return bool(self._held & {key.LSHIFT, key.RSHIFT})
+
+    @property
+    def ctrl(self) -> bool:
+        """Une touche Ctrl est-elle tenue ?"""
+        return bool(self._held & {key.LCTRL, key.RCTRL})
 
     def on_mouse_leave(self, x: float, y: float) -> None:
         """pyglet : la souris sort de la fenêtre."""
