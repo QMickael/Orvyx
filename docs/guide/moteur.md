@@ -684,6 +684,24 @@ Un passage couvre la route en travers, sur toute sa largeur. La caméra suit
 la voiture du joueur, avec une vue d'environ 180 pixels de haut. Choisissez
 le rendu « Pixel art » à la création du projet.
 
+### La démo « Grand Prix »
+
+Orvyx est livré avec une démo de course, dans le dossier
+`orvyx/examples/racing` du paquet installé : deux circuits faits avec le
+modèle Course, sans script.
+
+- **Le Parc** : un circuit en créneau, trois tours contre trois
+  adversaires, des bacs de boue et des arbres ; à l'arrivée, le menu
+  propose le circuit suivant (un bouton qui n'apparaît que sur cette scène,
+  test `scene`) ;
+- **Le Lac gelé** : deux longues lignes droites sur la glace, deux tours
+  contre quatre adversaires plus rapides.
+
+Les plans sont tracés par l'outil `tools/examples/racing.py` du dépôt à
+partir des virages de chaque circuit (un passage avant et après chaque
+virage) ; un joueur automatique finit la course dans les tests
+(`tests/test_demo_racing.py`).
+
 ### Pièges et points de reprise
 
 Dans TileMapEd, des zones (un calque d'objets qui n'est pas « Collisions »)

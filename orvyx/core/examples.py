@@ -43,6 +43,9 @@ DESCRIPTIONS = {
     "tower_defense": QT_TRANSLATE_NOOP(
         "Examples", "Tower defense: two maps, towers to build, upgrade and sell, waves of "
                     "goblins and orcs, a flag to call the next wave."),
+    "racing": QT_TRANSLATE_NOOP(
+        "Examples", "Top-down racing: two tracks, rivals, laps and lap times, grass, mud "
+                    "and ice, a countdown."),
     "dungeon": QT_TRANSLATE_NOOP(
         "Examples", "Top-down action-adventure: keys and locked doors, levers, chests, "
                     "a pushed-block puzzle, a boss."),

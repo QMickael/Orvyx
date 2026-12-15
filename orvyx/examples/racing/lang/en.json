@@ -1,0 +1,10 @@
+{
+  "language": "English",
+  "texts": {
+    "hud.lap": "Lap {tour}/{tours}    {chrono}    Best {meilleur_tour}",
+    "hud.place": "Pos {place}/{coureurs}",
+    "finish.title": "Finished: {place} of {coureurs}",
+    "finish.times": "Time {chrono}    Best lap {meilleur_tour}",
+    "finish.next": "Next track"
+  }
+}

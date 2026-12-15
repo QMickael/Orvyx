@@ -1,0 +1,812 @@
+{
+  "name": "parc",
+  "width": 960,
+  "height": 540,
+  "bg_color": "#1a1a2e",
+  "entities": [
+    {
+      "uid": "bb59a8e6e44246f68e0d1e14c831e770",
+      "name": "Map",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "TilemapRenderer",
+          "props": {
+            "asset": "maps/parc.tmj",
+            "layer": "world",
+            "visible": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1390e1ddec974357b0857b1c5e2ecd5b",
+      "name": "Gate 16",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 152.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 16,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "91359b2e7db24cd8b9eb59737eaf30f3",
+      "name": "Finish line",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 0,
+            "width": 16.0,
+            "height": 48
+          }
+        },
+        {
+          "type_id": "Race",
+          "props": {
+            "laps": 3,
+            "start": "auto",
+            "countdown": 3,
+            "on_lap": [],
+            "on_finish": [
+              {
+                "action": "wait",
+                "seconds": 1.5
+              },
+              {
+                "action": "open_menu",
+                "menu": "finish"
+              }
+            ]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cc534a58a16f43358aecae9184d78b6b",
+      "name": "Gate 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 664.0,
+            "y": 88.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 1,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c3bb3081f7a54ca6ba6bb5654dad135f",
+      "name": "Gate 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 136.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 15,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b7f355cdad214f61a261549aece52541",
+      "name": "Gate 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 2,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6c43e08c55d44fb5990943cc8ec1a0b7",
+      "name": "Gate 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 344.0,
+            "y": 232.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 9,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "07d8021b6f924aa680cdb3f16ae9e4b0",
+      "name": "Gate 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 440.0,
+            "y": 232.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 8,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1a9d6cded4ff438a9f4200d1bfe03114",
+      "name": "Gate 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 504.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 7,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ca44e5f800584b73b382c1389398738f",
+      "name": "Gate 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 296.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 10,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "29a1b672def8424da36bbf878feb5b19",
+      "name": "Gate 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 14,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "adc70fc1e46c49098d5db5065e1d7e70",
+      "name": "Gate 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 504.0,
+            "y": 328.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 6,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3dca1cfcbd5c4e319cd23db46f1011ea",
+      "name": "Gate 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 296.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 11,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "477b5c7eee014ce7a0916cf0914155b7",
+      "name": "Gate 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 712.0,
+            "y": 344.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 3,
+            "width": 48,
+            "height": 16.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a6bed17d09494852bec98cc78197217e",
+      "name": "Gate 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 136.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 13,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "949e6b65cc464eeea4f0e8043fb8e40d",
+      "name": "Gate 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 232.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 12,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "879d99e7d12347999376e4cc4d336af2",
+      "name": "Gate 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 552.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 5,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "94237bf3febf403190ba6549b3b1dcd0",
+      "name": "Gate 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 648.0,
+            "y": 392.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "RaceGate",
+          "props": {
+            "order": 4,
+            "width": 16.0,
+            "height": 48
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e4c9fdbf87c147f3b7a4ae952e1a7d66",
+      "name": "Rival 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/voiture_bleue.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "CircleCollider",
+          "props": {
+            "radius": 5.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "RaceDriver",
+          "props": {
+            "speed": 100.0,
+            "acceleration": 150.0,
+            "turn_speed": 210.0,
+            "grip": 0.85,
+            "caution": 0.6
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "50ef5dc179884925933149358e41694a",
+      "name": "Rival 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 184.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/voiture_verte.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "CircleCollider",
+          "props": {
+            "radius": 5.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "RaceDriver",
+          "props": {
+            "speed": 106.0,
+            "acceleration": 150.0,
+            "turn_speed": 210.0,
+            "grip": 0.85,
+            "caution": 0.6
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0526f66436254ff9a84ad2a093ec5344",
+      "name": "Rival 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 216.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/voiture_jaune.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "CircleCollider",
+          "props": {
+            "radius": 5.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "RaceDriver",
+          "props": {
+            "speed": 112.0,
+            "acceleration": 150.0,
+            "turn_speed": 210.0,
+            "grip": 0.85,
+            "caution": 0.6
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ad0b90cd756f43ab89d2420e3ca55623",
+      "name": "Player",
+      "visible": true,
+      "locked": false,
+      "tags": [
+        "player"
+      ],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 216.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/voiture_rouge.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "RigidBody",
+          "props": {
+            "mass": 1.0,
+            "friction": 0.0,
+            "restitution": 0.0,
+            "is_static": false,
+            "gravity_scale": 0.0
+          }
+        },
+        {
+          "type_id": "CircleCollider",
+          "props": {
+            "radius": 5.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "is_sensor": false
+          }
+        },
+        {
+          "type_id": "PlayerController",
+          "props": {
+            "speed": 120.0,
+            "iso_axes": false,
+            "click_to_move": false,
+            "jump_height": 72.0,
+            "air_jumps": 0,
+            "stomp": 1,
+            "guard": false,
+            "on_screen": false,
+            "steering": "vehicle",
+            "acceleration": 170.0,
+            "turn_speed": 200.0,
+            "grip": 0.85
+          }
+        }
+      ],
+      "children": [
+        {
+          "uid": "1d81cae91ddc41dbb44003a6cd8696e4",
+          "name": "Camera",
+          "visible": true,
+          "locked": false,
+          "tags": [],
+          "components": [
+            {
+              "type_id": "Transform",
+              "props": {
+                "x": 216.0,
+                "y": 72.0,
+                "rotation": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0
+              }
+            },
+            {
+              "type_id": "Camera",
+              "props": {
+                "zoom": 3.0,
+                "is_main": true,
+                "bg_color": "#3c6e32",
+                "smoothing": 0.1,
+                "dead_zone_width": 0.0,
+                "dead_zone_height": 0.0,
+                "hit_shake": 3.0,
+                "scroll_x": 0.0,
+                "scroll_y": 0.0,
+                "on_scroll_end": []
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

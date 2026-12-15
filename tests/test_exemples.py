@@ -23,16 +23,16 @@ from orvyx.core.checks import check_project
 from orvyx.runtime import capture
 
 REFERENCES = Path(__file__).parent / "references" / "exemples"
-NAMES = ("platformer", "brawler", "shmup", "tower_defense", "dungeon", "village")
+NAMES = ("platformer", "brawler", "shmup", "tower_defense", "racing", "dungeon", "village")
 #: Écart moyen toléré entre la capture et la référence (0 à 255, par canal).
 TOLERANCE = 6.0
 
 
-def test_les_six_exemples_sont_livres():
+def test_les_sept_exemples_sont_livres():
     trouves = examples.list_examples()
     assert [e.name for e in trouves] == list(NAMES)
     assert [e.title for e in trouves] == ["Hop Hop", "Baston !", "Escadrille", "Les Remparts",
-                                            "Le Donjon", "Le Village"]
+                                            "Grand Prix", "Le Donjon", "Le Village"]
     assert all(e.description and e.manifest.is_file() for e in trouves)
     assert examples.find_example("inconnu") is None
 
@@ -111,8 +111,8 @@ def test_le_lanceur_ouvre_un_exemple(app, tmp_path):
     launcher.examples_btn.click()
     assert launcher.pages.currentIndex() == PAGE_EXAMPLES
     liste = launcher.examples_list
-    assert liste.count() == 6 and launcher.selected_example() == "platformer"
-    liste.setCurrentRow(5)
+    assert liste.count() == 7 and launcher.selected_example() == "platformer"
+    liste.setCurrentRow(6)
     launcher.copy_selected_example(str(tmp_path / "jeux"))
     assert launcher.result() == launcher.DialogCode.Accepted
     pm = app.project_manager

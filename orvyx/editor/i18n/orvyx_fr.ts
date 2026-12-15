@@ -1952,11 +1952,16 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     </message>
     <message>
         <location filename="../../core/examples.py" line="46"/>
+        <source>Top-down racing: two tracks, rivals, laps and lap times, grass, mud and ice, a countdown.</source>
+        <translation>Course vue de dessus : deux circuits, des adversaires, des tours et des chronos, de l&apos;herbe, de la boue et de la glace, un compte à rebours.</translation>
+    </message>
+    <message>
+        <location filename="../../core/examples.py" line="49"/>
         <source>Top-down action-adventure: keys and locked doors, levers, chests, a pushed-block puzzle, a boss.</source>
         <translation>Action-aventure vue de dessus : clés et portes verrouillées, leviers, coffres, une énigme de bloc à pousser, un boss.</translation>
     </message>
     <message>
-        <location filename="../../core/examples.py" line="49"/>
+        <location filename="../../core/examples.py" line="52"/>
         <source>Isometric village: a quest, a hill with stairs, tile objects sorted with the characters, a staggered interior.</source>
         <translation>Village isométrique : une quête, une colline et son escalier, des objets tuiles triés avec les personnages, un intérieur décalé.</translation>
     </message>

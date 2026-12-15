@@ -17,8 +17,8 @@ TileMapEd construite à partir d'un plan en caractères (une case de 16 px) :
 ``T``  arbre : un mur (son tronc)
 ``0``  ligne d'arrivée : un damier en travers de la route, et le passage
        d'ordre 0 ; elle porte aussi les réglages de la course
-``1``  passages, dans l'ordre (``1`` à ``9``) : ils couvrent la route en
-``…``  travers ; les adversaires visent leur centre
+``1``  passages, dans l'ordre (``1`` à ``9``, puis ``a`` à ``h`` : 10 à 17) :
+``…``  ils couvrent la route en travers ; les adversaires visent leur centre
 ``P``  départ du joueur, ``R`` départ d'un adversaire (sur la route)
 =====  =====================================================================
 
@@ -53,8 +53,10 @@ GRASS, GRASS2, ROAD, SAND, MUD, ICE, TIRES, TREE, FINISH = range(9)
 TILESET_COLUMNS = 9
 #: Caractère du plan → tuile.
 TILES = {".": GRASS, "#": ROAD, ":": SAND, "~": MUD, "i": ICE, "W": TIRES, "T": TREE}
+#: Caractère d'un passage → son ordre (``0`` : la ligne d'arrivée).
+GATES = {ch: i for i, ch in enumerate("0123456789abcdefgh")}
 #: Caractères qui sont de la route (pour la largeur des passages).
-TRACK = set("#0123456789PRi")
+TRACK = set("#PRi") | set(GATES)
 
 #: Réglages des voitures : joueur, puis adversaires (du plus lent au plus rapide).
 PLAYER_CAR = {"speed": 120.0, "acceleration": 170.0, "turn_speed": 200.0, "grip": 0.85}
@@ -249,9 +251,9 @@ def build_track(rows, *, laps: int = 3, heading: float = 0.0, on_finish: list | 
     for r, line in enumerate(rows):
         for c, ch in enumerate(line):
             x, y = (c + 0.5) * TILE, (r + 0.5) * TILE
-            if ch.isdigit():
+            if ch in GATES:
                 gx, gy, gw, gh = gate_rect(rows, c, r)
-                order = int(ch)
+                order = GATES[ch]
                 gate = EntityData.create("Finish line" if order == 0 else f"Gate {order}", gx, gy)
                 gate.add_component("RaceGate").props.update(order=order, width=gw, height=gh)
                 if order == 0:
