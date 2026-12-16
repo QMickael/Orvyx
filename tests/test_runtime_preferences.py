@@ -102,10 +102,15 @@ def test_plein_ecran_garde(tmp_path, monkeypatch):
 
     ouvertures = []
     monkeypatch.setattr(pyglet.window.Window, "__init__",
-                        lambda self, **kw: ouvertures.append(kw["fullscreen"]))
+                        lambda self, **kw: ouvertures.append(("fenêtre", kw.get("fullscreen"))))
+    monkeypatch.setattr(pyglet.window.Window, "set_fullscreen",
+                        lambda self, on=True, **kw: ouvertures.append(("plein écran", on, kw)))
+    monkeypatch.setattr(GameWindow, "_fit_camera", lambda self: None)
     for choix in (None, False):
         GameWindow(Engine(Project.load(str(root))), fullscreen=choix)
-    assert ouvertures == [True, False]                             # choix explicite prioritaire
+    # Ouverte en fenêtre puis passée en plein écran, sans taille : l'écran
+    # garde sa résolution. Le choix explicite est prioritaire.
+    assert ouvertures == [("fenêtre", None), ("plein écran", True, {}), ("fenêtre", None)]
 
 
 @pytest.mark.parametrize("contenu", [

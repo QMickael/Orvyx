@@ -284,6 +284,38 @@ def test_sprited_suit_ses_reglages(app):
         tab.shutdown()
 
 
+def test_plein_ecran_agrandit_l_image(tmp_path, monkeypatch):
+    """En plein écran, l'image est agrandie du plus grand entier qui y fait
+    tenir le projet ; la souris et la vue suivent."""
+    from orvyx.core import project as core_project
+    from orvyx.runtime import capture
+    from orvyx.runtime.window import fullscreen_scale
+    assert fullscreen_scale(3440, 1440, 960, 540) == 2
+    assert fullscreen_scale(1920, 1080, 960, 540) == 2
+    assert fullscreen_scale(1280, 720, 960, 540) == 1
+    assert fullscreen_scale(3840, 2160, 320, 240) == 9
+    root, _ = core_project.create_project("Jeu", tmp_path, template="Empty", width=960, height=540)
+    monkeypatch.setenv("ORVYX_WINDOW_SCALE", "1")
+    vu = {}
+
+    def plein_ecran(engine):                    # sans écran : on simule le plein écran
+        engine.window.set_size(3440, 1440)
+        engine.window._fullscreen = True
+
+    def mesurer(engine):
+        vu["echelle"], vu["vue"] = engine.window.game_scale, engine.view_size
+        engine.input.on_mouse_motion(1000, 1000, 0, 0)               # pixels de l'écran
+        vu["souris"] = engine.input._mouse_in
+        vu["camera"] = engine.render._camera.logical_size
+    try:
+        capture.capture(root, tmp_path / "plein.png", 0.3,
+                        actions={0.1: plein_ecran, 0.2: mesurer}, headless=True)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    assert vu["echelle"] == 2 and vu["vue"] == (1720.0, 720.0) == vu["camera"]
+    assert vu["souris"] == (500.0, 220.0)
+
+
 def test_la_souris_n_est_pas_prise_par_les_stylets():
     """pyglet 3.0.dev13 sous X11 : demander les stylets en XInput2 coupait la
     souris ordinaire. La fenêtre du jeu ne les demande pas."""
