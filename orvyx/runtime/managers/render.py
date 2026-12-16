@@ -435,6 +435,7 @@ class RenderManager(Manager):
         self._textures: dict[Path, Any] = {}
         self._regions: dict[tuple[Path, Region | None, str], Any] = {}
         self._owned: dict[int, list[Drawable]] = defaultdict(list)
+        self._view_size: tuple[float, float] | None = None
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -458,7 +459,10 @@ class RenderManager(Manager):
         self.active = True
 
     def update(self, dt: float) -> None:
-        """Règle la couleur de fond pour la prochaine image."""
+        """Suit la taille de la fenêtre et règle la couleur de fond pour la
+        prochaine image."""
+        if self.active:
+            self._follow_view_size()
         camera = getattr(self.engine, "camera", None)
         if self.active and camera is not None:
             r, g, b = camera.background
@@ -468,6 +472,7 @@ class RenderManager(Manager):
         """Place la caméra pyglet comme le CameraManager puis dessine le Batch."""
         if not self.active:
             return
+        self._follow_view_size()
         camera = getattr(self.engine, "camera", None)
         if camera is not None:
             zoom = camera.zoom
@@ -477,6 +482,21 @@ class RenderManager(Manager):
             self._camera.position = (round(x * zoom) / zoom, -round(y * zoom) / zoom)
         self.batch.draw()
         self.ui_batch.draw()
+
+    def _follow_view_size(self) -> None:
+        """La fenêtre a changé de taille (plein écran choisi dans les Options) :
+        la caméra garde l'agrandissement et l'interface, placée depuis le haut
+        de l'écran, est recalée."""
+        size = self.engine.view_size
+        if size == self._view_size:
+            return
+        self._view_size = size
+        if getattr(self.engine.window, "game_scale", 1) != 1:
+            self._camera.logical_size = size
+        for drawables in list(self._owned.values()):
+            for drawable in drawables:
+                if isinstance(drawable, Widget) and drawable.shape is not None:
+                    self._sync_widget(drawable)
 
     def shutdown(self) -> None:
         """Supprime les images et oublie les textures."""

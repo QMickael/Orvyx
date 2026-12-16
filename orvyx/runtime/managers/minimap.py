@@ -65,6 +65,7 @@ class MinimapManager(Manager):
         self._wait = 0.0
         self._fog_version = -1
         self._dragging = False
+        self._view_width = 0.0
 
     def setup(self) -> None:
         """Suit les cartes (leurs murs) et les scènes."""
@@ -79,6 +80,8 @@ class MinimapManager(Manager):
         """Clics sur la minicarte, points, brouillard et cadre de la vue."""
         if not self.active:
             return
+        if self.engine.view_size[0] != self._view_width:   # plein écran : à droite de l'écran
+            self._place()
         self._read_input()
         self._wait -= dt
         if self._wait <= 0.0:
@@ -154,11 +157,18 @@ class MinimapManager(Manager):
         self._display = tuple(float(v) for v in display)
         _dx, _dy, dw, dh = self._display
         self._scale = SIZE / max(dw, dh, 1.0)
+        self._place()
+
+    def _place(self) -> None:
+        """Pose la minicarte en haut à droite de l'écran (de nouveau quand sa
+        largeur change)."""
+        self._clear()
+        _dx, _dy, dw, dh = self._display
         width, height = dw * self._scale, dh * self._scale
-        view_w = self.engine.view_size[0]
+        view_w = self._view_width = self.engine.view_size[0]
         self.area = Box(view_w - MARGIN - width, MARGIN, view_w - MARGIN, MARGIN + height)
         self.active = True
-        self._draw_static(camera)
+        self._draw_static(self.engine.camera)
         self._wait = 0.0
 
     def _draw_static(self, camera) -> None:

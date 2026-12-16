@@ -184,6 +184,50 @@ def test_fenetre_agrandie(tmp_path, monkeypatch):
     assert vu["souris"] == (50.0, 90.0)                               # ramenée au jeu, y vers le bas
 
 
+def test_fenetre_agrandie_passee_en_plein_ecran(tmp_path, monkeypatch):
+    """Fenêtre ×2 qui change de taille (plein écran des Options) : l'image,
+    l'interface et la souris restent d'accord, les unités se sélectionnent."""
+    import json
+
+    from orvyx.core import examples
+    from orvyx.runtime import capture
+    root = examples.copy_example("strategy", tmp_path / "jeu")
+    manifeste = root / "strategy.orvyx"
+    donnees = json.loads(manifeste.read_text(encoding="utf-8"))
+    donnees["engine"]["title_screen"] = False
+    manifeste.write_text(json.dumps(donnees), encoding="utf-8")
+    monkeypatch.setenv("ORVYX_WINDOW_SCALE", "2")
+    vu = {}
+
+    def agrandir(engine):
+        engine.window.set_size(2400, 1000)
+
+    def cliquer(engine):
+        villageois = next(e for e in engine.units.camp_units(1) if e.has_component("Worker"))
+        sx, sy = engine.camera.world_to_screen(villageois.x, villageois.y)
+        x, y = sx * 2, (engine.view_size[1] - sy) * 2                 # pixels de la fenêtre
+        engine.input.on_mouse_press(x, y, 1, 0)
+        engine.input.on_mouse_release(x, y, 1, 0)
+        vu["villageois"] = villageois
+
+    def mesurer(engine):
+        vu["vue"], vu["selection"] = engine.view_size, list(engine.units.selection)
+        vu["minicarte"] = engine.minimap.area
+        vu["camera"] = engine.render._camera.logical_size
+        bord = engine.minimap._static[0]                              # le cadre, placé d'en haut
+        vu["cadre"] = (bord.y, bord.height, bord.shape.position[1])
+    try:
+        capture.capture(root, tmp_path / "plein.png", 0.6,
+                        actions={0.1: agrandir, 0.3: cliquer, 0.5: mesurer}, headless=True)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    assert vu["vue"] == (1200.0, 500.0) and vu["camera"] == (1200.0, 500.0)
+    assert vu["selection"] == [vu["villageois"]]
+    assert vu["minicarte"].x1 == pytest.approx(1200 - 10)            # toujours en haut à droite
+    y, hauteur, y_pyglet = vu["cadre"]
+    assert y_pyglet == pytest.approx(500 - y - hauteur)
+
+
 def test_window_scale_borne():
     from orvyx.runtime.window import window_scale
     assert [window_scale(v) for v in (0, 1, 3, 9)] == [1, 1, 3, 4]
