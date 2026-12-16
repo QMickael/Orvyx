@@ -51,6 +51,13 @@ class GameWindow(pyglet.window.Window):
         if self.game_scale != 1:                          # interface : taille du projet
             self.camera.logical_size = (project.width, project.height)
 
+    def on_resize(self, width: int, height: int) -> None:
+        """pyglet : la fenêtre change de taille (plein écran choisi dans les
+        Options) : l'interface garde l'agrandissement, pour que l'image
+        corresponde à :attr:`Engine.view_size` et à la souris."""
+        if self.game_scale != 1:
+            self.camera.logical_size = (width / self.game_scale, height / self.game_scale)
+
     def on_draw(self) -> None:
         """pyglet : efface la fenêtre puis fait dessiner les managers."""
         self.clear()

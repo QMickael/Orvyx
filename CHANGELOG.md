@@ -57,6 +57,10 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- Fenêtre agrandie (×2, ×3…) passée en plein écran depuis les Options :
+  l'image, l'interface (minicarte, panneaux) et la souris restent d'accord
+  (avant, le monde était dessiné réduit et décalé, et les clics tombaient à
+  côté des unités).
 - **Sauvegarder une partie de stratégie** : les unités et bâtiments nés en
   cours de partie, les réserves, chantiers, files de formation, gisements,
   travail des ouvriers et ordres des unités, l'IA des camps, le brouillard
