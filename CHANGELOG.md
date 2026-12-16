@@ -57,6 +57,9 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- Souris de nouveau reçue sous X11 : pyglet 3.0.dev13 demandait clics et
+  mouvements en XInput2 pour les stylets, ce qui coupait la souris
+  ordinaire (impossible de sélectionner les unités de la démo de stratégie).
 - Fenêtre agrandie (×2, ×3…) passée en plein écran depuis les Options :
   l'image, l'interface (minicarte, panneaux) et la souris restent d'accord
   (avant, le monde était dessiné réduit et décalé, et les clics tombaient à

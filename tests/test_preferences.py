@@ -282,3 +282,14 @@ def test_sprited_suit_ses_reglages(app):
         assert tab._canvas.auto_fit
     finally:
         tab.shutdown()
+
+
+def test_la_souris_n_est_pas_prise_par_les_stylets():
+    """pyglet 3.0.dev13 sous X11 : demander les stylets en XInput2 coupait la
+    souris ordinaire. La fenêtre du jeu ne les demande pas."""
+    import pyglet
+
+    from orvyx.runtime.window import GameWindow
+    assert "_enable_xinput2" in vars(GameWindow)
+    assert GameWindow._enable_xinput2(object.__new__(GameWindow)) is None
+    assert pyglet.version.startswith("3.")
