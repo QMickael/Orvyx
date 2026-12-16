@@ -51,6 +51,14 @@ class GameWindow(pyglet.window.Window):
         if self.game_scale != 1:                          # interface : taille du projet
             self.camera.logical_size = (project.width, project.height)
 
+    def _enable_xinput2(self) -> None:
+        """pyglet 3.0.dev13, X11 : sans ce remplacement, pyglet demande les
+        clics et les mouvements en XInput2 pour les stylets, et le serveur X
+        n'envoie plus les événements de la souris ordinaire, que pyglet ignore
+        en XInput2 (ils ne viennent pas d'un stylet) : le jeu ne voyait plus
+        la souris. Le jeu n'utilise ni stylet ni écran tactile, la souris
+        passe par les événements X ordinaires."""
+
     def on_resize(self, width: int, height: int) -> None:
         """pyglet : la fenêtre change de taille (plein écran choisi dans les
         Options) : l'interface garde l'agrandissement, pour que l'image
