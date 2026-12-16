@@ -57,6 +57,10 @@ sur TestPyPI.
   dans les options, test `controller`), boutons montrés et changés dans
   Options → Commandes, entités cliquables choisies au stick quand il n'y a
   pas de joueur à diriger.
+- **Plein écran agrandi** : l'image du jeu est agrandie du plus grand
+  entier qui la fait tenir dans l'écran (×2 en 960×540 sur un écran de
+  1440 pixels de haut) ; lancé directement en plein écran, le jeu ne
+  change plus la résolution de l'écran.
 - Souris de nouveau reçue sous X11 : pyglet 3.0.dev13 demandait clics et
   mouvements en XInput2 pour les stylets, ce qui coupait la souris
   ordinaire (impossible de sélectionner les unités de la démo de stratégie).

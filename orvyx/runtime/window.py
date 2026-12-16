@@ -29,27 +29,46 @@ class GameWindow(pyglet.window.Window):
     def __init__(self, engine: Engine, *, visible: bool = True,
                  fullscreen: bool | None = None, scale: int | None = None) -> None:
         project = engine.project
-        self.game_scale = window_scale(scale)
+        self._window_scale = window_scale(scale)
         if getattr(engine, "self_test", False):         # test de démarrage : rien à l'écran
-            visible, fullscreen = False, False
+            visible, fullscreen, self._window_scale = False, False, 1
         if fullscreen is None:
             preferences = getattr(engine, "preferences", None)
             chosen = preferences.fullscreen if preferences is not None else None
             fullscreen = project.fullscreen if chosen is None else chosen
-        if fullscreen or getattr(engine, "self_test", False):
-            self.game_scale = 1
         super().__init__(
-            width=project.width * self.game_scale,
-            height=project.height * self.game_scale,
+            width=project.width * self._window_scale,
+            height=project.height * self._window_scale,
             caption=project.title,
-            fullscreen=fullscreen,
             vsync=visible,
             visible=visible,
         )
         self.engine = engine
         engine.window = self
-        if self.game_scale != 1:                          # interface : taille du projet
-            self.camera.logical_size = (project.width, project.height)
+        self._fit_camera()
+        if fullscreen:          # après coup : l'écran garde sa résolution
+            self.set_fullscreen(True)
+
+    @property
+    def game_scale(self) -> int:
+        """Agrandissement de l'image du jeu : celui de la fenêtre, et en plein
+        écran le plus grand entier qui y fait tenir la taille du projet."""
+        if not getattr(self, "_fullscreen", False):
+            return self._window_scale
+        project = self.engine.project
+        width, height = self.get_size()
+        return fullscreen_scale(width, height, project.width, project.height)
+
+    def _fit_camera(self) -> None:
+        """L'interface est dessinée à la taille du jeu (fenêtre sans son
+        agrandissement), comme :attr:`Engine.view_size` et la souris."""
+        if getattr(self, "engine", None) is None:      # pendant la création
+            return
+        scale = self.game_scale
+        width, height = self.get_size()
+        size = (width / scale, height / scale) if scale != 1 else None
+        if self.camera.logical_size != size:
+            self.camera.logical_size = size
 
     def _enable_xinput2(self) -> None:
         """pyglet 3.0.dev13, X11 : sans ce remplacement, pyglet demande les
@@ -60,14 +79,12 @@ class GameWindow(pyglet.window.Window):
         passe par les événements X ordinaires."""
 
     def on_resize(self, width: int, height: int) -> None:
-        """pyglet : la fenêtre change de taille (plein écran choisi dans les
-        Options) : l'interface garde l'agrandissement, pour que l'image
-        corresponde à :attr:`Engine.view_size` et à la souris."""
-        if self.game_scale != 1:
-            self.camera.logical_size = (width / self.game_scale, height / self.game_scale)
+        """pyglet : la fenêtre change de taille (plein écran des Options)."""
+        self._fit_camera()
 
     def on_draw(self) -> None:
         """pyglet : efface la fenêtre puis fait dessiner les managers."""
+        self._fit_camera()
         self.clear()
         self.engine.draw()
 
@@ -75,6 +92,15 @@ class GameWindow(pyglet.window.Window):
         """pyglet : arrête le moteur avant de fermer la fenêtre."""
         self.engine.stop()
         super().on_close()
+
+
+def fullscreen_scale(screen_width: float, screen_height: float,
+                     width: float, height: float) -> int:
+    """Agrandissement en plein écran : le plus grand entier qui fait tenir
+    ``width`` × ``height`` (le projet) dans l'écran, au moins 1."""
+    if width <= 0 or height <= 0:
+        return 1
+    return max(1, int(min(screen_width / width, screen_height / height)))
 
 
 def window_scale(scale: int | None = None) -> int:

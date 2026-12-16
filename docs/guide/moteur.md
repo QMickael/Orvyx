@@ -1372,7 +1372,10 @@ actions du jeu, et un script qui lit une action que le jeu ne définit pas
 Quitter le jeu).
 `"title_screen": true` dans la section `engine` du manifeste ouvre le jeu sur
 un menu titre. Options règle le plein écran, la langue, les volumes et les
-[commandes](#commandes).
+[commandes](#commandes). En plein écran, l'écran garde sa résolution et
+l'image du jeu est agrandie du plus grand entier qui l'y fait tenir (×2 pour
+un jeu en 960×540 sur un écran de 1920×1080 ou de 3440×1440) : le jeu montre
+un peu plus autour, sans que les pixels rapetissent.
 
 **Défaite** : quand le joueur tombe à 0, le menu « Vous êtes tombé » s'ouvre
 une seconde plus tard (le temps de le voir tomber ; il ne bouge plus), et le

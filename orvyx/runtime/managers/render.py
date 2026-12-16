@@ -491,8 +491,8 @@ class RenderManager(Manager):
         if size == self._view_size:
             return
         self._view_size = size
-        if getattr(self.engine.window, "game_scale", 1) != 1:
-            self._camera.logical_size = size
+        scaled = getattr(self.engine.window, "game_scale", 1) != 1
+        self._camera.logical_size = size if scaled else None
         for drawables in list(self._owned.values()):
             for drawable in drawables:
                 if isinstance(drawable, Widget) and drawable.shape is not None:
