@@ -202,40 +202,64 @@ def person_sheet(style: dict) -> px.Canvas:
     return px.sheet([[person_frame(style, d, f) for f in range(4)] for d in DIRECTIONS])
 
 
-WOLF_W, WOLF_H = 32, 24
+WOLF_W, WOLF_H = 40, 30
 
 
 def wolf_frame(frame: int = 0, fur: str = "#8a8a98") -> px.Canvas:
-    """Un loup de profil, tourné vers la droite : ``frame`` 0 et 1, deux temps de la course."""
+    """Un loup de profil, tourné vers la droite : ``frame`` 0 et 1, deux temps
+    de la course (pattes allongées, puis rassemblées)."""
     r = px.ramp(fur, 6)
+    belly = px.ramp(px.mix(px.hex_rgb(fur), (235, 230, 220), 0.55), 4)
     c = px.Canvas(WOLF_W, WOLF_H)
-    # pattes (deux du fond, plus sombres, puis deux de devant)
-    gait = (0, 2) if frame == 0 else (2, -1)
-    for k, (x, far) in enumerate(((9, True), (21, True), (11, False), (23, False))):
-        dx = gait[k % 2] * (1 if far else -1)
-        for y in range(15, WOLF_H - 1):
-            c.ramp_pixel(x + dx, y, r, 0.2 if far else 0.45)
-            c.ramp_pixel(x + dx + 1, y, r, 0.15 if far else 0.35)
-        c.set(x + dx, WOLF_H - 1, r[0])
-        c.set(x + dx + 1, WOLF_H - 1, r[0])
-    # queue
-    for k in range(8):
-        y = 10 + round(math.sin(k / 3 + frame) * 1.5) - k // 3
-        c.ramp_pixel(6 - k // 2, y, r, 0.5)
-        c.ramp_pixel(6 - k // 2, y + 1, r, 0.3)
-    # corps, plus clair dessus, ventre clair
-    c.sphere(16, 12.5, 10.5, 5.5, r, bias=0.05)
-    for x in range(10, 23):
-        c.set(x, 17, r[4] if x % 3 else r[3])
-    # tête, museau, oreilles
-    c.sphere(25, 9, 5, 4.6, r, bias=0.1)
-    for x in range(27, 31):
-        c.ramp_pixel(x, 10, r, 0.6)
-        c.ramp_pixel(x, 11, r, 0.4)
-    c.set(30, 10, (40, 34, 40))
-    c.poly([(22, 6), (24, 0), (26, 6)], r[4])
-    c.poly([(25, 6), (27, 1), (28, 6)], r[3])
-    c.set(26, 8, (250, 210, 70))                          # œil
+    ground = WOLF_H - 1
+    bob = 1 if frame == 1 else 0
+
+    def leg(x0: float, y0: float, x1: float, far: bool) -> None:
+        """Une patte de l'épaule (x0, y0) au sol en x1, un peu coudée."""
+        level = 0.25 if far else 0.5
+        knee_x, knee_y = (x0 + x1) / 2 + (1 if far else -1), (y0 + ground) / 2 + 1
+        for (ax, ay), (bx, by) in (((x0, y0), (knee_x, knee_y)), ((knee_x, knee_y), (x1, ground))):
+            n = max(1, round(max(abs(bx - ax), abs(by - ay))))
+            for k in range(n + 1):
+                x = round(ax + (bx - ax) * k / n)
+                y = round(ay + (by - ay) * k / n)
+                c.ramp_pixel(x, y, r, level + 0.1)
+                c.ramp_pixel(x + 1, y, r, level - 0.1)
+        c.set(round(x1), ground, r[0])
+        c.set(round(x1) + 1, ground, r[0])
+
+    stride = (6, -5) if frame == 0 else (-2, 3)
+    # pattes du fond
+    leg(12, 17 + bob, 12 - stride[0], True)
+    leg(28, 16 + bob, 28 + stride[1], True)
+    # queue touffue, qui retombe
+    for k in range(10):
+        t = k / 9
+        x = 8 - k * 0.9
+        y = 11 + bob + t * t * 7 - (2 if frame == 1 else 0) * (1 - t)
+        rad = 2.6 - t * 1.0
+        c.sphere(x, y, rad, rad, r, bias=-0.05)
+    # corps : arrière-train, échine, poitrail plus haut
+    c.sphere(14, 14 + bob, 7.5, 5.5, r)
+    c.sphere(21, 13.5 + bob, 7.5, 5.8, r, bias=0.03)
+    c.sphere(27, 13 + bob, 5.5, 6.2, r, bias=0.06)
+    for x in range(11, 30):                                  # ventre clair
+        y = 18 + bob - (1 if x > 24 else 0)
+        if c.opaque(x, y):
+            c.set(x, y, belly[2] if x % 3 else belly[1])
+    # pattes de devant
+    leg(15, 17 + bob, 15 + stride[0] - 2, False)
+    leg(29, 17 + bob, 29 - stride[1], False)
+    # tête : crâne, museau allongé, oreilles pointues, œil jaune
+    hx, hy = 32, 9 + bob
+    c.sphere(hx, hy, 4.6, 4.2, r, bias=0.1)
+    c.poly([(hx + 2, hy - 1), (hx + 8, hy + 1), (hx + 8, hy + 3), (hx + 1, hy + 4)],
+           lambda x, y: r[3] if y <= hy + 1 else belly[2])
+    c.set(hx + 8, hy + 1, (34, 28, 36))                    # truffe
+    c.poly([(hx - 3, hy - 2), (hx - 2, hy - 8), (hx + 0.5, hy - 2.5)], r[3])
+    c.poly([(hx - 0.5, hy - 2.5), (hx + 1, hy - 8), (hx + 2.5, hy - 2)], r[4])
+    c.set(hx + 2, hy - 1, (250, 210, 70))
+    c.set(hx + 2, hy, (120, 80, 20))
     c.outline(0.8)
     return c
 

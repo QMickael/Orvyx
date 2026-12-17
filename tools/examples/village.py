@@ -85,6 +85,11 @@ WELL_GID = HOUSES_GID + 2
 FOREST_GID = WELL_GID + 1
 FOREST_IMAGE = "assets/tilemaps/foret.png"
 FOREST_H = 112
+#: Variantes du sol (herbe, puis chemin) : la répétition des tuiles ne se voit plus.
+VARIANTS_GID = FOREST_GID + 4
+VARIANTS_IMAGE = "assets/tilemaps/sol_variantes.png"
+#: Haut des cheminées, au-dessus du sol (pixels de l'image d'une maison).
+CHIMNEY_TOP = 106
 #: Couleurs des lumières et ambiance du soir (voir le composant Ambiance).
 WINDOW_LIGHT, LANTERN_LIGHT = "#ffb24a", "#ffc870"
 EVENING = {"ambient": "#b9a6b4", "glow": 0.45, "vignette": 0.5, "saturation": 1.12,
@@ -563,6 +568,7 @@ def write_images(root: Path) -> None:
     _title_background().save(root / TITLE_BACKGROUND)
     _title_logo().save(root / TITLE_LOGO)
     _forest_images().save(root / FOREST_IMAGE)
+    iso.variants_canvas().save(root / VARIANTS_IMAGE)
     well = px.Canvas(64, 64)
     _well(well)
     well.save(root / WELL_IMAGE)
@@ -645,6 +651,10 @@ def build_village() -> TilemapDocument:
     doc.layers = []
     ground = doc.add_tile_layer("Sol")
     for (i, j), gid in _ground().items():
+        roll = px.hash01(i, j, 31)
+        if gid in (iso.GRASS, iso.PATH) and roll < 0.7:
+            row = 0 if gid == iso.GRASS else iso.VARIANTS
+            gid = VARIANTS_GID + row + int(roll / 0.7 * iso.VARIANTS) % iso.VARIANTS
         ground.set(i + MARGIN, j + MARGIN, gid)
     hill = doc.add_tile_layer("Colline")
     hill.properties = [{"name": LEVEL_KEYS[0], "type": "int", "value": 1}]
@@ -669,6 +679,9 @@ def build_village() -> TilemapDocument:
                                image_height=FOREST_H))
     for local in (0, 1, 2):
         set_solidity(doc.tilesets[-1], local, iso.TRUNK)
+    doc.add_tileset(TilesetRef(first_gid=VARIANTS_GID, name="sol_variantes",
+                               image="../" + VARIANTS_IMAGE, tile_width=TW, tile_height=TH,
+                               image_width=TW * iso.VARIANTS, image_height=TH * 2))
     buildings = doc.add_object_layer("Bâtiments")
     for (i, j), kind in HOUSES:
         # Objet tuile : (x, y) est le coin avant de l'emprise (2 × 2 cases).
@@ -702,6 +715,11 @@ def build_village() -> TilemapDocument:
                                         (j + MARGIN + 1.5) * TH, 0, 0, properties={
                                             "lumiere": LANTERN_LIGHT, "rayon": 44,
                                             "scintillement": 0.35}))
+    for (i, j), _ in HOUSES:                                  # fumée des cheminées
+        events.add_object(TilemapObject(0, "Cheminée", "point", (i + MARGIN + 1.45) * TH,
+                                        (j + MARGIN + 0.45) * TH, 0, 0, properties={
+                                            "particules": "fumée", "hauteur": CHIMNEY_TOP,
+                                            "debit": 4}))
     events.add_object(TilemapObject(0, "Lanterne du puits", "point", *_center(WELL[0] + 0.5, WELL[1] + 0.5),
                                     0, 0, properties={"lumiere": LANTERN_LIGHT, "rayon": 52,
                                                       "intensite": 0.8, "scintillement": 0.3}))

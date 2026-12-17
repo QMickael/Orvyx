@@ -6,6 +6,8 @@ Les particules sont émises par :
   « tout l'écran ») : l'émetteur suit l'entité ;
 - un objet de carte (point ou zone) dont la propriété ``particules`` (ou
   ``particles``) nomme l'effet : une cheminée qui fume, une fontaine ;
+  ``hauteur`` (pixels) monte le point d'émission à l'écran (le haut d'une
+  cheminée, au-dessus de la maison posée sur la carte) ;
 - un script : :meth:`ParticleManager.emit` (émission continue) ou
   :meth:`ParticleManager.burst` (une gerbe, une fois).
 
@@ -183,18 +185,36 @@ class ParticleManager(Manager):
         if render is None:
             return
         used: dict[int, int] = {}
+        projection = render.projection
         for p in self.particles:
             pool = self._pools.setdefault(p.layer, [])
             i = used.get(p.layer, 0)
             used[p.layer] = i + 1
             size, color = p.size, p.color
+            x, y = p.x, p.y
+            if projection is not None and p.ox is not None:
+                # isométrique : le chemin parcouru est un déplacement à l'écran
+                sx, sy = projection.to_screen(p.ox, p.oy)
+                x, y = projection.to_map(sx + p.x - p.ox, sy + p.y - p.oy)
             if i < len(pool):
-                pool[i].place(p.x, p.y, size, color)
+                pool[i].place(x, y, size, color)
             else:
-                pool.append(render.add_dot(self, p.x, p.y, size, color, p.layer))
+                pool.append(render.add_dot(self, x, y, size, color, p.layer))
         for layer, pool in self._pools.items():
             for dot in pool[used.get(layer, 0):]:
                 dot.hide()
+
+    def _lifted(self, x: float, y: float, props: dict) -> tuple[float, float]:
+        """Point d'émission monté de ``hauteur`` pixels à l'écran (une cheminée
+        sur un toit) : en isométrique, reculer d'autant sur les deux axes de la
+        carte fait monter le point à l'écran sans le déplacer de côté."""
+        z = _height(props)
+        if not z:
+            return x, y
+        render = getattr(self.engine, "render", None)
+        if render is not None and render.projection is not None:
+            return x - z, y - z
+        return x, y - z
 
     def _on_removed(self, entity) -> None:
         """Les émetteurs d'une entité qui quitte le jeu s'arrêtent."""
@@ -228,10 +248,23 @@ class ParticleManager(Manager):
                     effect = next((props[k] for k in MAP_KEYS if props.get(k)), None)
                     if effect:
                         x, y = loaded.object_center(obj)
+                        x, y = self._lifted(x, y, props)
                         self.emit(str(effect), x, y,
                                   width=obj.width * sx, height=obj.height * sy,
                                   rate=float(props.get("debit", props.get("rate", 0)) or 0) or None)
 
+
+
+HEIGHT_KEYS = ("hauteur", "height_z", "z")
+
+
+def _height(props: dict) -> float:
+    for k in HEIGHT_KEYS:
+        try:
+            return float(props.get(k, 0) or 0)
+        except (TypeError, ValueError):
+            continue
+    return 0.0
 
 
 def _is_weather(effect) -> bool:

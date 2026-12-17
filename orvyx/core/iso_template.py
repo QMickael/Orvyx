@@ -128,9 +128,9 @@ def _detail(u: float, v: float, seed: int) -> tuple[float, float, float]:
     return (fu - fv) * scale, (fu + fv) * scale / 2, px.hash01(cu, cv, seed)
 
 
-def _grass(x: int, y: int, u: float, v: float, flowers: bool = True):
+def _grass(x: int, y: int, u: float, v: float, flowers: bool = True, variant: int = 0):
     level = 0.55 + (px.fbm(u * 8, v * 8, 2, seed=3, period=8) - 0.5) * 0.3
-    dx, dy, roll = _detail(u, v, 11)
+    dx, dy, roll = _detail(u, v, 11 + 97 * variant)
     if roll < 0.42 and -1.5 <= dx <= 1.5 and -2.5 <= dy <= 0.5:
         # touffe : trois brins, le milieu plus haut, clair sur sombre
         blade = {(-1, 0), (0, -1), (0, -2), (1, 0), (0, 0)}
@@ -143,9 +143,9 @@ def _grass(x: int, y: int, u: float, v: float, flowers: bool = True):
     return GRASS_RAMP[px.dither(level, x, y, len(GRASS_RAMP))]
 
 
-def _dirt(x: int, y: int, u: float, v: float):
+def _dirt(x: int, y: int, u: float, v: float, variant: int = 0):
     level = 0.5 + (px.fbm(u * 8, v * 8, 2, seed=7, period=8) - 0.5) * 0.28
-    dx, dy, roll = _detail(u, v, 23)
+    dx, dy, roll = _detail(u, v, 23 + 97 * variant)
     if roll < 0.3 and abs(dx) <= 1 and abs(dy) <= 0.6:          # caillou
         return PATH_RAMP[5] if dy < 0 else PATH_RAMP[2]
     if 0.3 <= roll < 0.42 and abs(dx) <= 0.6 and abs(dy) <= 0.6:
@@ -304,6 +304,26 @@ def stone_block(canvas: px.Canvas, point, z: float, moss: bool = True, seed: int
 
     canvas.iso_box(point, 0.04, 0.96, 0.04, 0.96, 0, z, STONE_RAMP,
                    top=top, left=face(0.6), right=face(0.4))
+
+
+#: Variantes des tuiles pleines d'herbe et de chemin (mêmes couleurs, détails ailleurs).
+VARIANTS = 4
+
+
+def variants_canvas() -> px.Canvas:
+    """Variantes des tuiles pleines : une ligne d'herbe, une ligne de chemin
+    (:data:`VARIANTS` chacune). Mêlées aux tuiles de base, elles cassent la
+    répétition ; leurs bords se raccordent à toutes les autres."""
+    canvas = px.Canvas(TILE_W * VARIANTS, TILE_H * 2)
+    for row, paint in enumerate((_grass, _dirt)):
+        for k in range(VARIANTS):
+            for ly in range(TILE_H):
+                for lx in range(TILE_W):
+                    if _in_diamond(lx, ly):
+                        u, v = px.iso_uv(lx, ly, TILE_W, TILE_H)
+                        canvas.set(k * TILE_W + lx, row * TILE_H + ly,
+                                   paint(lx, ly, u, v, variant=k + 1))
+    return canvas
 
 
 def decor_canvas() -> px.Canvas:

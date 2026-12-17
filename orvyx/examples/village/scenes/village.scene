@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "1aadce7e0aae40acb3d1c119f4ef2c6d",
+      "uid": "f838259ca3af4187ae0ff087c25f90eb",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "038eadc7631b400f973c5a9d2d6de802",
+      "uid": "b4fc58aa9ecf4e63bc49e50e4bb16a84",
       "name": "Ambiance",
       "visible": true,
       "locked": false,
@@ -65,7 +65,7 @@
       "children": []
     },
     {
-      "uid": "0ce6f77c1b1e4788a445a4938c715cf8",
+      "uid": "7a2adc52c80d45549ef59049c79f4cd8",
       "name": "Porte",
       "visible": true,
       "locked": false,
@@ -114,7 +114,7 @@
       "children": []
     },
     {
-      "uid": "95d2fff67ac84430be905f5c4038640d",
+      "uid": "ec3d6279fb8b4adeb7e411f8e3721988",
       "name": "Coffre de la colline",
       "visible": true,
       "locked": false,
@@ -169,7 +169,7 @@
       "children": []
     },
     {
-      "uid": "d54fa1ec4a29490987f62995b041346b",
+      "uid": "6e51de3e817b45e6a4ce8241cca24331",
       "name": "Ancienne",
       "visible": true,
       "locked": false,
@@ -235,7 +235,7 @@
       "children": []
     },
     {
-      "uid": "89020eb5f092493c9c24b464b89ea141",
+      "uid": "d8e5a2fcf36e4a5b9103e52cedd3f4eb",
       "name": "Loup",
       "visible": true,
       "locked": false,
@@ -348,7 +348,7 @@
       "children": []
     },
     {
-      "uid": "d896749a976843b09c0c5b3f08420ff6",
+      "uid": "fc0437c236964059b2b7e70566533e07",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -466,7 +466,7 @@
       ],
       "children": [
         {
-          "uid": "7b7942b4739740acb4783b458df924e8",
+          "uid": "c3202afba1ef48258b993deba41b3947",
           "name": "Camera",
           "visible": true,
           "locked": false,

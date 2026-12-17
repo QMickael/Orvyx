@@ -1651,6 +1651,12 @@ Un réglage qu'on ne touche pas garde la valeur de l'effet ; changer d'effet
 remet tous les réglages à ceux du nouvel effet. Les réglages de l'émetteur
 « Météo » d'une scène s'appliquent à sa neige ou à sa pluie.
 
+Sur une carte, un objet (point ou zone) avec la propriété `particules` émet
+aussi un effet (`debit` : particules par seconde) ; `hauteur` (pixels) monte
+le point d'émission à l'écran, au sommet d'une cheminée par exemple. En
+isométrique, les particules se déplacent à l'écran : la fumée monte droit, la
+neige tombe droit, quelle que soit l'orientation de la carte.
+
 ### Aperçu
 
 Le bouton **Aperçu…** du composant ouvre une fenêtre qui anime l'effet, avec
