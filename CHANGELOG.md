@@ -115,6 +115,15 @@ sur TestPyPI.
   particules réglables, météo, sons, langues du jeu.
 - Sauvegarde de partie, scripts Python rechargés à chaud, console de
   débogage, rendu et captures sans écran.
+- **Éclairage et effets d'écran** : composant Ambiance (lumière ambiante,
+  halo des lampes, vignettage, saturation, contraste, luminosité, teinte) et
+  composant Lumière (couleur, portée, vacillement), lampes posées sur la
+  carte (propriété `lumiere`), nuit qui tombe par script (`self.ambience`).
+- **Pixel art généré par le code** (`orvyx.core.pixelart`,
+  `orvyx.core.pixel_people`) : dégradés à teinte décalée, ombrage, tramage,
+  bruit, contours, volumes isométriques, police de titre, personnages
+  animés ; les images du modèle isométrique en sont refaites.
+- Nouveaux projets en rendu pixel art (`nearest`) par défaut.
 
 ### Éditeur
 
@@ -157,6 +166,9 @@ sur TestPyPI.
   **Les Remparts** (tower defense), **Grand Prix** (course), **Le Donjon**
   (vue de dessus) et **Le Village** (isométrique). Lanceur →
   **Exemples**, ou `orvyx example`.
+- **Le Village** redessiné : maisons à colombages, forêt en lisière,
+  personnages plus grands, soirée aux fenêtres éclairées, intérieur à la
+  chandelle, menu titre illustré.
 - Modèles de projet Platformer, Top-down, **Shoot'em up** et **Tower
   defense** jouables (`orvyx init --template shmup`, `--template
   tower-defense`).

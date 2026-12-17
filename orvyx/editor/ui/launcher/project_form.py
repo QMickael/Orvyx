@@ -258,8 +258,9 @@ class ProjectForm(QWidget):
 
         grid.addWidget(QLabel(translate("ProjectLauncher", "Render mode")), 2, 0)
         self.render_mode = QComboBox()
-        self.render_mode.addItem(translate("ProjectLauncher", "Smooth (linear)"), "linear")
+        # Les images des modèles sont du pixel art : net par défaut.
         self.render_mode.addItem(translate("ProjectLauncher", "Pixel art (nearest)"), "nearest")
+        self.render_mode.addItem(translate("ProjectLauncher", "Smooth (linear)"), "linear")
         grid.addWidget(self.render_mode, 2, 1)
 
         grid.setColumnStretch(1, 1)

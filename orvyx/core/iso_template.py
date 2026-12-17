@@ -29,10 +29,11 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from orvyx.core import pixel_people as people
+from orvyx.core import pixelart as px
 from orvyx.core.autotile import CORNER, WangColor, WangSet, corner_template, full_wangid
 from orvyx.core.isometric import ISOMETRIC
 from orvyx.core.levels import LEVEL_KEYS, STAIR_KEYS
-from orvyx.core.parallax import write_png
 from orvyx.core.solid_tiles import set_solidity
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilesetRef
@@ -104,23 +105,113 @@ def _coverage(mask: int, lx: float, y: float) -> float:
     return value + 0.07 * math.sin(2 * math.pi * u) * math.sin(4 * math.pi * v)
 
 
-def _ground(x: int, y: int) -> tuple[int, int, int, int]:
-    column, lx = divmod(x, TILE_W)
-    row, ly = divmod(y, TILE_H)
+#: Dégradés des terrains (du plus sombre au plus clair).
+GRASS_RAMP = px.ramp("#5c9e3c", 6)
+PATH_RAMP = px.ramp("#b48552", 6)
+SAND_RAMP = px.ramp("#dcc58a", 5)
+WATER_RAMP = px.ramp("#3a78c4", 6)
+#: Taille, dans une case, de la grille des touffes, cailloux et reflets.
+DETAIL_GRID = 6
+
+
+def _detail(u: float, v: float, seed: int) -> tuple[float, float, float]:
+    """Détail de la petite case de ``(u, v)`` : ``(dx, dy, tirage)``, décalage du
+    pixel au centre de la petite case (pixels de l'écran) et tirage de 0 à 1 ;
+    périodique d'une tuile à l'autre (les détails se raccordent)."""
+    gu, gv = u * DETAIL_GRID, v * DETAIL_GRID
+    cu, cv = math.floor(gu), math.floor(gv)
+    cu, cv = cu % DETAIL_GRID, cv % DETAIL_GRID
+    # le détail n'est pas au milieu de sa petite case : un peu de désordre
+    fu = gu - math.floor(gu) - 0.5 - (px.hash01(cu, cv, seed + 1) - 0.5) * 0.5
+    fv = gv - math.floor(gv) - 0.5 - (px.hash01(cu, cv, seed + 2) - 0.5) * 0.5
+    scale = TILE_W / 2 / DETAIL_GRID
+    return (fu - fv) * scale, (fu + fv) * scale / 2, px.hash01(cu, cv, seed)
+
+
+def _grass(x: int, y: int, u: float, v: float, flowers: bool = True):
+    level = 0.55 + (px.fbm(u * 8, v * 8, 2, seed=3, period=8) - 0.5) * 0.3
+    dx, dy, roll = _detail(u, v, 11)
+    if roll < 0.42 and -1.5 <= dx <= 1.5 and -2.5 <= dy <= 0.5:
+        # touffe : trois brins, le milieu plus haut, clair sur sombre
+        blade = {(-1, 0), (0, -1), (0, -2), (1, 0), (0, 0)}
+        if (round(dx), round(dy)) in blade:
+            return GRASS_RAMP[5 if dy < -0.5 else 4]
+        if round(dy) == 1 and abs(dx) <= 1.5:
+            return GRASS_RAMP[1]
+    if flowers and 0.95 < roll and abs(dx) < 0.8 and abs(dy) < 0.8:
+        return (240, 226, 120) if roll > 0.975 else (236, 140, 170)
+    return GRASS_RAMP[px.dither(level, x, y, len(GRASS_RAMP))]
+
+
+def _dirt(x: int, y: int, u: float, v: float):
+    level = 0.5 + (px.fbm(u * 8, v * 8, 2, seed=7, period=8) - 0.5) * 0.28
+    dx, dy, roll = _detail(u, v, 23)
+    if roll < 0.3 and abs(dx) <= 1 and abs(dy) <= 0.6:          # caillou
+        return PATH_RAMP[5] if dy < 0 else PATH_RAMP[2]
+    if 0.3 <= roll < 0.42 and abs(dx) <= 0.6 and abs(dy) <= 0.6:
+        return PATH_RAMP[1]
+    return PATH_RAMP[px.dither(level, x, y, len(PATH_RAMP))]
+
+
+def _sand(x: int, y: int, u: float, v: float):
+    level = 0.6 + (px.fbm(u * 4, v * 4, 2, seed=5, period=4) - 0.5) * 0.4
+    _, _, roll = _detail(u, v, 31)
+    if roll > 0.9 and px.hash01(x, y, 3) > 0.7:
+        return SAND_RAMP[1]
+    return SAND_RAMP[px.dither(level, x, y, len(SAND_RAMP))]
+
+
+def _water(x: int, y: int, u: float, v: float, depth: float = 1.0):
+    """Eau : plus claire au bord (``depth`` petit), vaguelettes claires."""
+    level = 0.5 + (px.fbm(u * 2, v * 2, 2, seed=9, period=2) - 0.5) * 0.3 + (1 - depth) * 0.3
+    dx, dy, roll = _detail(u, v, 41)
+    if roll < 0.35 and abs(dy) < 0.5 and -2.5 <= dx <= 2.5:      # reflet : un trait horizontal
+        return WATER_RAMP[5] if roll < 0.12 else WATER_RAMP[4]
+    return WATER_RAMP[px.dither(level, x, y, len(WATER_RAMP))]
+
+
+def _ground_pixel(tile: int, lx: int, ly: int):
+    """Couleur du pixel ``(lx, ly)`` de la tuile de sol ``tile`` (``None`` : hors du losange)."""
     if not _in_diamond(lx, ly):
-        return 0, 0, 0, 0
-    tile = row * GROUND_COLUMNS + column
+        return None
+    u, v = px.iso_uv(lx, ly, TILE_W, TILE_H)
     block = _block_mask(tile)
     if block is None:
-        kind = tile
-    else:
-        terrain, mask = block
-        f = _coverage(mask, lx, ly)
-        kind = terrain if f > 0.5 else SAND - 1 if terrain == WATER - 1 and f > 0.36 else GRASS - 1
-    light, dark = GROUND[kind]
-    edge = abs(lx + 0.5 - TILE_W / 2) / (TILE_W / 2) + abs(ly + 0.5 - TILE_H / 2) / (TILE_H / 2) > 0.9
-    speck = (lx * 7 + ly * 13) % 23 == 0
-    return (*(dark if edge or speck else light), 255)
+        return (_grass, _dirt, _sand, _water)[min(tile, 3)](lx, ly, u, v)
+    terrain, mask = block
+    f = _coverage(mask, lx, ly)
+    if terrain == PATH - 1:
+        if f > 0.56:
+            return _dirt(lx, ly, u, v)
+        if f > 0.5:                                        # bord du chemin, un peu creusé
+            return PATH_RAMP[1]
+        if f > 0.43:                                       # l'herbe qui le borde, ombrée
+            return GRASS_RAMP[1] if px.hash01(lx, ly, 2) > 0.8 else GRASS_RAMP[2]
+        return _grass(lx, ly, u, v)
+    # eau : sable, écume, eau claire puis profonde
+    if f > 0.5:
+        if f < 0.545:
+            return (232, 240, 244)                          # écume
+        return _water(lx, ly, u, v, depth=min(1.0, (f - 0.5) / 0.25))
+    if f > 0.36:
+        return _sand(lx, ly, u, v) if f < 0.47 else SAND_RAMP[1]
+    if f > 0.32:
+        return GRASS_RAMP[1]
+    return _grass(lx, ly, u, v)
+
+
+def ground_canvas() -> px.Canvas:
+    """Image des tuiles du sol (voir :data:`GROUND`, :data:`PATH_BLOCK`, :data:`WATER_BLOCK`)."""
+    rows = GROUND_COUNT // GROUND_COLUMNS
+    canvas = px.Canvas(TILE_W * GROUND_COLUMNS, TILE_H * rows)
+    for tile in range(GROUND_COUNT):
+        row, column = divmod(tile, GROUND_COLUMNS)
+        for ly in range(TILE_H):
+            for lx in range(TILE_W):
+                color = _ground_pixel(tile, lx, ly)
+                if color is not None:
+                    canvas.set(column * TILE_W + lx, row * TILE_H + ly, color)
+    return canvas
 
 
 def terrain_sets() -> list[WangSet]:
@@ -138,83 +229,142 @@ def terrain_sets() -> list[WangSet]:
     return sets
 
 
-def _decor(x: int, y: int) -> tuple[int, int, int, int]:
-    tile, lx = divmod(x, TILE_W)
-    if tile == 0:                                       # arbre
-        if (lx - 32) ** 2 / 26 ** 2 + (y - 34) ** 2 / 30 ** 2 <= 1:
-            shade = 0.8 if lx > 38 and y > 34 else 1.0
-            return round(46 * shade), round(124 * shade), round(52 * shade), 255
-        if 28 <= lx <= 36 and 56 <= y <= 82:
-            return 112, 74, 40, 255
-        return 0, 0, 0, 0
-    # bloc de pierre : un cube posé sur le losange du bas
-    top = DECOR_H - TILE_H - 32                         # dessus du cube
-    dx = abs(lx + 0.5 - 32) / 32
-    if y < top + 16 * dx or y > DECOR_H - 16 * dx or lx < 0 or lx >= TILE_W:
-        return 0, 0, 0, 0
-    if y < top + 32 - 16 * dx:                          # dessus
-        return 168, 168, 176, 255
-    return (128, 128, 138, 255) if lx < 32 else (104, 104, 114, 255)
+LEAF_RAMP = px.ramp("#3f8a3a", 6)
+BARK_RAMP = px.ramp("#7a5230", 5)
+STONE_RAMP = px.ramp("#8f8c96", 6)
+CLIFF_RAMP = px.ramp("#9a7350", 6)
 
 
-def _relief() -> list[list[tuple[int, int, int, int]]]:
-    """Image du relief (128 × 64) : un bloc d'estrade, puis un escalier qui
-    monte vers le ``x`` décroissant de la carte (le haut gauche de l'écran),
-    dessinés en boîtes, du fond vers l'avant."""
-    pixels = [[(0, 0, 0, 0)] * (2 * TILE_W) for _ in range(RELIEF_H)]
+def ground_shadow(canvas: px.Canvas, cx: float, cy: float, rx: float, ry: float,
+                  strength: float = 0.34) -> None:
+    """Ombre douce au pied d'un objet : une ellipse sombre et bleutée, plus dense au centre."""
+    for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1):
+        for x in range(math.floor(cx - rx), math.ceil(cx + rx) + 1):
+            d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
+            if d <= 1:
+                a = strength * (1.0 if d < 0.55 else 0.6)
+                canvas.set(x, y, (24, 30, 52, round(255 * a)))
 
-    def point(tile: int, u: float, v: float, z: float) -> tuple[float, float]:
-        return (tile * TILE_W + TILE_W / 2 + (u - v) * TILE_W / 2,
-                RELIEF_H - TILE_H + (u + v) * TILE_H / 2 - z)
 
-    def fill(polygon, color) -> None:
-        xs, ys = [p[0] for p in polygon], [p[1] for p in polygon]
-        for y in range(max(0, math.floor(min(ys))), min(RELIEF_H, math.ceil(max(ys)))):
-            for x in range(max(0, math.floor(min(xs))), min(2 * TILE_W, math.ceil(max(xs)))):
-                px, py, inside = x + 0.5, y + 0.5, False
-                for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
-                    if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
-                        inside = not inside
-                if inside:
-                    pixels[y][x] = (*color, 255)
+def tree(canvas: px.Canvas, cx: float, base: float, size: float = 1.0,
+         leaves: list | None = None, seed: int = 0) -> None:
+    """Un arbre feuillu : tronc ombré, houppier en grappes éclairées en haut à
+    gauche, avec un contour. ``base`` : pied du tronc ; ``size`` : échelle."""
+    leaves = leaves or LEAF_RAMP
+    layer = px.Canvas(canvas.w, canvas.h)
+    ground_shadow(canvas, cx + 4 * size, base - 1, 20 * size, 8 * size)
+    # tronc, un peu évasé en bas, racines
+    trunk_top = base - 30 * size
+    for y in range(math.floor(trunk_top), math.ceil(base)):
+        t = (y - trunk_top) / max(1, base - trunk_top)
+        half = (3.2 + 2.2 * t ** 3) * size
+        for x in range(math.floor(cx - half), math.ceil(cx + half)):
+            n = (x + 0.5 - cx) / half
+            level = px.lit(n, 0, math.sqrt(max(0.0, 1 - n * n)), 0.2)
+            if px.hash01(x, y // 3, seed + 5) > 0.82:
+                level -= 0.25                                   # écorce
+            layer.ramp_pixel(x, y, BARK_RAMP, level)
+    # houppier : grappes du fond (sombres) vers l'avant (claires)
+    top = base - 62 * size
+    clusters = [(-12, 14, 14, -0.18), (12, 12, 14, -0.15), (0, 2, 16, -0.05),
+                (-14, -2, 13, 0.0), (13, -3, 12, 0.0), (-5, 15, 13, 0.05),
+                (7, 17, 12, 0.02), (-2, -12, 12, 0.12), (0, 6, 14, 0.1)]
+    for dx, dy, r, bias in clusters:
+        jx = (px.hash01(dx, dy, seed) - 0.5) * 4
+        jy = (px.hash01(dy, dx, seed + 1) - 0.5) * 3
+        layer.sphere(cx + (dx + jx) * size, top + 22 * size + (dy + jy) * size,
+                     r * size, r * size * 0.9, leaves, bias=bias,
+                     texture=lambda x, y: px.fbm(x / 2.3, y / 2.3, 2, seed=seed + 3) * 2 - 1)
+    # quelques feuilles claires piquées sur le haut
+    for k in range(18):
+        x = round(cx + (px.hash01(k, 1, seed) - 0.5) * 34 * size)
+        y = round(top + 8 * size + px.hash01(k, 2, seed) * 22 * size)
+        if layer.opaque(x, y) and layer.opaque(x, y - 2):
+            layer.set(x, y, leaves[-1])
+    layer.outline(0.72)
+    canvas.paste(layer, 0, 0)
 
-    def box(tile, u0, u1, v0, v1, h, top, left, right) -> None:
-        fill([point(tile, u0, v1, 0), point(tile, u1, v1, 0), point(tile, u1, v1, h),
-              point(tile, u0, v1, h)], left)
-        fill([point(tile, u1, v0, 0), point(tile, u1, v1, 0), point(tile, u1, v1, h),
-              point(tile, u1, v0, h)], right)
-        fill([point(tile, u0, v0, h), point(tile, u1, v0, h), point(tile, u1, v1, h),
-              point(tile, u0, v1, h)], top)
 
-    box(0, 0, 1, 0, 1, TILE_H, GROUND[0][0], (150, 112, 72), (120, 88, 56))
+def stone_block(canvas: px.Canvas, point, z: float, moss: bool = True, seed: int = 0) -> None:
+    """Un bloc de pierre taillée (emprise d'une case, hauteur ``z``), un peu de mousse dessus."""
+    def face(level):
+        def paint(x, y):
+            joint = (y % 8 == 0) or ((x + (y // 8) * 6) % 13 == 0)
+            crack = px.hash01(x // 2, y // 2, seed) > 0.93
+            lv = level - (0.22 if joint else 0) - (0.12 if crack else 0)
+            lv += (px.fbm(x / 4, y / 4, 2, seed=seed) - 0.5) * 0.18
+            return STONE_RAMP[px.dither(lv, x, y, len(STONE_RAMP))]
+        return paint
+
+    def top(x, y):
+        lv = 0.9 + (px.fbm(x / 4, y / 4, 2, seed=seed + 2) - 0.5) * 0.2
+        if moss and px.fbm(x / 5, y / 4, 2, seed=seed + 9) > 0.55:
+            return LEAF_RAMP[3 if px.hash01(x, y, 1) > 0.3 else 4]
+        return STONE_RAMP[px.dither(lv, x, y, len(STONE_RAMP))]
+
+    canvas.iso_box(point, 0.04, 0.96, 0.04, 0.96, 0, z, STONE_RAMP,
+                   top=top, left=face(0.6), right=face(0.4))
+
+
+def decor_canvas() -> px.Canvas:
+    """Image du décor (128 × 96) : un arbre, un bloc de pierre."""
+    canvas = px.Canvas(TILE_W * 2, DECOR_H)
+    tree(canvas, 32, DECOR_H - TILE_H / 2 + 2, 1.0, seed=4)
+    block = px.Canvas(TILE_W, DECOR_H)
+    stone_block(block, px.iso_point(32, DECOR_H, 1, TILE_W, TILE_H), 32, seed=2)
+    block.outline(0.7)
+    canvas.paste(block, TILE_W, 0)
+    return canvas
+
+
+def relief_canvas() -> px.Canvas:
+    """Image du relief (128 × 64) : un bloc d'estrade (falaise de terre, herbe
+    dessus), puis un escalier de pierre qui monte vers le ``x`` décroissant de
+    la carte (le haut gauche de l'écran)."""
+    canvas = px.Canvas(TILE_W * 2, RELIEF_H)
+    point = px.iso_point(TILE_W / 2, RELIEF_H, 1, TILE_W, TILE_H)
+
+    def cliff(level):
+        def paint(x, y):
+            strata = math.sin(y * 0.9 + px.fbm(x / 6, y / 6, 2, seed=8) * 6) * 0.12
+            lv = level + strata + (px.fbm(x / 3, y / 3, 2, seed=4) - 0.5) * 0.2
+            if px.hash01(x // 2, y // 2, 12) > 0.94:
+                return STONE_RAMP[3]
+            return CLIFF_RAMP[px.dither(lv, x, y, len(CLIFF_RAMP))]
+        return paint
+
+    def grass_top(x, y):
+        u, v = px.iso_uv(x % TILE_W, y - (RELIEF_H - 2 * TILE_H), TILE_W, TILE_H)
+        return _grass(x, y, u, v, flowers=False)
+
+    canvas.iso_box(point, 0, 1, 0, 1, 0, TILE_H, CLIFF_RAMP,
+                   top=grass_top, left=cliff(0.6), right=cliff(0.4))
+    # rebord d'herbe qui déborde sur la falaise
+    for u in [k / 40 for k in range(41)]:
+        for (a, b) in ((u, 1.0), (1.0, u)):
+            x, y = point(a, b, TILE_H)
+            drop = 1 + round(px.hash01(round(x), 0, 6) * 2)
+            for d in range(drop):
+                canvas.set(round(x - 0.5), round(y - 0.5) + d, GRASS_RAMP[2 if d else 3])
     steps = 4
+    stairs = px.Canvas(TILE_W, RELIEF_H)
+    sp = px.iso_point(TILE_W / 2, RELIEF_H, 1, TILE_W, TILE_H)
     for k in range(steps):                               # la plus haute marche au fond
-        box(1, k / steps, (k + 1) / steps, 0, 1, TILE_H * (steps - k) / steps,
-            (176, 176, 184), (136, 136, 146), (112, 112, 122))
-    return pixels
-
-
-def _person(color: tuple[int, int, int]):
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        if (x - 8) ** 2 + (y - 6) ** 2 <= 30:          # tête
-            return 236, 196, 160, 255
-        if 3 <= x <= 12 and 11 <= y <= 25:              # corps
-            return (*color, 255)
-        if (4 <= x <= 6 or 9 <= x <= 11) and 26 <= y <= 29:
-            return 60, 50, 44, 255
-        return 0, 0, 0, 0
-    return pixel
+        stairs.iso_box(sp, k / steps, (k + 1) / steps, 0.02, 0.98, 0,
+                       TILE_H * (steps - k) / steps, STONE_RAMP,
+                       levels=(1.0, 0.6, 0.4))
+    stairs.outline(0.7)
+    canvas.paste(stairs, TILE_W, 0)
+    return canvas
 
 
 def write_images(root: Path) -> None:
     """Écrit les images des tuiles et des personnages dans le projet ``root``."""
-    write_png(root / GROUND_IMAGE, TILE_W * GROUND_COLUMNS,
-              TILE_H * GROUND_COUNT // GROUND_COLUMNS, _ground)
-    write_png(root / DECOR_IMAGE, TILE_W * 2, DECOR_H, _decor)
-    relief = _relief()
-    write_png(root / RELIEF_IMAGE, TILE_W * 2, RELIEF_H, lambda x, y: relief[y][x])
-    write_png(root / PLAYER_IMAGE, 16, 30, _person((60, 90, 200)))
-    write_png(root / NPC_IMAGE, 16, 30, _person((190, 80, 60)))
+    ground_canvas().save(root / GROUND_IMAGE)
+    decor_canvas().save(root / DECOR_IMAGE)
+    relief_canvas().save(root / RELIEF_IMAGE)
+    people.person_sheet(people.HERO).save(root / PLAYER_IMAGE)
+    people.person_sheet(people.VILLAGER).save(root / NPC_IMAGE)
 
 
 def ground_cells() -> dict[tuple[int, int], int]:
@@ -301,6 +451,9 @@ def build_scene(template: str, name: str, width: int, height: int) -> SceneDocum
         player = EntityData.create("Player", centre + TILE_H / 2, centre + TILE_H / 2)
         player.tags = ["player"]
         player.add_component("Sprite").props["asset"] = PLAYER_IMAGE
+        player.add_component("Animation").props.update(columns=4, rows=4, fps=8.0,
+                                                       directions="down,left,right,up",
+                                                       **people.CLIPS)
         player.add_component("RigidBody").props.update(is_static=False, gravity_scale=0.0,
                                                         friction=0.0)
         player.add_component("BoxCollider").props.update(width=10.0, height=10.0)
@@ -312,6 +465,8 @@ def build_scene(template: str, name: str, width: int, height: int) -> SceneDocum
         if template == "RPG":
             npc = EntityData.create("NPC_01", centre + 2.5 * TILE_H, centre - 1.5 * TILE_H)
             npc.add_component("Sprite").props["asset"] = NPC_IMAGE
+            npc.add_component("Animation").props.update(columns=4, rows=4, idle="0", walk="1,0,2,0",
+                                                        directions="down,left,right,up")
             npc.add_component("BoxCollider").props.update(width=10.0, height=10.0)
             doc.entities.append(npc)
     doc.mark_saved()

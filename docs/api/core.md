@@ -6,6 +6,8 @@
 ::: orvyx.core.tilemap
 ::: orvyx.core.isometric
 ::: orvyx.core.iso_template
+::: orvyx.core.pixelart
+::: orvyx.core.pixel_people
 ::: orvyx.core.solid_tiles
 ::: orvyx.core.tile_objects
 ::: orvyx.core.levels

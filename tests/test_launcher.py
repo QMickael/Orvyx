@@ -279,7 +279,8 @@ def test_cartes_des_modeles(app):
 def test_valeurs_du_formulaire(app, tmp_path):
     form = ProjectForm(app)
     _remplir(form, "  Jeu  ", tmp_path)
-    form.render_mode.setCurrentIndex(1)
+    assert form.render_mode.currentData() == "nearest"        # pixel art par défaut
+    form.render_mode.setCurrentIndex(form.render_mode.findData("linear"))
     form.fps_select.setCurrentIndex(2)
     for i in range(form.lang_list.count()):              # coche fr et de, décoche en
         item = form.lang_list.item(i)
@@ -287,7 +288,7 @@ def test_valeurs_du_formulaire(app, tmp_path):
         item.setCheckState(Qt.CheckState.Checked if code in ("fr", "de") else Qt.CheckState.Unchecked)
     v = form.values()
     assert (v["name"], v["title"], v["location"]) == ("Jeu", "Jeu", str(tmp_path))
-    assert (v["render_mode"], v["fps"]) == ("nearest", 120)
+    assert (v["render_mode"], v["fps"]) == ("linear", 120)
     assert (v["languages"], v["default_lang"]) == (["fr", "de"], "fr")
     assert "Jeu" in form.target_label.text()
 

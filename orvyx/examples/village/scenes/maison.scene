@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "cebf9d9780ad4c1ba5bc14eb3ea311f4",
+      "uid": "ef15ed8878bf47dcbbcee49c756557eb",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,39 @@
       "children": []
     },
     {
-      "uid": "119d2c99ca6240999f4e197e53952f32",
+      "uid": "fae70de82455404cadbacf9b879d5e67",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#8c7a74",
+            "glow": 0.35,
+            "vignette": 0.6,
+            "saturation": 1.08,
+            "contrast": 1.05,
+            "brightness": 1.0,
+            "tint": "#fff0e0"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f5e889bcb83541e8958e9c1af64dc609",
       "name": "Coffre de l'Ancienne",
       "visible": true,
       "locked": false,
@@ -88,7 +120,7 @@
       "children": []
     },
     {
-      "uid": "cfd829d39d644691b91880e3d6e831a7",
+      "uid": "61ca2cebdb6c4114b8ad9e7d3a0a8b04",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -102,8 +134,8 @@
             "x": 304.0,
             "y": 304.0,
             "rotation": 0.0,
-            "scale_x": 1.5,
-            "scale_y": 1.5
+            "scale_x": 1.0,
+            "scale_y": 1.0
           }
         },
         {
@@ -164,7 +196,12 @@
             "jump_height": 72.0,
             "air_jumps": 0,
             "stomp": 1,
-            "guard": false
+            "guard": false,
+            "on_screen": false,
+            "steering": "free",
+            "acceleration": 160.0,
+            "turn_speed": 180.0,
+            "grip": 0.85
           }
         },
         {
@@ -177,7 +214,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -200,7 +238,7 @@
       ],
       "children": [
         {
-          "uid": "f8c2d9a0b06c45d1aca053a60236c54d",
+          "uid": "9d3341903dab4d109107befd89457f99",
           "name": "Camera",
           "visible": true,
           "locked": false,
@@ -221,11 +259,18 @@
               "props": {
                 "zoom": 2.0,
                 "is_main": true,
-                "bg_color": "#2a3a2a",
+                "bg_color": "#1c2a22",
                 "smoothing": 0.12,
                 "dead_zone_width": 0.0,
                 "dead_zone_height": 0.0,
-                "hit_shake": 3.0
+                "hit_shake": 3.0,
+                "scroll_x": 0.0,
+                "scroll_y": 0.0,
+                "on_scroll_end": [],
+                "free": false,
+                "pan_speed": 480.0,
+                "minimap": false,
+                "fog": false
               }
             }
           ],

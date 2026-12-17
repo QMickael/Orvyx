@@ -458,6 +458,55 @@
           "height": 0,
           "rotation": 0.0,
           "visible": true
+        },
+        {
+          "id": 3,
+          "name": "Chandelle",
+          "type": "point",
+          "x": 192.0,
+          "y": 96.0,
+          "width": 0,
+          "height": 0,
+          "rotation": 0.0,
+          "visible": true,
+          "properties": {
+            "lumiere": "#ffa850",
+            "rayon": 64,
+            "intensite": 0.75,
+            "scintillement": 0.5
+          }
+        },
+        {
+          "id": 4,
+          "name": "Fenêtre",
+          "type": "point",
+          "x": 288.0,
+          "y": 48.0,
+          "width": 0,
+          "height": 0,
+          "rotation": 0.0,
+          "visible": true,
+          "properties": {
+            "lumiere": "#9fb4ff",
+            "rayon": 90,
+            "intensite": 0.55
+          }
+        },
+        {
+          "id": 5,
+          "name": "Fenêtre",
+          "type": "point",
+          "x": 480.0,
+          "y": 48.0,
+          "width": 0,
+          "height": 0,
+          "rotation": 0.0,
+          "visible": true,
+          "properties": {
+            "lumiere": "#9fb4ff",
+            "rayon": 70,
+            "intensite": 0.45
+          }
         }
       ],
       "properties": {}
