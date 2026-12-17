@@ -1695,6 +1695,44 @@ disparaître l'une pendant que l'autre arrive. Pour qu'une météo dure d'une
 scène à l'autre, un script peut la noter dans `self.game` et la remettre dans
 son `start()`.
 
+## Éclairage et effets d'écran
+
+Une scène peut avoir son **ambiance** : une entité avec un composant
+**Ambiance** règle la lumière et l'aspect de toute l'image.
+
+| Réglage | Effet |
+|---|---|
+| Lumière ambiante | là où aucune lampe n'éclaire : blanc pour le plein jour, bleu sombre pour la nuit, orangé pour le crépuscule |
+| Halo des lampes | lueur que les lampes ajoutent aux couleurs qu'elles éclairent (0 : aucune) |
+| Vignettage | bords de l'écran assombris en douceur, de 0 à 1 |
+| Saturation | 0 : noir et blanc, 1 : normal, plus : couleurs plus vives |
+| Contraste, Luminosité | 1 : normal |
+| Teinte | couleur multipliée à toute l'image (blanc : aucune) |
+
+Les **lampes** éclairent la scène assombrie :
+
+- une entité avec un composant **Lumière** (couleur, portée en pixels,
+  intensité, vacillement pour une flamme, décalage) : la lampe la suit, une
+  torche portée par le héros par exemple ;
+- un objet de carte (point ou zone) avec la propriété `lumiere` :
+
+    | Propriété | Valeur |
+    |---|---|
+    | `lumiere` | une couleur (`#ffb860`) ou `oui` pour une lumière chaude |
+    | `rayon` | portée, en pixels de la carte (par défaut : la taille de l'objet, 64 au moins) |
+    | `intensite` | 1 par défaut, jusqu'à 3 |
+    | `scintillement` | 0 (fixe) à 1 (flamme très vive) |
+
+L'interface (barres de vie, menus, dialogues) n'est pas assombrie. Une scène
+sans ambiance ni lampe est dessinée telle quelle, sans coût supplémentaire.
+
+Un **script** change l'ambiance, d'un coup ou peu à peu :
+
+```python
+self.ambience({"ambient": "#202848", "vignette": 0.5}, fade=5)   # la nuit tombe en 5 s
+self.ambience(None)                                              # retour à celle de la scène
+```
+
 ## Actions sans script
 
 Les zones de carte, les [dialogues](#choix-conditions-et-actions) (et bientôt

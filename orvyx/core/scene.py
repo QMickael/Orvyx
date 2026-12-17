@@ -252,6 +252,41 @@ ComponentData.register_builtin("Parallax", [
      "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.1},
 ])
 
+# Éclairage (LightingManager) : une lampe qui suit l'entité (torche, fenêtre, feu).
+ComponentData.register_builtin("Light", [
+    {"key": "color", "label": QT_TRANSLATE_NOOP("Components", "Color"), "type": "color",
+     "default": "#ffc878"},
+    {"key": "radius", "label": QT_TRANSLATE_NOOP("Components", "Radius (px)"), "type": "float",
+     "default": 96.0, "min": 1.0, "step": 8.0},
+    {"key": "intensity", "label": QT_TRANSLATE_NOOP("Components", "Intensity"), "type": "float",
+     "default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05},
+    {"key": "flicker", "label": QT_TRANSLATE_NOOP("Components", "Flicker (flame)"), "type": "float",
+     "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "offset_x", "label": QT_TRANSLATE_NOOP("Components", "Offset X"), "type": "float",
+     "default": 0.0, "step": 1.0},
+    {"key": "offset_y", "label": QT_TRANSLATE_NOOP("Components", "Offset Y"), "type": "float",
+     "default": 0.0, "step": 1.0},
+])
+
+# Ambiance de la scène (LightingManager) : lumière ambiante (la nuit), halo des
+# lampes, étalonnage et vignettage de l'image.
+ComponentData.register_builtin("Ambience", [
+    {"key": "ambient", "label": QT_TRANSLATE_NOOP("Components", "Ambient light (white: daylight)"),
+     "type": "color", "default": "#ffffff"},
+    {"key": "glow", "label": QT_TRANSLATE_NOOP("Components", "Lamp glow"), "type": "float",
+     "default": 0.35, "min": 0.0, "max": 3.0, "step": 0.05},
+    {"key": "vignette", "label": QT_TRANSLATE_NOOP("Components", "Vignette"), "type": "float",
+     "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "saturation", "label": QT_TRANSLATE_NOOP("Components", "Saturation"), "type": "float",
+     "default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05},
+    {"key": "contrast", "label": QT_TRANSLATE_NOOP("Components", "Contrast"), "type": "float",
+     "default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05},
+    {"key": "brightness", "label": QT_TRANSLATE_NOOP("Components", "Brightness"), "type": "float",
+     "default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05},
+    {"key": "tint", "label": QT_TRANSLATE_NOOP("Components", "Tint"), "type": "color",
+     "default": "#ffffff"},
+])
+
 ComponentData.register_builtin("Script", [
     {"key": "path",      "label": QT_TRANSLATE_NOOP("Components", "Script path"),      "type": "asset", "default": "",
      "accept": "*.py"},
@@ -995,6 +1030,8 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "ParticleEmitter": QT_TRANSLATE_NOOP("Components", "Particle Emitter"),
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
     "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
+    "Light":           QT_TRANSLATE_NOOP("Components", "Light"),
+    "Ambience":        QT_TRANSLATE_NOOP("Components", "Ambience"),
     "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
     "Pickup":          QT_TRANSLATE_NOOP("Components", "Pickup"),
     "Wave":            QT_TRANSLATE_NOOP("Components", "Enemy wave"),
@@ -1037,6 +1074,8 @@ ADDABLE_COMPONENTS: list[str] = [
     "ParticleEmitter",
     "Brain",
     "Parallax",
+    "Light",
+    "Ambience",
     "Mover",
     "Pickup",
     "Wave",
