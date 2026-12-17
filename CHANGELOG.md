@@ -133,6 +133,10 @@ sur TestPyPI.
 - Particules : `hauteur` d'un émetteur de carte (le haut d'une cheminée) ;
   en isométrique, la fumée monte droit à l'écran.
 - La minicarte se cache sous les écrans opaques (menu titre).
+- Isométrique : réglage **Pieds au-dessus du bas de l'image** du Sprite
+  (`foot`) pour poser un bâtiment sur le centre de son emprise au sol (jeu,
+  fantôme de construction et ScenEd) ; barres de vie de la stratégie
+  au-dessus des images, et non plus sur les coins du losange.
 - Nouveaux projets en rendu pixel art (`nearest`) par défaut.
 
 ### Éditeur

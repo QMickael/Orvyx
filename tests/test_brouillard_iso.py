@@ -93,3 +93,31 @@ def test_le_brouillard_suit_les_unites(tmp_path):
     for _ in range(60 * 8):
         engine.update(1 / 60)
     assert engine.fog.state_at(520, 520) == brouillard.EXPLORED and not engine.fog.shown(lui)
+
+
+def test_les_pieds_d_un_batiment_au_centre_de_son_emprise(tmp_path):
+    """Réglage « pieds » du Sprite : l'image descend d'autant, la position (le
+    centre de l'emprise) reste où elle est."""
+    sol = unite("Au sol", 200, 200, attaque=False)
+    haut = unite("Pieds", 200, 200, attaque=False)
+    haut.get_component("Sprite").props["foot"] = 6.0
+    engine = projet(tmp_path, [sol, haut])
+    a, b = (engine.entities.find(e.uid).drawable for e in _e(engine, "Au sol", "Pieds"))
+    (xa, ya), (xb, yb) = a.screen_position(), b.screen_position()
+    assert xa == xb and yb == pytest.approx(ya + 6.0)
+    assert (b.x, b.y) == (200, 200)
+
+
+def test_la_barre_de_vie_au_dessus_de_l_image(tmp_path):
+    """En isométrique, la barre de vie est centrée au-dessus de l'image posée
+    sur ses pieds, pas sur les coins du losange de l'emprise."""
+    moi = unite("Moi", 300, 300, attaque=False)
+    engine = projet(tmp_path, [moi])
+    moi = _e(engine, "Moi")
+    engine.units.select([moi])
+    engine.update(1 / 60)
+    fond = engine.units._bars[moi.uid][0]
+    x, pieds = engine.camera.world_to_screen(moi.x, moi.y)
+    hauteur = 12 * engine.camera.zoom                       # l'image fait 8 × 12
+    assert fond.x + fond.width / 2 == pytest.approx(x)
+    assert fond.y < pieds - hauteur + 1

@@ -61,6 +61,8 @@ class Drawable:
             déjà à l'écran, comme les tuiles d'une carte isométrique).
         lift: pixels du monde affiché dont l'image est montée (un personnage
             sur une estrade, voir :mod:`orvyx.core.levels`).
+        foot: en isométrique, hauteur des pieds (la position) au-dessus du bas
+            de l'image, en pixels du monde affiché (réglage ``foot`` du Sprite).
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
     """
 
@@ -83,12 +85,19 @@ class Drawable:
         self.color = (255, 255, 255)
         self.visible = True
         self.lift = 0.0
+        self.foot = 0.0
         self.sprite = render._create_sprite(self)
 
     def move(self, x: float, y: float) -> None:
         """Place l'image en ``(x, y)`` (coordonnées du monde)."""
         self.x, self.y = float(x), float(y)
         self._sync_position()
+
+    def set_foot(self, foot: float) -> None:
+        """En isométrique, met les pieds ``foot`` pixels au-dessus du bas de l'image."""
+        if float(foot) != self.foot:
+            self.foot = float(foot)
+            self._sync_position()
 
     def set_lift(self, lift: float) -> None:
         """Monte l'image de ``lift`` pixels à l'écran, sans changer sa position."""
@@ -156,7 +165,7 @@ class Drawable:
         sx, sy = projection.to_screen(self.x, self.y)
         if self.anchor == ANCHOR_CENTER:
             sy -= self.height / 2
-        return sx, sy - self.lift
+        return sx, sy - self.lift + self.foot
 
     # --- interne ----------------------------------------------------------
 

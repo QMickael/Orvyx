@@ -86,7 +86,36 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable
         return None
     drawable.set_style(opacity=float(props.get("opacity", 1.0)), rotation=rotation,
                        color=parse_color(str(props.get("tint", "")), "#ffffff"))
+    drawable.set_foot(sprite_foot(entity) * abs(sy))
     return drawable
+
+
+def image_height(engine: Engine, entity: EntityData) -> float | None:
+    """Hauteur affichée (pixels du monde) de l'image de ``entity`` : son
+    Sprite ou une image de la planche de son Animation ; ``None`` sans image."""
+    _, sy, _ = transform(entity)
+    resources = engine.resources
+    animation = entity.get_component("Animation")
+    if animation is not None and animation.props.get("sheet"):
+        data = resources.image(resources.resolve(str(animation.props["sheet"])))
+        if data is not None:
+            return data.height / max(1, int(animation.props.get("rows", 1))) * abs(sy)
+    sprite = entity.get_component("Sprite")
+    if sprite is not None and sprite.props.get("asset"):
+        data = resources.image(resources.resolve(str(sprite.props["asset"])))
+        if data is not None:
+            return data.height * abs(sy)
+    return None
+
+
+def sprite_foot(entity: EntityData) -> float:
+    """Hauteur des pieds au-dessus du bas de l'image (réglage ``foot`` du
+    Sprite, en isométrique), en pixels de l'image."""
+    component = entity.get_component("Sprite")
+    try:
+        return max(0.0, float(component.props.get("foot", 0.0))) if component is not None else 0.0
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def sprite_tint(entity: EntityData) -> tuple[int, int, int]:

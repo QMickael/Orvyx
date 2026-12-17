@@ -162,6 +162,10 @@ ComponentData.register_builtin("Sprite", [
     # Au sol : dessinée sous les personnages, sans tri par profondeur (dalle, tapis).
     {"key": "ground",  "label": QT_TRANSLATE_NOOP("Components", "On the ground (under characters)"),
      "type": "bool", "default": False},
+    # Isométrique : les pieds (la position) sont à cette hauteur au-dessus du bas
+    # de l'image, au centre de l'emprise au sol d'un bâtiment par exemple.
+    {"key": "foot",    "label": QT_TRANSLATE_NOOP("Components", "Feet above the image bottom (isometric, px)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 1.0},
 ])
 
 ComponentData.register_builtin("RigidBody", [

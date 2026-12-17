@@ -598,7 +598,8 @@ class SceneCanvasWidget(QWidget):
         else:
             r = ENTITY_RADIUS * self._zoom
             return QRectF(feet.x() - r, feet.y() - r, 2 * r, 2 * r)
-        return QRectF(feet.x() - w / 2, feet.y() - h, w, h)
+        bottom = feet.y() + self._foot(entity, img) * self._zoom
+        return QRectF(feet.x() - w / 2, bottom - h, w, h)
 
     def _map_display_rect(self, entity: EntityData) -> QRectF | None:
         """Rectangle affiché de la carte que porte ``entity`` (scène isométrique)."""
@@ -1419,6 +1420,18 @@ class SceneCanvasWidget(QWidget):
         sy = float(t.props.get("scale_y", 1.0)) if t else 1.0
         return img.width() * sx, img.height() * sy
 
+    def _foot(self, entity: EntityData, img: QImage | None) -> float:
+        """Hauteur des pieds au-dessus du bas de l'image (réglage ``foot`` du
+        Sprite), en pixels du monde ; 0 sans image."""
+        sprite = entity.get_component("Sprite")
+        if img is None or sprite is None:
+            return 0.0
+        try:
+            foot = max(0.0, float(sprite.props.get("foot", 0.0) or 0.0))
+        except (TypeError, ValueError):
+            return 0.0
+        return foot * abs(self._sprite_size(entity, img)[1]) / max(1, img.height())
+
     def _draw_sprite_image(self, painter: QPainter, entity: EntityData, img: QImage,
                            sx: float, sy: float, alpha: int) -> None:
         w, h = self._sprite_size(entity, img)
@@ -1428,7 +1441,8 @@ class SceneCanvasWidget(QWidget):
         painter.save()
         painter.setOpacity(opacity * alpha / 255)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, False)   # pixel art net
-        top = sy - h if self._iso is not None else sy - h / 2    # isométrique : sur ses pieds
+        # Isométrique : sur ses pieds, à la hauteur « foot » au-dessus du bas de l'image.
+        top = sy - h + self._foot(entity, img) * self._zoom if self._iso is not None else sy - h / 2
         painter.drawImage(QRectF(sx - w / 2, top, w, h), img)
         painter.restore()
 

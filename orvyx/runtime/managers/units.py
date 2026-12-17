@@ -54,7 +54,7 @@ from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.effects import speed_factor
 from orvyx.runtime.managers.entities import facing
 from orvyx.runtime.managers.health import Box, attack_box, collider_box
-from orvyx.runtime.sprites import SPRITE_LAYER_BASE
+from orvyx.runtime.sprites import SPRITE_LAYER_BASE, image_height, sprite_foot, transform
 from orvyx.runtime.tree import translate
 
 Point = tuple[float, float]
@@ -875,9 +875,12 @@ class UnitManager(Manager):
                 box = body_box(entity)
                 if not camera.on_screen(entity.x, entity.y, 16.0):
                     continue
-                left, top = camera.world_to_screen(box.x0, box.y0)
-                right, _ = camera.world_to_screen(box.x1, box.y0)
-                width = max(8.0, right - left)
+                if camera.projection is not None:        # isométrique : au-dessus de l'image
+                    left, top, width = self._iso_bar(camera, entity, box)
+                else:
+                    left, top = camera.world_to_screen(box.x0, box.y0)
+                    right, _ = camera.world_to_screen(box.x1, box.y0)
+                    width = max(8.0, right - left)
                 bars = self._bars.get(entity.uid)
                 if bars is None:
                     bars = self._bars[entity.uid] = (
@@ -893,6 +896,19 @@ class UnitManager(Manager):
             if uid not in shown:
                 for bar in bars:
                     bar.set(visible=False)
+
+    def _iso_bar(self, camera, entity: EntityData, box) -> tuple[float, float, float]:
+        """Barre de vie en isométrique : ``(gauche, haut, largeur)`` à l'écran,
+        centrée au-dessus de l'image (posée sur ses pieds), de la largeur de
+        l'emprise au sol (60 %)."""
+        left, _ = camera.world_to_screen(box.x0, box.y1)     # sommets gauche et droit
+        right, _ = camera.world_to_screen(box.x1, box.y0)    # du losange de l'emprise
+        width = max(12.0, (right - left) * 0.6)
+        height = image_height(self.engine, entity)
+        lift = (height - sprite_foot(entity) * abs(transform(entity)[1])
+                if height is not None else 2 * size_of(entity))
+        x, top = camera.world_to_screen(entity.x, entity.y, lift=lift)
+        return x - width / 2, top - 2, width
 
     def _draw_frame(self, render) -> None:
         """Rectangle de sélection en cours de tracé."""

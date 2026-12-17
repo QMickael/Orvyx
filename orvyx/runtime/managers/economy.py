@@ -894,6 +894,10 @@ class EconomyManager(Manager):
                                            anchor="center", layer=10_000_000,
                                            opacity=GHOST_OPACITY)
             self._ghost_ok = not ok
+            try:
+                self._ghost.set_foot(float(sprite.get("foot", 0.0) or 0.0))
+            except (TypeError, ValueError):
+                pass
         self._ghost.move(x, y)
         if ok != self._ghost_ok:
             self._ghost_ok = ok

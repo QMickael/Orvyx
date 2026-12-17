@@ -1178,7 +1178,12 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   redescendant. La propriété de calque `trier` (booléen) change ce choix.
 - **Entités** : une entité a ses **pieds** sur sa position (le bas de son
   image), et c'est leur profondeur qui compte pour le tri. Son collider est
-  une boîte de l'espace de la carte autour des pieds.
+  une boîte de l'espace de la carte autour des pieds. Le réglage **Pieds
+  au-dessus du bas de l'image** du Sprite (`foot`, en pixels de l'image)
+  remonte ce point dans l'image : pour un bâtiment dessiné sur son emprise
+  au sol, c'est la distance du coin bas du losange à son centre (la moitié
+  de la hauteur du losange), et la position de l'entité est alors le centre
+  de l'emprise. ScenEd montre l'image à la même place.
 - **Joueur** : il va en huit directions à l'écran : la flèche droite le mène à
   droite de l'écran (en diagonale dans la carte), à sa vitesse. Avec
   **Suivre les axes isométriques** (composant Contrôle du joueur), droite et
