@@ -202,6 +202,234 @@ def person_sheet(style: dict) -> px.Canvas:
     return px.sheet([[person_frame(style, d, f) for f in range(4)] for d in DIRECTIONS])
 
 
+# ── Petits personnages (16 × 16, vue de dessus) ──────────────────────────────
+
+SMALL = 16
+SKELETON = {"skin": "#e8e2cc", "hair": "#d8d2bc", "tunic": "#6e647e", "belt": "#4a404e",
+            "legs": "#d8d2bc", "boots": "#a8a290", "blade": "#b8bcc8", "style": "skull"}
+
+
+def small_frame(style: dict, direction: str = "down", frame: int = 0) -> px.Canvas:
+    """Petit personnage de 16 × 16 (tête ronde, corps trapu), même planche que
+    :func:`person_frame` : ``frame`` 0 immobile, 1 et 2 les pas, 3 le coup."""
+    r = _ramps(style)
+    c = px.Canvas(SMALL, SMALL)
+    flip = direction == "right"
+    if flip:
+        direction = "left"
+    side = direction == "left"
+    step = {1: 1, 2: -1}.get(frame, 0)
+    skull = style.get("style") == "skull"
+    # jambes
+    for k, x in enumerate((6, 9) if not side else (7, 8)):
+        lift = max(0, step if k == 0 else -step)
+        dx = (step if k == 0 else -step) if side else 0
+        for y in range(12, 16 - lift):
+            ramp = r["boots"] if y >= 14 - lift else r["legs"]
+            c.ramp_pixel(x + dx, y, ramp, 0.6 - (0.25 if side and k == 1 else 0))
+    # bras du fond (profil)
+    if side:
+        c.ramp_pixel(9 - step, 9, r["tunic"], 0.2)
+        c.ramp_pixel(9 - step, 10, r["skin"], 0.3)
+    # corps
+    for y in range(8, 13):
+        half = 3.0 if not side else 2.4
+        cx = 8 if not side else 8.2
+        for x in range(math.floor(cx - half), math.ceil(cx + half)):
+            n = (x + 0.5 - cx) / half
+            level = px.lit(n, 0.2, math.sqrt(max(0.0, 1 - n * n)), 0.25)
+            ramp = r["belt"] if y == 11 else r["tunic"]
+            c.ramp_pixel(x, y, ramp, level)
+            if skull and y in (9, 10) and x % 2 == 0 and not side and direction == "down":
+                c.ramp_pixel(x, y, r["skin"], level)          # côtes
+    if style.get("cape") and direction == "up":
+        for y in range(8, 13):
+            for x in range(5, 11):
+                c.ramp_pixel(x, y, r["cape"], 0.55 - abs(x - 7.5) * 0.08)
+    # bras
+    if not side:
+        for k, x in enumerate((4, 11)):
+            swing = step if k == 0 else -step
+            for y in range(8 + swing, 11 + swing):
+                c.ramp_pixel(x, y, r["tunic"], 0.65 if k == 0 else 0.35)
+            c.ramp_pixel(x, 11 + swing, r["skin"], 0.6)
+    else:
+        c.ramp_pixel(6 + step, 9, r["tunic"], 0.7)
+        c.ramp_pixel(6 + step, 10, r["skin"], 0.7)
+    # tête
+    hx, hy = 8.0, 4.6
+    c.sphere(hx, hy, 4.3, 4.1, r["skin"], bias=0.05)
+    hair = r["hair"]
+    if not skull:
+        for y in range(0, 9):
+            for x in range(3, 13):
+                dx, dy = (x + 0.5 - hx) / 4.6, (y + 0.5 - hy) / 4.4
+                d = dx * dx + dy * dy
+                if d > 1:
+                    continue
+                if direction == "up":
+                    cover = dy < 0.7
+                elif side:
+                    cover = dy < -0.25 or (dx > 0.25 and dy < 0.5)
+                else:
+                    cover = dy < -0.2 or (abs(dx) > 0.78 and dy < 0.4)
+                if cover:
+                    c.ramp_pixel(x, y, hair, px.lit(dx, dy, math.sqrt(max(0.0, 1 - d)), 0.25))
+    eye = (34, 26, 40) if not skull else (20, 14, 24)
+    if direction == "down":
+        for ex in (6, 9):
+            c.set(ex, 5, eye)
+            if skull:
+                c.set(ex, 4, eye)
+                c.set(ex + 1, 5, eye)
+        if skull:
+            c.set(8, 7, eye)
+    elif side:
+        c.set(5, 5, eye)
+        if skull:
+            c.set(5, 4, eye)
+            c.set(6, 5, eye)
+    # épée
+    if frame == 3 and r.get("blade"):
+        blade, hilt = r["blade"], r["belt"]
+        if direction == "down":
+            for y in range(11, 16):
+                c.ramp_pixel(12, y, blade, 0.9)
+            c.set(11, 10, hilt[2])
+            c.set(12, 10, hilt[2])
+            c.set(13, 10, hilt[2])
+        elif direction == "up":
+            for y in range(0, 7):
+                c.ramp_pixel(3, y, blade, 0.9)
+            for x in (2, 3, 4):
+                c.set(x, 7, hilt[2])
+        else:
+            for x in range(0, 5):
+                c.ramp_pixel(x, 10, blade, 0.95)
+            for y in (9, 10, 11):
+                c.set(5, y, hilt[2])
+    c.outline(0.78)
+    return c.mirrored() if flip else c
+
+
+def small_sheet(style: dict) -> px.Canvas:
+    """Planche 4 × 4 de petits personnages (lignes bas, gauche, droite, haut)."""
+    return px.sheet([[small_frame(style, d, f) for f in range(4)] for d in DIRECTIONS])
+
+
+# ── Combattants de profil (beat'em up) ───────────────────────────────────────
+
+#: Images d'une planche de combattant : repos, marche ×2, coup ×2, pied, garde, sonné.
+FIGHTER_FRAMES = 8
+FIGHTER_CLIPS = {"idle": "0", "walk": "1,0,2,0", "attack": "3", "attack2": "4",
+                 "attack3": "5", "guard": "6", "hurt": "7"}
+
+BRAWLER = {"skin": "#f0c096", "hair": "#3a2418", "shirt": "#eef0f4", "belt": "#2a2630",
+           "pants": "#3a5cb0", "shoes": "#2a2630", "glove": "#d83a3a", "style": "short"}
+
+
+def fighter_frame(style: dict, frame: int, width: int = 24, height: int = 32) -> px.Canvas:
+    """Un combattant de profil, tourné vers la droite, dessiné dans un repère
+    de 24 × 32 agrandi à ``width`` × ``height`` : ``frame`` de 0 à 7 (voir
+    :data:`FIGHTER_CLIPS`)."""
+    k = width / 24
+    r = {key: px.ramp(style[key], 5) for key in ("skin", "hair", "shirt", "belt", "pants",
+                                                    "shoes", "glove")}
+    c = px.Canvas(width, height)
+    lean = {3: 1, 4: 1, 5: -1, 7: -2}.get(frame, 0)
+    bob = 1 if frame in (1, 2) else 0
+
+    def limb(points, colors, level, thick=2.6):
+        """Un membre en segments, épais de ``thick`` (repère 24 × 32)."""
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            n = max(1, round(max(abs(x1 - x0), abs(y1 - y0)) * k * 1.5))
+            for i in range(n + 1):
+                t = i / n
+                cx, cy = (x0 + (x1 - x0) * t) * k, (y0 + (y1 - y0) * t) * k
+                rad = thick * k / 2
+                for y in range(math.floor(cy - rad), math.ceil(cy + rad)):
+                    for x in range(math.floor(cx - rad), math.ceil(cx + rad)):
+                        d = (x + 0.5 - cx) / rad
+                        if abs(d) <= 1 and abs(y + 0.5 - cy) <= rad:
+                            c.ramp_pixel(x, y, colors, level - d * 0.2 - (y + 0.5 - cy) / rad * 0.1)
+
+    def fist(x, y, colors=None):
+        c.sphere(x * k, y * k, 1.9 * k, 1.8 * k, colors or r["glove"], bias=0.05)
+
+    hip_y = 20 + bob
+    # --- jambe du fond, bras du fond --------------------------------------
+    back_leg = {1: [(11, hip_y), (9, 26), (8, 31)], 2: [(11, hip_y), (13, 26), (14, 31)],
+                5: [(10, hip_y), (9, 26), (8, 31)], 7: [(10, hip_y), (8, 26), (7, 31)]}
+    pts = back_leg.get(frame, [(11, hip_y), (10, 26), (9, 31)])
+    limb(pts, r["pants"], 0.3)
+    c.rect((pts[-1][0] - 1.5) * k, 29.5 * k, (pts[-1][0] + 2.5) * k, 31.5 * k, r["shoes"][1])
+    back_arm = {6: [(10, 11), (13, 13), (16, 9)], 7: [(10, 11), (6, 12), (3, 10)],
+                3: [(10, 11), (11, 15), (14, 13)], 4: [(10, 11), (12, 15), (15, 13)]}
+    arm = back_arm.get(frame, [(10, 11 + bob), (12, 15 + bob), (15, 12 + bob)])
+    limb(arm, r["skin"], 0.25, 2.2)
+    fist(arm[-1][0], arm[-1][1], [px.shade(col, 0.75) for col in r["glove"]])
+    # --- torse ----------------------------------------------------------------
+    for y in range(round(10 * k), round((hip_y + 1) * k)):
+        yy = y / k
+        cx = 11.5 + lean * (1 - (yy - 10) / 10)
+        half = 3.8 - max(0, yy - 16) * 0.12
+        for x in range(math.floor((cx - half) * k), math.ceil((cx + half) * k)):
+            n = (x + 0.5 - cx * k) / (half * k)
+            level = px.lit(n, 0.15, math.sqrt(max(0.0, 1 - n * n)), 0.25)
+            ramp = r["belt"] if yy >= hip_y - 1 else r["shirt"]
+            c.ramp_pixel(x, y, ramp, level)
+    # --- jambe de devant -------------------------------------------------------
+    front_leg = {1: [(13, hip_y), (15, 26), (16, 31)], 2: [(13, hip_y), (11, 26), (10, 31)],
+                 5: [(13, hip_y - 1), (18, 19), (23, 18)], 7: [(13, hip_y), (14, 26), (15, 31)]}
+    pts = front_leg.get(frame, [(13, hip_y), (14, 26), (15, 31)])
+    limb(pts, r["pants"], 0.6)
+    if frame == 5:
+        c.rect(21 * k, 16.5 * k, 24 * k, 19.5 * k, r["shoes"][2])
+    else:
+        c.rect((pts[-1][0] - 1.5) * k, 29.5 * k, (pts[-1][0] + 3) * k, 31.5 * k, r["shoes"][2])
+    # --- tête -------------------------------------------------------------------
+    hx, hy = 12 + lean, 6 + bob
+    c.sphere(hx * k, hy * k, 4.3 * k, 4.6 * k, r["skin"], bias=0.05)
+    for y in range(round((hy - 5) * k), round((hy + 3) * k)):
+        for x in range(round((hx - 5) * k), round((hx + 5) * k)):
+            dx, dy = (x + 0.5 - hx * k) / (4.6 * k), (y + 0.5 - hy * k) / (4.9 * k)
+            d = dx * dx + dy * dy
+            if d > 1:
+                continue
+            bald = style.get("style") == "bald"
+            cover = (dy < -0.35 + (0.12 if dx > 0.3 else 0)) or (dx < -0.3 and dy < 0.35)
+            if style.get("style") == "spiky":
+                cover = cover or (dy < -0.1 and (x // max(1, round(k))) % 2 == 0)
+            if cover and not bald:
+                c.ramp_pixel(x, y, r["hair"], px.lit(dx, dy, math.sqrt(max(0.0, 1 - d)), 0.3))
+    if style.get("style") == "spiky":
+        for i in range(3):
+            c.ramp_pixel(round((hx - 2 + i * 2) * k), round((hy - 5.2) * k), r["hair"], 0.7)
+    eye_x, eye_y = round((hx + 2.2) * k), round((hy - 0.2) * k)
+    c.set(eye_x, eye_y, (24, 20, 30))
+    c.set(eye_x, eye_y + 1, (24, 20, 30) if frame != 7 else r["skin"][2])
+    if style.get("beard"):
+        for x in range(round((hx - 1) * k), round((hx + 4) * k)):
+            for y in range(round((hy + 2) * k), round((hy + 4.2) * k)):
+                if c.opaque(x, y):
+                    c.ramp_pixel(x, y, r["hair"], 0.4)
+    # --- bras de devant ----------------------------------------------------------
+    front_arm = {3: [(13, 11), (18, 11), (22, 11)], 4: [(13, 11), (17, 14), (21, 8)],
+                 6: [(13, 11), (15, 12), (17, 7)], 7: [(13, 11), (9, 14), (6, 16)],
+                 5: [(13, 11), (11, 14), (13, 10)]}
+    arm = front_arm.get(frame, [(13, 11 + bob), (15, 15 + bob), (17, 11 + bob)])
+    limb(arm, r["skin"], 0.65, 2.4)
+    fist(arm[-1][0], arm[-1][1])
+    c.outline(0.78)
+    return c
+
+
+def fighter_sheet(style: dict, width: int = 24, height: int = 32) -> px.Canvas:
+    """Planche d'un combattant : les 8 images vers la droite, puis vers la gauche."""
+    right = [fighter_frame(style, f, width, height) for f in range(FIGHTER_FRAMES)]
+    return px.sheet([right, [f.mirrored() for f in right]])
+
+
 WOLF_W, WOLF_H = 40, 30
 
 

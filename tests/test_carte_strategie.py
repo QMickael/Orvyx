@@ -65,6 +65,19 @@ def test_minicarte(tmp_path):
     assert abs(x - 320) < 1e-6 and abs(y - 200) < 1e-6
 
 
+def test_la_minicarte_se_cache_sous_le_menu_titre(tmp_path):
+    engine = _projet_carte(tmp_path, [_unite("Moi", 100, 100)])
+    mini = engine.minimap
+    _tick(engine, 0.1)
+    assert not mini._covered
+    engine.screens.open_menu("title")                    # opaque : il cache le jeu
+    _tick(engine, 0.1)                                   # (le jeu est en pause)
+    assert mini._covered and not mini._view
+    engine.screens.pop()
+    _tick(engine, 0.1)
+    assert not mini._covered and mini.active
+
+
 def _clic_mini(engine, x, y, bouton=1):
     sx, sy = engine.minimap.to_map(x, y)
     hauteur = engine.view_size[1]

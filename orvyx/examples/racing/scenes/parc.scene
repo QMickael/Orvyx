@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "bb59a8e6e44246f68e0d1e14c831e770",
+      "uid": "df7cbe69468d44c99f1fd7bf58809308",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "1390e1ddec974357b0857b1c5e2ecd5b",
+      "uid": "b07589a17c3e47b49a1767fe79fb56f7",
       "name": "Gate 16",
       "visible": true,
       "locked": false,
@@ -61,7 +61,7 @@
       "children": []
     },
     {
-      "uid": "91359b2e7db24cd8b9eb59737eaf30f3",
+      "uid": "b6eac428cb51494fa5fbd5c77b04dc17",
       "name": "Finish line",
       "visible": true,
       "locked": false,
@@ -108,7 +108,7 @@
       "children": []
     },
     {
-      "uid": "cc534a58a16f43358aecae9184d78b6b",
+      "uid": "10303f2a65ad4b1b902ce69f35105174",
       "name": "Gate 1",
       "visible": true,
       "locked": false,
@@ -136,7 +136,7 @@
       "children": []
     },
     {
-      "uid": "c3bb3081f7a54ca6ba6bb5654dad135f",
+      "uid": "060e0df416d94082b3536f10c4b29f21",
       "name": "Gate 15",
       "visible": true,
       "locked": false,
@@ -164,7 +164,7 @@
       "children": []
     },
     {
-      "uid": "b7f355cdad214f61a261549aece52541",
+      "uid": "33a8b0f2a41941869b6d50d1397a7140",
       "name": "Gate 2",
       "visible": true,
       "locked": false,
@@ -192,7 +192,7 @@
       "children": []
     },
     {
-      "uid": "6c43e08c55d44fb5990943cc8ec1a0b7",
+      "uid": "98baec175b464db7983447a306d79078",
       "name": "Gate 9",
       "visible": true,
       "locked": false,
@@ -220,7 +220,7 @@
       "children": []
     },
     {
-      "uid": "07d8021b6f924aa680cdb3f16ae9e4b0",
+      "uid": "e5738f95901f40a9b22e4e3ce04db5d0",
       "name": "Gate 8",
       "visible": true,
       "locked": false,
@@ -248,7 +248,7 @@
       "children": []
     },
     {
-      "uid": "1a9d6cded4ff438a9f4200d1bfe03114",
+      "uid": "03349c4d0f444f789226de61ced1b1cf",
       "name": "Gate 7",
       "visible": true,
       "locked": false,
@@ -276,7 +276,7 @@
       "children": []
     },
     {
-      "uid": "ca44e5f800584b73b382c1389398738f",
+      "uid": "eabbc0aa20d24f4db1ed53b7acc979f5",
       "name": "Gate 10",
       "visible": true,
       "locked": false,
@@ -304,7 +304,7 @@
       "children": []
     },
     {
-      "uid": "29a1b672def8424da36bbf878feb5b19",
+      "uid": "28ca926978f1406bba420d2c8eea133c",
       "name": "Gate 14",
       "visible": true,
       "locked": false,
@@ -332,7 +332,7 @@
       "children": []
     },
     {
-      "uid": "adc70fc1e46c49098d5db5065e1d7e70",
+      "uid": "742f29f00ecc4f08a142aeecb095ef35",
       "name": "Gate 6",
       "visible": true,
       "locked": false,
@@ -360,7 +360,7 @@
       "children": []
     },
     {
-      "uid": "3dca1cfcbd5c4e319cd23db46f1011ea",
+      "uid": "04b98134dfe648c9a2fe52ddb628fb1b",
       "name": "Gate 11",
       "visible": true,
       "locked": false,
@@ -388,7 +388,7 @@
       "children": []
     },
     {
-      "uid": "477b5c7eee014ce7a0916cf0914155b7",
+      "uid": "17b7f015794140e58ec7302bd69cbd55",
       "name": "Gate 3",
       "visible": true,
       "locked": false,
@@ -416,7 +416,7 @@
       "children": []
     },
     {
-      "uid": "a6bed17d09494852bec98cc78197217e",
+      "uid": "a9648e1886e24c83b20867031033b249",
       "name": "Gate 13",
       "visible": true,
       "locked": false,
@@ -444,7 +444,7 @@
       "children": []
     },
     {
-      "uid": "949e6b65cc464eeea4f0e8043fb8e40d",
+      "uid": "3afc823078504357a8f4f16c8529dc28",
       "name": "Gate 12",
       "visible": true,
       "locked": false,
@@ -472,7 +472,7 @@
       "children": []
     },
     {
-      "uid": "879d99e7d12347999376e4cc4d336af2",
+      "uid": "bfba6a151f04457db5b8e918a71b6f97",
       "name": "Gate 5",
       "visible": true,
       "locked": false,
@@ -500,7 +500,7 @@
       "children": []
     },
     {
-      "uid": "94237bf3febf403190ba6549b3b1dcd0",
+      "uid": "d47189134b644725aa0ff9d7158e8011",
       "name": "Gate 4",
       "visible": true,
       "locked": false,
@@ -528,7 +528,7 @@
       "children": []
     },
     {
-      "uid": "e4c9fdbf87c147f3b7a4ae952e1a7d66",
+      "uid": "d07c60e6559647e5b7299c0834cc4006",
       "name": "Rival 1",
       "visible": true,
       "locked": false,
@@ -587,7 +587,7 @@
       "children": []
     },
     {
-      "uid": "50ef5dc179884925933149358e41694a",
+      "uid": "cc5460f6e028441db3e06503f278d24c",
       "name": "Rival 2",
       "visible": true,
       "locked": false,
@@ -646,7 +646,7 @@
       "children": []
     },
     {
-      "uid": "0526f66436254ff9a84ad2a093ec5344",
+      "uid": "c79a3dcf92864f75b29103dcb7fd8a9c",
       "name": "Rival 3",
       "visible": true,
       "locked": false,
@@ -705,7 +705,7 @@
       "children": []
     },
     {
-      "uid": "ad0b90cd756f43ab89d2420e3ca55623",
+      "uid": "40b5fc431c514f998142b25527fd25cb",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -772,7 +772,7 @@
       ],
       "children": [
         {
-          "uid": "1d81cae91ddc41dbb44003a6cd8696e4",
+          "uid": "e92b06c7aa6e4c6b803ff73a491de043",
           "name": "Camera",
           "visible": true,
           "locked": false,
@@ -800,13 +800,49 @@
                 "hit_shake": 3.0,
                 "scroll_x": 0.0,
                 "scroll_y": 0.0,
-                "on_scroll_end": []
+                "on_scroll_end": [],
+                "free": false,
+                "pan_speed": 480.0,
+                "minimap": false,
+                "fog": false
               }
             }
           ],
           "children": []
         }
       ]
+    },
+    {
+      "uid": "8858e371c02a4891af053b08b4e4dba6",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#ffffff",
+            "glow": 0.35,
+            "vignette": 0.3,
+            "saturation": 1.12,
+            "contrast": 1.05,
+            "brightness": 1.02,
+            "tint": "#fff6e6"
+          }
+        }
+      ],
+      "children": []
     }
   ]
 }

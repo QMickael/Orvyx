@@ -14,6 +14,7 @@ modification du modèle :
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -21,8 +22,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from orvyx.core import pixelart as px  # noqa: E402
 from orvyx.core import project as core_project  # noqa: E402
+from orvyx.core import shmup_art as art  # noqa: E402
 from orvyx.core import shmup_template as tpl  # noqa: E402
+from orvyx.core.scene import SceneDocument  # noqa: E402
+
+import vitrine  # noqa: E402
 
 TARGET = ROOT / "orvyx" / "examples" / "shmup"
 WIDTH, HEIGHT = 960, 540                 # vue de 320 × 180 (zoom 3)
@@ -139,6 +145,55 @@ TEXTS = {
 }
 
 
+#: L'espace : un peu plus sombre que le jour, pour que réacteurs et cœurs brillent.
+SPACE = {"ambient": "#a8a6c8", "glow": 0.7, "vignette": 0.4, "saturation": 1.15,
+         "contrast": 1.08, "brightness": 1.05, "tint": "#f4f0ff"}
+ENGINE_LIGHT = {"color": "#7ae8ff", "radius": 36.0, "intensity": 0.9, "flicker": 0.2,
+                "offset_x": -10.0}
+CORE_LIGHT = {"color": "#ffa84a", "radius": 60.0, "intensity": 1.0, "flicker": 0.15}
+
+
+def light_ships(scene_path: Path) -> None:
+    """Le réacteur du joueur et le cœur du croiseur éclairent autour d'eux."""
+    doc = SceneDocument.load(scene_path)
+    for entity in doc.entities:
+        sprite = entity.get_component("Sprite")
+        asset = sprite.props.get("asset") if sprite else None
+        if asset == tpl.SHIP_IMAGE:
+            entity.add_component("Light").props.update(ENGINE_LIGHT)
+        elif asset == tpl.BOSS_IMAGE:
+            entity.add_component("Light").props.update(CORE_LIGHT)
+    doc.save(scene_path)
+
+
+def title_background() -> px.Canvas:
+    """Fond du menu titre : l'espace et ses nébuleuses, une planète, l'escadrille
+    qui file vers la droite, le croiseur ennemi au loin."""
+    w, h = vitrine.TITLE_SIZE
+    c = art.far_space(w, h)
+    c.paste(art.near_stars(w, h), 0, 0)
+    planet = px.ramp("#3a7ac8", 6)
+    c.sphere(380, 230, 90, 90, planet, bias=-0.05,
+             texture=lambda x, y: (px.fbm(x / 18, y / 10, 3, seed=5) - 0.5) * 2)
+    for y in range(h):                                          # liseré d'atmosphère
+        for x in range(w):
+            d = math.hypot(x - 380, y - 230)
+            if 88 <= d < 92 and x + y < 640:
+                c.set(x, y, (150, 220, 255, 200))
+    boss = art.boss()
+    c.paste(boss.image.resize((72, 72), 0), 380, 40)
+    ship = art.ship()
+    for k, (x, y) in enumerate(((70, 170), (40, 140), (40, 200))):
+        big = ship.image.resize((48 if k == 0 else 36, 28 if k == 0 else 21), 0)
+        c.paste(big, x, y)
+        for t in range(30):                                     # traînée
+            c.set(x - t * 2, y + (14 if k == 0 else 10), (120, 230, 255, max(0, 160 - t * 6)))
+    laser = art.laser()
+    for x in (130, 160, 190):
+        c.paste(laser.image.resize((16, 3), 0), x, 183)
+    return c
+
+
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -158,6 +213,14 @@ def build(target: Path = TARGET) -> Path:
                             end_target="scenes/level2.scene")
     second = tpl.write_level(root, "level2", level_2(), WIDTH, HEIGHT,
                              boss_actions=[{"action": "open_menu", "menu": "victory"}])
+    for scene in (first, second):
+        light_ships(scene)
+        vitrine.add_ambience(scene, SPACE)
+    vitrine.write_title(root, title_background(),
+                        px.logo("ESCADRILLE", "#7ad8ff", scale=5, outline=(10, 14, 40),
+                                shadow=3),
+                        background="#06061a", color="#eef4ff", selected="#7ae8ff",
+                        flow_y="40%")
     data["scenes"] = [p.relative_to(root).as_posix() for p in (first, second)]
     data["engine"]["title_screen"] = True
     data["version"] = "1.0"

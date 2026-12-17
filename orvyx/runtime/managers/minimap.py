@@ -47,7 +47,7 @@ class MinimapManager(Manager):
     """
 
     name = "minimap"
-    pausable = True
+    pausable = False            # en pause, il se cache sous les écrans opaques (menu titre)
 
     def __init__(self, engine) -> None:
         super().__init__(engine)
@@ -66,6 +66,7 @@ class MinimapManager(Manager):
         self._fog_version = -1
         self._dragging = False
         self._view_width = 0.0
+        self._covered = False
 
     def setup(self) -> None:
         """Suit les cartes (leurs murs) et les scènes."""
@@ -80,8 +81,24 @@ class MinimapManager(Manager):
         """Clics sur la minicarte, points, brouillard et cadre de la vue."""
         if not self.active:
             return
+        top = getattr(getattr(self.engine, "screens", None), "top", None)
+        covered = top is not None and bool(top.opaque)
+        if covered != self._covered:                       # sous le menu titre : cachée
+            self._covered = covered
+            if covered:
+                render = getattr(self.engine, "render", None)
+                if render is not None:
+                    render.remove_owner(self)
+                self._static, self._dots, self._fog, self._view = [], [], [], []
+                self._fog_version = -1
+            else:
+                self._place()
+        if covered:
+            return
         if self.engine.view_size[0] != self._view_width:   # plein écran : à droite de l'écran
             self._place()
+        if self.engine.paused:                             # menu de pause : figée
+            return
         self._read_input()
         self._wait -= dt
         if self._wait <= 0.0:
@@ -146,6 +163,7 @@ class MinimapManager(Manager):
 
     def _on_scene_loaded(self, scene: SceneDocument) -> None:
         self._clear()
+        self._covered = False                              # revu à la prochaine mise à jour
         camera = getattr(self.engine, "camera", None)
         world = getattr(self.engine, "world", None)
         bounds = getattr(world, "bounds", None)

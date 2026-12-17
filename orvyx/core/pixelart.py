@@ -478,3 +478,15 @@ def draw_text(canvas: Canvas, text: str, x: int, y: int, colors: Sequence[RGB], 
                     shade_layer.set(xx + shadow, yy + shadow, (10, 8, 20, 170))
         canvas.paste(shade_layer, 0, 0)
     canvas.paste(layer, 0, 0)
+
+
+def logo(text: str, base: str | Sequence[int], *, scale: int = 4,
+         outline: Sequence[int] = (30, 20, 34), shadow: int = 2, steps: int = 6) -> Canvas:
+    """Logo d'un jeu : ``text`` en lettres de :data:`FONT` agrandies ``scale``
+    fois, dégradé de ``base`` (éclairé en haut), contour et ombre portée."""
+    width = text_width(text, scale) + 4 + shadow
+    canvas = Canvas(width, 7 * scale + 4 + shadow + (2 * scale if set(text) & set(ACCENTS) else 0))
+    top = 2 + (2 * scale if set(text) & set(ACCENTS) else 0)
+    draw_text(canvas, text, 2, top, ramp(base, steps), scale=scale, outline=outline,
+              shadow=shadow)
+    return canvas

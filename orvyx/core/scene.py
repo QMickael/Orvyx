@@ -26,6 +26,8 @@ Chaque entrée est un dict :
 
 from __future__ import annotations
 
+import math
+
 import json
 import uuid
 from copy import deepcopy
@@ -1338,13 +1340,17 @@ class SceneDocument:
         cx, cy = width / 2, height / 2
 
         if template == "Platformer":
+            # Sans zoom de caméra : les calques sont agrandis pour couvrir la vue.
+            grow = max(1, math.ceil(height / _parallax.SKY_SIZE[1]))
             for name, asset, props, scale in _parallax.TEMPLATE_LAYERS:
+                scale *= grow
                 layer = EntityData.create(name, 0, 0)
                 layer.add_component("Parallax")
                 layer.get_component("Parallax").props.update(asset=asset, **props)
                 layer.get_component("Transform").props.update(scale_x=scale, scale_y=scale)
                 if name == "Hills":                    # posées en bas de la scène
-                    layer.get_component("Transform").props["y"] = height - 90 * scale
+                    layer.get_component("Transform").props["y"] = \
+                        height - _parallax.HILLS_SIZE[1] * scale
                 doc.entities.append(layer)
 
             from orvyx.core.platformer_template import make_player

@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "e31cb1d0095e4413983932695ff7923a",
+      "uid": "0b5fa0bfd5b1461ca317360dc678f5b1",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "57fb4d95266f43a7be8bb62f5ed44ea9",
+      "uid": "f4bb53a9cc574b41a263e8aad1535ff7",
       "name": "Dalle",
       "visible": true,
       "locked": false,
@@ -73,7 +73,7 @@
       "children": []
     },
     {
-      "uid": "aaa08cc727b24239aa422b81470abc52",
+      "uid": "b51f056311e544eab6f7d271ea66d015",
       "name": "Grille de l'escalier",
       "visible": true,
       "locked": false,
@@ -122,7 +122,247 @@
       "children": []
     },
     {
-      "uid": "e42053be791841af8ce0463f7b56271f",
+      "uid": "51f3c6e816674486a82a040b7f13f9b5",
+      "name": "Torche 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 472.0,
+            "y": 67.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b64650ebdc24436eb885b20f797e7097",
+      "name": "Torche 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 67.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7181a06c73204ae79d5ef2d1e446981e",
+      "name": "Torche 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 696.0,
+            "y": 67.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3c488efa16974f919a4d66668ba7cd4e",
+      "name": "Torche 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 67.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9c24c289d76f4186bdd220b20525a1a2",
       "name": "Gardien",
       "visible": true,
       "locked": false,
@@ -215,7 +455,8 @@
                 "value": false
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -329,7 +570,7 @@
       "children": []
     },
     {
-      "uid": "3e9d1440c2484ed99350de3289a5522b",
+      "uid": "f500bd5d33ce43888dcc9af4dcf29b1f",
       "name": "Cœur 1",
       "visible": true,
       "locked": false,
@@ -373,7 +614,7 @@
       "children": []
     },
     {
-      "uid": "37b671a872d941d49093504bb2fa113e",
+      "uid": "0762611927a148ccada1be7e8956ca7b",
       "name": "Cœur 2",
       "visible": true,
       "locked": false,
@@ -417,7 +658,7 @@
       "children": []
     },
     {
-      "uid": "0fea17c9258041f49322776a4bcd14e2",
+      "uid": "f0eadbe963234c919447305021d6dd41",
       "name": "Porte du gardien",
       "visible": true,
       "locked": false,
@@ -466,7 +707,607 @@
       "children": []
     },
     {
-      "uid": "8b088ad0245749e8b5213088fa330c9b",
+      "uid": "49b38061e69944aeb824f88ac842c151",
+      "name": "Torche 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d26cbc01799c4a27a3c92d82f6deaa0e",
+      "name": "Torche 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 200.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "402860e6aa7f4359aa3f657ab211e943",
+      "name": "Torche 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 312.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6f0a151e398649aa908eeaeb1b3a5198",
+      "name": "Torche 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 472.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cf70e4b5bb42470a98a95c0a01d1680f",
+      "name": "Torche 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fc1ac49a4fe74978bfb6022a4bb656bd",
+      "name": "Torche 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 696.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "35f80eada68f48808e9cfd3824b73f6e",
+      "name": "Torche 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 792.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5a012edd85d848948abd0e07ed71ed84",
+      "name": "Torche 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 952.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "42790cfac3894ff29c2d447e1dba1f75",
+      "name": "Torche 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1064.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4680bd6e9dab4b17ab50dc02cbc108bf",
+      "name": "Torche 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1176.0,
+            "y": 307.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "fdbed5b008f84dcb8bf8043f31270cf9",
       "name": "Levier",
       "visible": true,
       "locked": false,
@@ -516,7 +1357,7 @@
       "children": []
     },
     {
-      "uid": "c41dd2f29b144f19ac4723b98b84dc6b",
+      "uid": "b36699539cfa450e8380100e68133f36",
       "name": "Squelette 1",
       "visible": true,
       "locked": false,
@@ -593,7 +1434,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -635,7 +1477,7 @@
       "children": []
     },
     {
-      "uid": "c0a3a2d1f4ce468893e29a4f08818b83",
+      "uid": "1b6265af41e8462ea94e7e403057c526",
       "name": "Coffre 1",
       "visible": true,
       "locked": false,
@@ -684,7 +1526,7 @@
       "children": []
     },
     {
-      "uid": "a2b2bf86d66a40b5a7e13540742ab949",
+      "uid": "2cc4ca13b93d4a89938aee7595908442",
       "name": "Squelette 2",
       "visible": true,
       "locked": false,
@@ -761,7 +1603,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -803,7 +1646,7 @@
       "children": []
     },
     {
-      "uid": "3768c928fb3241d89df0329998cd4b41",
+      "uid": "4bb095c272f04b64bd8f709cf2c4be78",
       "name": "Gelée 1",
       "visible": true,
       "locked": false,
@@ -898,7 +1741,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -915,7 +1759,7 @@
       "children": []
     },
     {
-      "uid": "f9017b889a9440eb87b977f2b94a12f3",
+      "uid": "416de3772c60491c91f5f24d280d307c",
       "name": "Squelette 3",
       "visible": true,
       "locked": false,
@@ -992,7 +1836,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1034,7 +1879,7 @@
       "children": []
     },
     {
-      "uid": "8be3609c4b154ff18c45a7b2893aec91",
+      "uid": "74ba91b0be8248e4ba4db072502a4d49",
       "name": "Gelée 2",
       "visible": true,
       "locked": false,
@@ -1129,7 +1974,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1146,7 +1992,7 @@
       "children": []
     },
     {
-      "uid": "97e4691a37bf4643aee831180550725d",
+      "uid": "f546ed8d22c24b10bc549989750c634f",
       "name": "Grille",
       "visible": true,
       "locked": false,
@@ -1195,7 +2041,7 @@
       "children": []
     },
     {
-      "uid": "11faf948129040199a73780b3d40f90d",
+      "uid": "4c822fc8aa454948bc56a9ad0afa8c17",
       "name": "Coffre de la grande clé",
       "visible": true,
       "locked": false,
@@ -1244,7 +2090,7 @@
       "children": []
     },
     {
-      "uid": "03c177d19e8d4b5fb26ddfeae8dea155",
+      "uid": "e56a257f72424739b76b7d6a129a6fae",
       "name": "Porte 1",
       "visible": true,
       "locked": false,
@@ -1293,7 +2139,7 @@
       "children": []
     },
     {
-      "uid": "f1b6ed6ec0944953aaceba4818e5cbaf",
+      "uid": "ef17af1b63e14f33928b03cef2ee76e0",
       "name": "Grille",
       "visible": true,
       "locked": false,
@@ -1342,7 +2188,7 @@
       "children": []
     },
     {
-      "uid": "a5be6d26e0ed478ca216321a85aa97da",
+      "uid": "33e6adcae11f4a7a93c1db31694863a6",
       "name": "Bloc",
       "visible": true,
       "locked": false,
@@ -1390,7 +2236,7 @@
       "children": []
     },
     {
-      "uid": "1ff26a1474114d9fbb2e0c2e9a3d9b75",
+      "uid": "274a3ad63c3d4b77b6c8f141ce6ca9e0",
       "name": "Squelette 4",
       "visible": true,
       "locked": false,
@@ -1467,7 +2313,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1509,7 +2356,7 @@
       "children": []
     },
     {
-      "uid": "4ac57f80eca24cd59ddcad1f45f7bfe3",
+      "uid": "34cdc241a1bb4ad0bc150c93818fa878",
       "name": "Gelée 3",
       "visible": true,
       "locked": false,
@@ -1604,7 +2451,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1621,7 +2469,7 @@
       "children": []
     },
     {
-      "uid": "1e400c0874914bb582565450a0c53836",
+      "uid": "c3f236d1b8e94b48bb9a29e78792fcfd",
       "name": "Cœur 3",
       "visible": true,
       "locked": false,
@@ -1665,7 +2513,7 @@
       "children": []
     },
     {
-      "uid": "7f90296209e243e5beeb2e8d44064432",
+      "uid": "0771fc7da48e42309fa0091c6f89a317",
       "name": "Cœur 4",
       "visible": true,
       "locked": false,
@@ -1709,7 +2557,7 @@
       "children": []
     },
     {
-      "uid": "647043b957f441b481f4069e01cfce0b",
+      "uid": "23db245e2c594ea79a36058dce7b1ce2",
       "name": "Squelette 5",
       "visible": true,
       "locked": false,
@@ -1786,7 +2634,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1828,7 +2677,7 @@
       "children": []
     },
     {
-      "uid": "79de5bb605ca49b7a820563c881e1724",
+      "uid": "b7150fb7dab24ce090bb605f82dae5d6",
       "name": "Cœur 5",
       "visible": true,
       "locked": false,
@@ -1872,7 +2721,7 @@
       "children": []
     },
     {
-      "uid": "cb3e7dc36f154c8bae39c4a47aa1470e",
+      "uid": "bda6315520e2422bab9ff7b76e055a3a",
       "name": "Porte 2",
       "visible": true,
       "locked": false,
@@ -1921,7 +2770,187 @@
       "children": []
     },
     {
-      "uid": "a76ef15a81c84dad922b245a92884cdf",
+      "uid": "4424c4b28b324e6ca7dcf96f2019b059",
+      "name": "Torche 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 520.0,
+            "y": 595.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9f12805bb04443bab44172e5a2700a08",
+      "name": "Torche 16",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 632.0,
+            "y": 595.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f55f2f857a7e4c61b38a505bb63d8f6f",
+      "name": "Torche 17",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 744.0,
+            "y": 595.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/torche.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        },
+        {
+          "type_id": "Animation",
+          "props": {
+            "sheet": "",
+            "columns": 2,
+            "rows": 1,
+            "fps": 5.0,
+            "directions": "down",
+            "idle": "0,1",
+            "walk": "0,1",
+            "attack": "",
+            "jump": "",
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb056",
+            "radius": 88.0,
+            "intensity": 1.0,
+            "flicker": 0.45,
+            "offset_x": 0.0,
+            "offset_y": -4.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "19f05e3963af465393a83f31382cf4f2",
       "name": "Gelée 4",
       "visible": true,
       "locked": false,
@@ -2016,7 +3045,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -2033,7 +3063,7 @@
       "children": []
     },
     {
-      "uid": "8ffd09645ece481ca4e3ed88726c9f81",
+      "uid": "c5eda548f76c40dd8fdb72f9f9b0f7f9",
       "name": "Coffre 2",
       "visible": true,
       "locked": false,
@@ -2082,7 +3112,7 @@
       "children": []
     },
     {
-      "uid": "abb042b3b5034349a360ba6e9e7bc96c",
+      "uid": "ae0d21ff52a94cbfb01937a442856b2d",
       "name": "Gelée 5",
       "visible": true,
       "locked": false,
@@ -2177,7 +3207,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -2194,7 +3225,7 @@
       "children": []
     },
     {
-      "uid": "21d2ce49795c447b8143621e4909d673",
+      "uid": "a09842316ce04d128a43ade48041eb01",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -2270,7 +3301,12 @@
             "jump_height": 72.0,
             "air_jumps": 0,
             "stomp": 1,
-            "guard": false
+            "guard": false,
+            "on_screen": false,
+            "steering": "free",
+            "acceleration": 160.0,
+            "turn_speed": 180.0,
+            "grip": 0.85
           }
         },
         {
@@ -2283,7 +3319,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -2302,11 +3339,22 @@
             "finisher": 1,
             "shake": 0.0
           }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.75,
+            "flicker": 0.15,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
         }
       ],
       "children": [
         {
-          "uid": "aec29cd8b89642a090c35db3046fe6eb",
+          "uid": "9a93370f99f04b96ab96d95f93aff599",
           "name": "Camera",
           "visible": true,
           "locked": false,
@@ -2331,13 +3379,52 @@
                 "smoothing": 0.12,
                 "dead_zone_width": 0.0,
                 "dead_zone_height": 0.0,
-                "hit_shake": 3.0
+                "hit_shake": 3.0,
+                "scroll_x": 0.0,
+                "scroll_y": 0.0,
+                "on_scroll_end": [],
+                "free": false,
+                "pan_speed": 480.0,
+                "minimap": false,
+                "fog": false
               }
             }
           ],
           "children": []
         }
       ]
+    },
+    {
+      "uid": "4945e002bb924542ba4d075889cdcbd0",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#5c5878",
+            "glow": 0.55,
+            "vignette": 0.6,
+            "saturation": 1.1,
+            "contrast": 1.08,
+            "brightness": 1.05,
+            "tint": "#fff0e4"
+          }
+        }
+      ],
+      "children": []
     }
   ]
 }

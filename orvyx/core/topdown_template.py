@@ -1,7 +1,7 @@
 """Modèle de projet Top-down : un donjon vu de dessus, décrit en texte.
 
-Pur Python (ni Qt ni pyglet) : les images sont dessinées pixel par pixel
-(:func:`~orvyx.core.parallax.write_png`), les cartes sont construites à
+Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
+(:mod:`orvyx.core.topdown_art`), les cartes sont construites à
 partir d'un plan en caractères :
 
 =====  =====================================================================
@@ -34,11 +34,10 @@ du donjon (``orvyx/examples/dungeon``) écrit les siennes avec
 from __future__ import annotations
 
 import json
-import math
 from collections.abc import Callable
 from pathlib import Path
 
-from orvyx.core import parallax
+from orvyx.core import topdown_art as art
 from orvyx.core.autotile import EDGE, WangColor, WangSet, edge_template, full_wangid
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.solid_tiles import set_solidity
@@ -64,6 +63,7 @@ LEVER_ON_IMAGE = "assets/sprites/levier_tire.png"
 PLATE_IMAGE = "assets/sprites/dalle.png"
 PLATE_ON_IMAGE = "assets/sprites/dalle_enfoncee.png"
 BLOCK_IMAGE = "assets/sprites/bloc.png"
+TORCH_IMAGE = "assets/sprites/torche.png"
 KEY_ICON = "assets/items/cle.png"
 BIG_KEY_ICON = "assets/items/grande_cle.png"
 
@@ -110,308 +110,29 @@ Color = tuple[int, int, int, int]
 CLEAR: Color = (0, 0, 0, 0)
 
 
-# ── Images : tuiles ──────────────────────────────────────────────────────────
-
-def _noise(x: int, y: int) -> int:
-    return (x * 37 + y * 101 + (x * y) % 7) % 5
-
-
-def _floor(x: int, y: int) -> Color:
-    """Dalles de pierre de 8 × 8, décalées d'une rangée à l'autre."""
-    shift = 4 if (y // 8) % 2 else 0
-    if y % 8 == 0 or (x + shift) % 8 == 0:
-        return 84, 76, 70, 255
-    n = _noise(x, y)
-    return 122 + n * 3, 112 + n * 3, 100 + n * 2, 255
-
-
-def _wall(x: int, y: int) -> Color:
-    """Le dessus du mur : de gros moellons sombres."""
-    shift = 5 if (y // 5) % 2 else 0
-    if y % 5 == 4 or (x + shift) % 10 == 9:
-        return 40, 40, 56, 255
-    n = _noise(x, y)
-    return 78 + n * 3, 80 + n * 3, 104 + n * 2, 255
-
-
-def _water(x: int, y: int) -> Color:
-    wave = math.sin((x + 2 * y) * 0.7) + math.sin((x - y) * 0.45)
-    if wave > 1.45:
-        return 140, 196, 240, 255
-    return (48, 104, 186, 255) if (x + y) % 9 else (56, 116, 198, 255)
-
-
-def _stairs(x: int, y: int) -> Color:
-    if x in (0, 15):
-        return 60, 56, 54, 255
-    step = y // 4
-    shade = 40 + step * 18
-    return (shade + 30, shade + 24, shade + 18, 255) if y % 4 else (shade, shade - 4, shade - 8, 255)
-
-
-def _edge_distance(mask: int, x: int, y: int) -> float:
-    """Distance (pixels) du pixel au plus proche des bords du masque (1 haut,
-    2 droite, 4 bas, 8 gauche) ; très grande s'il n'y en a pas."""
-    d = 99.0
-    for bit, dist in ((1, y), (2, 15 - x), (4, 15 - y), (8, x)):
-        if mask & bit:
-            d = min(d, dist)
-    return d
-
-
-def _wall_edge(mask: int, x: int, y: int) -> Color:
-    """Sol au pied d'un mur : un rebord de pierre, puis une ombre."""
-    d = _edge_distance(mask, x, y)
-    if d < 2:
-        return _wall(x, y)
-    if d < 3:
-        return 150, 152, 172, 255
-    if d < 5:
-        r, g, b, a = _floor(x, y)
-        return r - 34, g - 32, b - 28, a
-    return _floor(x, y)
-
-
-def _water_edge(mask: int, x: int, y: int) -> Color:
-    """Sol au bord de l'eau : l'eau, une écume, le sol mouillé."""
-    d = _edge_distance(mask, x, y) + 0.6 * math.sin((x + y) * 0.9)
-    if d < 2:
-        return _water(x, y)
-    if d < 3:
-        return 214, 234, 248, 255
-    if d < 4:
-        r, g, b, a = _floor(x, y)
-        return r - 24, g - 18, b - 6, a
-    return _floor(x, y)
-
-
-def _tile(tile: int, x: int, y: int) -> Color:
-    if tile == FLOOR:
-        return _floor(x, y)
-    if tile == WALL:
-        return _wall(x, y)
-    if tile == WATER:
-        return _water(x, y)
-    if tile == STAIRS:
-        return _stairs(x, y)
-    if WALL_EDGES <= tile < WALL_EDGES + 16:
-        return _wall_edge(tile - WALL_EDGES, x, y)
-    if WATER_EDGES <= tile < WATER_EDGES + 16:
-        return _water_edge(tile - WATER_EDGES, x, y)
-    return CLEAR
-
-
-def _tileset(x: int, y: int) -> Color:
-    column, lx = divmod(x, TILE)
-    row, ly = divmod(y, TILE)
-    return _tile(row * TILESET_COLUMNS + column, lx, ly)
-
-
-# ── Images : personnages ─────────────────────────────────────────────────────
-
-HERO_COLORS = {"skin": (240, 196, 150, 255), "hair": (150, 90, 40, 255),
-               "tunic": (60, 150, 80, 255), "belt": (110, 70, 30, 255),
-               "legs": (90, 70, 50, 255), "blade": (225, 228, 240, 255)}
-
-
-def person_painter(colors: dict) -> Callable[[int, int], Color]:
-    """Peintre d'une planche de personnage (voir :data:`PERSON_CLIPS`) ;
-    ``colors`` : ``skin``, ``hair``, ``tunic``, ``belt``, ``legs``, ``blade``."""
-
-    def paint(x: int, y: int) -> Color:
-        frame, bx = divmod(x, PERSON_CELL)
-        row, by = divmod(y, PERSON_CELL)
-        direction = ("down", "left", "right", "up")[min(row, 3)]
-        if frame == 3:                                        # l'épée
-            blade = {"down": 11 <= by <= 15 and bx == 12, "up": 0 <= by <= 6 and bx == 3,
-                     "left": by == 11 and 0 <= bx <= 4, "right": by == 11 and 11 <= bx <= 15}
-            hilt = {"down": by == 10 and 11 <= bx <= 13, "up": by == 7 and 2 <= bx <= 4,
-                    "left": bx == 5 and 10 <= by <= 12, "right": bx == 10 and 10 <= by <= 12}
-            if blade[direction]:
-                return colors["blade"]
-            if hilt[direction]:
-                return colors["belt"]
-        # Tête.
-        if math.hypot(bx - 7.5, by - 4.5) < 3.8:
-            if direction == "up" or by < 3:
-                return colors["hair"]
-            if direction == "left" and bx > 9:
-                return colors["hair"]
-            if direction == "right" and bx < 6:
-                return colors["hair"]
-            eyes = {"down": ((6, 5), (9, 5)), "left": ((5, 5),), "right": ((10, 5),)}
-            if (bx, by) in eyes.get(direction, ()):
-                return 30, 30, 40, 255
-            return colors["skin"]
-        # Corps et bras.
-        if 5 <= bx <= 10 and 8 <= by <= 12:
-            return colors["belt"] if by == 11 else colors["tunic"]
-        swing = {1: 1, 2: -1}.get(frame, 0)
-        if bx in (4, 11) and 8 + (swing if bx == 4 else -swing) <= by <= 11:
-            return colors["skin"] if by >= 10 else colors["tunic"]
-        # Jambes.
-        for leg, (x0, x1) in enumerate(((5, 7), (8, 10))):
-            lift = 1 if (frame == 1 and leg == 0) or (frame == 2 and leg == 1) else 0
-            if x0 <= bx <= x1 and 13 <= by <= 15 - lift:
-                return colors["legs"]
-        return CLEAR
-
-    return paint
-
-
-def slime_painter(body: Color, size: int = 16, crown: bool = False) -> Callable[[int, int], Color]:
-    """Peintre d'une gelée : deux images côte à côte (``size`` pixels de côté)."""
-    scale = size / 16
-    light = tuple(min(255, c + 70) for c in body[:3]) + (255,)
-    dark = tuple(max(0, c - 50) for c in body[:3]) + (255,)
-
-    def paint(x: int, y: int) -> Color:
-        frame, px = divmod(x, size)
-        bx, by = px / scale, y / scale
-        rx, ry = (6.5, 5.0) if frame == 0 else (7.2, 4.4)
-        cy = 15.5 - ry
-        if crown and 4.5 <= bx <= 11.5 and cy - ry - 3 <= by <= cy - ry + 0.8:
-            if by > cy - ry - 1.2 or int(bx) % 3 == 0:
-                return 240, 200, 60, 255
-        d = ((bx - 8) / rx) ** 2 + ((by - cy) / ry) ** 2
-        if d > 1:
-            return CLEAR
-        if (round(bx), round(by)) in ((6, round(cy)), (10, round(cy))):
-            return 20, 20, 30, 255
-        if d > 0.8:
-            return dark
-        if bx < 7 and by < cy - 1:
-            return light
-        return body
-
-    return paint
-
-
-# ── Images : objets ──────────────────────────────────────────────────────────
-
-def _chest(opened: bool) -> Callable[[int, int], Color]:
-    def paint(x: int, y: int) -> Color:
-        if not 1 <= x <= 14 or not 2 <= y <= 14:
-            return CLEAR
-        if opened and y <= 6:
-            if y <= 3:
-                return 120, 74, 36, 255                        # couvercle relevé
-            return (250, 210, 70, 255) if (x + y) % 3 else (255, 240, 150, 255)
-        if x in (1, 14) or y in (2, 14):
-            return 70, 40, 20, 255
-        if not opened and y == 7:
-            return 70, 40, 20, 255
-        if x in (4, 11):
-            return 200, 170, 60, 255                           # cerclage
-        if not opened and 7 <= x <= 8 and 7 <= y <= 9:
-            return 230, 200, 70, 255                           # serrure
-        return (150, 94, 46, 255) if y % 4 else (128, 80, 40, 255)
-    return paint
-
-
-def _door(wood: Color, metal: Color) -> Callable[[int, int], Color]:
-    def paint(x: int, y: int) -> Color:
-        if x in (0, 15) or y in (0, 15):
-            return 50, 44, 48, 255
-        if 7 <= x <= 8 and 6 <= y <= 10:
-            return (20, 16, 16, 255) if y >= 8 else metal      # serrure
-        if y in (4, 12):
-            return metal
-        if x % 4 == 0:
-            return tuple(max(0, c - 30) for c in wood[:3]) + (255,)
-        return wood
-    return paint
-
-
-def _gate(x: int, y: int) -> Color:
-    if y in (0, 1, 14, 15) or x % 4 == 1:
-        return (60, 62, 74, 255) if y in (0, 1, 14, 15) or x % 4 else (150, 152, 168, 255)
-    if x % 4 == 2:
-        return 36, 38, 46, 255
-    return CLEAR
-
-
-def _lever(on: bool) -> Callable[[int, int], Color]:
-    def paint(x: int, y: int) -> Color:
-        if 3 <= x <= 12 and 11 <= y <= 14:
-            return (90, 90, 104, 255) if y > 11 else (130, 130, 146, 255)
-        # le manche, penché à gauche (tiré : à droite)
-        t = (11 - y) / 8
-        cx = 7.5 + (t * 4 if on else -t * 4)
-        if 0 <= t <= 1 and abs(x - cx) < 1:
-            return 140, 100, 60, 255
-        knob = (7.5 + (4.5 if on else -4.5), 2.5)
-        if math.hypot(x - knob[0], y - knob[1]) < 1.9:
-            return (90, 210, 90, 255) if on else (220, 60, 60, 255)
-        return CLEAR
-    return paint
-
-
-def _plate(on: bool) -> Callable[[int, int], Color]:
-    def paint(x: int, y: int) -> Color:
-        if not 1 <= x <= 14 or not 1 <= y <= 14:
-            return CLEAR
-        if x in (1, 14) or y in (1, 14):
-            return (60, 58, 64, 255) if on else (90, 88, 96, 255)
-        if on:
-            return (110, 170, 230, 255) if 6 <= x <= 9 and 6 <= y <= 9 else (100, 100, 112, 255)
-        return (176, 174, 186, 255) if x == 2 or y == 2 else (148, 146, 158, 255)
-    return paint
-
-
-def _block(x: int, y: int) -> Color:
-    if x in (0, 15) or y in (0, 15):
-        return 50, 46, 44, 255
-    if x == 1 or y == 1:
-        return 196, 186, 170, 255
-    if x == 14 or y == 14:
-        return 106, 98, 90, 255
-    if 5 <= x <= 10 and 5 <= y <= 10 and (x in (5, 10) or y in (5, 10)):
-        return 128, 120, 110, 255
-    return 160, 150, 136, 255
-
-
-def _heart(x: int, y: int) -> Color:
-    u, v = (x - 5.5) / 5, (y - 4.5) / 5
-    if (u * u + v * v - 0.3) ** 3 - u * u * v ** 3 * 1.2 <= 0 and y < 11:
-        return (255, 170, 180, 255) if (x, y) == (3, 3) else (220, 40, 60, 255)
-    return CLEAR
-
-
-def _key(color: Color, big: bool) -> Callable[[int, int], Color]:
-    def paint(x: int, y: int) -> Color:
-        ring = math.hypot(x - 3.5, y - 3.5)
-        if 1.2 <= ring <= (3.2 if big else 2.6):
-            return color
-        if y in (3, 4) and 5 <= x <= 11:
-            return color
-        if x in (8, 10) and 5 <= y <= (8 if big else 6):
-            return color
-        return CLEAR
-    return paint
-
+# ── Images ───────────────────────────────────────────────────────────────────
 
 def write_images(root: Path) -> None:
-    """Écrit les images du modèle (tuiles, personnages, objets) dans ``root``."""
-    write = parallax.write_png
+    """Écrit les images du modèle (tuiles, personnages, objets) dans ``root``
+    (dessinées par :mod:`orvyx.core.topdown_art`)."""
     root = Path(root)
-    write(root / TILESET_IMAGE, TILE * TILESET_COLUMNS, TILE * TILE_COUNT // TILESET_COLUMNS,
-          _tileset)
-    write(root / HERO_IMAGE, PERSON_CELL * 4, PERSON_CELL * 4, person_painter(HERO_COLORS))
-    write(root / SLIME_IMAGE, 32, 16, slime_painter((90, 190, 80, 255)))
-    write(root / HEART_IMAGE, 12, 12, _heart)
-    write(root / CHEST_IMAGE, 16, 16, _chest(False))
-    write(root / CHEST_OPEN_IMAGE, 16, 16, _chest(True))
-    write(root / DOOR_IMAGE, 16, 16, _door((140, 90, 50, 255), (200, 170, 60, 255)))
-    write(root / BOSS_DOOR_IMAGE, 16, 16, _door((150, 40, 50, 255), (240, 200, 70, 255)))
-    write(root / GATE_IMAGE, 16, 16, _gate)
-    write(root / LEVER_IMAGE, 16, 16, _lever(False))
-    write(root / LEVER_ON_IMAGE, 16, 16, _lever(True))
-    write(root / PLATE_IMAGE, 16, 16, _plate(False))
-    write(root / PLATE_ON_IMAGE, 16, 16, _plate(True))
-    write(root / BLOCK_IMAGE, 16, 16, _block)
-    write(root / KEY_ICON, 12, 12, _key((230, 200, 70, 255), False))
-    write(root / BIG_KEY_ICON, 12, 12, _key((240, 120, 60, 255), True))
+    art.tileset(TILESET_COLUMNS, TILE_COUNT, WALL_EDGES, WATER_EDGES).save(root / TILESET_IMAGE)
+    art.person_sheet().save(root / HERO_IMAGE)
+    art.slime_sheet().save(root / SLIME_IMAGE)
+    art.heart().save(root / HEART_IMAGE)
+    art.chest(False).save(root / CHEST_IMAGE)
+    art.chest(True).save(root / CHEST_OPEN_IMAGE)
+    art.door().save(root / DOOR_IMAGE)
+    art.door("#a83a44", "#f2c84a").save(root / BOSS_DOOR_IMAGE)
+    art.gate().save(root / GATE_IMAGE)
+    art.lever(False).save(root / LEVER_IMAGE)
+    art.lever(True).save(root / LEVER_ON_IMAGE)
+    art.plate(False).save(root / PLATE_IMAGE)
+    art.plate(True).save(root / PLATE_ON_IMAGE)
+    art.block().save(root / BLOCK_IMAGE)
+    art.key("#ecc244", False).save(root / KEY_ICON)
+    art.key("#ee7a3c", True).save(root / BIG_KEY_ICON)
+    art.torch_sheet().save(root / TORCH_IMAGE)
 
 
 def write_items(root: Path, names: dict[str, str] | None = None) -> None:
@@ -538,6 +259,18 @@ def make_block(x: float, y: float, name: str = "Bloc") -> EntityData:
     block.add_component("BoxCollider").props.update(width=16.0, height=16.0)
     block.add_component("Pushable")
     return block
+
+
+def make_torch(x: float, y: float, name: str = "Torche", radius: float = 88.0) -> EntityData:
+    """Torche au mur : flamme animée, lumière chaude qui vacille (visible
+    dans une scène sombre, voir le composant Ambiance)."""
+    torch = EntityData.create(name, x, y)
+    torch.add_component("Sprite").props["asset"] = TORCH_IMAGE
+    torch.add_component("Animation").props.update(columns=2, rows=1, directions="down",
+                                                  idle="0,1", walk="0,1", fps=5.0)
+    torch.add_component("Light").props.update(color="#ffb056", radius=radius, intensity=1.0,
+                                              flicker=0.45, offset_y=-4.0)
+    return torch
 
 
 #: Caractères du plan → fabrique ``(x, y, nom) -> entité`` et nom de base.

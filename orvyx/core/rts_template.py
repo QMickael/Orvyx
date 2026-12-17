@@ -7,8 +7,8 @@ maisons, fermes, entrepôt, caserne, camp de tir et tour de guet ; la caserne fo
 des miliciens, le camp de tir des archers. Le camp 2 est mené par l'IA. Le
 camp qui n'a plus ni unité ni bâtiment a perdu.
 
-Pur Python (ni Qt ni pyglet) : les images sont dessinées pixel par pixel
-(:func:`~orvyx.core.parallax.write_png`), chaque camp a les siennes (sa
+Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
+(:mod:`orvyx.core.rts_art`), chaque camp a les siennes (sa
 couleur) ; la carte est décrite en caractères, une case de 16 px :
 
 =====  =====================================================================
@@ -31,8 +31,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from orvyx.core import parallax
 from orvyx.core import prefab as prefab_format
+from orvyx.core import rts_art as art
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 
@@ -64,6 +64,9 @@ VILLAGER_BUILDS = ("maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tou
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, WATER = range(3)
 TILESET_COLUMNS = 3
+#: Puis les 16 rives (herbe au bord de l'eau, voir :mod:`orvyx.core.rts_art`).
+SHORES = 3
+TILESET_ROWS = 7
 
 #: Carte du modèle de projet (40 × 26 cases).
 STARTER_MAP = (
@@ -108,120 +111,6 @@ def image_path(camp: int, name: str) -> str:
 
 # ── Images ───────────────────────────────────────────────────────────────────
 
-_CLEAR = (0, 0, 0, 0)
-
-
-def _shade(color: tuple[int, int, int], k: float) -> tuple[int, int, int, int]:
-    return (*(max(0, min(255, round(c * k))) for c in color), 255)
-
-
-def _tileset(x: int, y: int) -> tuple[int, int, int, int]:
-    tile, px = divmod(x, TILE)
-    if tile == WATER:
-        wave = (px + y * 2) % 9 == 0
-        return (90, 150, 210, 255) if wave else (50, 105, 170, 255)
-    n = (px * 31 + y * 17 + tile * 7 + (px * y) % 3) % 7
-    if tile == GRASS2 and n == 0:
-        return 130, 175, 80, 255
-    return 78 + n * 3, 138 + n * 4, 62 + n * 2, 255
-
-
-def _tree(x: int, y: int) -> tuple[int, int, int, int]:
-    if 7 <= x <= 8 and y >= 12:
-        return 100, 70, 40, 255
-    width = (y + 1) * 0.55
-    if y <= 13 and abs(x - 7.5) <= width:
-        return (25, 85, 40, 255) if (x + y) % 4 else (40, 110, 55, 255)
-    return _CLEAR
-
-
-def _bush(x: int, y: int) -> tuple[int, int, int, int]:
-    if (x - 5.5) ** 2 + (y - 6) ** 2 <= 25:
-        if (x * 3 + y * 5) % 7 == 0:
-            return 210, 40, 70, 255                                  # baies
-        return 50, 120, 50, 255
-    return _CLEAR
-
-
-def _rocks(color: tuple[int, int, int], fleck: tuple[int, int, int] | None):
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        inside = ((x - 5) ** 2 + (y - 9) ** 2 <= 20 or (x - 10) ** 2 + (y - 8) ** 2 <= 22
-                  or (x - 8) ** 2 + (y - 12) ** 2 <= 14)
-        if not inside:
-            return _CLEAR
-        if fleck is not None and (x * 7 + y * 3) % 6 == 0:
-            return (*fleck, 255)
-        return _shade(color, 0.8 if (x + y) % 5 == 0 else 1.0)
-    return pixel
-
-
-def _arrow(x: int, y: int) -> tuple[int, int, int, int]:
-    if y == 1:
-        return (230, 230, 220, 255) if x >= 5 else (150, 110, 60, 255)
-    return (230, 230, 220, 255) if x == 6 else _CLEAR
-
-
-def _person(color: tuple[int, int, int], kind: str):
-    """Un petit personnage de face : tunique de la couleur du camp."""
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        if (x - 5.5) ** 2 + (y - 2.5) ** 2 <= 5:
-            if kind == "milicien" and y <= 2:
-                return 150, 150, 160, 255                             # casque
-            return 235, 195, 160, 255                                 # tête
-        if 3 <= x <= 8 and 5 <= y <= 10:
-            return _shade(color, 0.85 if x in (3, 8) else 1.0)        # tunique
-        if y >= 11 and x in (4, 7):
-            return 80, 60, 40, 255                                    # jambes
-        if kind == "villageois" and x == 10 and 3 <= y <= 9:
-            return 140, 100, 60, 255                                  # manche d'outil
-        if kind == "milicien" and x == 10 and 1 <= y <= 9:
-            return 200, 200, 210, 255                                 # épée
-        if kind == "archer" and (x - 10) ** 2 + (y - 6) ** 2 in (9, 10) and x >= 9:
-            return 140, 100, 60, 255                                  # arc
-        return _CLEAR
-    return pixel
-
-
-def _building(color: tuple[int, int, int], size: int, kind: str):
-    """Un bâtiment vu de face, toit de la couleur du camp."""
-    roof_h = size * 2 // 5
-
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        mid = (size - 1) / 2
-        if kind == "ferme":                                             # sillons, clôture
-            if x in (0, size - 1) or y in (0, size - 1):
-                return _shade(color, 0.9) if (x + y) % 3 else (120, 85, 55, 255)
-            if y % 4 == 1:
-                return 110, 80, 45, 255
-            return (200, 180, 80, 255) if (x * 5 + y) % 7 else (150, 160, 60, 255)
-        if kind == "tour":
-            if y < 5 and x % 4 in (0, 1) and 3 <= x <= size - 4:
-                return 140, 135, 125, 255
-            if 3 <= x <= size - 4 and y >= 5:
-                if x == size // 2 and y >= size - 7:
-                    return 60, 40, 30, 255
-                return (165, 160, 150, 255) if (x + y) % 5 else (140, 135, 125, 255)
-            if y < 5 and 2 <= x <= size - 3 and y == 4:
-                return _shade(color, 1.0)
-            return _CLEAR
-        if y < roof_h:
-            if abs(x - mid) <= (y + 1) * (size / 2) / roof_h:
-                return _shade(color, 0.75 if (x + y) % 6 == 0 else 1.0)
-            return _CLEAR
-        if 1 <= x <= size - 2:
-            door = abs(x - mid) <= max(2, size // 8) and y >= size - max(5, size // 3)
-            if door:
-                return 70, 45, 30, 255
-            if kind == "forum" and y == roof_h + 3 and x % 6 in (2, 3):
-                return 60, 80, 110, 255                                 # fenêtres
-            if kind == "entrepot" and (y - roof_h) % 5 == 0:
-                return 120, 85, 55, 255
-            wall = (205, 185, 150) if kind in ("maison", "entrepot") else (175, 170, 160)
-            return _shade(wall, 0.85 if (x * 3 + y) % 11 == 0 else 1.0)
-        return _CLEAR
-    return pixel
-
-
 #: Taille des bâtiments (côté, en pixels).
 BUILDING_SIZES = {"forum": 48, "maison": 32, "ferme": 32, "entrepot": 32,
                   "caserne": 40, "camp_de_tir": 40, "tour": 24}
@@ -232,21 +121,21 @@ UNIT_SIZE = (12, 14)
 
 
 def write_images(root: Path, camp_count: int = 2) -> None:
-    """Écrit les images du modèle : terrain, gisements, et celles de chaque camp."""
+    """Écrit les images du modèle : terrain, gisements, et celles de chaque camp
+    (dessinées par :mod:`orvyx.core.rts_art`)."""
     root = Path(root)
-    parallax.write_png(root / TILESET_IMAGE, TILE * TILESET_COLUMNS, TILE, _tileset)
-    parallax.write_png(root / TREE_IMAGE, 16, 16, _tree)
-    parallax.write_png(root / BUSH_IMAGE, 12, 12, _bush)
-    parallax.write_png(root / GOLD_IMAGE, 16, 16, _rocks((120, 110, 90), (250, 210, 60)))
-    parallax.write_png(root / STONE_IMAGE, 16, 16, _rocks((165, 165, 170), None))
-    parallax.write_png(root / ARROW_IMAGE, 8, 3, _arrow)
+    art.tileset(TILESET_COLUMNS).save(root / TILESET_IMAGE)
+    art.tree().save(root / TREE_IMAGE)
+    art.bush().save(root / BUSH_IMAGE)
+    art.rocks(True).save(root / GOLD_IMAGE)
+    art.rocks(False).save(root / STONE_IMAGE)
+    art.arrow().save(root / ARROW_IMAGE)
     for camp in range(1, camp_count + 1):
         color = CAMP_COLORS[(camp - 1) % len(CAMP_COLORS)]
         for name in UNITS:
-            parallax.write_png(root / image_path(camp, name), *UNIT_SIZE, _person(color, name))
+            art.unit(color, name, *UNIT_SIZE).save(root / image_path(camp, name))
         for name, size in BUILDING_SIZES.items():
-            parallax.write_png(root / image_path(camp, name), size, size,
-                               _building(color, size, name))
+            art.building(color, name, size).save(root / image_path(camp, name))
 
 
 # ── Modèles d'entités ───────────────────────────────────────────────────────
@@ -413,12 +302,21 @@ def build_level(rows, *, ais: dict[int, str] | None = None, zoom: float = 2.0,
     height = len(rows)
     doc = TilemapDocument(width, height, TILE, TILE)
     doc.add_tileset(TilesetRef(1, "terres", f"../{TILESET_IMAGE}", TILE, TILE,
-                               image_width=TILE * TILESET_COLUMNS, image_height=TILE))
+                               image_width=TILE * TILESET_COLUMNS,
+                               image_height=TILE * TILESET_ROWS))
     ground = doc.layers[0]
     ground.name = "Ground"
     for r, line in enumerate(rows):
         for c, ch in enumerate(line):
             tile = WATER if ch == "~" else (GRASS2 if (c * 7 + r * 3) % 5 == 0 else GRASS)
+            if tile != WATER:
+                mask = 0
+                for bit, (dc, dr) in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))):
+                    rr, cc = r + dr, c + dc
+                    if 0 <= rr < height and 0 <= cc < width and rows[rr][cc] == "~":
+                        mask |= bit
+                if mask:
+                    tile = SHORES + mask
             ground.set(c, r, tile + 1)
     walls = doc.add_object_layer("Collisions")
     for i, (c, r, length) in enumerate(_water_runs(rows), 1):

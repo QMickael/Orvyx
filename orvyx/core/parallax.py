@@ -94,9 +94,9 @@ def tiles(origin: tuple[float, float], size: tuple[float, float],
 #: Calques du modèle Platformer : fichier, réglages du composant, échelle.
 TEMPLATE_LAYERS = (
     ("Sky", "assets/backgrounds/sky.png",
-     {"factor_x": 0.0, "factor_y": 0.0, "speed_x": -12.0, "depth": 10}, 4.0),
+     {"factor_x": 0.0, "factor_y": 0.0, "speed_x": -8.0, "depth": 10}, 1.0),
     ("Hills", "assets/backgrounds/hills.png",
-     {"factor_x": 0.4, "factor_y": 0.4, "depth": 5}, 2.0),
+     {"factor_x": 0.4, "factor_y": 0.4, "depth": 5}, 1.0),
 )
 
 
@@ -119,34 +119,14 @@ def write_png(path: Path, width: int, height: int, pixel) -> None:
                      + chunk(b"IEND", b""))
 
 
-def _sky(x: int, y: int) -> tuple[int, int, int, int]:
-    """Ciel 320 × 180 : dégradé et nuages (qui se raccordent à droite et à gauche)."""
-    t = y / 179
-    r, g, b = round(92 + 90 * t), round(148 + 70 * t), round(220 + 25 * t)
-    for cx, cy, rx, ry in ((60, 40, 34, 10), (80, 34, 20, 9), (200, 70, 40, 11),
-                           (225, 62, 22, 10), (290, 28, 26, 8)):
-        dx = min(abs(x - cx), 320 - abs(x - cx))         # raccord horizontal
-        if (dx / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97:   # sans pixel isolé au bord
-            return 250, 250, 255, 255
-    return r, g, b, 255
-
-
-def _hills(x: int, y: int) -> tuple[int, int, int, int]:
-    """Collines 320 × 90 (transparentes au-dessus), raccordées à droite et à gauche."""
-    a = 2 * math.pi * x / 320
-    top = 40 - 18 * math.sin(a) - 10 * math.sin(3 * a + 1)
-    if y < top:
-        return 0, 0, 0, 0
-    shade = 1.0 if y < top + 3 else 0.85
-    return round(88 * shade), round(160 * shade), round(84 * shade), 255
-
-
 #: Taille des images du ciel et des collines du modèle (pixels).
-SKY_SIZE = (320, 180)
-HILLS_SIZE = (320, 90)
+#: Échelle 1 : leurs pixels ont la taille de ceux des tuiles (vue de 480 × 270).
+SKY_SIZE = (480, 270)
+HILLS_SIZE = (640, 180)
 
 
 def write_template_images(root: Path) -> None:
     """Écrit les images des calques du modèle Platformer dans le projet ``root``."""
-    write_png(root / TEMPLATE_LAYERS[0][1], 320, 180, _sky)
-    write_png(root / TEMPLATE_LAYERS[1][1], 320, 90, _hills)
+    from orvyx.core import platformer_art as art      # dessin : import tardif
+    art.sky(*SKY_SIZE).save(root / TEMPLATE_LAYERS[0][1])
+    art.hills(*HILLS_SIZE).save(root / TEMPLATE_LAYERS[1][1])

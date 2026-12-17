@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "3a93aac78ce44afe9b6da40addc806f0",
+      "uid": "8444b685f6d44f3d8a55fe34efd3e723",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "528a294f1f9242f4a951587377df64d6",
+      "uid": "e3ab762a798b420a86ccbe31ad6fd848",
       "name": "Tree 1",
       "visible": true,
       "locked": false,
@@ -63,7 +63,7 @@
       "children": []
     },
     {
-      "uid": "6a698aa220ab4f309e68218b90da7dbd",
+      "uid": "a63eddfaf8c24171ac36ec77cdc5ffd1",
       "name": "Tree 2",
       "visible": true,
       "locked": false,
@@ -93,7 +93,7 @@
       "children": []
     },
     {
-      "uid": "4d96c04293a6419fb671cc342bd63060",
+      "uid": "505fb1df1e4843ccbfc02e39e11a38d4",
       "name": "Tower spot 1",
       "visible": true,
       "locked": false,
@@ -133,7 +133,7 @@
       "children": []
     },
     {
-      "uid": "190e0ceaf96a4472a9b318eabf92307d",
+      "uid": "aa673bb343fb4a598d052bf046e9f33d",
       "name": "Tower spot 2",
       "visible": true,
       "locked": false,
@@ -173,7 +173,7 @@
       "children": []
     },
     {
-      "uid": "06cefd61b10e4343b00b2aa253fb6946",
+      "uid": "0f2365d842ba4398895dce4cef53ea80",
       "name": "Tree 3",
       "visible": true,
       "locked": false,
@@ -203,7 +203,7 @@
       "children": []
     },
     {
-      "uid": "2d8b27898dc145589c9571261f5ecfd9",
+      "uid": "3516f1c4d32e4fb68b50946ad35a8d3e",
       "name": "Tower spot 3",
       "visible": true,
       "locked": false,
@@ -243,7 +243,7 @@
       "children": []
     },
     {
-      "uid": "f4f71559c1834d6ab61b56a5de6323cc",
+      "uid": "0bff1bc105084c7fb03d7369a8b49709",
       "name": "Tower spot 4",
       "visible": true,
       "locked": false,
@@ -283,7 +283,7 @@
       "children": []
     },
     {
-      "uid": "d68fa8b24c174e27893213444a0918b6",
+      "uid": "74e3c35080df4fbea31758b6ea7999ec",
       "name": "Tower spot 5",
       "visible": true,
       "locked": false,
@@ -323,7 +323,7 @@
       "children": []
     },
     {
-      "uid": "86c341c0e3e34e16b8f2446d1befa77f",
+      "uid": "e08f009f9d8c41f4a6512e9b13a2b743",
       "name": "Tower spot 6",
       "visible": true,
       "locked": false,
@@ -363,7 +363,7 @@
       "children": []
     },
     {
-      "uid": "01374ae3815b41f284795b953fc99677",
+      "uid": "816fd3b43f96435399bef193eb2216fb",
       "name": "Tower spot 7",
       "visible": true,
       "locked": false,
@@ -403,7 +403,7 @@
       "children": []
     },
     {
-      "uid": "3fb6b29765014083b36fbef52c5dd216",
+      "uid": "faef6a6b8427484e8dbf0be55100e71a",
       "name": "Tower spot 8",
       "visible": true,
       "locked": false,
@@ -443,7 +443,7 @@
       "children": []
     },
     {
-      "uid": "bbb0ad5d1774424681ad27a4c21a8a76",
+      "uid": "d11bede6d8444392a2dbf18591a2c3c7",
       "name": "Next wave",
       "visible": true,
       "locked": false,
@@ -484,7 +484,7 @@
       "children": []
     },
     {
-      "uid": "f3d9c4660afa4c48bedcf07c89208a60",
+      "uid": "303f2960baa04e899173095263b46166",
       "name": "Tree 4",
       "visible": true,
       "locked": false,
@@ -514,7 +514,7 @@
       "children": []
     },
     {
-      "uid": "795140bb636d4ba194c95e20e38b4ddc",
+      "uid": "a4ddd5f766f945c4a468d12876918265",
       "name": "Tree 5",
       "visible": true,
       "locked": false,
@@ -544,7 +544,7 @@
       "children": []
     },
     {
-      "uid": "e7edb241b8bc4ed380106ea1e754e19e",
+      "uid": "ee8bbac8fada4ccd95d3a5d61cf7edb4",
       "name": "Base",
       "visible": true,
       "locked": false,
@@ -580,7 +580,7 @@
       "children": []
     },
     {
-      "uid": "5b07a3cde72e43be80f0d864e9ccf15e",
+      "uid": "ebae501b8c584c73b6ec6b920a3d8747",
       "name": "Wave 1 Gobelin 1",
       "visible": true,
       "locked": false,
@@ -614,7 +614,7 @@
       "children": []
     },
     {
-      "uid": "08dcc85d258248d1a22b62c5198c4d7a",
+      "uid": "1b09668f637e4f13940415dfca6be8c4",
       "name": "Wave 2 Orc 1",
       "visible": true,
       "locked": false,
@@ -648,7 +648,7 @@
       "children": []
     },
     {
-      "uid": "131493c89c8e46558ddfee1f37dbbda7",
+      "uid": "b274cb4d3b754a2ebdbee7761282dff8",
       "name": "Wave 3 Gobelin 1",
       "visible": true,
       "locked": false,
@@ -682,7 +682,7 @@
       "children": []
     },
     {
-      "uid": "7d23eb1bc1e04be18c31d85101519737",
+      "uid": "76cb99a68a9b479e8953e844f9304825",
       "name": "Wave 3 Orc 1",
       "visible": true,
       "locked": false,
@@ -716,7 +716,7 @@
       "children": []
     },
     {
-      "uid": "4a6538a1ab33442a86b1ee812a24af3a",
+      "uid": "0d9ed54d5bd040a3bb134aa3b9dab799",
       "name": "Wave 4 Orc 1",
       "visible": true,
       "locked": false,
@@ -750,7 +750,7 @@
       "children": []
     },
     {
-      "uid": "c239daf09ee7447d95230d0fcf65b9ac",
+      "uid": "59786a7bb5f44eb19274a880180a7f53",
       "name": "Wave 5 Orc 1",
       "visible": true,
       "locked": false,
@@ -800,7 +800,7 @@
       "children": []
     },
     {
-      "uid": "87bde667680a4660b4d7d7a47e013aaf",
+      "uid": "d7fea7e1e49447f2a0684020f6b2dc24",
       "name": "Wave 5 Gobelin 1",
       "visible": true,
       "locked": false,
@@ -850,7 +850,7 @@
       "children": []
     },
     {
-      "uid": "d78c630ef1384937b801070c499aa837",
+      "uid": "a33041fa7e564003980bc33e03dae1a2",
       "name": "Camera",
       "visible": true,
       "locked": false,
@@ -878,7 +878,43 @@
             "hit_shake": 3.0,
             "scroll_x": 0.0,
             "scroll_y": 0.0,
-            "on_scroll_end": []
+            "on_scroll_end": [],
+            "free": false,
+            "pan_speed": 480.0,
+            "minimap": false,
+            "fog": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c294c790361247be9d0606846a0a9ced",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#fff0dc",
+            "glow": 0.35,
+            "vignette": 0.35,
+            "saturation": 1.12,
+            "contrast": 1.06,
+            "brightness": 1.04,
+            "tint": "#fff0dc"
           }
         }
       ],

@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "56d9a071f5f444f388e2e3db796659fb",
+      "uid": "c6d91baf860041e8b8460c8a173b9bb8",
       "name": "Sky",
       "visible": true,
       "locked": false,
@@ -17,8 +17,8 @@
             "x": 0,
             "y": 0,
             "rotation": 0.0,
-            "scale_x": 4.0,
-            "scale_y": 4.0
+            "scale_x": 1.0,
+            "scale_y": 1.0
           }
         },
         {
@@ -31,7 +31,7 @@
             "repeat_y": false,
             "offset_x": 0.0,
             "offset_y": 0.0,
-            "speed_x": -12.0,
+            "speed_x": -8.0,
             "speed_y": 0.0,
             "depth": 10,
             "front": false,
@@ -42,7 +42,7 @@
       "children": []
     },
     {
-      "uid": "705ba3e2bc0740f4bf01ac831885d64f",
+      "uid": "70161f1fca0641ceaa916c0f07f8f72d",
       "name": "Hills",
       "visible": true,
       "locked": false,
@@ -54,8 +54,8 @@
             "x": 0,
             "y": 97.2,
             "rotation": 0.0,
-            "scale_x": 2.0,
-            "scale_y": 2.0
+            "scale_x": 1.0,
+            "scale_y": 1.0
           }
         },
         {
@@ -79,7 +79,7 @@
       "children": []
     },
     {
-      "uid": "a5b71883721d42ee873d6febb6e812eb",
+      "uid": "c655931626004c0f955f0b71f7b510c1",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -107,7 +107,7 @@
       "children": []
     },
     {
-      "uid": "032edc1802ee413faca0e9189bb21d93",
+      "uid": "b88ef1038e044081862e25ef5f6e300d",
       "name": "Coin 1",
       "visible": true,
       "locked": false,
@@ -129,7 +129,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -150,7 +151,7 @@
       "children": []
     },
     {
-      "uid": "bc24287232b04d44a7cf87b215b50a8a",
+      "uid": "62aadfa16dd14588ae5241d247c22bcc",
       "name": "Coin 2",
       "visible": true,
       "locked": false,
@@ -172,7 +173,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -193,7 +195,7 @@
       "children": []
     },
     {
-      "uid": "2115731f6a4e434bbc27c0fa9a1ea36a",
+      "uid": "bff1177d9aea4c78b997b929547d5bcd",
       "name": "Coin 3",
       "visible": true,
       "locked": false,
@@ -215,7 +217,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -236,7 +239,7 @@
       "children": []
     },
     {
-      "uid": "c2ce3337cf204e7291eb19322a4b03ac",
+      "uid": "7561ee2d24f94daea3f5423ff096d4a4",
       "name": "Coin 4",
       "visible": true,
       "locked": false,
@@ -258,7 +261,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -279,7 +283,7 @@
       "children": []
     },
     {
-      "uid": "92fdc67f911445718cc53c9544ca5225",
+      "uid": "8a290434a45140b0a689e62f28250cea",
       "name": "Coin 5",
       "visible": true,
       "locked": false,
@@ -301,7 +305,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -322,7 +327,7 @@
       "children": []
     },
     {
-      "uid": "a46a79bcbe504562a13688b218dcae2f",
+      "uid": "9a7be7e396514ff1b25bb295325c0cb8",
       "name": "Coin 6",
       "visible": true,
       "locked": false,
@@ -344,7 +349,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -365,7 +371,7 @@
       "children": []
     },
     {
-      "uid": "a0041790d6674fae882a157ee8572a2d",
+      "uid": "9a31ac10585248da9e884d7fd6981c2c",
       "name": "Coin 7",
       "visible": true,
       "locked": false,
@@ -387,7 +393,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -408,7 +415,7 @@
       "children": []
     },
     {
-      "uid": "4b56a01b68a64a5cba839cfa3df1ab4b",
+      "uid": "44b463ca7a8747e487cd0ee5b87ece29",
       "name": "Coin 8",
       "visible": true,
       "locked": false,
@@ -430,7 +437,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -451,7 +459,7 @@
       "children": []
     },
     {
-      "uid": "d611a20daf80405e88e771be426e3c7f",
+      "uid": "02a23e406ef2426aad3dabcd40555bbe",
       "name": "Coin 9",
       "visible": true,
       "locked": false,
@@ -473,7 +481,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -494,7 +503,7 @@
       "children": []
     },
     {
-      "uid": "d2fe37af696b467fb777b65bdfc24e99",
+      "uid": "4260f6cc01974353a6bfc01ce49ef32c",
       "name": "Coin 10",
       "visible": true,
       "locked": false,
@@ -516,7 +525,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -537,7 +547,7 @@
       "children": []
     },
     {
-      "uid": "6cd377c8a3b9434592d3ab87ba3a36c7",
+      "uid": "1756b6f302df41f5b78f0b7f0bbc4dda",
       "name": "Coin 11",
       "visible": true,
       "locked": false,
@@ -559,7 +569,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -580,7 +591,7 @@
       "children": []
     },
     {
-      "uid": "9fb176d1b02b481ca9d5ecda458b3bcf",
+      "uid": "0821b3176f624c88bd9777dc22840788",
       "name": "Coin 12",
       "visible": true,
       "locked": false,
@@ -602,7 +613,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -623,7 +635,7 @@
       "children": []
     },
     {
-      "uid": "1e82101b0d3948b098019738c0aae8b0",
+      "uid": "79302ebe0c634722ad8998f0bfcfbf8c",
       "name": "Coin 13",
       "visible": true,
       "locked": false,
@@ -645,7 +657,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -666,7 +679,7 @@
       "children": []
     },
     {
-      "uid": "68cc453ed83441328314dc42861f7c9e",
+      "uid": "d738a040d5154a38abeca880fc44d6fe",
       "name": "Coin 14",
       "visible": true,
       "locked": false,
@@ -688,7 +701,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -709,7 +723,7 @@
       "children": []
     },
     {
-      "uid": "bf2014cdef194731a60cfafe6d00f6a3",
+      "uid": "b72f6bd31a53473c8649909ed5e8f201",
       "name": "Coin 15",
       "visible": true,
       "locked": false,
@@ -731,7 +745,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -752,7 +767,7 @@
       "children": []
     },
     {
-      "uid": "dd8b5687ccbe45a29ad47b663f475118",
+      "uid": "462aec8380b8454589d1f40a666d0690",
       "name": "Coin 16",
       "visible": true,
       "locked": false,
@@ -774,7 +789,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -795,7 +811,7 @@
       "children": []
     },
     {
-      "uid": "86ddd5733fe04ae2b65893785c12028e",
+      "uid": "fc13142cf7d2405c827fd4445693ec73",
       "name": "Coin 17",
       "visible": true,
       "locked": false,
@@ -817,7 +833,8 @@
             "asset": "assets/sprites/piece.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -838,7 +855,7 @@
       "children": []
     },
     {
-      "uid": "100003a86e0946dd8d810ed4c43aff3e",
+      "uid": "ac6b1fbc3a444fe7b00d5bc6cd2259e2",
       "name": "Slime 1",
       "visible": true,
       "locked": false,
@@ -862,7 +879,8 @@
             "asset": "assets/sprites/limace.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -877,7 +895,11 @@
             "walk": "0,1",
             "attack": "",
             "jump": "",
-            "fall": ""
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
           }
         },
         {
@@ -925,9 +947,11 @@
             "current": 1,
             "invulnerable": 0.6,
             "blink": false,
+            "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -944,7 +968,7 @@
       "children": []
     },
     {
-      "uid": "45e7573c23a948a7b14f312367c5800d",
+      "uid": "47f0a23b365c4694b33ec7ce593f38b8",
       "name": "Slime 2",
       "visible": true,
       "locked": false,
@@ -968,7 +992,8 @@
             "asset": "assets/sprites/limace.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -983,7 +1008,11 @@
             "walk": "0,1",
             "attack": "",
             "jump": "",
-            "fall": ""
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
           }
         },
         {
@@ -1031,9 +1060,11 @@
             "current": 1,
             "invulnerable": 0.6,
             "blink": false,
+            "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1050,7 +1081,7 @@
       "children": []
     },
     {
-      "uid": "2e6c373a9cae4cbba418110ebb3e2b09",
+      "uid": "161ca5a571c84f92ae24f89fa807b77a",
       "name": "Slime 3",
       "visible": true,
       "locked": false,
@@ -1074,7 +1105,8 @@
             "asset": "assets/sprites/limace.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1089,7 +1121,11 @@
             "walk": "0,1",
             "attack": "",
             "jump": "",
-            "fall": ""
+            "fall": "",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
           }
         },
         {
@@ -1137,9 +1173,11 @@
             "current": 1,
             "invulnerable": 0.6,
             "blink": false,
+            "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1156,7 +1194,7 @@
       "children": []
     },
     {
-      "uid": "5741040d27ec41f39fd291c60c715e2a",
+      "uid": "3f67283d7184435cb1bc043f24ac9966",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -1180,7 +1218,8 @@
             "asset": "assets/sprites/heros.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1195,7 +1234,11 @@
             "walk": "1,2",
             "attack": "",
             "jump": "3",
-            "fall": "4"
+            "fall": "4",
+            "attack2": "",
+            "attack3": "",
+            "guard": "",
+            "hurt": ""
           }
         },
         {
@@ -1226,7 +1269,13 @@
             "click_to_move": false,
             "jump_height": 56.0,
             "air_jumps": 0,
-            "stomp": 1
+            "stomp": 1,
+            "guard": false,
+            "on_screen": false,
+            "steering": "free",
+            "acceleration": 160.0,
+            "turn_speed": 180.0,
+            "grip": 0.85
           }
         },
         {
@@ -1236,15 +1285,17 @@
             "current": 3,
             "invulnerable": 1.0,
             "blink": true,
+            "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         }
       ],
       "children": [
         {
-          "uid": "11eeb29003974a0a836d9e8fb06415c7",
+          "uid": "be8539352d8b49c08153923940b09bb4",
           "name": "Camera",
           "visible": true,
           "locked": false,
@@ -1269,13 +1320,52 @@
                 "smoothing": 0.12,
                 "dead_zone_width": 0.0,
                 "dead_zone_height": 0.0,
-                "hit_shake": 3.0
+                "hit_shake": 3.0,
+                "scroll_x": 0.0,
+                "scroll_y": 0.0,
+                "on_scroll_end": [],
+                "free": false,
+                "pan_speed": 480.0,
+                "minimap": false,
+                "fog": false
               }
             }
           ],
           "children": []
         }
       ]
+    },
+    {
+      "uid": "98cd46d8198d467b91cd1c3ef65d02d3",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#ffffff",
+            "glow": 0.35,
+            "vignette": 0.3,
+            "saturation": 1.12,
+            "contrast": 1.06,
+            "brightness": 1.02,
+            "tint": "#fff8ec"
+          }
+        }
+      ],
+      "children": []
     }
   ]
 }

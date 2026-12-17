@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "85f96502630d4cf2a74962f4617c720b",
+      "uid": "7a61ff85de9343b2b959fc78f6a58f2b",
       "name": "Skyline",
       "visible": true,
       "locked": false,
@@ -42,7 +42,457 @@
       "children": []
     },
     {
-      "uid": "9e8e81b6a1b94b75808686ffa55216a3",
+      "uid": "acb44c5d3fa145ee82e0494f86ce0f13",
+      "name": "Lampadaire 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "64beeed293d24400ad50d55d63e1c292",
+      "name": "Lampadaire 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 248,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6cb5cad8f6b24865af84e62a27785d7b",
+      "name": "Lampadaire 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 408,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1212fd2a834e41b081f412501ad37fcc",
+      "name": "Lampadaire 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 568,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7aba50c4833e448baf8fccabc4113b9d",
+      "name": "Lampadaire 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "605a87e1ade94355b9ce52cdeae0976a",
+      "name": "Lampadaire 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 888,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "15bd7eb6bf834f009dcecb4a8ba898bc",
+      "name": "Lampadaire 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1048,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c6e6e2719dcd400a88c5ed580cf1e793",
+      "name": "Lampadaire 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1208,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "aa347e5fdf1d4f3ebbf6cab5afc03240",
+      "name": "Lampadaire 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1368,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7d5cf6db9a274e6b9d7ec83b6db98c03",
+      "name": "Lampadaire 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1528,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9e7fcca1351b466d9f75591e1b6f73ec",
+      "name": "Lampadaire 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1688,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0d61037ae3f4438cb82d000527a0636f",
+      "name": "Lampadaire 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1848,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "647dad822ad84a649f016159e986d4ae",
+      "name": "Lampadaire 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2008,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "118c824ba5a347f5b74274c186378340",
+      "name": "Lampadaire 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2168,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a25aef326cab4dfa905ec1cafee5e993",
+      "name": "Lampadaire 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2328,
+            "y": 136,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Sprite",
+          "props": {
+            "asset": "assets/sprites/lampadaire.png",
+            "visible": true,
+            "opacity": 1.0,
+            "tint": "#ffffff",
+            "ground": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "46be679e0d8c4a1da3507f2e6685c903",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -70,7 +520,7 @@
       "children": []
     },
     {
-      "uid": "bbe2d0c37b734c0e962765f7d9c9ec8c",
+      "uid": "21f1b5a22ace45bdb6d385bfe6dfb329",
       "name": "Pomme 1",
       "visible": true,
       "locked": false,
@@ -92,7 +542,8 @@
             "asset": "assets/sprites/pomme.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -113,7 +564,7 @@
       "children": []
     },
     {
-      "uid": "da9e90e4817240959a451adcfafdd39f",
+      "uid": "3cc15f2ad75144aca82eebea1d587236",
       "name": "Pomme 2",
       "visible": true,
       "locked": false,
@@ -135,7 +586,8 @@
             "asset": "assets/sprites/pomme.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -156,7 +608,7 @@
       "children": []
     },
     {
-      "uid": "063302154ec84c2ca8fa799971c86a1b",
+      "uid": "19ed74db192c4f11b9a96be38190aa95",
       "name": "Voyou 1",
       "visible": true,
       "locked": false,
@@ -180,7 +632,8 @@
             "asset": "assets/sprites/voyou.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -238,7 +691,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -289,7 +743,7 @@
       "children": []
     },
     {
-      "uid": "a537cd3a06e64bb9a90340479f2de952",
+      "uid": "b551afad5fac4829888eaecced0f69c6",
       "name": "Voyou 2",
       "visible": true,
       "locked": false,
@@ -313,7 +767,8 @@
             "asset": "assets/sprites/voyou.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -371,7 +826,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -422,7 +878,7 @@
       "children": []
     },
     {
-      "uid": "4735286349714620b945645049510487",
+      "uid": "31b1cfb6f8b744fab4a7e572b79679cf",
       "name": "Rapide 1",
       "visible": true,
       "locked": false,
@@ -446,7 +902,8 @@
             "asset": "assets/sprites/rapide.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -504,7 +961,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -588,7 +1046,7 @@
       "children": []
     },
     {
-      "uid": "83b0786217584417b81fcd53b3ed99d3",
+      "uid": "0d386b9d6c564b7eae19d6e2acded804",
       "name": "Voyou 3",
       "visible": true,
       "locked": false,
@@ -612,7 +1070,8 @@
             "asset": "assets/sprites/voyou.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -670,7 +1129,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -721,7 +1181,7 @@
       "children": []
     },
     {
-      "uid": "a34e6a54d4ca466ba216fdea8e9ff675",
+      "uid": "78ab48acf3614672a5b85a08ba79994a",
       "name": "Rapide 2",
       "visible": true,
       "locked": false,
@@ -745,7 +1205,8 @@
             "asset": "assets/sprites/rapide.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -803,7 +1264,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -887,7 +1349,7 @@
       "children": []
     },
     {
-      "uid": "cc81191c73d64839b69c7b122f273104",
+      "uid": "182c67a05e1548bbb2f9738c00c8c5ca",
       "name": "Rapide 3",
       "visible": true,
       "locked": false,
@@ -911,7 +1373,8 @@
             "asset": "assets/sprites/rapide.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -969,7 +1432,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1053,7 +1517,7 @@
       "children": []
     },
     {
-      "uid": "4eda73a7413c4708beb043e3301628e2",
+      "uid": "0a63eb6edc4f4fb4838dba2a3868f192",
       "name": "Voyou 4",
       "visible": true,
       "locked": false,
@@ -1077,7 +1541,8 @@
             "asset": "assets/sprites/voyou.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1135,7 +1600,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1186,7 +1652,7 @@
       "children": []
     },
     {
-      "uid": "233c5e145c884c3687feb40fa92b38e7",
+      "uid": "a17d914191a44c3baa0be4909346ae1a",
       "name": "Voyou 5",
       "visible": true,
       "locked": false,
@@ -1210,7 +1676,8 @@
             "asset": "assets/sprites/voyou.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1268,7 +1735,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1319,7 +1787,7 @@
       "children": []
     },
     {
-      "uid": "c2e41fc3df46416c99cce1fe52d8c9f6",
+      "uid": "8171ff3ae7e6474f8e05bc18b494050e",
       "name": "Rapide 4",
       "visible": true,
       "locked": false,
@@ -1343,7 +1811,8 @@
             "asset": "assets/sprites/rapide.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1401,7 +1870,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1485,7 +1955,7 @@
       "children": []
     },
     {
-      "uid": "fa8844c4dc394253b335f10cf7c243df",
+      "uid": "bb985adc9c2a43afa8a3d0f17d8f4628",
       "name": "Boss",
       "visible": true,
       "locked": false,
@@ -1509,7 +1979,8 @@
             "asset": "assets/sprites/boss.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1567,7 +2038,8 @@
                 "value": 1000
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1649,7 +2121,7 @@
       "children": []
     },
     {
-      "uid": "e4a55992144f4c359036701b4025c47f",
+      "uid": "40bc899c7ce44c57b7dee80508da068c",
       "name": "Voyou 6",
       "visible": true,
       "locked": false,
@@ -1673,7 +2145,8 @@
             "asset": "assets/sprites/voyou.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1731,7 +2204,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1782,7 +2256,7 @@
       "children": []
     },
     {
-      "uid": "89c7a4f6322848eda8df95b1eb01ed3e",
+      "uid": "e331de0cb57b4cc38a2dcdac643ee808",
       "name": "Rapide 5",
       "visible": true,
       "locked": false,
@@ -1806,7 +2280,8 @@
             "asset": "assets/sprites/rapide.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -1864,7 +2339,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1948,7 +2424,7 @@
       "children": []
     },
     {
-      "uid": "3009e74f18e24e8691e592246ba678cd",
+      "uid": "a49a0a214c8b4269aa826fd78db13cde",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -1972,7 +2448,8 @@
             "asset": "assets/sprites/heros.png",
             "visible": true,
             "opacity": 1.0,
-            "tint": "#ffffff"
+            "tint": "#ffffff",
+            "ground": false
           }
         },
         {
@@ -2023,7 +2500,12 @@
             "jump_height": 72.0,
             "air_jumps": 0,
             "stomp": 1,
-            "guard": true
+            "guard": true,
+            "on_screen": false,
+            "steering": "free",
+            "acceleration": 160.0,
+            "turn_speed": 180.0,
+            "grip": 0.85
           }
         },
         {
@@ -2036,7 +2518,8 @@
             "steady": false,
             "death_effect": "dust",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -2059,7 +2542,7 @@
       ],
       "children": [
         {
-          "uid": "8bfeb8191adf4632aac680d5bb9dd434",
+          "uid": "0862fba8b6ba42c899e718b0cd6d8c00",
           "name": "Camera",
           "visible": true,
           "locked": false,
@@ -2084,13 +2567,2718 @@
                 "smoothing": 0.1,
                 "dead_zone_width": 0.0,
                 "dead_zone_height": 0.0,
-                "hit_shake": 3.0
+                "hit_shake": 3.0,
+                "scroll_x": 0.0,
+                "scroll_y": 0.0,
+                "on_scroll_end": [],
+                "free": false,
+                "pan_speed": 480.0,
+                "minimap": false,
+                "fog": false
               }
             }
           ],
           "children": []
         }
       ]
+    },
+    {
+      "uid": "a9990b54844145ccb5ee1ab9545f5e73",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#4c4a72",
+            "glow": 0.5,
+            "vignette": 0.45,
+            "saturation": 1.18,
+            "contrast": 1.08,
+            "brightness": 1.05,
+            "tint": "#f2ecff"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1b8a06f3c9d24579b34f8e321a1e0db3",
+      "name": "Lampadaire 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 92,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a6490c7602764464b9a36c58cbbcd712",
+      "name": "Flaque 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 92,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f0c578dc24ff444eb8851566dccdc7be",
+      "name": "Lampadaire 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 252,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dcefc98102fb4d739bf9586aa6f2796b",
+      "name": "Flaque 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 252,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b4944ceb96ad48219641c51b9c9412bc",
+      "name": "Lampadaire 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 412,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "0dfd2bf704754b88bcdc49a34e525f5a",
+      "name": "Flaque 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 412,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7ab8cb618ead4196ae5b6cd09fbd491b",
+      "name": "Lampadaire 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 572,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b16aee3f7d8b42018cf76fb6b5dd5a04",
+      "name": "Flaque 4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 572,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "aab1bd9ff7f446ee9ad838db6ecb9274",
+      "name": "Lampadaire 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 732,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9d9f854e3ff44ac4a37604477c0e688f",
+      "name": "Flaque 5",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 732,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "950b16311000458e8590c67b3b231618",
+      "name": "Lampadaire 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 892,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a5842b4fc2604f2593a0f4078221cda6",
+      "name": "Flaque 6",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 892,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "92d02cb10eaf48b1982b8664c6cec494",
+      "name": "Lampadaire 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1052,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "10c901594b98422d9d8ee1909bdf5843",
+      "name": "Flaque 7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1052,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "933f9a4701794def856d4e1ad0762546",
+      "name": "Lampadaire 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1212,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "33537972e955471b9479ef207b7758dc",
+      "name": "Flaque 8",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1212,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "836c2a11478548419824b188cfde0033",
+      "name": "Lampadaire 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1372,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "36850d78b46c4d869af7537319a922d7",
+      "name": "Flaque 9",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1372,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d1e580596e87488382d30a4754720aa6",
+      "name": "Lampadaire 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1532,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "013b6b98e8e14673aab0474d5ad143ef",
+      "name": "Flaque 10",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1532,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d6de122a81a14de0abcd20c92c6cce8e",
+      "name": "Lampadaire 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1692,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "74015857f42b4eaaa6528ad71fb364f5",
+      "name": "Flaque 11",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1692,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "72698ec67dfe4b259ec1e1b02432b4c8",
+      "name": "Lampadaire 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1852,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7eb53c0f585b4735a421acc89e7dd30c",
+      "name": "Flaque 12",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1852,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8f19c0ed39ae4efaa96bdaa70ea9c824",
+      "name": "Lampadaire 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2012,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "635bbe394cd847fe8cec8f8dc0e78cc7",
+      "name": "Flaque 13",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2012,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5fb2bea7847b4bf5b5dfa16a026b2127",
+      "name": "Lampadaire 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2172,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b7e1a5a3c3b1449ab6cd16a7e4d28a38",
+      "name": "Flaque 14",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2172,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "13733e3441c2466faa3bde1f3b271a02",
+      "name": "Lampadaire 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2332,
+            "y": 128,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd08a",
+            "radius": 84.0,
+            "intensity": 0.75,
+            "flicker": 0.05,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "06d800f97234467588070216c11e441d",
+      "name": "Flaque 15",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2332,
+            "y": 212,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffd8a0",
+            "radius": 72.0,
+            "intensity": 0.45,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "886124d0de5e4d2cbc7e96fb79cb3e8b",
+      "name": "Vitrine 1",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 32.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1eb424f435e4477090a24ac85ef6dca9",
+      "name": "Néon 2",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 40.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ff4fb0",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "65f1652780414979a965fdecc7216fbf",
+      "name": "Vitrine 3",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 64.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "907bfda72d5e4a158589ed2baf946813",
+      "name": "Fenêtre 5-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 88.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "53f3935ca88c4fb383634804d599e7d1",
+      "name": "Fenêtre 13-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 216.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d40f7b21dc2a42bd82fc8da420869780",
+      "name": "Fenêtre 17-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 280.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4797628ca9af40d4a527e3a5241f27c4",
+      "name": "Fenêtre 25-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 408.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "49bfcc1e63c444e685f130513ecf9caf",
+      "name": "Vitrine 25",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 416.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ad32de748d21423ea5602b70e1c350bb",
+      "name": "Néon 26",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 424.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#4fe8ff",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "34af107f8d6941a8a68aaeb65c406352",
+      "name": "Vitrine 27",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 448.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f13aaa17476f470daeeddaba93e3cac0",
+      "name": "Fenêtre 29-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 472.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "5ecaa81f23e544f7b6e76b1fd1ebb08d",
+      "name": "Fenêtre 29-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 472.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "70aa0ae5321a40199ad82855b3ea056d",
+      "name": "Fenêtre 33-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 536.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bd84ce676f424757bb5ac5fc9dd77a77",
+      "name": "Fenêtre 37-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "bf92e995c65149cd9a503baabd2ef6d0",
+      "name": "Fenêtre 37-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 600.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "10a6a7084e70445fbc1458f3b26531d2",
+      "name": "Fenêtre 41-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 664.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3f9e19c03cf64a71928767103d8b366a",
+      "name": "Fenêtre 45-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "65dc4539b68e46198cd1b2b1d36fb901",
+      "name": "Fenêtre 45-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 728.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "eec26bb85d3c4c698e233fd9c8a0f43b",
+      "name": "Vitrine 49",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 800.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2174dfb134244836b8e835c7c0bed622",
+      "name": "Néon 50",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 808.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ff4fb0",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7f0cfc6e580a4e7194d99fc5742b8402",
+      "name": "Vitrine 51",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 832.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dadb1fc32ac046e392e6849a3a03acd1",
+      "name": "Fenêtre 53-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 856.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7fa9a05e2ffc470e800b7fc2b0394123",
+      "name": "Fenêtre 61-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 984.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7a6cf5b3937242eab7bfec548bbabcba",
+      "name": "Fenêtre 61-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 984.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "95f668d4117d430caaeaf889425ac88f",
+      "name": "Fenêtre 65-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1048.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "67fa6cc19ac846ecb1d758bcd954bb38",
+      "name": "Fenêtre 69-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1112.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "35f874c7a42c4e7385fd608c6fe7a60d",
+      "name": "Fenêtre 69-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1112.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d7f77088316843d5b089dc4151866d94",
+      "name": "Vitrine 73",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1184.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6876d4000e714a93b9a93430bf51eb4e",
+      "name": "Néon 74",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1192.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#4fe8ff",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "b63da84a1f5e47069183ed32da2c1aad",
+      "name": "Vitrine 75",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1216.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8f3c30873eb340f291d3d7116b317b7e",
+      "name": "Fenêtre 81-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1304.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "3fb3f1908cde4637baaf17e20c731e72",
+      "name": "Fenêtre 85-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1368.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "91c339ed082145fd8a33a8f79ae365e2",
+      "name": "Fenêtre 93-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1496.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "493bf412c3d9495b817bcee452e99190",
+      "name": "Vitrine 97",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1568.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "7ae72b9270734ccbb56b4adf7133238d",
+      "name": "Néon 98",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1576.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ff4fb0",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "2ed6bbdc27634515add15097b9118a68",
+      "name": "Vitrine 99",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1600.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cbf937b3e1f44b0fbb500d8050f96e22",
+      "name": "Fenêtre 101-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1624.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "9c951050262b4070865bbdfacd9f0cd1",
+      "name": "Fenêtre 105-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1688.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "19ea028ec6d94f48baa476806f5eba3a",
+      "name": "Fenêtre 105-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1688.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "4818c74dd1074e439edd879e2edc8260",
+      "name": "Fenêtre 117-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1880.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "95d4aa55dc9446b4805de41b74a00835",
+      "name": "Fenêtre 117-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1880.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "1fac8581982d4805b41565775c587797",
+      "name": "Vitrine 121",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1952.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "cf6c5b5752454319b522af492d286a1e",
+      "name": "Néon 122",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1960.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#4fe8ff",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "51e0d36c3bc84980b800621b3ecb83e8",
+      "name": "Vitrine 123",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 1984.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "dde25545eb2e4509900b687e196ba64a",
+      "name": "Fenêtre 125-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2008.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "e4aaa72c65234767a2f7b87d81e00fc5",
+      "name": "Fenêtre 129-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2072.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "c0a6218e7ef540acbf6ac721d0cdbf0e",
+      "name": "Fenêtre 129-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2072.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d5f3489613ec4cddbf904d9d87c9240d",
+      "name": "Fenêtre 133-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2136.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "f172bef63e6c4b0f9a5cc100cf676d64",
+      "name": "Fenêtre 137-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2200.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "d848f08ca7944b48ba056154d718a1aa",
+      "name": "Fenêtre 137-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2200.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "ceb899383aa24082bbf5ac9f769b665c",
+      "name": "Fenêtre 141-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2264.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "8d8f15cb13464bd0b382107218ec36e9",
+      "name": "Vitrine 145",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2336.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "694292d2265e444e98d85bcf20ff51f7",
+      "name": "Néon 146",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2344.0,
+            "y": 104.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ff4fb0",
+            "radius": 56.0,
+            "intensity": 1.1,
+            "flicker": 0.1,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "327ea927b65143cf886cca1e74ade2a9",
+      "name": "Vitrine 147",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2368.0,
+            "y": 152.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffb45a",
+            "radius": 56.0,
+            "intensity": 0.8,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a3615dc42f764f19b025708f8c4c7c52",
+      "name": "Fenêtre 149-4",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2392.0,
+            "y": 72.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "6786620e56474fbd877e5b5d15770f66",
+      "name": "Fenêtre 149-7",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 2392.0,
+            "y": 120.0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffc070",
+            "radius": 22.0,
+            "intensity": 0.7,
+            "flicker": 0.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
     }
   ]
 }

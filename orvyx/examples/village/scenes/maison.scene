@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "0942847084e3428ea0d2ac3ee1352477",
+      "uid": "04bee2b3346b4adfa4e39606071d0b06",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "05b759a3a31d4de2a714c37347ef8074",
+      "uid": "cca28a5714cb4c41bdb4db61e3bd4633",
       "name": "Ambiance",
       "visible": true,
       "locked": false,
@@ -65,7 +65,7 @@
       "children": []
     },
     {
-      "uid": "cdcaef80a6d141c68fe1af63a0c76440",
+      "uid": "a8f31475c8934e7dae259e24b8e00ae3",
       "name": "Coffre de l'Ancienne",
       "visible": true,
       "locked": false,
@@ -120,7 +120,7 @@
       "children": []
     },
     {
-      "uid": "dceee99fd47b4eb58b50925c3ad2d197",
+      "uid": "3a5a899df9954ad4867e5c0748539bbc",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -238,7 +238,7 @@
       ],
       "children": [
         {
-          "uid": "92185b4eb7014c5e867f47b49bf5e1e9",
+          "uid": "ed749efbc9c041ec9b517531110dbdb0",
           "name": "Camera",
           "visible": true,
           "locked": false,

@@ -761,7 +761,10 @@ de tuiles), `W` pneus et `T` arbres (des murs), `0` la ligne d'arrivée,
 `1` à `9` les passages, `P` le départ du joueur, `R` celui d'un adversaire.
 Un passage couvre la route en travers, sur toute sa largeur. La caméra suit
 la voiture du joueur, avec une vue d'environ 180 pixels de haut. Choisissez
-le rendu « Pixel art » à la création du projet.
+le rendu « Pixel art » à la création du projet. Des vibreurs rouges et
+blancs bordent la piste (calque « Kerbs ») ; `winter=True` (fonction
+`write_track`) met de la neige à la place de l'herbe et des sapins
+enneigés à la place des arbres.
 
 ### La démo « Grand Prix »
 
