@@ -147,6 +147,9 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Tir : dégâts de zone (« Rayon des dégâts de zone ») et dégâts multipliés
+  contre les bâtiments (« Dégâts aux bâtiments »). Le modèle Stratégie a un
+  atelier de siège qui forme des catapultes.
 - Stratégie : soigneurs (composant Healer) ; ils soignent les unités
   blessées de leur camp, d'eux-mêmes ou sur un clic droit. Le modèle
   Stratégie a une église qui forme des moines.

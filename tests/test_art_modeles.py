@@ -115,6 +115,10 @@ def test_strategie():
         assert _taille(bleu) == (cote, cote)
         assert bleu.image.tobytes() != rouge.image.tobytes(), nom   # la couleur du camp se voit
     for nom in rts.UNITS:
+        if nom in rts.MACHINES:
+            taille = rts.MACHINES[nom]
+            assert _taille(rts_art.catapult(rts.CAMP_COLORS[0], *taille)) == taille
+            continue
         assert _taille(rts_art.unit(rts.CAMP_COLORS[0], nom, *rts.UNIT_SIZE)) == rts.UNIT_SIZE
 
 

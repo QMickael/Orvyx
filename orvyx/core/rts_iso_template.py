@@ -44,12 +44,13 @@ OAK_IMAGE = "assets/sprites/chene.png"
 BUILDERS = {"forum": art.town_center, "maison": art.house, "ferme": art.farm,
             "entrepot": art.storehouse, "caserne": art.barracks,
             "camp_de_tir": art.archery_range, "tour": art.tower,
-            "eglise": art.church, "palissade": art.palisade, "porte": art.gate}
+            "eglise": art.church, "atelier": art.workshop, "palissade": art.palisade,
+            "porte": art.gate}
 #: Bâtiments posés au sol (sous les personnages).
 GROUND_BUILDINGS = ("ferme",)
 #: Bâtiments qui laissent une ruine (:mod:`orvyx.core.ruins`), et combien de
 #: temps (secondes).
-RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "eglise")
+RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "eglise", "atelier")
 RUIN_TIME = 30.0
 
 
@@ -97,6 +98,7 @@ def write_images(root: Path, camp_count: int = 2) -> dict[str, float]:
         _save(img, root, path)
         feet[path] = foot
     _save(art.arrow(), root, rts.ARROW_IMAGE)
+    _save(art.stone_ball(), root, rts.BALL_IMAGE)
     return feet
 
 

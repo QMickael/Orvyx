@@ -1239,6 +1239,8 @@ def unit(camp: int, kind: str) -> tuple[Image.Image, float]:
     la couleur du camp sur la tunique (ou le tabard) et le bouclier."""
     if kind == "moine":
         return monk(camp)
+    if kind == "catapulte":
+        return catapult(camp)
     w, h = 30, 46
     s = Sheet(w, h)
     c = CAMPS[camp]
@@ -1489,6 +1491,99 @@ def church(camp: int, size: int = 80) -> tuple[Image.Image, float]:
     R.banner((v0 + v1) / 2 - 10, 32, 6, 11, c["flag"], c["trim"])
     b.roof_u(u0, u1, v0, v1, 34, 24, tiles_tex(W, 220, c["roof"], seed=camp + 73),
              stone_tex(W, 120, (176, 168, 152), block=(10, 6), seed=camp + 74), overhang=3)
+    return b.result(), b.foot
+
+
+def catapult(camp: int) -> tuple[Image.Image, float]:
+    """Catapulte (mangonneau), de trois quarts : châssis de poutres sur quatre
+    roues, montants et traverse, bras levé et sa cuiller chargée d'une pierre,
+    treuil, fanion du camp."""
+    w, h = 64, 56
+    s = Sheet(w, h)
+    c = CAMPS[camp]
+    cx, f = w / 2, h - 6
+    wood, dark = (138, 98, 58), (92, 62, 36)
+    s.ellipse(cx + 2, f - 1, 24, 7, (10, 14, 20, 100))
+    # châssis : deux longerons (en u) et des traverses
+    def P(u, v, z=0.0):                                         # point local (losange de 40 px)
+        return cx + (u - v), f - 6 + (u + v) / 2 - z
+    for v in (-6, 6):
+        s.poly([P(-14, v - 1.2, 4), P(14, v - 1.2, 4), P(14, v + 1.2, 4), P(-14, v + 1.2, 4)],
+               wood if v > 0 else darken(wood, 0.75))
+        s.poly([P(-14, v + 1.2, 4), P(14, v + 1.2, 4), P(14, v + 1.2, 1.5), P(-14, v + 1.2, 1.5)],
+               darken(wood, 0.6))
+    for u in (-12, 0, 12):
+        s.poly([P(u - 1, -6, 4.6), P(u + 1, -6, 4.6), P(u + 1, 6, 4.6), P(u - 1, 6, 4.6)],
+               darken(wood, 0.85))
+    for u, v in ((-11, -8), (11, -8), (-11, 8), (11, 8)):        # roues
+        x, y = P(u, v, 2.5)
+        s.ellipse(x, y, 3.2, 4.0, dark)
+        s.ellipse(x, y, 2.2, 2.9, darken(wood, 0.9))
+        s.ellipse(x, y, 0.9, 1.1, IRON)
+    # montants et traverse
+    for v in (-5, 5):
+        s.poly([P(1, v - 1, 4), P(3, v - 1, 4), P(3, v - 1, 22), P(1, v - 1, 22)],
+               wood if v > 0 else darken(wood, 0.7))
+    s.line([P(2, -6, 21), P(2, 6, 21)], dark, 2.2)
+    s.line([P(2, -6, 21.6), P(2, 6, 21.6)], shade_rgb(wood, 1.2), 0.6)
+    # bras et cuiller
+    pivot, tip = P(-2, 0, 8), P(-18, 0, 32)
+    s.line([pivot, tip], darken(wood, 0.8), 2.4)
+    s.line([(pivot[0] - 0.6, pivot[1] - 0.6), (tip[0] - 0.6, tip[1] - 0.6)], shade_rgb(wood, 1.2), 0.6)
+    x, y = tip
+    s.ellipse(x - 1, y + 0.4, 4.2, 2.4, dark)
+    s.ellipse(x - 1, y - 1.8, 3.0, 2.8, (150, 146, 138))          # la pierre
+    s.ellipse(x - 2, y - 2.8, 1.1, 0.9, (210, 206, 198))
+    # treuil
+    x, y = P(10, 0, 6)
+    s.ellipse(x, y, 2.6, 2.6, dark)
+    s.line([P(10, -7, 6), P(10, 7, 6)], darken(wood, 0.7), 1.2)
+    s.line([P(10, 0, 6), pivot], (60, 50, 40), 0.5)               # corde
+    # fanion
+    s.line([P(13, 6, 4), P(13, 6, 22)], dark, 0.9)
+    x, y = P(13, 6, 22)
+    s.poly([(x, y), (x + 7, y + 1.6), (x, y + 3.6)], c["flag"])
+    s.line([(x, y + 1.8), (x + 4, y + 1.8)], c["trim"], 0.5)
+    return s.result(), 6.0
+
+
+def stone_ball() -> Image.Image:
+    """Boulet des catapultes."""
+    s = Sheet(10, 10)
+    s.ellipse(5, 5, 4, 4, (138, 134, 126))
+    s.ellipse(4, 4, 1.6, 1.4, (206, 202, 194))
+    return s.result()
+
+
+def workshop(camp: int, size: int = 80) -> tuple[Image.Image, float]:
+    """Atelier de siège : grande halle de planches ouverte sur une cour,
+    charpente, toit de bardeaux du camp, poutres et roues en attente."""
+    b = Building(size, 110)
+    c = CAMPS[camp]
+    W = 300
+    b.yard(4, size - 4, 4, size - 4, dirt_tex(240, 240, seed=camp + 80), seed=camp + 80)
+    b.ground_shadow(8, size - 8, 10, size - 24, 70)
+    u0, u1, v0, v1 = 8, size - 8, 8, size - 26
+    plank = planks_tex(W, 200, (132, 92, 56), seed=camp + 81)
+    b.plinth(u0 - 1, u1 + 1, v0 - 1, v1 + 1, 2)
+    b.box(u0, u1, v0, v1, 2, 30, plank, planks_tex(W, 200, (132, 92, 56), seed=camp + 82),
+          eave=True)
+    L, R = b.wall("L", v1), b.wall("R", u1)
+    L.rect(u0 + 8, u1 - 8, 2, 24, (40, 30, 26))                  # grande baie ouverte
+    for a in (u0 + 8, (u0 + u1) / 2, u1 - 8):
+        L.beam(a, 2, a, 26, DARK_WOOD, 1.6)
+    L.beam(u0 + 8, 24, u1 - 8, 24, DARK_WOOD, 1.8)
+    R.window((v0 + v1) / 2, 12, 5, 6, shutters=c["roof"])
+    L.banner(u0 + 4, 28, 5, 9, c["flag"], c["trim"])
+    b.roof_u(u0, u1, v0, v1, 30, 22, tiles_tex(W, 200, darken(c["roof"], 0.9), seed=camp + 83),
+             planks_tex(W, 120, (120, 84, 50), seed=camp + 84), overhang=3)
+    log_pile(b, u0 + 6, v1 + 10, 3, axis="u")
+    for u in (u1 - 14, u1 - 6):                                  # roues posées
+        x, y = b.p(u, v1 + 12, 4)
+        b.sheet.ellipse(x, y, 3.4, 4.2, DARK_WOOD)
+        b.sheet.ellipse(x, y, 2.2, 3.0, (132, 92, 56))
+        b.sheet.ellipse(x, y, 0.9, 1.1, IRON)
+    crate(b, u0 + 22, v1 + 14)
     return b.result(), b.foot
 
 

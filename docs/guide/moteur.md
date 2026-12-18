@@ -636,6 +636,8 @@ composant **Tir** (`Shooter`) fait lancer des projectiles à une entité :
 | Tourne à chaque tir (°) | la direction tourne d'un tir à l'autre : des spirales |
 | Temps entre deux tirs, premier tir après | la cadence, et le délai avant le premier tir |
 | Départ des tirs X et Y | décalage du canon par rapport à l'entité |
+| Rayon des dégâts de zone | à l'impact, les cibles à moins de ce rayon sont blessées aussi (un boulet de catapulte) ; 0 : la cible seule |
+| Dégâts aux bâtiments (×) | les dégâts à une entité qui a un Bâtiment sont multipliés d'autant (4 : un engin de siège) |
 | Durée de vie, arrêté par les murs, effet à l'impact, son | — |
 
 Un projectile disparaît en touchant une entité qu'il blesse, hors de la

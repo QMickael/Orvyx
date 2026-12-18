@@ -75,6 +75,8 @@ class Bullet:
         walls: arrêté par les murs.
         effect: effet de particules à l'impact (``""`` : aucun).
         drawable: son image ou son point.
+        splash: rayon des dégâts de zone autour de l'impact (0 : la cible seule).
+        vs_buildings: dégâts aux bâtiments, en fois ``amount`` (un engin de siège).
     """
 
     x: float
@@ -90,6 +92,8 @@ class Bullet:
     effect: str = ""
     drawable: Any = None
     camp: int = 0
+    splash: float = 0.0
+    vs_buildings: float = 1.0
 
 
 @dataclass
@@ -225,7 +229,7 @@ class ProjectileManager(Manager):
               amount: int = 1, target: str = "player", life: float = 4.0,
               color: str = "#ffe066", image: str = "", walls: bool = True,
               effect: str = "sparkles", source: EntityData | None = None,
-              camp: int = 0) -> Bullet:
+              camp: int = 0, splash: float = 0.0, vs_buildings: float = 1.0) -> Bullet:
         """Lance un projectile sans ``Shooter`` (depuis un script).
 
         Args:
@@ -243,9 +247,12 @@ class ProjectileManager(Manager):
             effect: effet de particules à l'impact.
             source: le tireur (jamais touché par son propre tir).
             camp: camp du tireur (cible ``"foes"``).
+            splash: rayon des dégâts de zone autour de l'impact (0 : aucun).
+            vs_buildings: dégâts aux bâtiments, en fois ``amount``.
         """
         bullet = Bullet(x, y, vx, vy, max(0.5, size / 2), int(amount), target, source,
-                        float(life), bool(walls), str(effect or ""), camp=int(camp))
+                        float(life), bool(walls), str(effect or ""), camp=int(camp),
+                        splash=max(0.0, float(splash)), vs_buildings=max(0.0, float(vs_buildings)))
         bullet.drawable = self._drawable(bullet, image, size, color)
         self._keep(bullet)
         return bullet
@@ -366,7 +373,8 @@ class ProjectileManager(Manager):
                    life=float(setting(entity, "life")), color=str(setting(entity, "color")),
                    image=str(setting(entity, "bullet") or ""), walls=bool(setting(entity, "walls")),
                    effect=str(setting(entity, "effect") or ""), source=entity,
-                   camp=camps.camp_of(entity))
+                   camp=camps.camp_of(entity), splash=float(setting(entity, "splash") or 0.0),
+                   vs_buildings=float(setting(entity, "vs_buildings") or 0.0))
 
     def _keep(self, bullet: Bullet) -> None:
         self.bullets.append(bullet)
@@ -424,7 +432,13 @@ class ProjectileManager(Manager):
                         continue
                     gone = True
                     if health is not None:
-                        health.hit(entity, bullet.amount, bullet.source)
+                        struck = [entity]
+                        if bullet.splash > 0.0:          # dégâts de zone : les voisins aussi
+                            struck += [e for e, b in targets[key] if e is not entity
+                                       and e is not bullet.source
+                                       and _overlaps(bullet.x, bullet.y, bullet.splash, b)]
+                        for victim in struck:
+                            health.hit(victim, self._damage(bullet, victim), bullet.source)
                     self._impact(bullet)
                     self.engine.events.emit("projectile.hit", entity, bullet.source)
                     break
@@ -435,6 +449,13 @@ class ProjectileManager(Manager):
                     self._place(bullet)
                 keep.append(bullet)
         self.bullets = keep
+
+    @staticmethod
+    def _damage(bullet: Bullet, victim: EntityData) -> int:
+        """Dégâts de ``bullet`` à ``victim`` (plus, ou moins, à un bâtiment)."""
+        if victim.has_component("Building") and bullet.vs_buildings != 1.0:
+            return max(0, round(bullet.amount * bullet.vs_buildings))
+        return bullet.amount
 
     def _place(self, bullet: Bullet) -> None:
         drawable = bullet.drawable

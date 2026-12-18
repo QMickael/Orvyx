@@ -170,6 +170,39 @@ def arrow() -> px.Canvas:
     return c
 
 
+def stone_ball() -> px.Canvas:
+    """Boulet des catapultes (5 × 5)."""
+    c = px.Canvas(5, 5)
+    c.sphere(2.5, 2.5, 2.3, 2.3, STONE_WALL, bias=0.1)
+    c.outline(0.7)
+    return c
+
+
+def catapult(color, width: int = 16, height: int = 14) -> px.Canvas:
+    """Catapulte de trois quarts : châssis à roues, bras levé et sa cuiller,
+    un fanion à la couleur du camp."""
+    camp = px.ramp(color, 5)
+    c = px.Canvas(width, height)
+    c.ellipse(width / 2, height - 1.5, width * 0.45, 1.2, SHADOW)
+    for x in range(1, width - 1):                               # châssis
+        for y in (height - 6, height - 5):
+            c.ramp_pixel(x, y, TIMBER, 0.6 if y == height - 6 else 0.35)
+    for wx in (3, width - 4):                                   # roues
+        c.sphere(wx + 0.5, height - 3.5, 2.2, 2.2, TIMBER, bias=-0.1)
+        c.set(wx, height - 4, TIMBER[0])
+    for y in range(height - 10, height - 5):                    # montants
+        c.ramp_pixel(width // 2 - 2, y, TIMBER, 0.55)
+        c.ramp_pixel(width // 2 + 2, y, TIMBER, 0.4)
+    c.line(width // 2 - 2, height - 10, width // 2 + 2, height - 10, TIMBER[1])
+    c.line(width // 2, height - 6, 3, 1, TIMBER[3])             # bras
+    c.rect(1, 0, 4, 2, STONE_WALL[3])                           # cuiller chargée
+    c.set(2, 0, STONE_WALL[4])
+    c.line(width - 3, height - 7, width - 3, height - 12, TIMBER[1])   # fanion
+    c.rect(width - 3, height - 12, width - 1, height - 10, camp[3])
+    c.outline(0.72)
+    return c
+
+
 # ── Unités ───────────────────────────────────────────────────────────────────
 
 def unit(color, kind: str, width: int = 12, height: int = 14) -> px.Canvas:
@@ -349,6 +382,20 @@ def building(color, kind: str, size: int) -> px.Canvas:
         c.ellipse(cx, s * 0.55, 2.2, 2.2, (60, 80, 140))
         c.set(cx, round(s * 0.55), (200, 210, 250))
         _door(c, cx, s - 3, max(4, s // 7), max(6, s // 4))
+        c.outline(0.75)
+        return c
+    if kind == "atelier":
+        for y in range(s // 2, s - 3):                           # cour en terre battue
+            for x in range(2, s - 2):
+                c.ramp_pixel(x, y, SAND, 0.4 + (px.hash01(x, y, 3) - 0.5) * 0.3)
+        _wall(c, 3, s - 3, s * 0.36, s * 0.62, PLANKS)
+        _roof(c, 3, s - 3, 3, s * 0.37, camp)
+        c.rect(round(s * 0.3), round(s * 0.42), round(s * 0.7), round(s * 0.62), (40, 30, 26))
+        for x in range(round(s * 0.62), s - 4):                  # poutres empilées
+            for y in (s - 7, s - 5):
+                c.ramp_pixel(x, y, TIMBER, 0.6 if y == s - 7 else 0.4)
+        c.sphere(6.5, s - 5.5, 2.4, 2.4, TIMBER, bias=-0.1)       # roue en attente
+        c.set(6, s - 6, TIMBER[0])
         c.outline(0.75)
         return c
     if kind == "tour":
