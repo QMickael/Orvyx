@@ -334,6 +334,9 @@ class Emitter:
         mode: :data:`CONTINUOUS` ou :data:`BURST`.
         burst: particules par rafale (0 : celles de l'effet).
         interval: secondes entre deux rafales (0 : une seule).
+        front: point ``(x, y)`` du monde dont les particules prennent la
+            profondeur (devant une maison quand elles sortent de son toit) ;
+            ``None`` : celle de leur point de départ.
     """
 
     effect: str
@@ -349,6 +352,7 @@ class Emitter:
     mode: str = CONTINUOUS
     burst: int = 0
     interval: float = DEFAULT_INTERVAL
+    front: tuple[float, float] | None = None
     _carry: float = field(default=0.0, repr=False)
     _clock: float = field(default=0.0, repr=False)
     _fired: bool = field(default=False, repr=False)

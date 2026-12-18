@@ -54,6 +54,8 @@ MAX_BULLETS = 1500
 BULLET_LAYER = 999_999
 #: Particules de l'effet d'un impact.
 HIT_PARTICLES = 5
+#: Une particule de traînée toutes les… (secondes).
+TRAIL_EVERY = 0.025
 
 
 @dataclass
@@ -77,6 +79,8 @@ class Bullet:
         drawable: son image ou son point.
         splash: rayon des dégâts de zone autour de l'impact (0 : la cible seule).
         vs_buildings: dégâts aux bâtiments, en fois ``amount`` (un engin de siège).
+        trail: effet de particules laissé derrière lui (``"fire"`` : une flèche
+            enflammée).
     """
 
     x: float
@@ -94,6 +98,8 @@ class Bullet:
     camp: int = 0
     splash: float = 0.0
     vs_buildings: float = 1.0
+    trail: str = ""
+    _trail_wait: float = 0.0
 
 
 @dataclass
@@ -232,7 +238,8 @@ class ProjectileManager(Manager):
               amount: int = 1, target: str = "player", life: float = 4.0,
               color: str = "#ffe066", image: str = "", walls: bool = True,
               effect: str = "sparkles", source: EntityData | None = None,
-              camp: int = 0, splash: float = 0.0, vs_buildings: float = 1.0) -> Bullet:
+              camp: int = 0, splash: float = 0.0, vs_buildings: float = 1.0,
+              trail: str = "") -> Bullet:
         """Lance un projectile sans ``Shooter`` (depuis un script).
 
         Args:
@@ -252,10 +259,12 @@ class ProjectileManager(Manager):
             camp: camp du tireur (cible ``"foes"``).
             splash: rayon des dégâts de zone autour de l'impact (0 : aucun).
             vs_buildings: dégâts aux bâtiments, en fois ``amount``.
+            trail: effet de particules laissé derrière lui.
         """
         bullet = Bullet(x, y, vx, vy, max(0.5, size / 2), int(amount), target, source,
                         float(life), bool(walls), str(effect or ""), camp=int(camp),
-                        splash=max(0.0, float(splash)), vs_buildings=max(0.0, float(vs_buildings)))
+                        splash=max(0.0, float(splash)), vs_buildings=max(0.0, float(vs_buildings)),
+                        trail=str(trail or ""))
         bullet.drawable = self._drawable(bullet, image, size, color)
         self._keep(bullet)
         return bullet
@@ -377,7 +386,8 @@ class ProjectileManager(Manager):
                    image=str(setting(entity, "bullet") or ""), walls=bool(setting(entity, "walls")),
                    effect=str(setting(entity, "effect") or ""), source=entity,
                    camp=camps.camp_of(entity), splash=float(setting(entity, "splash") or 0.0),
-                   vs_buildings=float(setting(entity, "vs_buildings") or 0.0))
+                   vs_buildings=float(setting(entity, "vs_buildings") or 0.0),
+                   trail=str(setting(entity, "trail") or ""))
 
     def _keep(self, bullet: Bullet) -> None:
         self.bullets.append(bullet)
@@ -450,8 +460,20 @@ class ProjectileManager(Manager):
             else:
                 if bullet.drawable is not None:
                     self._place(bullet)
+                if bullet.trail:
+                    self._trail(bullet, dt)
                 keep.append(bullet)
         self.bullets = keep
+
+    def _trail(self, bullet: Bullet, dt: float) -> None:
+        """Une particule de la traînée de temps en temps."""
+        bullet._trail_wait -= dt
+        if bullet._trail_wait > 0.0:
+            return
+        bullet._trail_wait = TRAIL_EVERY
+        particles = getattr(self.engine, "particles", None)
+        if particles is not None:
+            particles.burst(bullet.trail, bullet.x, bullet.y, 1)
 
     @staticmethod
     def _damage(bullet: Bullet, victim: EntityData) -> int:

@@ -73,7 +73,7 @@ SHOOTER_KEYS: tuple[str, ...] = (
     "fire", "target", "amount", "bullet", "color", "size", "speed", "direction", "aim",
     "range", "priority",
     "count", "spread", "spin", "cooldown", "delay", "offset_x", "offset_y", "life",
-    "walls", "splash", "vs_buildings", "effect", "sound")
+    "walls", "trail", "splash", "vs_buildings", "effect", "sound")
 
 #: Actions connues du moteur.
 ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (

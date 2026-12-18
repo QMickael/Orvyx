@@ -518,6 +518,8 @@ ComponentData.register_builtin("Shooter", [
      "type": "float", "default": 4.0, "min": 0.1, "step": 0.5},
     {"key": "walls",     "label": QT_TRANSLATE_NOOP("Components", "Stopped by walls"), "type": "bool",
      "default": True},
+    {"key": "trail",     "label": QT_TRANSLATE_NOOP("Components", "Trail of the bullet (effect)"),
+     "type": "str", "default": "", "source": "effect"},
     {"key": "splash",    "label": QT_TRANSLATE_NOOP("Components", "Splash radius (px, 0: none)"),
      "type": "float", "default": 0.0, "min": 0.0, "step": 4.0},
     {"key": "vs_buildings", "label": QT_TRANSLATE_NOOP("Components", "Damage to buildings (×)"),
@@ -820,6 +822,8 @@ ComponentData.register_builtin("Building", [
      "type": "bool", "default": False},
     {"key": "shore", "label": QT_TRANSLATE_NOOP("Components", "Built on the shore (dock)"),
      "type": "bool", "default": False},
+    {"key": "burns", "label": QT_TRANSLATE_NOOP("Components", "Burns when badly damaged, ruin smokes"),
+     "type": "bool", "default": False},
     {"key": "line", "label": QT_TRANSLATE_NOOP("Components", "Placed in a line (walls)"),
      "type": "bool", "default": False},
 ])
@@ -865,6 +869,8 @@ ComponentData.register_builtin("Worker", [
      "type": "float", "default": 1.0, "min": 0.0, "step": 0.1},
     {"key": "build_sound", "label": QT_TRANSLATE_NOOP("Components", "Sound when building"),
      "type": "asset", "default": "", "accept": "*.wav *.ogg *.mp3"},
+    {"key": "build_effect", "label": QT_TRANSLATE_NOOP("Components", "Effect when building"),
+     "type": "str", "default": "", "source": "effect"},
     *({"key": f"build_{i}", "label": label, "type": "str", "default": "", "source": "prefab"}
       for i, label in enumerate((QT_TRANSLATE_NOOP("Components", "Builds 1"),
                                  QT_TRANSLATE_NOOP("Components", "Builds 2"),

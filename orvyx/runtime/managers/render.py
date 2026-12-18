@@ -346,6 +346,20 @@ class Patch:
             self.shape.color = self.color
             self.shape.visible = True
 
+    def set_corners(self, colors) -> None:
+        """Une couleur par coin (haut-gauche, haut-droit, bas-droit,
+        bas-gauche, dans le monde), fondues entre elles : les bords adoucis
+        du brouillard. Montre le rectangle."""
+        colors = [_rgba(c) for c in colors]
+        self.color, self.visible = colors[0], True
+        if self.shape is not None:
+            self.shape.visible = True
+            vertices = getattr(self.shape, "_vertex_list", None)
+            if vertices is not None and len(vertices.colors) == 16:
+                vertices.colors[:] = [v for c in colors for v in c]
+            else:
+                self.shape.color = self.color
+
     def hide(self) -> None:
         """Cache le rectangle (gardé pour être réutilisé)."""
         self.visible = False

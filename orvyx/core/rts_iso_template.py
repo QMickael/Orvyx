@@ -277,6 +277,7 @@ def write_project_files(root: Path, name: str, width: int, height: int) -> Path:
     la scène."""
     root = Path(root)
     feet = write_images(root)
+    rts.write_sounds(root)
     write_prefabs(root, feet)
     rts._write_json(root / "menus" / "hud.json", rts.hud())
     rts._write_json(root / "menus" / "victory.json", rts.victory_menu())

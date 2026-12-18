@@ -90,7 +90,8 @@ class ParticleManager(Manager):
     def emit(self, effect: str, x: float = 0.0, y: float = 0.0, *, width: float = 0.0,
              height: float = 0.0, rate: float | None = None, screen: bool = False,
              entity: EntityData | None = None, prefill: bool = True,
-             settings: dict | None = None) -> Emitter | None:
+             settings: dict | None = None,
+             front: tuple[float, float] | None = None) -> Emitter | None:
         """Ajoute un émetteur de l'effet ``effect``.
 
         Args:
@@ -101,6 +102,8 @@ class ParticleManager(Manager):
             entity: l'émetteur suit cette entité (``x``, ``y`` : décalage).
             prefill: effet « tout l'écran » déjà en place (sinon il commence
                 à tomber du haut).
+            front: point du monde dont les particules prennent la profondeur
+                (des flammes sur un toit : le pied de la maison).
 
         Returns:
             L'émetteur, ``None`` si l'effet est inconnu.
@@ -111,6 +114,7 @@ class ParticleManager(Manager):
             return None
         emitter = emitter_from({**(settings or {}), "effect": eid}, x=x, y=y, width=width,
                                height=height, screen=screen, entity=entity)
+        emitter.front = front
         if rate:
             emitter.rate = rate
         elif not (settings or {}).get("rate"):
@@ -175,7 +179,8 @@ class ParticleManager(Manager):
             return None
         fx = emitter.effect_data
         cx, cy, w, h = self._origin(emitter)
-        layer = TOP_LAYER if fx.top else sorted_layer(depth(self.engine, cx, cy)) + 1
+        dx, dy = emitter.front if emitter.front is not None else (cx, cy)
+        layer = TOP_LAYER if fx.top else sorted_layer(depth(self.engine, dx, dy)) + 1
         p = spawn(fx, self.rng, cx, cy, w, h, layer)
         self.particles.append(p)
         return p

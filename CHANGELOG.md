@@ -147,6 +147,23 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Bruitages synthétisés par le code (`orvyx.core.sfx` : hache, pioche,
+  cueillette, éclaboussure, marteau, épées, arc, catapulte, cor, soin), en
+  WAV. Sons de l'Attaque (quand elle touche), du Gisement (récolte), de
+  l'Ouvrier (construction) et du Soigneur ; `sound.play_at(chemin, x, y)` ne
+  joue que ce que le joueur voit, sans répétitions rapprochées. Le modèle
+  Stratégie écrit et branche tous ces sons.
+- Stratégie : alerte « Vous êtes attaqué ! » (son « Alerte » du Camp,
+  message sous la barre des ressources, signal rouge sur la minicarte,
+  événement `camp.attacked`), pas plus d'une fois toutes les 12 s au même
+  endroit.
+- Effets : poussière des chantiers (« Effet de la construction » de
+  l'Ouvrier), bâtiments qui flambent sous la moitié de leur vie et ruines
+  qui fument (« Brûle » du Bâtiment), traînée des projectiles (« Traînée » du
+  Tir : flèches enflammées des tours, fumée des boulets). Un émetteur de
+  particules peut prendre la profondeur d'un autre point (`front`).
+- Brouillard de guerre aux bords adoucis : chaque case se fond dans ses
+  voisines.
 - Stratégie : IA plus vivante — vagues d'attaque à intervalle régulier,
   raids sur les ouvriers, surveillance de sa base (rappel de l'armée si la
   menace est sérieuse), plusieurs sortes de bâtiments militaires selon la

@@ -38,7 +38,7 @@ from pathlib import Path
 
 from orvyx.core import prefab as prefab_format
 from orvyx.core import rts_art as art
-from orvyx.core import solid_tiles
+from orvyx.core import sfx, solid_tiles
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 
@@ -62,6 +62,15 @@ STONE_IMAGE = "assets/sprites/pierre.png"
 ARROW_IMAGE = "assets/sprites/fleche.png"
 BALL_IMAGE = "assets/sprites/boulet.png"
 FISH_IMAGE = "assets/sprites/poissons.png"
+
+
+def sound_path(name: str) -> str:
+    """Bruitage ``name`` du modèle (voir :data:`orvyx.core.sfx.RECIPES`)."""
+    return f"assets/sounds/{name}.wav"
+
+
+#: Bruitage de la récolte de chaque ressource (les poissons : éclaboussure).
+GATHER_SOUNDS = {"wood": "hache", "gold": "pioche", "stone": "pioche", "food": "cueillette"}
 
 #: Unités et bâtiments : nom du fichier (image et modèle d'entité).
 UNITS = ("villageois", "milicien", "archer", "moine", "catapulte", "pecheur", "galere")
@@ -233,7 +242,8 @@ def make_unit(camp: int, name: str) -> EntityData:
                                                   width=12.0, cooldown=1.0, knockback=0.0,
                                                   stun=0.0)
         unit.add_component("Worker").props.update(
-            capacity=10, gather_rate=0.8, build_rate=1.0,
+            capacity=10, gather_rate=0.8, build_rate=1.0, build_sound=sound_path("marteau"),
+            build_effect="dust",
             **{f"build_{i}": prefab_path(camp, b) for i, b in enumerate(VILLAGER_BUILDS, 1)})
     elif name == "pecheur":                               # pêche, livre au port
         unit.add_component("Worker").props.update(capacity=15, gather_rate=1.0, build_rate=0.0)
@@ -241,24 +251,27 @@ def make_unit(camp: int, name: str) -> EntityData:
         unit.add_component("Shooter").props.update(
             fire="actions", target="foes", aim=True, range=150.0, amount=5, bullet=ARROW_IMAGE,
             size=3.0, speed=220.0, cooldown=1.6, delay=0.0, life=1.0, walls=False,
-            effect="sparkles")
+            effect="sparkles", sound=sound_path("arc"))
     elif name == "catapulte":                             # boulets : zone, bâtiments ×4
         unit.add_component("Shooter").props.update(
             fire="actions", target="foes", aim=True, range=170.0, amount=6, bullet=BALL_IMAGE,
             size=5.0, speed=160.0, cooldown=3.0, delay=0.0, life=1.4, walls=False,
-            splash=14.0, vs_buildings=4.0, effect="dust")
+            splash=14.0, vs_buildings=4.0, effect="dust", sound=sound_path("catapulte"),
+            trail="smoke")
     elif name == "moine":                                 # soigne les unités de son camp
         unit.add_component("Healer").props.update(amount=2, cooldown=1.0, range=40.0,
-                                                  buildings=False, effect="sparkles")
+                                                  buildings=False, effect="sparkles",
+                                                  sound=sound_path("soin"))
     elif name == "milicien":
         unit.add_component("Attack").props.update(target="foes", amount=6, range=8.0,
                                                   width=14.0, cooldown=1.0, knockback=0.0,
-                                                  stun=0.0, effect="sparkles")
+                                                  stun=0.0, effect="sparkles",
+                                                  sound=sound_path("epees"))
     else:
         unit.add_component("Shooter").props.update(
             fire="actions", target="foes", aim=True, range=110.0, amount=4, bullet=ARROW_IMAGE,
             size=3.0, speed=220.0, cooldown=1.4, delay=0.0, life=0.8, walls=False,
-            effect="sparkles")
+            effect="sparkles", sound=sound_path("arc"))
     return unit
 
 
@@ -302,6 +315,8 @@ def make_building(camp: int, name: str) -> EntityData:
                  sight=stats.get("sight", 128.0), **stats["cost"])
     if name in WALLS:
         props.update(line=True, gate=name == "porte")
+    else:
+        props["burns"] = name != "ferme"                  # flambe très endommagé, ruine qui fume
     if name == "port":
         props["shore"] = True
     for resource in stats.get("drops", ()):
@@ -310,13 +325,15 @@ def make_building(camp: int, name: str) -> EntityData:
         props[f"unit_{i}"] = prefab_path(camp, unit)
     _health(building, stats["life"], points=0 if camp == 1 else 50)
     if name == "ferme":                                   # un gisement de nourriture
-        building.add_component("Deposit").props.update(resource="food", amount=FARM_FOOD,
+        building.add_component("Deposit").props.update(sound=sound_path("cueillette"))
+        building.get_component("Deposit").props.update(resource="food", amount=FARM_FOOD,
                                                        size=float(size))
     if name in ("forum", "tour"):
         building.add_component("Shooter").props.update(
             fire="auto", target="foes", aim=True, range=120.0, amount=3 if name == "forum" else 4,
             bullet=ARROW_IMAGE, size=3.0, speed=220.0, cooldown=2.0 if name == "forum" else 1.5,
-            delay=0.0, life=0.8, walls=False, effect="sparkles")
+            delay=0.0, life=0.8, walls=False, effect="sparkles", sound=sound_path("arc"),
+            trail="fire")                                 # flèches enflammées
     return building
 
 
@@ -336,7 +353,8 @@ def make_deposit(name: str, image: str, resource: str, amount: int, size: float)
     """Un gisement : arbre, buisson, or, pierre."""
     deposit = EntityData.create(name, 0, 0)
     deposit.add_component("Sprite").props["asset"] = image
-    deposit.add_component("Deposit").props.update(resource=resource, amount=amount, size=size)
+    deposit.add_component("Deposit").props.update(resource=resource, amount=amount, size=size,
+                                                  sound=sound_path(GATHER_SOUNDS[resource]))
     return deposit
 
 
@@ -351,6 +369,11 @@ def prefabs(camp_count: int = 2) -> dict[str, EntityData]:
         for name in TECHS:
             found[prefab_path(camp, name)] = make_technology(name)
     return found
+
+
+def write_sounds(root: Path) -> None:
+    """Écrit les bruitages du modèle (synthétisés, :mod:`orvyx.core.sfx`)."""
+    sfx.write_all(Path(root) / "assets" / "sounds")
 
 
 def write_prefabs(root: Path, camp_count: int = 2) -> None:
@@ -369,6 +392,8 @@ def make_camp(camp: int, ai: str = DEFAULT_AI, **stocks) -> EntityData:
     values = {**START, **stocks}
     entity.add_component("Camp").props.update(camp=camp, ai="none" if camp == 1 else ai,
                                               max_population=75, **values)
+    if camp == 1:                                         # « vous êtes attaqué »
+        entity.get_component("Camp").props["alert"] = sound_path("cor")
     return entity
 
 
@@ -453,7 +478,8 @@ def build_level(rows, *, ais: dict[int, str] | None = None, zoom: float = 2.0,
                 name, image, resource, amount, size = deposits[ch]
                 deposit = make_deposit(named(name), image, resource, amount, size)
                 if ch in WATER_CHARS:                   # dans l'eau : pour les bateaux
-                    deposit.get_component("Deposit").props["water"] = True
+                    deposit.get_component("Deposit").props.update(
+                        water=True, sound=sound_path("eclaboussure"))
                     deposit.get_component("Sprite").props["ground"] = True
                 deposit.x, deposit.y = x, y
                 deposit.get_component("Transform").props.update(x=x, y=y)
@@ -577,6 +603,7 @@ def write_common(root: Path, camp_count: int = 2) -> None:
     """Images, modèles d'entités, HUD et menus de fin de partie (victoire, défaite)."""
     root = Path(root)
     write_images(root, camp_count)
+    write_sounds(root)
     write_prefabs(root, camp_count)
     _write_json(root / "menus" / "hud.json", hud())
     _write_json(root / "menus" / "victory.json", victory_menu())

@@ -989,7 +989,14 @@ Deux cases de la caméra principale :
   une case assombrie, on voit le terrain, les gisements et les bâtiments
   adverses, pas les unités adverses (ni leur barre de vie). Sur une carte
   isométrique, les cases restent carrées dans l'espace de la carte : elles
-  sont dessinées en losanges.
+  sont dessinées en losanges. Les bords sont adoucis : chaque case se fond
+  dans ses voisines.
+
+Quand une unité ou un bâtiment du joueur est touché par un adversaire, le
+jeu donne l'alerte : le son **Alerte** du Camp du joueur, le message « Vous
+êtes attaqué ! » sous la barre des ressources, un carré rouge qui clignote
+sur la minicarte (`minimap.ping(x, y)`) et l'événement `camp.attacked`. Pas
+plus d'une alerte toutes les 12 s, sauf ailleurs sur la carte.
 
 Un script passe par `self.engine.fog` : `visible_at(x, y)`, `shown(entité)`,
 `reveal_all()` (tout révéler, en fin de partie par exemple).
@@ -1720,6 +1727,16 @@ journal, sans arrêter le jeu.
   `engine`). Les autres clés : `jump` (le joueur saute), `pickup` (objet
   ramassé), `checkpoint` (point de reprise atteint), `hit` (une entité est
   touchée).
+- Des composants ont leur son : le Tir (« Son », au départ), l'Attaque (quand
+  elle touche), le Gisement (à chaque geste de récolte), l'Ouvrier (« Son de
+  la construction »), le Soigneur, le Camp (« Alerte »). En stratégie, ces
+  sons ne sont joués que si le joueur voit leur source (dans la vue, hors du
+  brouillard), et un même son ne repart pas avant 0,12 s :
+  `self.engine.sound.play_at(chemin, x, y)` fait de même dans un script.
+- `orvyx.core.sfx` fabrique des bruitages par le code (WAV) :
+  `sfx.write_all(dossier)` écrit hache, pioche, cueillette, éclaboussure,
+  marteau, épées, arc, catapulte, cor et soin ; les briques (`noise`, `tone`,
+  `decay`, `lowpass`, `mix`…) en font d'autres.
 
 `"font"` (section `engine`) choisit la police des textes : un nom de police, ou
 un fichier `.ttf` du projet (conseillé : il voyage avec le jeu).
@@ -1748,6 +1765,14 @@ sans code :
 Un réglage qu'on ne touche pas garde la valeur de l'effet ; changer d'effet
 remet tous les réglages à ceux du nouvel effet. Les réglages de l'émetteur
 « Météo » d'une scène s'appliquent à sa neige ou à sa pluie.
+
+Des composants de stratégie émettent aussi des particules : la **Traînée**
+d'un Tir (`fire` : une flèche enflammée, `smoke` : la fumée d'un boulet),
+l'**Effet de la construction** de l'Ouvrier (une gerbe à chaque coup de
+marteau, au pied du chantier) et **Brûle** du Bâtiment : sous la moitié de
+sa vie il flambe, détruit sa ruine fume 20 s. Dans un script,
+`particles.emit(…, front=(x, y))` dessine les particules à la profondeur du
+point `(x, y)` (devant le bâtiment d'où elles montent).
 
 Sur une carte, un objet (point ou zone) avec la propriété `particules` émet
 aussi un effet (`debit` : particules par seconde) ; `hauteur` (pixels) monte

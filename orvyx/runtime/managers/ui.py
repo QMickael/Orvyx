@@ -74,6 +74,9 @@ class UIManager(Manager):
         self._fill = None
         self._label = None
         self.notes: list[list] = []
+        #: Haut des notifications (pixels) ; ``None`` : en haut de l'écran.
+        #: Un jeu de stratégie les met sous sa barre des ressources.
+        self.notes_top: float | None = None
         self._notes = object()
         self._notes_key = None
         #: Éléments du HUD du projet, placés (vide : pas de HUD).
@@ -101,7 +104,7 @@ class UIManager(Manager):
                 note[1] -= dt
             self.notes = [n for n in self.notes if n[1] > 0]
         hidden = top is not None and top.opaque
-        key = (tuple(n[0] for n in self.notes), size, hidden)
+        key = (tuple(n[0] for n in self.notes), size, hidden, self.notes_top)
         if key == self._notes_key:
             return
         self._notes_key = key
@@ -109,7 +112,7 @@ class UIManager(Manager):
         render.remove_owner(self._notes)
         if hidden:
             return
-        y = BAR_MARGIN
+        y = BAR_MARGIN if self.notes_top is None else self.notes_top
         for text, _left in self.notes:
             w, h = render.measure_text(text, NOTE_SIZE)
             box_w, box_h = w + 2 * NOTE_PADDING, h + 2 * NOTE_PADDING

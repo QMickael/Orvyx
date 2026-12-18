@@ -62,7 +62,7 @@ class FogManager(Manager):
         self.cells = bytearray()
         self.version = 0
         self._patches: list = []
-        self._drawn = bytearray()
+        self._drawn: list = []
         self._wait = 0.0
         self._hidden: set[str] = set()
 
@@ -185,16 +185,43 @@ class FogManager(Manager):
                                               oy + (i // self.cols) * CELL, CELL, CELL,
                                               (0, 0, 0, 255), layer=LAYER)
                              for i in range(self.cols * self.rows)]
-            self._drawn = bytearray([UNSEEN]) * len(self._patches)
-        for i, state in enumerate(self.cells):
-            if state == self._drawn[i]:
+            self._drawn = [(255,) * 4] * len(self._patches)
+        corners = self._corners()
+        width = self.cols + 1
+        for i in range(len(self.cells)):
+            c, r = i % self.cols, i // self.cols
+            k = r * width + c
+            alphas = (corners[k], corners[k + 1], corners[k + width + 1], corners[k + width])
+            if alphas == self._drawn[i]:
                 continue
-            self._drawn[i] = state
+            self._drawn[i] = alphas
             patch = self._patches[i]
-            if state == VISIBLE:
+            if not any(alphas):
                 patch.hide()
             else:
-                patch.set_color((0, 0, 0, ALPHA[state]))
+                patch.set_corners([(0, 0, 0, a) for a in alphas])
+
+    def _corners(self) -> list[int]:
+        """Opacité à chaque coin des cases : la moyenne des cases qui le
+        touchent. D'une case à l'autre, le brouillard se fond (bords adoucis)."""
+        cols, rows, cells = self.cols, self.rows, self.cells
+        alpha = [0 if s == VISIBLE else ALPHA[s] for s in cells]
+        out = []
+        for r in range(rows + 1):
+            above, below = (r - 1) * cols, r * cols
+            for c in range(cols + 1):
+                total = count = 0
+                for row, ok in ((above, r > 0), (below, r < rows)):
+                    if not ok:
+                        continue
+                    if c > 0:
+                        total += alpha[row + c - 1]
+                        count += 1
+                    if c < cols:
+                        total += alpha[row + c]
+                        count += 1
+                out.append(total // count if count else 255)
+        return out
 
     def _hide_foes(self) -> None:
         """Cache les unités adverses hors de vue (et les montre en vue)."""
@@ -240,7 +267,7 @@ class FogManager(Manager):
         render = getattr(self.engine, "render", None)
         if render is not None:
             render.remove_owner(self)
-        self._patches, self._drawn = [], bytearray()
+        self._patches, self._drawn = [], []
         self.active = False
         self.cols = self.rows = 0
         self.cells = bytearray()

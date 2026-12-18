@@ -83,6 +83,24 @@ STATS = ("trained", "lost", "killed", "built", "buildings_lost", "razed", "gathe
 #: Variables du jeu où le joueur trouve ses statistiques en fin de partie
 #: (``stat_trained``…, et ``stat_foe_trained``… pour ses adversaires réunis).
 STAT_PREFIX, FOE_STAT_PREFIX = "stat_", "stat_foe_"
+#: Entre deux alertes « vous êtes attaqué » (secondes) ; une attaque plus
+#: loin que ALERT_DISTANCE (pixels) de la précédente alerte tout de suite.
+ALERT_GAP = 12.0
+ALERT_DISTANCE = 320.0
+#: Haut des notifications d'un jeu de stratégie (sous la barre des ressources).
+NOTES_TOP = 46.0
+#: Un bâtiment qui brûle (réglage « burns ») : sous cette part de sa vie, il
+#: flambe ; sa ruine fume tant de secondes ; on vérifie toutes les… (s).
+BURN_AT = 0.5
+RUIN_SMOKE = 20.0
+FIRE_CHECK = 0.5
+#: Hauteur (pixels à l'écran) des flammes au-dessus du pied d'un bâtiment, en
+#: part de sa taille.
+FIRE_HEIGHT = 0.6
+#: Réglages des flammes et de la fumée d'un bâtiment (plus grosses que
+#: l'effet de base).
+FIRE_LOOK = {"size_start": 6.0, "size_end": 2.0, "life": 0.9}
+SMOKE_LOOK = {"size_start": 5.0, "size_end": 16.0, "life": 3.5}
 #: Touches des boutons du panneau (bâtir, former, rechercher), dans l'ordre :
 #: celles que les déplacements de la vue (ZQSD, WASD) et les actions du
 #: moteur laissent libres.
@@ -231,6 +249,13 @@ class EconomyManager(Manager):
         self.researched: dict[int, set[str]] = {}
         #: Statistiques de la partie, par camp (voir :data:`STATS`).
         self.stats: dict[int, dict[str, int]] = {}
+        #: Dernière alerte du joueur : ``(temps, x, y)``.
+        self._last_alert: tuple[float, float, float] | None = None
+        #: Flammes des bâtiments endommagés (uid → émetteurs), fumées des
+        #: ruines (``[émetteur, temps restant]``).
+        self._fires: dict[str, list] = {}
+        self._smokes: list[list] = []
+        self._fire_wait = 0.0
         #: Temps de jeu de la partie (secondes).
         self.clock = 0.0
         self.placing: str | None = None
@@ -264,6 +289,7 @@ class EconomyManager(Manager):
                          lambda camp, _r=None, amount=0: self._count_camp(camp, "gathered", amount))
         events.subscribe("economy.researched", lambda camp, _p=None: self._count_camp(camp, "researched"))
         events.subscribe("health.dead", self._on_dead)
+        events.subscribe("health.hit", self._on_hit)
         events.subscribe("game.victory", self.publish_stats)
         events.subscribe("game.defeat", self.publish_stats)
 
@@ -278,6 +304,7 @@ class EconomyManager(Manager):
         self.clock += dt
         for uid, production in list(self.productions.items()):
             self._produce(uid, production, dt)
+        self._update_fires(dt)
         self._message_time = max(0.0, self._message_time - dt)
         self._read_input()
         self._draw()
@@ -653,7 +680,101 @@ class EconomyManager(Manager):
     def _count(self, entity: EntityData, name: str) -> None:
         self._count_camp(camps.camp_of(entity), name)
 
+    def _on_hit(self, entity, _amount=None, source=None) -> None:
+        """Une unité ou un bâtiment du joueur touché par un adversaire :
+        l'alerte (son du Camp, message, signal sur la minicarte), pas trop
+        souvent (``"camp.attacked"``)."""
+        if not self.active or not isinstance(entity, EntityData) or source is None \
+                or camps.camp_of(entity) != camps.PLAYER_CAMP \
+                or not camps.camp_of(source) or camps.camp_of(source) == camps.PLAYER_CAMP:
+            return
+        last = self._last_alert
+        if last is not None and self.clock - last[0] < ALERT_GAP \
+                and math.hypot(entity.x - last[1], entity.y - last[2]) < ALERT_DISTANCE * self._scale():
+            return
+        self._last_alert = (self.clock, entity.x, entity.y)
+        scene = self.engine.scene
+        alert = next((str(_props(e, "Camp").get("alert") or "")
+                      for e in (scene.all_entities() if scene is not None else ())
+                      if e.has_component("Camp")
+                      and _int(_props(e, "Camp"), "camp", 1) == camps.PLAYER_CAMP), "")
+        audio = getattr(self.engine, "sound", None)
+        if alert and audio is not None:
+            audio.play(alert)
+        ui = getattr(self.engine, "ui", None)
+        if ui is not None and hasattr(ui, "notify"):
+            if getattr(ui, "notes_top", 0) is None:          # sous la barre des ressources
+                ui.notes_top = NOTES_TOP
+            ui.notify(self._text("rts.under_attack"), 3.0)
+        minimap = getattr(self.engine, "minimap", None)
+        if minimap is not None and getattr(minimap, "active", False):
+            minimap.ping(entity.x, entity.y)
+        self.engine.events.emit("camp.attacked", camps.PLAYER_CAMP, entity, source)
+
+    def _fx_point(self, entity: EntityData, part: float) -> tuple[float, float]:
+        """Point d'émission au-dessus du pied de ``entity`` (``part`` de sa taille)."""
+        box = body_box(entity)
+        x, y = box.center
+        z = (box.x1 - box.x0) * part
+        render = getattr(self.engine, "render", None)
+        if render is not None and getattr(render, "projection", None) is not None:
+            return x - z, y - z                               # isométrique : monter à l'écran
+        return x, y - z
+
+    def _update_fires(self, dt: float) -> None:
+        """Flammes sur les bâtiments très endommagés, fumée des ruines."""
+        particles = getattr(self.engine, "particles", None)
+        if particles is None:
+            return
+        for smoke in self._smokes:
+            smoke[1] -= dt
+            if smoke[1] <= 0.0:
+                particles.stop(smoke[0])
+        self._smokes = [s for s in self._smokes if s[1] > 0.0]
+        self._fire_wait -= dt
+        if self._fire_wait > 0.0:
+            return
+        self._fire_wait = FIRE_CHECK
+        health = getattr(self.engine, "health", None)
+        scene = self.engine.scene
+        if health is None or scene is None:
+            return
+        burning = set()
+        for entity in scene.all_entities():
+            if not _props(entity, "Building").get("burns") or entity.uid in self.sites:
+                continue
+            life = health.health(entity)
+            if life is None or life[0] <= 0 or life[0] / life[1] >= BURN_AT:
+                continue
+            burning.add(entity.uid)
+            if entity.uid not in self._fires:
+                x, y = self._fx_point(entity, FIRE_HEIGHT)
+                box = body_box(entity)
+                size, front = box.x1 - box.x0, (box.x1, box.y1)  # devant le bâtiment
+                emitters = [particles.emit("fire", x, y, width=size * 0.55, height=size * 0.25,
+                                           rate=90, front=front, settings=FIRE_LOOK),
+                            particles.emit("smoke", *self._fx_point(entity, FIRE_HEIGHT * 1.2),
+                                           width=size * 0.2, rate=10, front=front,
+                                           settings=SMOKE_LOOK)]
+                self._fires[entity.uid] = [e for e in emitters if e is not None]
+        for uid in [u for u in self._fires if u not in burning]:
+            for emitter in self._fires.pop(uid):
+                particles.stop(emitter)
+
     def _on_dead(self, entity: EntityData, source: EntityData | None = None) -> None:
+        if _props(entity, "Building").get("burns"):           # la ruine fume
+            particles = getattr(self.engine, "particles", None)
+            for emitter in self._fires.pop(entity.uid, []):
+                if particles is not None:
+                    particles.stop(emitter)
+            if particles is not None:
+                box = body_box(entity)
+                size = box.x1 - box.x0
+                smoke = particles.emit("smoke", *self._fx_point(entity, 0.15), width=size * 0.5,
+                                       height=size * 0.3, rate=8, front=(box.x1, box.y1),
+                                       settings=SMOKE_LOOK)
+                if smoke is not None:
+                    self._smokes.append([smoke, RUIN_SMOKE])
         camp = camps.camp_of(entity)
         if not camp:
             return
@@ -839,6 +960,12 @@ class EconomyManager(Manager):
                      else _props(task.target, "Deposit").get("sound"))
             if sound:
                 audio.play_at(str(sound), unit.entity.x, unit.entity.y)
+        effect = _props(unit.entity, "Worker").get("build_effect") if task.kind == "build" else ""
+        particles = getattr(self.engine, "particles", None)
+        if effect and particles is not None and task.target is not None:   # poussière du chantier
+            box = body_box(task.target)
+            particles.burst(str(effect), (box.x0 + box.x1) / 2, box.y1, 8,
+                            width=(box.x1 - box.x0) * 0.6)
 
     def _work_gather(self, unit: Unit, task: Task, dt: float) -> bool:
         entity = unit.entity
@@ -1505,6 +1632,9 @@ class EconomyManager(Manager):
         self.researched.clear()
         self.stats.clear()
         self.clock = 0.0
+        self._last_alert = None
+        self._fires.clear()
+        self._smokes.clear()
         self._barriers.clear()
         self.active = False
 
