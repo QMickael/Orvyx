@@ -47,7 +47,9 @@ DEFAULT_DURATION = 0.125
 
 
 #: Clips lus dans le composant Animation (nom du clip = nom de la propriété).
-CLIP_NAMES = ("idle", "walk", "attack", "attack2", "attack3", "jump", "fall", "guard", "hurt")
+CLIP_NAMES = ("idle", "walk", "attack", "attack2", "attack3", "jump", "fall", "guard", "hurt", "death")
+#: Clips joués une seule fois (la dernière image reste) dans une planche en grille.
+ONCE_CLIPS = frozenset({"death"})
 #: Directions des lignes de la planche, par défaut.
 DEFAULT_DIRECTIONS = ("down", "left", "right", "up")
 
@@ -268,5 +270,5 @@ class AnimationSet:
                 continue
             per_direction = {d: [Frame((c, row), duration) for c in cols]
                              for row, d in enumerate(directions[:rows])}
-            animations.append(Animation(name, True, per_direction))
+            animations.append(Animation(name, name not in ONCE_CLIPS, per_direction))
         return cls(sheet, cell, (0, 0), (0, 0), animations)

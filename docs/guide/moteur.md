@@ -92,7 +92,8 @@ niveau d'un nouveau projet Platformer.
 
 Le composant **Animation** choisit l'image affichée d'une entité selon ce
 qu'elle fait (`idle` immobile, `walk` en marche, `attack` en attaque, `jump`
-et `fall` en l'air dans un [jeu de plateforme](#jeu-de-plateforme)) et la
+et `fall` en l'air dans un [jeu de plateforme](#jeu-de-plateforme), `death`
+joué une fois par son corps quand elle meurt, voir [Mourir](#mourir)) et la
 direction où elle regarde (`down`, `left`, `right`, `up`). Le joueur et les
 entités pilotées par l'IA le font d'eux-mêmes. Sa **planche** est :
 
@@ -361,6 +362,13 @@ Ce que règle sa Santé :
   `{"action": "add", "var": "loups_chasses"}` ;
 - **Disparaît à la mort** (coché par défaut) : elle quitte le jeu ; elle
   revient quand on recharge la scène.
+- **Le corps reste (s)** (4 par défaut) : si son
+  [Animation](#animations) a des **Images de mort**, son corps reste ce
+  temps-là à sa place. Il joue la mort une seule fois (la dernière image
+  reste, couchée par exemple), puis s'efface pendant la dernière seconde.
+  L'entité, elle, a déjà quitté le jeu : le corps ne se sélectionne pas, ne
+  bloque pas le passage, et le brouillard le cache comme l'unité qu'il
+  était. 0 : pas de corps.
 
 Si son Cerveau a un état nommé « Mort » (ou « dead »), elle y passe au lieu
 de disparaître. Le joueur, lui, reste : le [menu de défaite](#menus) s'ouvre.

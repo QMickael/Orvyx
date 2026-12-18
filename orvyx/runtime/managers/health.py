@@ -51,7 +51,9 @@ les porte).
 Une gerbe de particules (``death_effect``) la marque, ses actions
 ``on_death`` s'exécutent (``"self"`` : elle), puis elle quitte le jeu
 (``remove``, voir :meth:`~orvyx.runtime.engine.Engine.remove_entity`) — sauf
-si son Brain a un état « dead » ou « mort » : elle y passe et reste. Le
+si son Brain a un état « dead » ou « mort » : elle y passe et reste. Si sa
+planche d'Animation a un clip ``death``, son corps reste ``corpse_time``
+secondes (:data:`CORPSE_TIME` par défaut) à sa place, le joue, puis s'efface. Le
 joueur, lui, reste toujours (l'écran de défaite s'en occupe).
 
 **Écraser un ennemi** (jeu de plateforme) : le joueur qui retombe sur un
@@ -86,6 +88,16 @@ log = logging.getLogger(__name__)
 TARGETS = ("player", "enemies", "all", "foes")
 #: Noms (casse ignorée) de l'état du Brain où passe une entité morte.
 DEAD_STATES = ("dead", "mort")
+#: Secondes que reste le corps d'une entité qui a un clip « death » (réglage
+#: ``corpse_time`` de la Health ; voir :meth:`AnimationManager.leave_corpse`).
+CORPSE_TIME = 4.0
+
+
+def _number(value, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
 #: Durée du clip ``attack`` (secondes) et nombre de particules d'un coup.
 ATTACK_TIME = 0.25
 ATTACK_PARTICLES = 8
@@ -493,6 +505,9 @@ class HealthManager(Manager):
                 ai.set_state(entity, dead)
                 return
         if props.get("remove", True):
+            animation = getattr(self.engine, "animation", None)
+            if animation is not None:                   # un clip « death » : le corps reste un peu
+                animation.leave_corpse(entity, _number(props.get("corpse_time"), CORPSE_TIME))
             self.engine.remove_entity(entity)
 
     def _player_attack(self) -> None:

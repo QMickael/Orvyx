@@ -346,6 +346,8 @@ ComponentData.register_builtin("Animation", [
      "default": ""},
     {"key": "guard",      "label": QT_TRANSLATE_NOOP("Components", "Guard frames"), "type": "str", "default": ""},
     {"key": "hurt",       "label": QT_TRANSLATE_NOOP("Components", "Hurt frames"), "type": "str", "default": ""},
+    # Mort : jouée une fois par le corps laissé au sol (Health.corpse_time).
+    {"key": "death",      "label": QT_TRANSLATE_NOOP("Components", "Death frames"), "type": "str", "default": ""},
 ])
 
 ComponentData.register_builtin("PlayerController", [
@@ -407,6 +409,9 @@ ComponentData.register_builtin("Health", [
      "default": []},
     {"key": "remove",     "label": QT_TRANSLATE_NOOP("Components", "Disappears at death"), "type": "bool",
      "default": True},
+    # Avec un clip « death » (Animation) : le corps reste ces secondes, puis s'efface.
+    {"key": "corpse_time", "label": QT_TRANSLATE_NOOP("Components", "Body stays (s)"), "type": "float",
+     "default": 4.0, "min": 0.0, "max": 60.0},
     # Points ajoutés au score (variable « score ») quand elle est vaincue.
     {"key": "points",     "label": QT_TRANSLATE_NOOP("Components", "Points when defeated (score)"),
      "type": "int", "default": 0, "min": 0},
