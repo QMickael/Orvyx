@@ -147,6 +147,8 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Au lancement, le jeu écrit le nombre d'entités de la scène, et non plus
+  leur liste (plus de 500 noms sur une grande carte).
 - Ombre des personnages à la largeur de leur silhouette, et non de la case
   de leur planche ; cachée avec l'unité par le brouillard.
 - Nouveaux projets en rendu pixel art (`nearest`) par défaut.
