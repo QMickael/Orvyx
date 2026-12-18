@@ -36,6 +36,7 @@ def noise(w: int, h: int, scale: float, seed: int) -> Image.Image:
 
 
 def fbm(w: int, h: int, scale: float, seed: int, octaves: int = 3) -> Image.Image:
+    """Bruit fractal (plusieurs octaves de :func:`noise`), en niveaux de gris."""
     out = noise(w, h, scale, seed)
     for k in range(1, octaves):
         out = Image.blend(out, noise(w, h, scale / 2 ** k, seed + k), 0.5 / k)
@@ -51,6 +52,7 @@ def tint(gray: Image.Image, dark: tuple, light: tuple) -> Image.Image:
 
 
 def mul(img: Image.Image, k: float) -> Image.Image:
+    """``img`` assombrie (``k`` < 1) ou éclaircie (``k`` > 1)."""
     return img.point(lambda v: max(0, min(255, round(v * k))))
 
 
@@ -87,12 +89,14 @@ class Sheet:
         self.ox, self.oy = ox, oy           # sommet du haut de l'emprise
 
     def p(self, u: float, v: float, z: float = 0.0) -> tuple[float, float]:
+        """Point de l'écran du point ``(u, v)`` de la carte, à la hauteur ``z``."""
         return self.ox + (u - v), self.oy + (u + v) / 2 - z
 
     def _s(self, pts):
         return [(x * SS, y * SS) for x, y in pts]
 
     def poly(self, pts, color) -> None:
+        """Polygone plein (points de l'écran)."""
         ImageDraw.Draw(self.img).polygon(self._s(pts), fill=tuple(color))
 
     def face(self, pts, tex: Image.Image, tex_pts: list, k: float = 1.0) -> None:
@@ -121,10 +125,12 @@ class Sheet:
         target.alpha_composite(warped)
 
     def ellipse(self, cx, cy, rx, ry, color) -> None:
+        """Ellipse pleine de centre ``(cx, cy)`` et de rayons ``rx``, ``ry``."""
         ImageDraw.Draw(self.img).ellipse(((cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS,
                                           (cy + ry) * SS), fill=tuple(color))
 
     def line(self, pts, color, width: float = 1.0) -> None:
+        """Trait passant par ``pts``, de ``width`` pixels."""
         ImageDraw.Draw(self.img).line(self._s(pts), fill=tuple(color),
                                       width=max(1, round(width * SS)))
 
@@ -139,6 +145,7 @@ class Sheet:
         self.img = dark
 
     def result(self, outline: bool = True) -> Image.Image:
+        """L'image finale, réduite (bords lissés), détourée d'un trait sombre si ``outline``."""
         out = self.img.resize((self.w, self.h), Image.LANCZOS)
         if outline:
             a = out.getchannel("A").point(lambda v: 255 if v > 150 else 0)
@@ -153,6 +160,7 @@ class Sheet:
 # ── Textures ─────────────────────────────────────────────────────────────────
 
 def stone_tex(w: int, h: int, base=(150, 144, 132), block=(18, 10), seed=1) -> Image.Image:
+    """Texture de pierres appareillées (blocs de ``block`` px)."""
     bw, bh = block[0] * SS, block[1] * SS
     rng = random.Random(seed)
     img = tint(fbm(w, h, 14 * SS, seed), shade_rgb(base, 0.8), shade_rgb(base, 1.12))
@@ -172,10 +180,12 @@ def stone_tex(w: int, h: int, base=(150, 144, 132), block=(18, 10), seed=1) -> I
 
 
 def plaster_tex(w: int, h: int, base=(222, 206, 176), seed=2) -> Image.Image:
+    """Texture de crépi."""
     return tint(fbm(w, h, 10 * SS, seed), shade_rgb(base, 0.86), shade_rgb(base, 1.08))
 
 
 def timber_tex(w: int, h: int, beams=(92, 60, 38), seed=3, step=22) -> Image.Image:
+    """Texture de colombages : crépi et poutres tous les ``step`` px."""
     img = plaster_tex(w, h, seed=seed)
     d = ImageDraw.Draw(img)
     s = step * SS
@@ -190,6 +200,7 @@ def timber_tex(w: int, h: int, beams=(92, 60, 38), seed=3, step=22) -> Image.Ima
 
 
 def planks_tex(w: int, h: int, base=(128, 88, 54), seed=4, vertical=True) -> Image.Image:
+    """Texture de planches (verticales ou horizontales)."""
     img = tint(fbm(w, h, 8 * SS, seed), shade_rgb(base, 0.75), shade_rgb(base, 1.12))
     d = ImageDraw.Draw(img)
     step = 7 * SS
@@ -290,6 +301,7 @@ def darken(c, k):
 
 
 def mean_color(img: Image.Image) -> tuple:
+    """Couleur moyenne de ``img`` (RGB)."""
     return img.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))
 
 
@@ -331,15 +343,19 @@ class Wall:
         self.k = 1.0 if side == "L" else 0.68
 
     def pt(self, a, z):
+        """Point de l'écran du point ``a`` le long du mur, à la hauteur ``z``."""
         return self.b.p(a, self.at, z) if self.side == "L" else self.b.p(self.at, a, z)
 
     def poly(self, pts, color) -> None:
+        """Polygone plein sur le mur (points ``(a, z)``)."""
         self.b.sheet.poly([self.pt(a, z) for a, z in pts], darken(color, self.k))
 
     def rect(self, a0, a1, z0, z1, color) -> None:
+        """Rectangle plein sur le mur, de ``a0`` à ``a1`` et de ``z0`` à ``z1``."""
         self.poly([(a0, z0), (a1, z0), (a1, z1), (a0, z1)], color)
 
     def beam(self, a0, z0, a1, z1, color=WOOD, w=1.6) -> None:
+        """Poutre de ``(a0, z0)`` à ``(a1, z1)``, de ``w`` px."""
         self.b.sheet.line([self.pt(a0, z0), self.pt(a1, z1)], darken(color, self.k), w)
 
     def arch(self, a, half, z0, h, color) -> None:
@@ -445,6 +461,7 @@ class Wall:
         self.beam(a - w / 2 + 1.2, ztop - 1.4, a + w / 2 - 1.2, ztop - 1.4, trim, 0.5)
 
     def torch(self, a, z) -> None:
+        """Torche accrochée au mur en ``a``, à la hauteur ``z``, avec sa lueur."""
         self.beam(a, z - 3, a, z, IRON, 0.9)
         x, y = self.pt(a, z + 1.2)
         self.b.sheet.ellipse(x, y, 2.4, 2.4, (255, 170, 60, 90))
@@ -467,9 +484,11 @@ class Building:
         self.foot = size / 2 + 4
 
     def p(self, u, v, z=0.0):
+        """Point de l'écran du point ``(u, v)`` de l'emprise, à la hauteur ``z``."""
         return self.sheet.p(u, v, z)
 
     def wall(self, side: str, at: float) -> Wall:
+        """Le mur ``side`` (« L » : gauche, « R » : droite) posé en ``at``."""
         return Wall(self, side, at)
 
     # ── Sol ──
@@ -521,6 +540,7 @@ class Building:
             s.line([p(u0, v1, z1), p(u1, v1, z1), p(u1, v0, z1)], (255, 246, 222, 80), 0.7)
 
     def plinth(self, u0, u1, v0, v1, h=3, color=(118, 112, 100)):
+        """Socle de pierre de hauteur ``h`` sous le bâtiment."""
         st = stone_tex(400 * SS // 3, 60 * SS // 3, color, block=(10, 5), seed=9)
         self.box(u0, u1, v0, v1, 0, h, st, top=st, ao=False)
 
@@ -605,6 +625,7 @@ class Building:
         self.sheet.line([(x + 1, y + 0.8), (x + length * 0.5, y + 2.2)], shade_rgb(color, 1.35), 0.6)
 
     def result(self) -> Image.Image:
+        """L'image finale : le sol, puis le bâtiment détouré."""
         out = self.sheet.result()
         under = self.under.resize(out.size, Image.LANCZOS)
         under.alpha_composite(out)
@@ -614,6 +635,7 @@ class Building:
 # ── Accessoires (posés au sol en (u, v)) ─────────────────────────────────────
 
 def barrel(b: Building, u, v, color=(136, 90, 52)):
+    """Tonneau posé en ``(u, v)``."""
     x, y = b.p(u, v)
     s, r, h = b.sheet, 3.2, 8.0
     s.ellipse(x, y, r, r * 0.5, darken(color, 0.5))
@@ -628,6 +650,7 @@ def barrel(b: Building, u, v, color=(136, 90, 52)):
 
 
 def sack(b: Building, u, v, color=(206, 186, 140)):
+    """Sac posé en ``(u, v)``."""
     x, y = b.p(u, v)
     s = b.sheet
     s.ellipse(x, y - 3, 3.4, 3.6, darken(color, 0.72))
@@ -637,6 +660,7 @@ def sack(b: Building, u, v, color=(206, 186, 140)):
 
 
 def crate(b: Building, u, v, side=6.0, h=6.0, seed=7):
+    """Caisse posée en ``(u, v)``."""
     wood = planks_tex(120, 120, (170, 128, 78), seed=seed)
     b.box(u, u + side, v, v + side, 0, h, wood, top=wood, ao=False)
     w = b.wall("L", v + side)
@@ -660,6 +684,7 @@ def log_pile(b: Building, u, v, rows=3, axis="v"):
 
 
 def hay(b: Building, u, v, r=6.0):
+    """Botte de foin posée en ``(u, v)``."""
     x, y = b.p(u, v)
     s = b.sheet
     s.ellipse(x, y - r * 0.55, r, r * 0.8, (164, 128, 56))
@@ -1308,6 +1333,7 @@ def unit(camp: int, kind: str) -> tuple[Image.Image, float]:
 # ── Gisements et décor ───────────────────────────────────────────────────────
 
 def pine(seed: int) -> tuple[Image.Image, float]:
+    """Pin (bois) : ``(image, pieds)``."""
     rng = random.Random(seed)
     w, h = 56, 92
     s = Sheet(w, h)
@@ -1332,6 +1358,7 @@ def pine(seed: int) -> tuple[Image.Image, float]:
 
 
 def oak(seed: int) -> tuple[Image.Image, float]:
+    """Chêne (bois) : ``(image, pieds)``."""
     rng = random.Random(seed)
     w, h = 64, 80
     s = Sheet(w, h)
@@ -1350,6 +1377,7 @@ def oak(seed: int) -> tuple[Image.Image, float]:
 
 
 def mine(gold: bool, seed: int = 0) -> tuple[Image.Image, float]:
+    """Mine d'or (``gold``) ou de pierre : ``(image, pieds)``."""
     rng = random.Random(seed + (100 if gold else 0))
     w, h = 76, 52
     s = Sheet(w, h)
@@ -1373,6 +1401,7 @@ def mine(gold: bool, seed: int = 0) -> tuple[Image.Image, float]:
 
 
 def berry_bush(seed: int = 0) -> tuple[Image.Image, float]:
+    """Buisson de baies (nourriture) : ``(image, pieds)``."""
     rng = random.Random(seed + 7)
     w, h = 46, 38
     s = Sheet(w, h)
@@ -1391,6 +1420,7 @@ def berry_bush(seed: int = 0) -> tuple[Image.Image, float]:
 
 
 def arrow() -> Image.Image:
+    """Flèche tirée par les archers et les tours (vers la droite)."""
     s = Sheet(12, 4)
     s.line([(1, 2), (10, 2)], (120, 86, 50), 1)
     s.poly([(9, 0.5), (12, 2), (9, 3.5)], (200, 204, 214))

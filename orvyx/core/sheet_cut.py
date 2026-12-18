@@ -43,10 +43,12 @@ class Box:
 
     @property
     def width(self) -> int:
+        """Largeur, en pixels."""
         return self.x1 - self.x0
 
     @property
     def height(self) -> int:
+        """Hauteur, en pixels."""
         return self.y1 - self.y0
 
 

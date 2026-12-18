@@ -159,6 +159,7 @@ class ImportSheetDialog(QDialog):
         return self.mode_combo.currentData()
 
     def set_mode(self, mode: str) -> None:
+        """Choisit la façon de découper (:data:`GRID` ou :data:`FIGURES`)."""
         self.mode_combo.setCurrentIndex(max(0, self.mode_combo.findData(mode)))
 
     def _forget_cut(self) -> None:
