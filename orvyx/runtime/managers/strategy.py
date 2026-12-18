@@ -196,7 +196,8 @@ class StrategyManager(Manager):
                 continue
             for prefab in economy.offers(building):
                 template = economy._template(prefab)
-                if template is not None and template.has_component("Worker") == workers:
+                if template is not None and template.has_component("Unit") \
+                        and template.has_component("Worker") == workers:
                     found.append((building, prefab))
         return found
 
@@ -240,6 +241,7 @@ class StrategyManager(Manager):
         if not self._producers(mind, workers=False):
             barracks = [p for p, t in templates.items() if t is not None and any(
                 (economy._template(u) is not None
+                 and economy._template(u).has_component("Unit")
                  and not economy._template(u).has_component("Worker"))
                 for u in economy.offers(t))]
             if self._try_build(mind, barracks, workers, self._home(mind)):

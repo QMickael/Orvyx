@@ -126,7 +126,8 @@ def test_modele_strategie(tmp_path):
     villageois = next(e for e in engine.units.camp_units(1) if e.has_component("Worker"))
     assert len(engine.economy.buildable(villageois)) == len(tpl.VILLAGER_BUILDS)
     forum = next(e for e in engine.scene.all_entities() if e.name == "Town center 1")
-    assert engine.economy.offers(forum) == [tpl.prefab_path(1, "villageois")]
+    assert engine.economy.offers(forum) == [tpl.prefab_path(1, "villageois"),
+                                            tpl.prefab_path(1, "brouette")]
 
 
 def test_une_ferme_se_cultive_finie_et_par_son_camp(tmp_path):

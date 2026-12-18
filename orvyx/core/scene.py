@@ -832,6 +832,25 @@ ComponentData.register_builtin("Healer", [
      "default": "sparkles", "source": "effect"},
 ])
 
+# Technologie (sur un modèle, à la place d'une Unité) : un bâtiment la
+# recherche comme il forme une unité ; une fois finie, ses effets
+# (« Attack.amount+2 ») changent les entités du camp, présentes et à venir.
+ComponentData.register_builtin("Technology", [
+    {"key": "time", "label": QT_TRANSLATE_NOOP("Components", "Research time (s)"),
+     "type": "float", "default": 30.0, "min": 0.1, "step": 1.0},
+    *({"key": f"cost_{r}", "label": label, "type": "int", "default": 0, "min": 0}
+      for r, label in (("food", QT_TRANSLATE_NOOP("Components", "Costs food")),
+                       ("wood", QT_TRANSLATE_NOOP("Components", "Costs wood")),
+                       ("gold", QT_TRANSLATE_NOOP("Components", "Costs gold")),
+                       ("stone", QT_TRANSLATE_NOOP("Components", "Costs stone")))),
+    {"key": "only", "label": QT_TRANSLATE_NOOP("Components", "Only entities with (component)"),
+     "type": "str", "default": ""},
+    *({"key": f"effect_{i}", "label": label, "type": "str", "default": ""}
+      for i, label in ((1, QT_TRANSLATE_NOOP("Components", "Effect 1 (Component.setting+value)")),
+                       (2, QT_TRANSLATE_NOOP("Components", "Effect 2")),
+                       (3, QT_TRANSLATE_NOOP("Components", "Effect 3")))),
+])
+
 # Ouvrier (avec une Unité) : récolte les gisements et construit des bâtiments.
 ComponentData.register_builtin("Worker", [
     {"key": "capacity", "label": QT_TRANSLATE_NOOP("Components", "Carries at most"),
@@ -850,7 +869,9 @@ ComponentData.register_builtin("Worker", [
                                  QT_TRANSLATE_NOOP("Components", "Builds 7"),
                                  QT_TRANSLATE_NOOP("Components", "Builds 8"),
                                  QT_TRANSLATE_NOOP("Components", "Builds 9"),
-                                 QT_TRANSLATE_NOOP("Components", "Builds 10")), 1)),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 10"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 11"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 12")), 1)),
 ])
 
 # Gisement : un arbre, une mine, un buisson… que les ouvriers récoltent.
@@ -1059,6 +1080,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Building":        QT_TRANSLATE_NOOP("Components", "Building"),
     "Worker":          QT_TRANSLATE_NOOP("Components", "Worker"),
     "Healer":          QT_TRANSLATE_NOOP("Components", "Healer"),
+    "Technology":      QT_TRANSLATE_NOOP("Components", "Technology"),
     "Deposit":         QT_TRANSLATE_NOOP("Components", "Resource deposit"),
     "Camp":            QT_TRANSLATE_NOOP("Components", "Camp"),
     "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
@@ -1104,6 +1126,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Building",
     "Worker",
     "Healer",
+    "Technology",
     "Deposit",
     "Camp",
     "Clickable",

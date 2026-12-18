@@ -625,10 +625,14 @@ class Building:
         self.sheet.line([(x + 1, y + 0.8), (x + length * 0.5, y + 2.2)], shade_rgb(color, 1.35), 0.6)
 
     def result(self) -> Image.Image:
-        """L'image finale : le sol, puis le bâtiment détouré."""
+        """L'image finale : le sol, puis le bâtiment détouré ; le vide du haut
+        est retiré (la barre de vie se pose au-dessus de l'image)."""
         out = self.sheet.result()
         under = self.under.resize(out.size, Image.LANCZOS)
         under.alpha_composite(out)
+        box = under.getchannel("A").getbbox()
+        if box is not None and box[1] > 1:
+            under = under.crop((0, box[1] - 1, under.width, under.height))
         return under
 
 
@@ -1553,6 +1557,47 @@ def stone_ball() -> Image.Image:
     s.ellipse(5, 5, 4, 4, (138, 134, 126))
     s.ellipse(4, 4, 1.6, 1.4, (206, 202, 194))
     return s.result()
+
+
+def forge(camp: int, size: int = 80) -> tuple[Image.Image, float]:
+    """Forge : atelier de pierre à toit de tuiles du camp, haute cheminée,
+    auvent ouvert sur le foyer rougeoyant, enclume et tonneau d'eau devant."""
+    b = Building(size, 120)
+    c = CAMPS[camp]
+    W = 300
+    b.yard(4, size - 4, 4, size - 4, dirt_tex(240, 240, seed=camp + 90), seed=camp + 90)
+    u0, u1, v0, v1 = 10, size - 12, 12, size - 22
+    b.ground_shadow(u0, u1, v0, v1, 60)
+    # cheminée d'abord (derrière le faîtage)
+    ch = stone_tex(90, 160, (150, 140, 126), block=(5, 3), seed=camp + 91)
+    b.box(u0 + 6, u0 + 14, v0 + 2, v0 + 10, 20, 72, ch, top=None)
+    b.box(u0 + 5, u0 + 15, v0 + 1, v0 + 11, 72, 75, ch, top=stone_tex(90, 90, (110, 102, 92), seed=12),
+          ao=False)
+    x, y = b.p(u0 + 10, v0 + 6, 75)
+    b.sheet.ellipse(x, y, 3.4, 1.7, (30, 24, 22))
+    b.plinth(u0 - 1.5, u1 + 1.5, v0 - 1.5, v1 + 1.5, 3)
+    st = stone_tex(W, 140, (164, 154, 138), block=(8, 5), seed=camp + 92)
+    b.box(u0, u1, v0, v1, 3, 24, st, stone_tex(W, 140, (164, 154, 138), block=(8, 5), seed=camp + 93),
+          eave=True)
+    L, R = b.wall("L", v1), b.wall("R", u1)
+    L.rect(u0 + 6, u0 + 30, 3, 18, (36, 26, 22))                  # foyer ouvert
+    L.rect(u0 + 10, u0 + 26, 3, 8, (230, 100, 30))
+    L.rect(u0 + 13, u0 + 23, 4, 7, (255, 200, 80))
+    L.beam(u0 + 6, 18, u0 + 30, 18, DARK_WOOD, 1.8)
+    L.window(u1 - 10, 10, 5, 6, light=True)
+    R.door((v0 + v1) / 2, 3, 8, 12)
+    L.banner(u1 - 4, 24, 5, 9, c["flag"], c["trim"])
+    b.roof_u(u0, u1, v0, v1, 24, 20, tiles_tex(W, 200, c["roof"], seed=camp + 94),
+             stone_tex(W, 120, (164, 154, 138), block=(8, 5), seed=camp + 95), overhang=3)
+    # devant : enclume sur son billot, tonneau d'eau
+    bx, by = b.p(u0 + 22, v1 + 9, 0)
+    b.sheet.ellipse(bx, by, 4.2, 2.2, DARK_WOOD)
+    b.sheet.poly([(bx - 3.6, by - 6), (bx + 3.6, by - 6), (bx + 3.6, by), (bx - 3.6, by)], (110, 74, 44))
+    b.sheet.poly([(bx - 6, by - 9), (bx + 5, by - 9), (bx + 3, by - 6.5), (bx - 3, by - 6.5)], (70, 72, 80))
+    b.sheet.poly([(bx - 6, by - 10.4), (bx + 5, by - 10.4), (bx + 5, by - 9), (bx - 6, by - 9)], (150, 154, 166))
+    barrel(b, u1 + 6, v1 - 4)
+    log_pile(b, u1 - 6, v1 + 12, 2, axis="u")
+    return b.result(), b.foot
 
 
 def workshop(camp: int, size: int = 80) -> tuple[Image.Image, float]:

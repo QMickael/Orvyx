@@ -170,6 +170,52 @@ def arrow() -> px.Canvas:
     return c
 
 
+def tech_icon(kind: str) -> px.Canvas:
+    """Icône (16 × 16) d'une technologie : ``forgeage`` (épée sur l'enclume),
+    ``empennage`` (flèche), ``cotte`` (cotte de mailles), ``herbes`` (plantes
+    médicinales), ``brouette``."""
+    c = px.Canvas(16, 16)
+    if kind == "forgeage":
+        c.rect(3, 11, 12, 12, STEEL[1])
+        c.rect(5, 13, 10, 14, STEEL[0])
+        for i in range(9):                                         # lame en diagonale
+            c.set(3 + i, 10 - i, STEEL[4])
+            c.set(4 + i, 10 - i, STEEL[2])
+        c.rect(2, 9, 5, 9, GOLD[2])
+        c.set(1, 11, TIMBER[1])
+    elif kind == "empennage":
+        for i in range(11):
+            c.set(2 + i, 13 - i, TIMBER[3])
+        c.rect(12, 1, 14, 3, STEEL[4])
+        c.set(14, 1, STEEL[2])
+        for d in range(3):
+            c.set(1 + d, 12 - d, (240, 240, 230))
+            c.set(3 + d, 14 - d, (210, 210, 200))
+    elif kind == "cotte":
+        for y in range(3, 14):
+            for x in range(3, 13):
+                if (y < 6 and 6 <= x <= 9) or (y >= 6 and x in (3, 12) and y > 9):
+                    continue
+                c.ramp_pixel(x, y, STEEL, 0.85 if (x + y) % 2 else 0.35)
+    elif kind == "herbes":
+        for i, x in enumerate((4, 8, 12)):
+            for y in range(6 + i % 2, 14):
+                c.set(x, y, LEAF[1])
+            for dy in (0, 3):
+                c.ellipse(x - 1.5, 7 + i % 2 + dy, 1.6, 0.9, LEAF[4])
+                c.ellipse(x + 1.5, 8 + i % 2 + dy, 1.6, 0.9, LEAF[3])
+        c.rect(3, 14, 13, 15, BARK[1])
+    else:                                                          # brouette
+        c.rect(2, 6, 11, 10, PLANKS[3])
+        c.rect(3, 7, 10, 9, PLANKS[2])
+        c.sphere(11.5, 11.5, 2.4, 2.4, TIMBER, bias=-0.1)
+        c.line(1, 10, 1, 14, TIMBER[1])
+        c.line(2, 10, 0, 6, TIMBER[2])
+        c.ellipse(6.5, 6, 3, 1.4, WHEAT[3])
+    c.outline(0.72)
+    return c
+
+
 def stone_ball() -> px.Canvas:
     """Boulet des catapultes (5 × 5)."""
     c = px.Canvas(5, 5)
@@ -382,6 +428,23 @@ def building(color, kind: str, size: int) -> px.Canvas:
         c.ellipse(cx, s * 0.55, 2.2, 2.2, (60, 80, 140))
         c.set(cx, round(s * 0.55), (200, 210, 250))
         _door(c, cx, s - 3, max(4, s // 7), max(6, s // 4))
+        c.outline(0.75)
+        return c
+    if kind == "forge":
+        x0, x1 = 4, s - 4
+        _wall(c, x0, x1, s * 0.42, s - 3, STONE_WALL, stone=True)
+        _roof(c, x0, x1, s * 0.2, s * 0.43, camp, overhang=2)
+        cx0 = round(s * 0.66)                                      # cheminée
+        _wall(c, cx0, cx0 + 5, 2, s * 0.3, STONE_WALL, stone=True)
+        c.rect(cx0 + 1, 2, cx0 + 4, 3, (40, 34, 30))
+        c.rect(round(s * 0.24), round(s * 0.6), round(s * 0.56), s - 3, (40, 30, 26))   # foyer ouvert
+        for x in range(round(s * 0.3), round(s * 0.5)):
+            c.set(x, s - 5, (250, 150, 50) if x % 2 else (230, 90, 30))
+            c.set(x, s - 6, (255, 210, 90) if x % 3 == 0 else (40, 30, 26))
+        ax = round(s * 0.72)                                       # enclume
+        c.rect(ax, s - 7, ax + 5, s - 6, STEEL[1])
+        c.rect(ax + 1, s - 5, ax + 3, s - 4, STEEL[0])
+        _banner(c, x0 + 1, round(s * 0.2) - 6, camp)
         c.outline(0.75)
         return c
     if kind == "atelier":

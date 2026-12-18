@@ -51,7 +51,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from orvyx.core.scene import EntityData, SceneDocument
+from orvyx.core.scene import ComponentData, EntityData, SceneDocument
+from orvyx.core.technology import effects_of
 from orvyx.runtime import camps
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.health import Box
@@ -68,7 +69,7 @@ POPULATION_VAR, POPULATION_MAX_VAR = "population", "population_max"
 DEFAULT_MAX_POPULATION = 200
 #: Réglages des bâtiments et ouvriers qui donnent ce qu'ils forment ou construisent.
 UNIT_KEYS = ("unit_1", "unit_2", "unit_3", "unit_4")
-BUILD_KEYS = tuple(f"build_{i}" for i in range(1, 11))
+BUILD_KEYS = tuple(f"build_{i}" for i in range(1, 13))
 #: Morceaux d'un mur posé en ligne d'un seul geste, au plus (en plus du premier).
 LINE_MAX = 40
 #: Un ouvrier qui finit un morceau de mur passe au chantier le plus proche à
@@ -161,8 +162,8 @@ def _int(props: dict, key: str, default: int = 0) -> int:
 
 
 def costs_of(entity: EntityData | None) -> dict[str, int]:
-    """Prix d'un bâtiment ou d'une unité (``Building`` ou ``Unit`` : ``cost_food``…)."""
-    for name in ("Building", "Unit"):
+    """Prix d'un bâtiment, d'une unité ou d'une technologie (``cost_food``…)."""
+    for name in ("Building", "Unit", "Technology"):
         props = _props(entity, name)
         if props:
             return {r: max(0, _int(props, f"cost_{r}")) for r in RESOURCES}
@@ -193,6 +194,8 @@ class EconomyManager(Manager):
         self.max_population: dict[int, int] = {}
         self.sites: dict[str, Site] = {}
         self.productions: dict[str, Production] = {}
+        #: Technologies finies, par camp (modèles).
+        self.researched: dict[int, set[str]] = {}
         self.placing: str | None = None
         self.active = False
         self._ghost = None
@@ -421,6 +424,7 @@ class EconomyManager(Manager):
             self.refund(camp, costs)
             return self._refuse(camp, "place")
         site.get_component("Building").props["camp"] = camp
+        self.upgrade(site)
         self._start_site(site)
         self.engine.events.emit("building.placed", site)
         self.build(list(workers), site)
@@ -488,6 +492,7 @@ class EconomyManager(Manager):
         return {
             "stocks": {str(c): dict(stock) for c, stock in self.stocks.items()},
             "max_population": {str(c): n for c, n in self.max_population.items()},
+            "researched": {str(c): sorted(done) for c, done in self.researched.items()},
             "sites": {uid: site.progress for uid, site in self.sites.items()},
             "productions": {uid: {"queue": list(p.queue), "progress": p.progress,
                                   "rally": list(p.rally) if p.rally is not None else None}
@@ -506,6 +511,8 @@ class EconomyManager(Manager):
             self.stocks[int(camp)] = {r: max(0, int(stock.get(r, 0))) for r in RESOURCES}
         for camp, n in state.get("max_population", {}).items():
             self.max_population[int(camp)] = max(0, int(n))
+        for camp, done in state.get("researched", {}).items():    # effets déjà dans les entités
+            self.researched[int(camp)] = {str(p) for p in done}
         for uid, amount in state.get("deposits", {}).items():
             deposit = find(uid)
             if deposit is not None:
@@ -542,9 +549,73 @@ class EconomyManager(Manager):
     # --- formation ---------------------------------------------------------
 
     def offers(self, building: EntityData) -> list[str]:
-        """Unités que forme ``building`` (modèles)."""
+        """Unités que forme ``building``, et technologies qu'il peut encore
+        rechercher (modèles)."""
         props = _props(building, "Building")
-        return [str(props[k]) for k in UNIT_KEYS if props.get(k)]
+        done = self.researched.get(camps.camp_of(building), set())
+        return [str(props[k]) for k in UNIT_KEYS if props.get(k) and str(props[k]) not in done]
+
+    def is_technology(self, prefab: str) -> bool:
+        """Le modèle ``prefab`` est-il une technologie (pas une unité) ?"""
+        template = self._template(prefab)
+        return template is not None and template.has_component("Technology")
+
+    def has_researched(self, camp: int, prefab: str) -> bool:
+        """Le camp ``camp`` a-t-il fini la technologie ``prefab`` ?"""
+        return prefab in self.researched.get(camp, set())
+
+    def _researching(self, camp: int, prefab: str) -> bool:
+        return any(prefab in p.queue for uid, p in self.productions.items()
+                   if (b := self._find(uid)) is not None and camps.camp_of(b) == camp)
+
+    def research(self, camp: int, prefab: str) -> bool:
+        """Finit la technologie ``prefab`` pour ``camp`` tout de suite : ses
+        effets changent les entités du camp (``"economy.researched"``).
+
+        Returns:
+            ``False`` : pas une technologie, ou déjà faite.
+        """
+        template = self._template(prefab)
+        if template is None or not template.has_component("Technology") \
+                or self.has_researched(camp, prefab):
+            return False
+        self.researched.setdefault(camp, set()).add(prefab)
+        scene = self.engine.scene
+        for entity in list(scene.all_entities() if scene is not None else ()):
+            if camps.camp_of(entity) == camp and (
+                    entity.has_component("Unit") or entity.has_component("Building")):
+                self._apply(template, entity)
+        self._publish(camp)
+        self.engine.events.emit("economy.researched", camp, prefab)
+        return True
+
+    def upgrade(self, entity: EntityData) -> None:
+        """Donne à ``entity`` (qui vient d'entrer en jeu) les effets des
+        technologies déjà finies par son camp."""
+        for prefab in sorted(self.researched.get(camps.camp_of(entity), ())):
+            template = self._template(prefab)
+            if template is not None:
+                self._apply(template, entity)
+
+    def _apply(self, template: EntityData, entity: EntityData) -> None:
+        only = str(_props(template, "Technology").get("only", "") or "").strip()
+        if only and not entity.has_component(only):
+            return
+        for name, key, add in effects_of(template):
+            component = entity.get_component(name)
+            if component is None:
+                continue
+            props = component.props
+            old = props.get(key, next((f["default"] for f in ComponentData.REGISTRY.get(name, [])
+                                       if f["key"] == key), None))
+            if isinstance(old, bool) or not isinstance(old, (int, float)):
+                continue
+            new = old + add
+            props[key] = round(new) if isinstance(old, int) else new
+            if name == "Health" and key == "maximum":       # la vie suit le maximum
+                current = props.get("current", old)
+                if isinstance(current, (int, float)):
+                    props["current"] = max(1, round(current + add))
 
     def buildable(self, worker: EntityData) -> list[str]:
         """Bâtiments que construit l'ouvrier ``worker`` (modèles)."""
@@ -564,6 +635,9 @@ class EconomyManager(Manager):
         if production is None or template is None or building.uid in self.sites:
             return bool(self._refuse(camp, "place"))
         if len(production.queue) >= QUEUE_SIZE:
+            return bool(self._refuse(camp, "queue"))
+        if template.has_component("Technology") and (
+                self.has_researched(camp, prefab) or self._researching(camp, prefab)):
             return bool(self._refuse(camp, "queue"))
         if not self.pay(camp, costs_of(template)):
             return bool(self._refuse(camp, "resources"))
@@ -802,7 +876,8 @@ class EconomyManager(Manager):
             production.queue.pop(0)
             return
         camp = camps.camp_of(building)
-        if production.progress <= 0.0:
+        technology = template.has_component("Technology")
+        if production.progress <= 0.0 and not technology:
             need = max(0, _int(_props(template, "Unit"), "population", 1))
             if self.population(camp) + need > self.population_cap(camp):
                 if not production.waiting:
@@ -812,13 +887,17 @@ class EconomyManager(Manager):
                         self._say("rts.population_full")
                 return                                 # en attente d'une maison
             production.waiting = False
-        duration = max(0.1, float(_props(template, "Unit").get("time", 10.0) or 0.1))
+        duration = max(0.1, float(_props(template, "Technology" if technology else "Unit")
+                                  .get("time", 10.0) or 0.1))
         production.progress += dt / duration
         if production.progress < 1.0:
             return
         production.queue.pop(0)
         production.progress = 0.0
-        self._release(building, prefab, production)
+        if technology:
+            self.research(camp, prefab)
+        else:
+            self._release(building, prefab, production)
 
     def _release(self, building: EntityData, prefab: str, production: Production) -> None:
         """Fait sortir une unité formée devant ``building``."""
@@ -836,6 +915,7 @@ class EconomyManager(Manager):
         props = _props(unit, "Unit")
         if props:
             props["camp"] = camps.camp_of(building)
+        self.upgrade(unit)
         self._publish(camps.camp_of(building))
         self.engine.events.emit("unit.trained", unit, building)
         if production.rally is not None:
@@ -1284,6 +1364,7 @@ class EconomyManager(Manager):
         self.max_population.clear()
         self.sites.clear()
         self.productions.clear()
+        self.researched.clear()
         self._barriers.clear()
         self.active = False
 

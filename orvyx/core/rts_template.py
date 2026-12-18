@@ -4,9 +4,10 @@ Chaque camp part d'un forum (il reçoit toutes les ressources et forme des
 villageois), de quelques villageois et d'un milicien. Les villageois
 récoltent (arbres, buissons de baies, or, pierre, fermes) et construisent
 maisons, fermes, entrepôt, caserne, camp de tir, tour de guet, église, atelier de
-siège, palissade et porte ; la caserne forme des miliciens, le camp de tir des
-archers, l'église des moines (ils soignent), l'atelier des catapultes (dégâts de
-zone, quatre fois plus aux bâtiments). Le camp 2 est mené par l'IA. Le
+siège, forge, palissade et porte ; la caserne forme des miliciens, le camp de tir
+des archers, l'église des moines (ils soignent), l'atelier des catapultes (dégâts
+de zone, quatre fois plus aux bâtiments) ; la forge, l'église et le forum
+recherchent des technologies (attaque, portée, armure, soins, brouette). Le camp 2 est mené par l'IA. Le
 camp qui n'a plus ni unité ni bâtiment a perdu.
 
 Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
@@ -63,10 +64,27 @@ UNITS = ("villageois", "milicien", "archer", "moine", "catapulte")
 #: Unités qui ne sont pas des personnages (dessin et taille à part).
 MACHINES = {"catapulte": (16, 14)}
 BUILDINGS = ("forum", "maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
-             "eglise", "atelier", "palissade", "porte")
+             "forge", "eglise", "atelier", "palissade", "porte")
+#: Technologies : libellé, coût, temps, entités touchées (composant), effets.
+TECHS = {
+    "forgeage": dict(label="Forging: +2 melee attack", cost={"cost_food": 100, "cost_gold": 50},
+                     time=30.0, only="Attack", effects=("Attack.amount+2",)),
+    "empennage": dict(label="Fletching: +1 arrow damage, longer range",
+                      cost={"cost_food": 100, "cost_wood": 50}, time=30.0, only="Unit",
+                      effects=("Shooter.amount+1", "Shooter.range+16")),
+    "cotte": dict(label="Mail armor: +10 life for soldiers",
+                  cost={"cost_food": 100, "cost_gold": 75}, time=40.0, only="Attack",
+                  effects=("Health.maximum+10",)),
+    "herbes": dict(label="Herbal medicine: monks heal twice as fast",
+                   cost={"cost_gold": 120}, time=30.0, only="Healer",
+                   effects=("Healer.amount+2",)),
+    "brouette": dict(label="Wheelbarrow: villagers faster, carry more",
+                     cost={"cost_food": 150, "cost_wood": 50}, time=35.0, only="Worker",
+                     effects=("Unit.speed+6", "Worker.capacity+5")),
+}
 #: Ce que construisent les villageois (``build_1`` à ``build_6``).
 VILLAGER_BUILDS = ("maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
-                   "eglise", "atelier", "palissade", "porte")
+                   "forge", "eglise", "atelier", "palissade", "porte")
 
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, WATER = range(3)
@@ -116,11 +134,17 @@ def image_path(camp: int, name: str) -> str:
     return f"assets/sprites/{camp}/{name}.png"
 
 
+def tech_icon_path(name: str) -> str:
+    """Icône de la technologie ``name`` (commune aux camps)."""
+    return f"assets/sprites/techno_{name}.png"
+
+
 # ── Images ───────────────────────────────────────────────────────────────────
 
 #: Taille des bâtiments (côté, en pixels).
 BUILDING_SIZES = {"forum": 48, "maison": 32, "ferme": 32, "entrepot": 32,
-                  "caserne": 40, "camp_de_tir": 40, "tour": 24, "eglise": 40, "atelier": 40,
+                  "caserne": 40, "camp_de_tir": 40, "tour": 24, "forge": 40, "eglise": 40,
+                  "atelier": 40,
                   "palissade": 16,
                   "porte": 16}
 #: Bâtiments posés en ligne (murs), et les portes parmi eux.
@@ -150,6 +174,8 @@ def write_images(root: Path, camp_count: int = 2) -> None:
             drawing.save(root / image_path(camp, name))
         for name, size in BUILDING_SIZES.items():
             art.building(color, name, size).save(root / image_path(camp, name))
+    for name in TECHS:
+        art.tech_icon(name).save(root / tech_icon_path(name))
 
 
 # ── Modèles d'entités ───────────────────────────────────────────────────────
@@ -214,7 +240,8 @@ def make_building(camp: int, name: str) -> EntityData:
     """Un bâtiment du camp ``camp``."""
     label = {"forum": "Town center", "maison": "House", "entrepot": "Storehouse",
              "ferme": "Farm", "caserne": "Barracks", "camp_de_tir": "Archery range",
-             "tour": "Watch tower", "eglise": "Church", "atelier": "Siege workshop",
+             "tour": "Watch tower", "forge": "Blacksmith", "eglise": "Church",
+             "atelier": "Siege workshop",
              "palissade": "Palisade",
              "porte": "Gate"}[name]
     size = BUILDING_SIZES[name]
@@ -225,7 +252,7 @@ def make_building(camp: int, name: str) -> EntityData:
     stats = {
         "forum": dict(life=600, cost={"cost_wood": 275, "cost_stone": 100}, time=60.0,
                       population=5, sight=192.0, drops=("food", "wood", "gold", "stone"),
-                      units=("villageois",)),
+                      units=("villageois", "brouette")),
         "maison": dict(life=150, cost={"cost_wood": 30}, time=12.0, population=5),
         "ferme": dict(life=100, cost={"cost_wood": 60}, time=10.0),
         "entrepot": dict(life=200, cost={"cost_wood": 100}, time=15.0,
@@ -234,8 +261,10 @@ def make_building(camp: int, name: str) -> EntityData:
         "camp_de_tir": dict(life=350, cost={"cost_wood": 175}, time=25.0, units=("archer",)),
         "tour": dict(life=300, cost={"cost_wood": 50, "cost_stone": 100}, time=30.0,
                      sight=160.0),
+        "forge": dict(life=350, cost={"cost_wood": 150}, time=30.0,
+                      units=("forgeage", "empennage", "cotte")),
         "eglise": dict(life=400, cost={"cost_wood": 150, "cost_stone": 50}, time=35.0,
-                       units=("moine",)),
+                       units=("moine", "herbes")),
         "atelier": dict(life=350, cost={"cost_wood": 200}, time=30.0, units=("catapulte",)),
         "palissade": dict(life=200, cost={"cost_wood": 4}, time=4.0, sight=48.0),
         "porte": dict(life=300, cost={"cost_wood": 20}, time=8.0, sight=48.0),
@@ -261,6 +290,18 @@ def make_building(camp: int, name: str) -> EntityData:
     return building
 
 
+def make_technology(name: str) -> EntityData:
+    """Une technologie (recherchée par un bâtiment, une seule fois par camp)."""
+    stats = TECHS[name]
+    tech = EntityData.create(stats["label"], 0, 0)
+    tech.add_component("Sprite").props["asset"] = tech_icon_path(name)
+    props = tech.add_component("Technology").props
+    props.update(time=stats["time"], only=stats["only"], **stats["cost"])
+    for i, effect in enumerate(stats["effects"], 1):
+        props[f"effect_{i}"] = effect
+    return tech
+
+
 def make_deposit(name: str, image: str, resource: str, amount: int, size: float) -> EntityData:
     """Un gisement : arbre, buisson, or, pierre."""
     deposit = EntityData.create(name, 0, 0)
@@ -277,6 +318,8 @@ def prefabs(camp_count: int = 2) -> dict[str, EntityData]:
             found[prefab_path(camp, name)] = make_unit(camp, name)
         for name in BUILDINGS:
             found[prefab_path(camp, name)] = make_building(camp, name)
+        for name in TECHS:
+            found[prefab_path(camp, name)] = make_technology(name)
     return found
 
 

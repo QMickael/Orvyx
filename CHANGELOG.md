@@ -147,6 +147,12 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie : technologies (composant Technology), recherchées par un
+  bâtiment comme il forme une unité ; leurs effets (« Attack.amount+2 »)
+  changent les entités du camp, présentes et à venir. Le modèle Stratégie a
+  une forge et cinq technologies. Un ouvrier construit jusqu'à 12 bâtiments.
+- Modèle Stratégie isométrique : la barre de vie d'un bâtiment se pose juste
+  au-dessus de son image (le vide du haut est retiré).
 - Tir : dégâts de zone (« Rayon des dégâts de zone ») et dégâts multipliés
   contre les bâtiments (« Dégâts aux bâtiments »). Le modèle Stratégie a un
   atelier de siège qui forme des catapultes.

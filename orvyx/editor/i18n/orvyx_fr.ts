@@ -534,14 +534,14 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     <message>
         <location filename="../../core/scene.py" line="184"/>
         <location filename="../../core/scene.py" line="593"/>
-        <location filename="../../core/scene.py" line="939"/>
+        <location filename="../../core/scene.py" line="960"/>
         <source>Width</source>
         <translation>Largeur</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="186"/>
         <location filename="../../core/scene.py" line="595"/>
-        <location filename="../../core/scene.py" line="941"/>
+        <location filename="../../core/scene.py" line="962"/>
         <source>Height</source>
         <translation>Hauteur</translation>
     </message>
@@ -663,8 +663,8 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <location filename="../../core/scene.py" line="662"/>
         <location filename="../../core/scene.py" line="723"/>
         <location filename="../../core/scene.py" line="774"/>
-        <location filename="../../core/scene.py" line="947"/>
-        <location filename="../../core/scene.py" line="1012"/>
+        <location filename="../../core/scene.py" line="968"/>
+        <location filename="../../core/scene.py" line="1033"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="77"/>
         <source>Speed</source>
         <translation>Vitesse</translation>
@@ -1226,19 +1226,19 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     </message>
     <message>
         <location filename="../../core/scene.py" line="383"/>
-        <location filename="../../core/scene.py" line="949"/>
+        <location filename="../../core/scene.py" line="970"/>
         <source>Vehicle acceleration</source>
         <translation>Accélération du véhicule</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="385"/>
-        <location filename="../../core/scene.py" line="951"/>
+        <location filename="../../core/scene.py" line="972"/>
         <source>Vehicle turn speed (°/s)</source>
         <translation>Rotation du véhicule (°/s)</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="387"/>
-        <location filename="../../core/scene.py" line="953"/>
+        <location filename="../../core/scene.py" line="974"/>
         <source>Vehicle grip (0 to 1)</source>
         <translation>Adhérence du véhicule (0 à 1)</translation>
     </message>
@@ -1576,13 +1576,13 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     </message>
     <message>
         <location filename="../../core/scene.py" line="734"/>
-        <location filename="../../core/scene.py" line="963"/>
+        <location filename="../../core/scene.py" line="984"/>
         <source>Starts</source>
         <translation>Démarre</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="736"/>
-        <location filename="../../core/scene.py" line="965"/>
+        <location filename="../../core/scene.py" line="986"/>
         <source>With the scene</source>
         <translation>Avec la scène</translation>
     </message>
@@ -1633,35 +1633,39 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     </message>
     <message>
         <location filename="../../core/scene.py" line="759"/>
+        <location filename="../../core/scene.py" line="842"/>
         <source>Costs food</source>
         <translation>Coûte en nourriture</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="761"/>
+        <location filename="../../core/scene.py" line="843"/>
         <source>Costs wood</source>
         <translation>Coûte en bois</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="763"/>
+        <location filename="../../core/scene.py" line="844"/>
         <source>Costs gold</source>
         <translation>Coûte en or</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="765"/>
+        <location filename="../../core/scene.py" line="845"/>
         <source>Costs stone</source>
         <translation>Coûte en pierre</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="772"/>
         <location filename="../../core/scene.py" line="791"/>
-        <location filename="../../core/scene.py" line="873"/>
+        <location filename="../../core/scene.py" line="894"/>
         <source>Camp (1: the player)</source>
         <translation>Camp (1 : le joueur)</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="778"/>
         <location filename="../../core/scene.py" line="813"/>
-        <location filename="../../core/scene.py" line="867"/>
+        <location filename="../../core/scene.py" line="888"/>
         <source>Selection size (px, without collider)</source>
         <translation>Taille de sélection (px, sans collider)</translation>
     </message>
@@ -1756,343 +1760,378 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>Répare aussi les bâtiments</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="837"/>
+        <location filename="../../core/scene.py" line="839"/>
+        <source>Research time (s)</source>
+        <translation>Temps de recherche (s)</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="846"/>
+        <source>Only entities with (component)</source>
+        <translation>Seulement les entités avec (composant)</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="849"/>
+        <source>Effect 1 (Component.setting+value)</source>
+        <translation>Effet 1 (Composant.réglage+valeur)</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="850"/>
+        <source>Effect 2</source>
+        <translation>Effet 2</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="851"/>
+        <source>Effect 3</source>
+        <translation>Effet 3</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="856"/>
         <source>Carries at most</source>
         <translation>Porte au plus</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="839"/>
+        <location filename="../../core/scene.py" line="858"/>
         <source>Gathers per second</source>
         <translation>Récolte par seconde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="841"/>
+        <location filename="../../core/scene.py" line="860"/>
         <source>Building speed</source>
         <translation>Vitesse de construction</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="844"/>
+        <location filename="../../core/scene.py" line="863"/>
         <source>Builds 1</source>
         <translation>Construit 1</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="845"/>
+        <location filename="../../core/scene.py" line="864"/>
         <source>Builds 2</source>
         <translation>Construit 2</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="846"/>
+        <location filename="../../core/scene.py" line="865"/>
         <source>Builds 3</source>
         <translation>Construit 3</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="847"/>
+        <location filename="../../core/scene.py" line="866"/>
         <source>Builds 4</source>
         <translation>Construit 4</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="848"/>
+        <location filename="../../core/scene.py" line="867"/>
         <source>Builds 5</source>
         <translation>Construit 5</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="849"/>
+        <location filename="../../core/scene.py" line="868"/>
         <source>Builds 6</source>
         <translation>Construit 6</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="850"/>
+        <location filename="../../core/scene.py" line="869"/>
         <source>Builds 7</source>
         <translation>Construit 7</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="851"/>
+        <location filename="../../core/scene.py" line="870"/>
         <source>Builds 8</source>
         <translation>Construit 8</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="852"/>
+        <location filename="../../core/scene.py" line="871"/>
         <source>Builds 9</source>
         <translation>Construit 9</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="853"/>
+        <location filename="../../core/scene.py" line="872"/>
         <source>Builds 10</source>
         <translation>Construit 10</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="858"/>
+        <location filename="../../core/scene.py" line="873"/>
+        <source>Builds 11</source>
+        <translation>Construit 11</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="874"/>
+        <source>Builds 12</source>
+        <translation>Construit 12</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="879"/>
         <source>Resource</source>
         <translation>Ressource</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="860"/>
+        <location filename="../../core/scene.py" line="881"/>
         <source>Food</source>
         <translation>Nourriture</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="861"/>
+        <location filename="../../core/scene.py" line="882"/>
         <source>Wood</source>
         <translation>Bois</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="862"/>
+        <location filename="../../core/scene.py" line="883"/>
         <source>Gold</source>
         <translation>Or</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="863"/>
+        <location filename="../../core/scene.py" line="884"/>
         <source>Stone</source>
         <translation>Pierre</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="865"/>
+        <location filename="../../core/scene.py" line="886"/>
         <source>Amount (0: endless)</source>
         <translation>Quantité (0 : inépuisable)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="875"/>
+        <location filename="../../core/scene.py" line="896"/>
         <source>Food at the start</source>
         <translation>Nourriture au départ</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="877"/>
+        <location filename="../../core/scene.py" line="898"/>
         <source>Wood at the start</source>
         <translation>Bois au départ</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="879"/>
+        <location filename="../../core/scene.py" line="900"/>
         <source>Gold at the start</source>
         <translation>Or au départ</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="881"/>
+        <location filename="../../core/scene.py" line="902"/>
         <source>Stone at the start</source>
         <translation>Pierre au départ</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="883"/>
+        <location filename="../../core/scene.py" line="904"/>
         <source>Population at most</source>
         <translation>Population maximale</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="886"/>
+        <location filename="../../core/scene.py" line="907"/>
         <source>Led by the computer</source>
         <translation>Mené par l&apos;ordinateur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="888"/>
+        <location filename="../../core/scene.py" line="909"/>
         <source>No</source>
         <translation>Non</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="889"/>
+        <location filename="../../core/scene.py" line="910"/>
         <source>Easy</source>
         <translation>Facile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="890"/>
+        <location filename="../../core/scene.py" line="911"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="891"/>
+        <location filename="../../core/scene.py" line="912"/>
         <source>Hard</source>
         <translation>Difficile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="893"/>
+        <location filename="../../core/scene.py" line="914"/>
         <source>Computer: workers wanted</source>
         <translation>Ordinateur : ouvriers voulus</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="895"/>
+        <location filename="../../core/scene.py" line="916"/>
         <source>Computer: attacks with (units)</source>
         <translation>Ordinateur : attaque avec (unités)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="897"/>
+        <location filename="../../core/scene.py" line="918"/>
         <source>Computer: first attack after (s)</source>
         <translation>Ordinateur : première attaque après (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="903"/>
+        <location filename="../../core/scene.py" line="924"/>
         <source>Actions when clicked</source>
         <translation>Actions au clic</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="905"/>
-        <location filename="../../core/scene.py" line="919"/>
-        <location filename="../../core/scene.py" line="930"/>
+        <location filename="../../core/scene.py" line="926"/>
+        <location filename="../../core/scene.py" line="940"/>
+        <location filename="../../core/scene.py" line="951"/>
         <source>Clickable size (px, without collider)</source>
         <translation>Taille cliquable (px, sans collider)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="911"/>
+        <location filename="../../core/scene.py" line="932"/>
         <source>Tower 1</source>
         <translation>Tour 1</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="913"/>
+        <location filename="../../core/scene.py" line="934"/>
         <source>Tower 2</source>
         <translation>Tour 2</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="915"/>
+        <location filename="../../core/scene.py" line="936"/>
         <source>Tower 3</source>
         <translation>Tour 3</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="917"/>
+        <location filename="../../core/scene.py" line="938"/>
         <source>Tower 4</source>
         <translation>Tour 4</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="924"/>
+        <location filename="../../core/scene.py" line="945"/>
         <source>Price</source>
         <translation>Prix</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="926"/>
+        <location filename="../../core/scene.py" line="947"/>
         <source>Upgrades into</source>
         <translation>S&apos;améliore en</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="928"/>
+        <location filename="../../core/scene.py" line="949"/>
         <source>Sold back for (% of its cost)</source>
         <translation>Revendue (% de son prix)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="937"/>
+        <location filename="../../core/scene.py" line="958"/>
         <source>Order (0: finish line)</source>
         <translation>Ordre (0 : ligne d&apos;arrivée)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="955"/>
+        <location filename="../../core/scene.py" line="976"/>
         <source>Slows down in tight turns (0 to 1)</source>
         <translation>Prudence dans les virages (0 à 1)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="961"/>
+        <location filename="../../core/scene.py" line="982"/>
         <source>Laps</source>
         <translation>Tours</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="966"/>
+        <location filename="../../core/scene.py" line="987"/>
         <source>With the race action</source>
         <translation>Avec l&apos;action race</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="968"/>
+        <location filename="../../core/scene.py" line="989"/>
         <source>Countdown (s, 0: none)</source>
         <translation>Compte à rebours (s, 0 : aucun)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="970"/>
+        <location filename="../../core/scene.py" line="991"/>
         <source>Actions at each lap (player)</source>
         <translation>Actions à chaque tour (joueur)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="972"/>
+        <location filename="../../core/scene.py" line="993"/>
         <source>Actions at the finish (player)</source>
         <translation>Actions à l&apos;arrivée (joueur)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="979"/>
+        <location filename="../../core/scene.py" line="1000"/>
         <source>Arena zone</source>
         <translation>Zone de l&apos;arène</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="981"/>
+        <location filename="../../core/scene.py" line="1002"/>
         <source>Wave</source>
         <translation>Vague</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="983"/>
+        <location filename="../../core/scene.py" line="1004"/>
         <source>Delay after the wave starts (s)</source>
         <translation>Délai après le début de la vague (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="985"/>
+        <location filename="../../core/scene.py" line="1006"/>
         <source>Arrives</source>
         <translation>Arrive</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="987"/>
+        <location filename="../../core/scene.py" line="1008"/>
         <source>At its place</source>
         <translation>À sa place</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="988"/>
+        <location filename="../../core/scene.py" line="1009"/>
         <source>From the left of the screen</source>
         <translation>Par la gauche de l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="989"/>
+        <location filename="../../core/scene.py" line="1010"/>
         <source>From the right of the screen</source>
         <translation>Par la droite de l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="994"/>
+        <location filename="../../core/scene.py" line="1015"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="507"/>
         <source>Behaviour</source>
         <translation>Comportement</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="996"/>
-        <location filename="../../core/scene.py" line="1006"/>
+        <location filename="../../core/scene.py" line="1017"/>
+        <location filename="../../core/scene.py" line="1027"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="61"/>
         <source>Stand still</source>
         <translation>Rester immobile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="997"/>
-        <location filename="../../core/scene.py" line="1007"/>
+        <location filename="../../core/scene.py" line="1018"/>
+        <location filename="../../core/scene.py" line="1028"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="62"/>
         <source>Wander</source>
         <translation>Errer</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="998"/>
-        <location filename="../../core/scene.py" line="1008"/>
+        <location filename="../../core/scene.py" line="1019"/>
+        <location filename="../../core/scene.py" line="1029"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="63"/>
         <source>Patrol a path</source>
         <translation>Faire une ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="999"/>
-        <location filename="../../core/scene.py" line="1009"/>
+        <location filename="../../core/scene.py" line="1020"/>
+        <location filename="../../core/scene.py" line="1030"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="64"/>
         <source>Walk back and forth</source>
         <translation>Aller-retour</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1000"/>
+        <location filename="../../core/scene.py" line="1021"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="65"/>
         <source>Chase the player</source>
         <translation>Poursuivre le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1001"/>
+        <location filename="../../core/scene.py" line="1022"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="66"/>
         <source>Flee the player</source>
         <translation>Fuir le joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1002"/>
-        <location filename="../../core/scene.py" line="1010"/>
+        <location filename="../../core/scene.py" line="1023"/>
+        <location filename="../../core/scene.py" line="1031"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="67"/>
         <source>Go back to its post</source>
         <translation>Retourner au poste</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1004"/>
+        <location filename="../../core/scene.py" line="1025"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="508"/>
         <source>When calm</source>
         <translation>Au calme</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1014"/>
+        <location filename="../../core/scene.py" line="1035"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="78"/>
         <source>Running speed</source>
         <translation>Vitesse de course</translation>
@@ -2100,263 +2139,268 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
     <message>
         <location filename="../../core/scene.py" line="776"/>
         <location filename="../../core/scene.py" line="798"/>
-        <location filename="../../core/scene.py" line="1016"/>
+        <location filename="../../core/scene.py" line="1037"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="79"/>
         <source>Sight range</source>
         <translation>Portée de vue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1018"/>
+        <location filename="../../core/scene.py" line="1039"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="80"/>
         <source>Gives up beyond</source>
         <translation>Abandonne au-delà</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1055"/>
+        <location filename="../../core/scene.py" line="1076"/>
         <source>Shooter</source>
         <translation>Tir</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1056"/>
+        <location filename="../../core/scene.py" line="1077"/>
         <source>Inflicted effect</source>
         <translation>Effet infligé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1057"/>
+        <location filename="../../core/scene.py" line="1078"/>
         <source>Spawner</source>
         <translation>Générateur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1064"/>
+        <location filename="../../core/scene.py" line="1086"/>
         <source>Clickable</source>
         <translation>Cliquable</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1065"/>
+        <location filename="../../core/scene.py" line="1087"/>
         <source>Tower spot</source>
         <translation>Emplacement de tour</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1066"/>
+        <location filename="../../core/scene.py" line="1088"/>
         <source>Tower</source>
         <translation>Tour</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1067"/>
+        <location filename="../../core/scene.py" line="1089"/>
         <source>Race gate</source>
         <translation>Passage de course</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1068"/>
+        <location filename="../../core/scene.py" line="1090"/>
         <source>Race</source>
         <translation>Course</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1069"/>
+        <location filename="../../core/scene.py" line="1091"/>
         <source>Race driver</source>
         <translation>Pilote de course</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1074"/>
+        <location filename="../../core/scene.py" line="1096"/>
         <source>Light</source>
         <translation>Lumière</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1075"/>
+        <location filename="../../core/scene.py" line="1097"/>
         <source>Ambience</source>
         <translation>Ambiance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1076"/>
+        <location filename="../../core/scene.py" line="1098"/>
         <source>Moving platform</source>
         <translation>Plateforme mobile</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1077"/>
+        <location filename="../../core/scene.py" line="1099"/>
         <source>Pickup</source>
         <translation>Objet à ramasser</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1078"/>
+        <location filename="../../core/scene.py" line="1100"/>
         <source>Enemy wave</source>
         <translation>Vague d&apos;ennemis</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1079"/>
+        <location filename="../../core/scene.py" line="1101"/>
         <source>Chest</source>
         <translation>Coffre</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1080"/>
+        <location filename="../../core/scene.py" line="1102"/>
         <source>Locked door</source>
         <translation>Porte verrouillée</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1081"/>
+        <location filename="../../core/scene.py" line="1103"/>
         <source>Switch</source>
         <translation>Interrupteur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1082"/>
+        <location filename="../../core/scene.py" line="1104"/>
         <source>Pushable block</source>
         <translation>Bloc à pousser</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="664"/>
-        <location filename="../../core/scene.py" line="1020"/>
+        <location filename="../../core/scene.py" line="1041"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="81"/>
         <source>Pause (s)</source>
         <translation>Pause (s)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1022"/>
+        <location filename="../../core/scene.py" line="1043"/>
         <source>Wander radius</source>
         <translation>Rayon d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1024"/>
+        <location filename="../../core/scene.py" line="1045"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="72"/>
         <source>Wander zone</source>
         <translation>Zone d&apos;errance</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1026"/>
+        <location filename="../../core/scene.py" line="1047"/>
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="71"/>
         <source>Patrol path</source>
         <translation>Chemin de ronde</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1028"/>
+        <location filename="../../core/scene.py" line="1049"/>
         <source>Pathfinding cell (px)</source>
         <translation>Case de recherche de chemin (px)</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1030"/>
+        <location filename="../../core/scene.py" line="1051"/>
         <source>Mirror when walking left</source>
         <translation>Miroir vers la gauche</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1033"/>
+        <location filename="../../core/scene.py" line="1054"/>
         <source>Turn back at ledges</source>
         <translation>Demi-tour au bord du vide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1041"/>
+        <location filename="../../core/scene.py" line="1062"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1042"/>
+        <location filename="../../core/scene.py" line="1063"/>
         <source>Sprite</source>
         <translation>Sprite</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1043"/>
+        <location filename="../../core/scene.py" line="1064"/>
         <source>Rigid Body</source>
         <translation>Corps rigide</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1044"/>
+        <location filename="../../core/scene.py" line="1065"/>
         <source>Box Collider</source>
         <translation>Collider boîte</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1045"/>
+        <location filename="../../core/scene.py" line="1066"/>
         <source>Circle Collider</source>
         <translation>Collider cercle</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1046"/>
+        <location filename="../../core/scene.py" line="1067"/>
         <source>Camera</source>
         <translation>Caméra</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1047"/>
+        <location filename="../../core/scene.py" line="1068"/>
         <source>Script</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1048"/>
+        <location filename="../../core/scene.py" line="1069"/>
         <source>Audio Source</source>
         <translation>Source audio</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1049"/>
+        <location filename="../../core/scene.py" line="1070"/>
         <source>Tilemap Renderer</source>
         <translation>Rendu de tilemap</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1050"/>
+        <location filename="../../core/scene.py" line="1071"/>
         <source>Animation</source>
         <translation>Animation</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1051"/>
+        <location filename="../../core/scene.py" line="1072"/>
         <source>Player Controller</source>
         <translation>Contrôle du joueur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1052"/>
+        <location filename="../../core/scene.py" line="1073"/>
         <source>Health</source>
         <translation>Santé</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1053"/>
+        <location filename="../../core/scene.py" line="1074"/>
         <source>Contact damage</source>
         <translation>Dégâts au contact</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1054"/>
+        <location filename="../../core/scene.py" line="1075"/>
         <source>Attack</source>
         <translation>Attaque</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1058"/>
+        <location filename="../../core/scene.py" line="1079"/>
         <source>Unit</source>
         <translation>Unité</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1059"/>
+        <location filename="../../core/scene.py" line="1080"/>
         <source>Building</source>
         <translation>Bâtiment</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1060"/>
+        <location filename="../../core/scene.py" line="1081"/>
         <source>Worker</source>
         <translation>Ouvrier</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1061"/>
+        <location filename="../../core/scene.py" line="1082"/>
         <source>Healer</source>
         <translation>Soigneur</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1062"/>
+        <location filename="../../core/scene.py" line="1083"/>
+        <source>Technology</source>
+        <translation>Technologie</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1084"/>
         <source>Resource deposit</source>
         <translation>Gisement</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1063"/>
+        <location filename="../../core/scene.py" line="1085"/>
         <source>Camp</source>
         <translation>Camp</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1070"/>
+        <location filename="../../core/scene.py" line="1092"/>
         <source>Dialogue</source>
         <translation>Dialogue</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1071"/>
+        <location filename="../../core/scene.py" line="1093"/>
         <source>Particle Emitter</source>
         <translation>Particules</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1072"/>
+        <location filename="../../core/scene.py" line="1094"/>
         <source>Brain</source>
         <translation>Cerveau</translation>
     </message>
     <message>
-        <location filename="../../core/scene.py" line="1073"/>
+        <location filename="../../core/scene.py" line="1095"/>
         <source>Parallax</source>
         <translation>Parallaxe</translation>
     </message>

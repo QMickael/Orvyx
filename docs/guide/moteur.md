@@ -860,7 +860,7 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   disparaît ;
 - **les ouvriers** : une Unité avec le composant **Ouvrier** (`Worker` :
   **Porte au plus**, **Récolte par seconde**, **Vitesse de construction**,
-  **Construit 1** à **10** : des modèles d'entités de bâtiments). Un clic
+  **Construit 1** à **12** : des modèles d'entités de bâtiments). Un clic
   droit sur un gisement : ils récoltent, rapportent au dépôt le plus proche
   qui reçoit cette ressource, et y retournent ; le gisement vidé, ils passent
   au plus proche de la même ressource. Un clic droit sur un chantier : ils le
@@ -882,6 +882,17 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   tout droit et s'arrête au premier bâtiment ; s'il est adverse et qu'elle
   avance en attaquant (ou se bat d'elle-même), elle l'attaque. Le modèle
   Stratégie a une **palissade** et une **porte** ;
+- **les technologies** : un modèle d'entité avec le composant
+  **Technologie** (`Technology` : **Temps de recherche**, coûts, **Seulement
+  les entités avec** tel composant, **Effet 1** à **3**) se met dans un
+  **Forme** du bâtiment, comme une unité : il apparaît dans son panneau, se
+  paie, prend place dans la file. Une fois la recherche finie, chaque effet
+  « `Composant.réglage+valeur` » (`Attack.amount+2`, `Unit.speed+6`,
+  `Health.maximum+10` : la vie suit) s'ajoute aux entités du camp, présentes
+  et formées ensuite. Une technologie ne se recherche qu'une fois par camp
+  (`economy.has_researched`, événement `economy.researched`) ; l'IA ne les
+  recherche pas. Le modèle Stratégie a une forge (forgeage, empennage, cotte
+  de mailles), l'herboristerie à l'église et la brouette au forum ;
 - **les soigneurs** : une Unité avec le composant **Soigneur** (`Healer` :
   **Soigne** tant de vie à chaque fois, **Temps entre deux soins**,
   **Portée des soins**, **Répare aussi les bâtiments**) rend la vie aux

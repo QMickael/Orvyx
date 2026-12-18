@@ -26,9 +26,10 @@ from PIL import Image
 
 from orvyx.core import iso_template as iso
 from orvyx.core import prefab as prefab_format
+from orvyx.core import rts_art
 from orvyx.core import rts_iso_art as art
 from orvyx.core import rts_template as rts
-from orvyx.core import ruins
+from orvyx.core import ruins, technology
 from orvyx.core.isometric import ISOMETRIC
 from orvyx.core.scene import EntityData
 from orvyx.core.solid_tiles import set_solidity
@@ -44,13 +45,13 @@ OAK_IMAGE = "assets/sprites/chene.png"
 BUILDERS = {"forum": art.town_center, "maison": art.house, "ferme": art.farm,
             "entrepot": art.storehouse, "caserne": art.barracks,
             "camp_de_tir": art.archery_range, "tour": art.tower,
-            "eglise": art.church, "atelier": art.workshop, "palissade": art.palisade,
+            "forge": art.forge, "eglise": art.church, "atelier": art.workshop, "palissade": art.palisade,
             "porte": art.gate}
 #: Bâtiments posés au sol (sous les personnages).
 GROUND_BUILDINGS = ("ferme",)
 #: Bâtiments qui laissent une ruine (:mod:`orvyx.core.ruins`), et combien de
 #: temps (secondes).
-RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "eglise", "atelier")
+RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "forge", "eglise", "atelier")
 RUIN_TIME = 30.0
 
 
@@ -60,7 +61,8 @@ def ruin_path(camp: int, name: str) -> str:
 #: Composants et réglages multipliés par :data:`K`.
 SCALED = (("BoxCollider", ("width", "height")), ("Unit", ("speed", "sight", "size")),
           ("Building", ("sight", "size")), ("Attack", ("range", "width")),
-          ("Shooter", ("range", "speed", "size")), ("Deposit", ("size",)))
+          ("Shooter", ("range", "speed", "size", "splash")), ("Deposit", ("size",)),
+          ("Healer", ("range",)))
 
 
 # ── Images ───────────────────────────────────────────────────────────────────
@@ -99,6 +101,8 @@ def write_images(root: Path, camp_count: int = 2) -> dict[str, float]:
         feet[path] = foot
     _save(art.arrow(), root, rts.ARROW_IMAGE)
     _save(art.stone_ball(), root, rts.BALL_IMAGE)
+    for name in rts.TECHS:                                # icônes du panneau, les mêmes
+        rts_art.tech_icon(name).save(root / rts.tech_icon_path(name))
     return feet
 
 
@@ -113,6 +117,13 @@ def scale(entity: EntityData, feet: dict[str, float]) -> EntityData:
             for key in keys:
                 if key in component.props:
                     component.props[key] = float(component.props[key]) * K
+    tech = entity.get_component("Technology")
+    if tech is not None:                                  # les effets sur ces réglages aussi
+        scaled = {(name, key) for name, keys in SCALED for key in keys}
+        for field in technology.EFFECT_KEYS:
+            effect = technology.parse_effect(tech.props.get(field, ""))
+            if effect is not None and effect[:2] in scaled:
+                tech.props[field] = f"{effect[0]}.{effect[1]}{effect[2] * K:+g}"
     entity.x, entity.y = entity.x * K, entity.y * K
     transform = entity.get_component("Transform")
     if transform is not None:
@@ -143,6 +154,8 @@ def prefabs(feet: dict[str, float], camp_count: int = 2) -> dict[str, EntityData
                 building.get_component("Health").props.update(remains=ruin_path(camp, name),
                                                               corpse_time=RUIN_TIME)
             found[rts.prefab_path(camp, name)] = scale(building, feet)
+        for name in rts.TECHS:
+            found[rts.prefab_path(camp, name)] = scale(rts.make_technology(name), feet)
     return found
 
 
