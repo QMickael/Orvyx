@@ -833,6 +833,12 @@ class EconomyManager(Manager):
             dx, dy = task.target.x - unit.entity.x, task.target.y - unit.entity.y
             actor.facing = facing(dx, dy, actor.facing, actor.sides)
             actor.attacking = 0.25
+        audio = getattr(self.engine, "sound", None)
+        if audio is not None and task.target is not None:   # hache, pioche… ou marteau
+            sound = (_props(unit.entity, "Worker").get("build_sound") if task.kind == "build"
+                     else _props(task.target, "Deposit").get("sound"))
+            if sound:
+                audio.play_at(str(sound), unit.entity.x, unit.entity.y)
 
     def _work_gather(self, unit: Unit, task: Task, dt: float) -> bool:
         entity = unit.entity

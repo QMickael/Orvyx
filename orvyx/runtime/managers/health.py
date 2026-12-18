@@ -405,6 +405,10 @@ class HealthManager(Manager):
         camera = getattr(self.engine, "camera", None)
         if hit and shake > 0.0 and camera is not None:
             camera.shake(shake, 0.15)
+        sound = str(props.get("sound", "") or "")
+        audio = getattr(self.engine, "sound", None)
+        if hit and sound and audio is not None:
+            audio.play_at(sound, entity.x, entity.y)
         self.engine.events.emit("health.attack", entity, hit)
         return hit
 

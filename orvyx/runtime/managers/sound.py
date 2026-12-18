@@ -28,6 +28,11 @@ from orvyx.runtime.managers.base import Manager
 
 log = logging.getLogger(__name__)
 
+#: Un même bruitage positionné (:meth:`SoundManager.play_at`) ne repart pas
+#: avant ce délai (secondes) : dix bûcherons ne font pas dix coups à la fois.
+REPEAT_GAP = 0.12
+#: Bruitages joués en même temps, au plus.
+MAX_PLAYING = 16
 #: Événement → son de l'interface (clé de ``engine.sounds``).
 UI_EVENTS = {"menu.moved": "menu", "menu.confirmed": "confirm", "dialog.line": "dialog",
              "entity.jumped": "jump", "pickup.collected": "pickup",
@@ -62,6 +67,8 @@ class SoundManager(Manager):
         self._music_player = None
         self._players: list = []
         self._sources: dict[Path, object | None] = {}
+        self._clock = 0.0
+        self._last_played: dict[str, float] = {}
 
     def setup(self) -> None:
         """Écoute les scènes et l'interface ; le son n'est joué qu'avec une fenêtre."""
@@ -73,6 +80,7 @@ class SoundManager(Manager):
 
     def update(self, dt: float) -> None:
         """Libère les bruitages terminés."""
+        self._clock += dt
         if self._players:
             finished = [p for p in self._players if not p.playing]
             for player in finished:
@@ -138,6 +146,31 @@ class SoundManager(Manager):
             self._players.append(player)
         except Exception as e:  # noqa: BLE001
             log.warning("Son impossible à jouer (%s) : %s", real, e)
+
+    def play_at(self, path: str | Path, x: float, y: float, volume: float = 1.0) -> bool:
+        """Joue le bruitage ``path`` d'une chose en ``(x, y)`` (monde), si le
+        joueur la voit : dans la vue, hors du brouillard. Le même bruitage ne
+        repart pas avant :data:`REPEAT_GAP` secondes.
+
+        Returns:
+            ``True`` s'il est joué (ou le serait, sans fenêtre).
+        """
+        if not path:
+            return False
+        camera = getattr(self.engine, "camera", None)
+        if camera is not None and not camera.on_screen(x, y, 32.0):
+            return False
+        fog = getattr(self.engine, "fog", None)
+        visible = getattr(fog, "visible_at", None) if fog is not None and fog.active else None
+        if visible is not None and not visible(x, y):
+            return False
+        key = str(path)
+        if self._clock - self._last_played.get(key, -1e9) < REPEAT_GAP \
+                or len(self._players) >= MAX_PLAYING:
+            return False
+        self._last_played[key] = self._clock
+        self.play(path, volume)
+        return True
 
     def play_ui(self, name: str) -> None:
         """Joue le son d'interface ``name`` du manifeste, s'il y en a un."""

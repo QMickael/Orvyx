@@ -14,6 +14,8 @@ telle qu'on la voit, en losange. Les points sont recalculés toutes les
 
 from __future__ import annotations
 
+import math
+
 from orvyx.core.scene import SceneDocument
 from orvyx.runtime import camps
 from orvyx.runtime.managers.base import Manager
@@ -35,6 +37,11 @@ MAX_WALLS = 400
 BORDER = (230, 230, 230, 255)
 WALL_COLOR = (40, 60, 90, 255)
 VIEW_COLOR = (255, 255, 255, 255)
+#: Signal d'une attaque : couleur, durée (secondes), et distance (pixels du
+#: monde) sous laquelle un nouveau signal remplace l'ancien.
+PING_COLOR = (255, 70, 60, 255)
+PING_TIME = 4.0
+PING_MERGE = 96.0
 RESOURCE_COLORS = {"food": (220, 90, 120, 255), "wood": (30, 90, 40, 255),
                    "gold": (250, 210, 60, 255), "stone": (160, 160, 170, 255)}
 FOG = {UNSEEN: (0, 0, 0, 255), 1: (0, 0, 0, 130)}
@@ -70,6 +77,9 @@ class MinimapManager(Manager):
         self._dragging = False
         self._view_width = 0.0
         self._covered = False
+        #: Signaux en cours (une attaque) : ``[x, y, temps restant]`` dans le monde.
+        self.pings: list[list[float]] = []
+        self._ping_rects: list = []
 
     def setup(self) -> None:
         """Suit les cartes (leurs murs) et les scènes."""
@@ -93,6 +103,7 @@ class MinimapManager(Manager):
                 if render is not None:
                     render.remove_owner(self)
                 self._static, self._dots, self._fog, self._view = [], [], [], []
+                self._ping_rects = []
                 self._fog_version = -1
             else:
                 self._place()
@@ -103,6 +114,7 @@ class MinimapManager(Manager):
         if self.engine.paused:                             # menu de pause : figée
             return
         self._read_input()
+        self._draw_pings(dt)
         self._wait -= dt
         if self._wait <= 0.0:
             self._wait = INTERVAL
@@ -111,6 +123,34 @@ class MinimapManager(Manager):
         self._draw_view()
 
     # --- API --------------------------------------------------------------
+
+    def ping(self, x: float, y: float, seconds: float = PING_TIME) -> None:
+        """Fait clignoter le point ``(x, y)`` du monde sur la minicarte (une
+        attaque) pendant ``seconds`` secondes."""
+        self.pings = [p for p in self.pings if math.hypot(p[0] - x, p[1] - y) > PING_MERGE]
+        self.pings.append([float(x), float(y), float(seconds)])
+
+    def _draw_pings(self, dt: float) -> None:
+        for ping in self.pings:
+            ping[2] -= dt
+        self.pings = [p for p in self.pings if p[2] > 0.0]
+        render = getattr(self.engine, "render", None)
+        if render is None or not render.active or self.area is None:
+            return
+        while len(self._ping_rects) < len(self.pings) * 4:
+            self._ping_rects.append(render.add_rect(self, 0, 0, 1, 1, PING_COLOR,
+                                                    layer=UI_LAYER + 7))
+        for i, rect in enumerate(self._ping_rects):
+            if i // 4 >= len(self.pings):
+                rect.set(visible=False)
+                continue
+            x, y, left = self.pings[i // 4]
+            mx, my = self.to_map(x, y)
+            r = 3.0 + 7.0 * ((left * 1.5) % 1.0)                # un carré qui s'ouvre
+            edge = i % 4
+            box = ((mx - r, my - r, 2 * r, 1.5), (mx - r, my + r - 1.5, 2 * r, 1.5),
+                   (mx - r, my - r, 1.5, 2 * r), (mx + r - 1.5, my - r, 1.5, 2 * r))[edge]
+            rect.set(x=box[0], y=box[1], width=box[2], height=box[3], visible=True)
 
     def contains(self, mouse: tuple[float, float] | None) -> bool:
         """La souris (pixels de l'écran, y vers le bas) est-elle sur la minicarte ?"""
@@ -341,6 +381,7 @@ class MinimapManager(Manager):
         if render is not None:
             render.remove_owner(self)
         self._static, self._dots, self._fog, self._view = [], [], [], []
+        self.pings, self._ping_rects = [], []
         self.active, self.area = False, None
         self._fog_version = -1
         self._dragging = False

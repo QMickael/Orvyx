@@ -221,7 +221,10 @@ class ProjectileManager(Manager):
         sound = str(setting(entity, "sound") or "")
         audio = getattr(self.engine, "sound", None)
         if sound and audio is not None:
-            audio.play(sound)
+            if camps.camp_of(entity):                     # stratégie : là où le joueur regarde
+                audio.play_at(sound, entity.x, entity.y)
+            else:
+                audio.play(sound)
         self.engine.events.emit("projectile.fired", entity, count)
         return count
 

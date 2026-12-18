@@ -774,6 +774,9 @@ class UnitManager(Manager):
         if unit.reload <= 0.0:
             health = self.engine.health
             health.heal(unit.patient, max(1, int(_number(props, "amount", 2))))
+            audio = getattr(self.engine, "sound", None)
+            if audio is not None and props.get("sound"):
+                audio.play_at(str(props["sound"]), unit.patient.x, unit.patient.y)
             unit.reload = max(0.05, _number(props, "cooldown", 1.0))
             effect = str(props.get("effect") or "")
             particles = getattr(self.engine, "particles", None)

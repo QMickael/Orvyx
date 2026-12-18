@@ -442,6 +442,8 @@ ComponentData.register_builtin("Attack", [
      "default": 160.0, "min": 0.0, "step": 10.0},
     {"key": "effect",    "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "str",
      "default": "sparkles", "source": "effect"},
+    {"key": "sound",     "label": QT_TRANSLATE_NOOP("Components", "Sound when it hits"),
+     "type": "asset", "default": "", "accept": "*.wav *.ogg *.mp3"},
     # La cible ne bouge ni n'attaque pendant ce temps.
     {"key": "stun",      "label": QT_TRANSLATE_NOOP("Components", "Stuns for (s)"), "type": "float",
      "default": 0.2, "min": 0.0, "step": 0.05},
@@ -834,6 +836,8 @@ ComponentData.register_builtin("Healer", [
      "type": "bool", "default": False},
     {"key": "effect", "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "str",
      "default": "sparkles", "source": "effect"},
+    {"key": "sound", "label": QT_TRANSLATE_NOOP("Components", "Sound"), "type": "asset",
+     "default": "", "accept": "*.wav *.ogg *.mp3"},
 ])
 
 # Technologie (sur un modèle, à la place d'une Unité) : un bâtiment la
@@ -859,6 +863,8 @@ ComponentData.register_builtin("Worker", [
      "type": "float", "default": 1.0, "min": 0.0, "step": 0.1},
     {"key": "build_rate", "label": QT_TRANSLATE_NOOP("Components", "Building speed"),
      "type": "float", "default": 1.0, "min": 0.0, "step": 0.1},
+    {"key": "build_sound", "label": QT_TRANSLATE_NOOP("Components", "Sound when building"),
+     "type": "asset", "default": "", "accept": "*.wav *.ogg *.mp3"},
     *({"key": f"build_{i}", "label": label, "type": "str", "default": "", "source": "prefab"}
       for i, label in enumerate((QT_TRANSLATE_NOOP("Components", "Builds 1"),
                                  QT_TRANSLATE_NOOP("Components", "Builds 2"),
@@ -889,6 +895,8 @@ ComponentData.register_builtin("Deposit", [
      "type": "float", "default": 16.0, "min": 1.0, "step": 2.0},
     {"key": "water", "label": QT_TRANSLATE_NOOP("Components", "In the water (boats gather it)"),
      "type": "bool", "default": False},
+    {"key": "sound", "label": QT_TRANSLATE_NOOP("Components", "Sound when gathered"),
+     "type": "asset", "default": "", "accept": "*.wav *.ogg *.mp3"},
 ])
 
 # Réglages d'un camp (sur n'importe quelle entité) : réserves de départ, population.
@@ -919,6 +927,8 @@ ComponentData.register_builtin("Camp", [
      "type": "int", "default": 6, "min": 1},
     {"key": "first_attack", "label": QT_TRANSLATE_NOOP("Components", "Computer: first attack after (s)"),
      "type": "float", "default": 180.0, "min": 0.0, "step": 10.0},
+    {"key": "alert", "label": QT_TRANSLATE_NOOP("Components", "Sound when attacked (the player)"),
+     "type": "asset", "default": "", "accept": "*.wav *.ogg *.mp3"},
 ])
 
 # Entité qui réagit au clic de la souris (ClickManager).
