@@ -26,6 +26,8 @@ from pathlib import Path
 from PySide6.QtWidgets import QFileDialog, QWidget
 
 LAST_DIRS_KEY = "files.last_dirs"
+#: Dialogues qui choisissent où est (ou sera) un projet.
+PROJECT_KINDS = frozenset({"project", "projects"})
 
 
 class FileManager:
@@ -41,7 +43,11 @@ class FileManager:
     # ── Dossiers ──────────────────────────────────────────────────────────
 
     def start_dir(self, kind: str = "default") -> str:
-        """Dossier où ouvrir un dialogue pour ce type de fichier."""
+        """Dossier où ouvrir un dialogue pour ce type de fichier. Pour un
+        projet (``project``, ``projects`` : en créer, en copier, en ouvrir un),
+        jamais dans un projet : on en rangerait un dans un autre."""
+        if kind in PROJECT_KINDS:
+            return self._projects_dir(kind)
         project = self._project_root()
         last = self._settings.get(LAST_DIRS_KEY).get(kind)
         if last and Path(last).is_dir() and (project is None or _is_within(Path(last), project)):
@@ -89,6 +95,18 @@ class FileManager:
         return self._chosen(kind, path)
 
     # ── Interne ───────────────────────────────────────────────────────────
+
+    def _projects_dir(self, kind: str) -> str:
+        from orvyx.core.project import outside_projects
+
+        project = self._project_root()
+        candidates = (self._settings.get(LAST_DIRS_KEY).get(kind),
+                      self._settings.get("project.dir"),
+                      str(project.parent) if project is not None else "")
+        for folder in candidates:
+            if folder and Path(folder).expanduser().is_dir():
+                return str(outside_projects(Path(folder).expanduser()))
+        return str(Path.home())
 
     def _chosen(self, kind: str, path: str) -> str:
         if path:

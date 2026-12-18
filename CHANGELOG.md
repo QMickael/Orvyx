@@ -163,6 +163,11 @@ sur TestPyPI.
   en ouvrant un autre jeu, la carte, l'image et les animations qui n'en
   font pas partie sont fermées (après proposition de les enregistrer), et
   la session suivante ne rouvre que celles du projet ouvert.
+- Un projet rangé dans le dossier d'un autre (un exemple copié dans une
+  démo) n'est plus pris pour une partie de celui-ci : ScenEd ne rouvre plus
+  sa scène, sans ses images, dans l'autre projet. Et « Copier et ouvrir… »
+  un exemple, « Nouveau jeu » et « Importer un jeu » ne proposent plus de
+  dossier à l'intérieur du projet ouvert, mais celui qui le contient.
 - Sept éditeurs : **ScenEd**, **TileMapEd**, **SpritEd**, **CodEd**, et les
   nouveaux **LangEd** (textes et dialogues), **ScreenEd** (menus et HUD) et
   **LogicEd** (graphes de nœuds pour les entrées, les zones, les dialogues

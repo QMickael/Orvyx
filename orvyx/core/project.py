@@ -54,6 +54,37 @@ def find_project_file(path: str | Path) -> Path | None:
     return p if p.is_file() else None
 
 
+def owning_project(path: str | Path) -> Path | None:
+    """Dossier du projet auquel appartient ``path`` : le plus proche dossier
+    parent (ou ``path`` lui-même) qui contient un ``.orvyx``. Un projet rangé
+    dans le dossier d'un autre est un autre projet. ``None`` : aucun."""
+    p = Path(path).resolve()
+    if not p.is_dir():
+        p = p.parent
+    for folder in (p, *p.parents):
+        if any(folder.glob(f"*{PROJECT_EXTENSION}")):
+            return folder
+    return None
+
+
+def belongs_to(path: str | Path, root: str | Path) -> bool:
+    """``path`` appartient-il au projet de racine ``root`` (et non à un projet
+    rangé dans un de ses sous-dossiers) ?"""
+    owner = owning_project(path)
+    return owner is not None and owner == Path(root).resolve()
+
+
+def outside_projects(folder: str | Path) -> Path:
+    """``folder``, ou le dossier qui contient le projet où il se trouve : là
+    où créer ou copier un projet sans le ranger dans un autre."""
+    p = Path(folder).resolve()
+    owner = owning_project(p) if p.is_dir() else None
+    while owner is not None:
+        p = owner.parent
+        owner = owning_project(p)
+    return p
+
+
 def project_file_path(root: Path, data: dict) -> Path:
     """Chemin du manifeste pour un projet de racine ``root``."""
     return Path(root) / f"{data.get('name', 'project')}{PROJECT_EXTENSION}"

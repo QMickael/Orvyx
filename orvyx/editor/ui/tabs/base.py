@@ -99,9 +99,10 @@ class BaseEditorTab(QWidget):
         return True
 
     def in_project(self, path, root=None) -> bool:
-        """``path`` est-il dans le projet ``root`` (par défaut le projet
-        ouvert) ? Sans projet ouvert : vrai (rien à comparer)."""
-        from pathlib import Path
+        """``path`` appartient-il au projet ``root`` (par défaut le projet
+        ouvert), et non à un projet rangé dans un de ses sous-dossiers ? Sans
+        projet ouvert : vrai (rien à comparer)."""
+        from orvyx.core.project import belongs_to
 
         if root is None:
             pm = self.app.project_manager
@@ -109,7 +110,7 @@ class BaseEditorTab(QWidget):
                 return True
             root = pm.root
         try:
-            return Path(path).resolve().is_relative_to(Path(root).resolve())
+            return belongs_to(path, root)
         except (OSError, TypeError, ValueError):
             return False
 

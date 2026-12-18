@@ -1,5 +1,6 @@
-"""Changer de projet : TileMapEd et SpritEd ne gardent pas les fichiers d'un
-autre projet, ni en cours de session, ni à la session suivante."""
+"""Changer de projet : TileMapEd, SpritEd et ScenEd ne gardent pas les
+fichiers d'un autre projet, ni en cours de session, ni à la session suivante,
+même d'un projet rangé dans un sous-dossier du projet ouvert."""
 
 import pytest
 
@@ -107,3 +108,27 @@ def test_sprited_garde_un_sprite_neuf(app, sprited, tmp_path):
     doc = sprited._doc
     assert app.project_manager.open(str(a))
     assert sprited._doc is doc
+
+
+def test_un_sous_projet_n_est_pas_rouvert_par_la_session(app, tilemaped, tmp_path):
+    """Un exemple copié dans le dossier d'une démo : ses fichiers ne sont pas ceux de la démo."""
+    from orvyx.editor.ui.tabs.scene_editor.scene_editor_tab import SceneEditorTab
+    demo, _, _ = _projet(tmp_path, "Demo")
+    sous, carte_sous, _ = _projet(demo, "platformer")
+    pm = app.project_manager
+    scened = SceneEditorTab(app)
+    assert pm.open(str(sous))
+    tilemaped._load_doc(TilemapDocument.load(carte_sous))
+    try:
+        etat_scene = scened.session_state()
+        assert etat_scene["scene"].startswith(str(sous))
+        etat_carte = tilemaped.session_state()
+        assert pm.open(str(demo))
+        assert tilemaped._doc is None                           # fermée au changement de projet
+        scened.restore_session_state(etat_scene)
+        assert not scened._scene_path.startswith(str(sous))     # la scène de la démo reste
+        tilemaped.restore_session_state(etat_carte)
+        assert tilemaped._doc is None
+    finally:
+        scened.shutdown()
+        scened.deleteLater()

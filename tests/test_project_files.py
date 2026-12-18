@@ -348,3 +348,31 @@ def test_l_application_porte_les_managers(qapp):
 @pytest.fixture(scope="module")
 def qapp():
     return QApplication.instance() or QApplication([])
+
+
+def test_un_projet_ne_se_range_pas_dans_le_projet_ouvert(fm, pm, settings, tmp_path):
+    root = pm.create("Jeu", str(tmp_path), 320, 240, "Empty")
+    assert fm.start_dir("project") == str(root.parent)            # pas dans le projet ouvert
+    fm.remember("project", root / "scenes")                       # un dossier du projet retenu
+    assert fm.start_dir("project") == str(root.parent)
+    (tmp_path / "jeux").mkdir()
+    fm.remember("projects", tmp_path / "jeux")
+    assert fm.start_dir("projects") == str(tmp_path / "jeux")
+
+
+def test_un_sous_projet_n_appartient_pas_au_projet(tmp_path):
+    from orvyx.core.project import belongs_to, outside_projects, owning_project
+    demo = tmp_path / "demo"
+    (demo / "scenes").mkdir(parents=True)
+    (demo / "demo.orvyx").write_text("{}")
+    (demo / "scenes" / "carte.scene").write_text("{}")
+    (demo / "platformer" / "scenes").mkdir(parents=True)
+    (demo / "platformer" / "platformer.orvyx").write_text("{}")
+    niveau = demo / "platformer" / "scenes" / "level1.scene"
+    niveau.write_text("{}")
+    assert owning_project(niveau) == (demo / "platformer").resolve()
+    assert belongs_to(demo / "scenes" / "carte.scene", demo)
+    assert not belongs_to(niveau, demo) and belongs_to(niveau, demo / "platformer")
+    assert not belongs_to(tmp_path / "ailleurs.scene", demo)
+    assert outside_projects(demo / "platformer" / "scenes") == tmp_path.resolve()
+    assert outside_projects(tmp_path) == tmp_path.resolve()
