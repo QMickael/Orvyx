@@ -122,7 +122,7 @@ fond, et la façon dont elle suit le joueur :
 | Secousse quand le joueur est touché (px) | la vue tremble un quart de seconde à chaque coup reçu (3 par défaut ; 0 : jamais) |
 | Défilement automatique X et Y (px/s) | la vue avance seule à cette vitesse, sans suivre personne, jusqu'au bord de la carte (shoot'em up, voir [Tirs et défilement](#tirs-et-defilement)) ; 0 : elle suit son entité |
 | Vue libre (flèches, bords de l'écran) | la vue ne suit personne : les flèches, le stick, et la souris posée au bord de la fenêtre la déplacent (jeu de stratégie, voir [Stratégie en temps réel](#strategie-en-temps-reel)) |
-| Vitesse de la vue libre | en pixels de l'écran par seconde (480 par défaut) |
+| Vitesse de la vue libre | en pixels de l'écran par seconde (480 par défaut) ; en vue libre, la **molette** zoome et dézoome autour du point sous la souris, de la moitié au double du zoom réglé |
 | Minicarte | une petite carte du monde en haut à droite (jeu de stratégie, voir [Carte et brouillard](#carte-et-brouillard)) |
 | Brouillard de guerre | ce que les unités et bâtiments du joueur ne voient pas est caché (voir [Carte et brouillard](#carte-et-brouillard)) |
 
@@ -1199,7 +1199,10 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   maison ne la fait pas pâlir. La propriété de calque `estomper` (booléen) à
   faux l'en empêche.
 - **Ombre** : chaque personnage animé a une petite ombre au sol, sous ses
-  pieds, qui aide à voir où il se tient.
+  pieds, qui aide à voir où il se tient. Sa largeur suit la partie visible
+  de l'image (la première image d'une planche), pas la case entière : une
+  case élargie pour un coup de hache ne donne pas une ombre trop grande. Une
+  unité cachée par le brouillard cache aussi son ombre.
 - **Objets tuiles** (une maison, un rocher posés dans un calque d'objets,
   voir [l'éditeur](editeur.md#objets-tuiles)) : triés avec les entités selon
   leur **emprise au sol**. Un personnage derrière la maison passe derrière

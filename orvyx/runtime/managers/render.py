@@ -371,6 +371,7 @@ class Shadow:
         color: ``(r, g, b, a)``.
         layer: ordre de dessin.
         lift: pixels du monde affiché dont l'ombre est montée (sur une estrade).
+        visible: dessinée ? (une unité cachée par le brouillard cache aussi son ombre)
         shape: l'objet pyglet (``None`` si le rendu est inactif).
     """
 
@@ -380,6 +381,7 @@ class Shadow:
         self.owner = owner
         self.layer = layer
         self.lift = 0.0
+        self.visible = True
         self.x, self.y, self.width = x, y, width
         self.color = _rgba(color)
         self.shape = render._create_shadow(self)
@@ -403,6 +405,12 @@ class Shadow:
             self.layer = layer
             if self.shape is not None:
                 self.shape.group = self._render._layer(layer)
+
+    def set_visible(self, visible: bool) -> None:
+        """Montre ou cache l'ombre."""
+        self.visible = bool(visible)
+        if self.shape is not None:
+            self.shape.visible = self.visible
 
     def delete(self) -> None:
         """Retire l'ombre."""

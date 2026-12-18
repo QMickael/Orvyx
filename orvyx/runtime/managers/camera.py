@@ -34,8 +34,11 @@ s'en servent).
 **Vue libre** (jeu de stratégie) : avec ``free``, la vue ne suit personne ;
 les directions (``move_*`` : flèches, stick) la déplacent, ainsi que la souris
 posée à moins de :data:`EDGE` pixels d'un bord de la fenêtre, à ``pan_speed``
-pixels de l'écran par seconde. :meth:`CameraManager.center_on` la place sur
-un point (minicarte, groupe d'unités rappelé).
+pixels de l'écran par seconde. La molette zoome et dézoome
+(:data:`WHEEL_STEP` par cran) autour du point sous la souris, entre
+:data:`WHEEL_RANGE` fois le zoom réglé sur la caméra.
+:meth:`CameraManager.center_on` la place sur un point (minicarte, groupe
+d'unités rappelé).
 
 **Isométrique** : la caméra travaille dans l'espace **affiché** (projeté, voir
 :mod:`orvyx.core.isometric`) : sa cible (une position du monde) est projetée,
@@ -79,6 +82,12 @@ def parse_color(value: str, default: str = DEFAULT_BACKGROUND) -> tuple[int, int
     return 0, 0, 0
 
 
+#: Molette (vue libre) : facteur de zoom par cran.
+WHEEL_STEP = 1.15
+#: Molette : zoom permis, en fois le zoom réglé sur la caméra (bornes).
+WHEEL_RANGE = (0.5, 2.0)
+
+
 class CameraManager(Manager):
     """Caméra 2D du jeu.
 
@@ -116,6 +125,8 @@ class CameraManager(Manager):
         super().__init__(engine)
         self.position: Point = (0.0, 0.0)
         self._zoom = 1.0
+        #: Zoom réglé sur la caméra de la scène (la molette zoome autour).
+        self.base_zoom = 1.0
         self.background = parse_color(DEFAULT_BACKGROUND)
         self.bounds: Rect | None = None
         self.projection = None
@@ -154,6 +165,7 @@ class CameraManager(Manager):
         if self.scrolling:
             self._scroll(dt)
         elif self.free:
+            self._wheel()
             self._pan(dt)
         elif self._target is not None:
             goal = self._goal()
@@ -341,6 +353,24 @@ class CameraManager(Manager):
             if actions and runner is not None:
                 runner.run(actions, entity=self._main, source="fin du défilement")
 
+    def _wheel(self) -> None:
+        """Vue libre : la molette zoome ; le point sous la souris ne bouge pas."""
+        inp = getattr(self.engine, "input", None)
+        notches = float(getattr(inp, "wheel", 0.0) or 0.0) if inp is not None else 0.0
+        if not notches:
+            return
+        lo, hi = (self.base_zoom * k for k in WHEEL_RANGE)
+        zoom = max(lo, min(hi, self._zoom * WHEEL_STEP ** notches))
+        if abs(zoom - self._zoom) < 1e-9:
+            return
+        width, height = self.engine.view_size
+        mx, my = inp.mouse if inp.mouse is not None else (width / 2, height / 2)
+        cx, cy = self._clamped(self.position)
+        px, py = cx + (mx - width / 2) / self._zoom, cy + (my - height / 2) / self._zoom
+        self.zoom = zoom
+        self.position = self._clamped((px - (mx - width / 2) / self._zoom,
+                                       py - (my - height / 2) / self._zoom))
+
     def _pan(self, dt: float) -> None:
         """Vue libre : avance dans :meth:`pan_direction`, sans sortir des limites."""
         dx, dy = self.pan_direction()
@@ -390,7 +420,7 @@ class CameraManager(Manager):
             if self.projection is not None and self.bounds is not None:
                 bx, by, bw, bh = self.bounds            # le milieu de la carte
                 self.position = (bx + bw / 2, by + bh / 2)
-            self.zoom = 1.0
+            self.zoom = self.base_zoom = 1.0
             self.background = parse_color(scene.bg_color)
             self.smoothing, self.dead_zone, self.hit_shake = 0.0, (0.0, 0.0), 0.0
             return
@@ -404,6 +434,7 @@ class CameraManager(Manager):
         # La caméra suit son entité : sous-entité du joueur, elle le suit.
         self.follow(lambda: (main.x, main.y))
         self.zoom = float(props.get("zoom", 1.0))
+        self.base_zoom = self.zoom
         self.background = parse_color(str(props.get("bg_color", "")), scene.bg_color)
         self.scroll = (_number(props, "scroll_x"), _number(props, "scroll_y"))
         self.free = bool(props.get("free", False))

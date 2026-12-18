@@ -95,6 +95,20 @@ def test_le_brouillard_suit_les_unites(tmp_path):
     assert engine.fog.state_at(520, 520) == brouillard.EXPLORED and not engine.fog.shown(lui)
 
 
+def test_une_unite_cachee_cache_aussi_son_ombre(tmp_path):
+    engine = projet(tmp_path, [unite("Moi", 200, 200, attaque=False),
+                               unite("Lui", 600, 600, 2, attaque=False)])
+    moi, lui = _e(engine, "Moi", "Lui")
+    engine.update(1 / 60)
+    ombre = engine.entities.find(lui.uid).shadow
+    assert ombre is not None and not ombre.visible                  # l'ennemi est dans le brouillard
+    assert engine.entities.find(moi.uid).shadow.visible
+    engine.units.order_move([moi], (550, 550))
+    for _ in range(60 * 8):
+        engine.update(1 / 60)
+    assert engine.fog.shown(lui) and ombre.visible
+
+
 def test_les_pieds_d_un_batiment_au_centre_de_son_emprise(tmp_path):
     """Réglage « pieds » du Sprite : l'image descend d'autant, la position (le
     centre de l'emprise) reste où elle est."""

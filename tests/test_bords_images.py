@@ -43,3 +43,17 @@ def test_image_opaque_ou_vide_rendue_telle_quelle():
     assert bleed_edges(opaque) is opaque
     empty = _data(Image.new("RGBA", (3, 3), (0, 0, 0, 0)))
     assert bleed_edges(empty) is empty
+
+
+def test_largeur_visible_d_une_case_de_planche():
+    from orvyx.runtime.managers.resources import _opaque_width
+
+    sheet = Image.new("RGBA", (80, 20), (0, 0, 0, 0))
+    sheet.paste((200, 30, 30, 255), (15, 5, 25, 20))     # case 1 : 10 px de 40
+    sheet.paste((30, 30, 200, 255), (40, 0, 80, 20))     # case 2 : pleine
+    data = _data(sheet)
+    assert _opaque_width(data, (0, 0, 40, 20)) == 0.25
+    assert _opaque_width(data, (40, 0, 40, 20)) == 1.0
+    assert _opaque_width(data, None) == 65 / 80
+    assert _opaque_width(_data(Image.new("RGBA", (4, 4))), None) == 0.0
+    assert _opaque_width(None, None) is None

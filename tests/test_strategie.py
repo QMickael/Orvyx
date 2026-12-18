@@ -319,6 +319,30 @@ def test_vue_libre(tmp_path):
     assert not engine.clicks.navigates()                             # les flèches : la vue
 
 
+def test_vue_libre_zoom_a_la_molette(tmp_path):
+    camera = EntityData.create("Caméra", 160, 120)
+    camera.add_component("Camera").props.update(is_main=True, free=True, zoom=1.0)
+    engine = _engine(_projet(tmp_path, [_unite("A", 200, 240)], camera=camera))
+    cam = engine.camera
+    engine.input.on_mouse_motion(250, 60, 0, 0)                       # la souris, pas au centre
+    _tick(engine, 0.05)
+    mx, my = engine.input.mouse
+    vise = cam.screen_to_world(mx, engine.view_size[1] - my)
+    engine.input.on_mouse_scroll(250, 60, 0, 2)                       # deux crans vers l'avant
+    _tick(engine, 0.05)
+    assert cam.zoom > 1.25
+    apres = cam.screen_to_world(mx, engine.view_size[1] - my)
+    assert abs(apres[0] - vise[0]) < 1.0 and abs(apres[1] - vise[1]) < 1.0   # même point sous la souris
+    for _ in range(20):                                               # borné : deux fois le zoom réglé
+        engine.input.on_mouse_scroll(250, 60, 0, 1)
+        _tick(engine, 0.02)
+    assert cam.zoom == 2.0
+    for _ in range(40):
+        engine.input.on_mouse_scroll(250, 60, 0, -1)
+        _tick(engine, 0.02)
+    assert cam.zoom == 0.5
+
+
 # ── Fin de partie ───────────────────────────────────────────────────────────
 
 VICTOIRE = {"elements": [{"type": "text", "text": "Victoire"}]}

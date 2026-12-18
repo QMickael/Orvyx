@@ -68,7 +68,8 @@ from orvyx.runtime.vehicle import Vehicle
 
 #: Vitesse du joueur sans PlayerController (pixels par seconde).
 DEFAULT_SPEED = 64.0
-#: Largeur de l'ombre (isométrique), en part de celle de l'image.
+#: Largeur de l'ombre (isométrique), en part de celle de la partie visible de
+#: l'image (sa première image, pour une planche animée).
 SHADOW_WIDTH = 1.1
 #: Couleur de l'ombre.
 SHADOW_COLOR = (0, 0, 0, 90)
@@ -298,7 +299,13 @@ class EntityManager(Manager):
         render = getattr(self.engine, "render", None)
         if actor.drawable is None or render is None or getattr(world, "projection", None) is None:
             return None
-        width = max(12.0, abs(actor.drawable.width) * SHADOW_WIDTH)
+        drawable = actor.drawable
+        width = abs(drawable.width)
+        resources = getattr(self.engine, "resources", None)
+        part = resources.opaque_width(drawable.image, drawable.region) if resources and drawable.image else None
+        if part is not None:
+            width *= part                                  # la silhouette, pas la case de la planche
+        width = max(12.0, width * SHADOW_WIDTH)
         return render.add_shadow(self, actor.entity.x, actor.entity.y, width,
                                  SHADOW_COLOR, layer=SPRITE_LAYER_BASE - 1)
 

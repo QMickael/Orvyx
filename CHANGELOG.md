@@ -140,6 +140,10 @@ sur TestPyPI.
 - Rendu `linear` : plus de liseré sombre au bord des images détourées ni de
   joints entre les tuiles isométriques au zoom non entier (les pixels
   transparents prennent la couleur de leur voisin au chargement).
+- Vue libre (stratégie) : la **molette** zoome et dézoome autour du point
+  sous la souris, de la moitié au double du zoom de la caméra.
+- Ombre des personnages à la largeur de leur silhouette, et non de la case
+  de leur planche ; cachée avec l'unité par le brouillard.
 - Nouveaux projets en rendu pixel art (`nearest`) par défaut.
 
 ### Éditeur
