@@ -38,7 +38,7 @@ def launch_project(path: str = ".", scene: str | None = None) -> None:
     scene = engine.scene
     print(f"[Orvyx] Projet : {engine.project.data['name']}")
     print(f"[Orvyx] Scène  : {scene.name}")
-    print(f"[Orvyx] Entités: {[e.name for e in scene.all_entities()]}")
+    print(f"[Orvyx] Entités: {sum(1 for _ in scene.all_entities())}")
 
     pyglet.clock.schedule_interval(engine.update, 1 / engine.project.fps)
     try:

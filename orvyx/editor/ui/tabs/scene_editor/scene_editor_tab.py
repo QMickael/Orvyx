@@ -683,7 +683,8 @@ class SceneEditorTab(BaseEditorTab):
 
     def restore_session_state(self, state: dict) -> None:
         """Rouvre la scène de la session précédente si elle appartient au
-        projet ouvert (sinon : la première scène du projet, déjà chargée)."""
+        projet ouvert, pas à un projet rangé dans un de ses sous-dossiers
+        (sinon : la première scène du projet, déjà chargée)."""
         super().restore_session_state(state)
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():
@@ -694,7 +695,7 @@ class SceneEditorTab(BaseEditorTab):
         if not (pm.is_open and isinstance(scene, str) and scene):
             return
         path = Path(scene)
-        if path.is_file() and path.resolve().is_relative_to(Path(pm.root).resolve()) \
+        if path.is_file() and self.in_project(path) \
                 and str(path) != self._scene_path:
             self._load_scene(str(path))
 

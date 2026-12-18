@@ -458,6 +458,8 @@ def test_sprite_orvyx_et_rechargement(app, tmp_path):
     _png(png, rgba=(40, 230, 40, 255))                       # modifié sur le disque (SpritEd…)
     st = png.stat()
     os.utime(png, (st.st_atime, st.st_mtime + 5))
+    c.hide()
+    c.show()                                                 # retour sur la vue : dates relues
     assert _couleur_au_centre(c, e) == (40, 230, 40, 255)
 
 

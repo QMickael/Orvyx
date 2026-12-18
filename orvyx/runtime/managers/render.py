@@ -61,6 +61,8 @@ class Drawable:
             déjà à l'écran, comme les tuiles d'une carte isométrique).
         lift: pixels du monde affiché dont l'image est montée (un personnage
             sur une estrade, voir :mod:`orvyx.core.levels`).
+        foot: en isométrique, hauteur des pieds (la position) au-dessus du bas
+            de l'image, en pixels du monde affiché (réglage ``foot`` du Sprite).
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
     """
 
@@ -83,12 +85,19 @@ class Drawable:
         self.color = (255, 255, 255)
         self.visible = True
         self.lift = 0.0
+        self.foot = 0.0
         self.sprite = render._create_sprite(self)
 
     def move(self, x: float, y: float) -> None:
         """Place l'image en ``(x, y)`` (coordonnées du monde)."""
         self.x, self.y = float(x), float(y)
         self._sync_position()
+
+    def set_foot(self, foot: float) -> None:
+        """En isométrique, met les pieds ``foot`` pixels au-dessus du bas de l'image."""
+        if float(foot) != self.foot:
+            self.foot = float(foot)
+            self._sync_position()
 
     def set_lift(self, lift: float) -> None:
         """Monte l'image de ``lift`` pixels à l'écran, sans changer sa position."""
@@ -156,7 +165,7 @@ class Drawable:
         sx, sy = projection.to_screen(self.x, self.y)
         if self.anchor == ANCHOR_CENTER:
             sy -= self.height / 2
-        return sx, sy - self.lift
+        return sx, sy - self.lift + self.foot
 
     # --- interne ----------------------------------------------------------
 
@@ -362,6 +371,7 @@ class Shadow:
         color: ``(r, g, b, a)``.
         layer: ordre de dessin.
         lift: pixels du monde affiché dont l'ombre est montée (sur une estrade).
+        visible: dessinée ? (une unité cachée par le brouillard cache aussi son ombre)
         shape: l'objet pyglet (``None`` si le rendu est inactif).
     """
 
@@ -371,6 +381,7 @@ class Shadow:
         self.owner = owner
         self.layer = layer
         self.lift = 0.0
+        self.visible = True
         self.x, self.y, self.width = x, y, width
         self.color = _rgba(color)
         self.shape = render._create_shadow(self)
@@ -394,6 +405,12 @@ class Shadow:
             self.layer = layer
             if self.shape is not None:
                 self.shape.group = self._render._layer(layer)
+
+    def set_visible(self, visible: bool) -> None:
+        """Montre ou cache l'ombre."""
+        self.visible = bool(visible)
+        if self.shape is not None:
+            self.shape.visible = self.visible
 
     def delete(self) -> None:
         """Retire l'ombre."""
@@ -905,6 +922,10 @@ class RenderManager(Manager):
 
                 smooth = self.engine.project.render_mode != "nearest"
                 filters = TextureFilter.LINEAR if smooth else TextureFilter.NEAREST
+                if smooth:
+                    from orvyx.runtime.managers.resources import bleed_edges
+
+                    data = bleed_edges(data)  # pas de liseré noir au bord des images
                 self._textures[image] = Texture.create_from_image(data, filters=filters)
         return self._textures[image]
 

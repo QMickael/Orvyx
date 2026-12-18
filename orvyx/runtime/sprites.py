@@ -58,21 +58,26 @@ def transform(entity: EntityData) -> tuple[float, float, float]:
             float(t.props.get("rotation", 0.0)))
 
 
-def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable | None:
+def create_sprite(engine: Engine, owner: object, entity: EntityData,
+                  asset: str | None = None) -> Drawable | None:
     """Image de ``entity`` : son composant Sprite, ou la planche de son
     composant Animation (l'AnimationManager choisit alors l'image affichée).
+
+    Args:
+        asset: une autre image, posée comme le Sprite (la ruine d'un
+            bâtiment détruit) ; l'Animation est alors ignorée.
 
     Returns:
         L'image, ``None`` si l'entité est masquée ou n'a aucune image lisible.
     """
     sprite = entity.get_component("Sprite")
     props = sprite.props if sprite is not None else {}
-    animated = entity.has_component("Animation")
+    animated = asset is None and entity.has_component("Animation")
     if not entity.visible or not props.get("visible", True) or (sprite is None and not animated):
         return None
     sx, sy, rotation = transform(entity)
     drawable = None
-    asset = str(props.get("asset", "") or "")
+    asset = str(props.get("asset", "") or "") if asset is None else asset
     image = engine.resources.resolve(asset) if asset else None
     if image is not None and engine.resources.image(image) is not None:
         width, height = engine.render.image_size(image)
@@ -86,7 +91,36 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable
         return None
     drawable.set_style(opacity=float(props.get("opacity", 1.0)), rotation=rotation,
                        color=parse_color(str(props.get("tint", "")), "#ffffff"))
+    drawable.set_foot(sprite_foot(entity) * abs(sy))
     return drawable
+
+
+def image_height(engine: Engine, entity: EntityData) -> float | None:
+    """Hauteur affichée (pixels du monde) de l'image de ``entity`` : son
+    Sprite ou une image de la planche de son Animation ; ``None`` sans image."""
+    _, sy, _ = transform(entity)
+    resources = engine.resources
+    animation = entity.get_component("Animation")
+    if animation is not None and animation.props.get("sheet"):
+        data = resources.image(resources.resolve(str(animation.props["sheet"])))
+        if data is not None:
+            return data.height / max(1, int(animation.props.get("rows", 1))) * abs(sy)
+    sprite = entity.get_component("Sprite")
+    if sprite is not None and sprite.props.get("asset"):
+        data = resources.image(resources.resolve(str(sprite.props["asset"])))
+        if data is not None:
+            return data.height * abs(sy)
+    return None
+
+
+def sprite_foot(entity: EntityData) -> float:
+    """Hauteur des pieds au-dessus du bas de l'image (réglage ``foot`` du
+    Sprite, en isométrique), en pixels de l'image."""
+    component = entity.get_component("Sprite")
+    try:
+        return max(0.0, float(component.props.get("foot", 0.0))) if component is not None else 0.0
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def sprite_tint(entity: EntityData) -> tuple[int, int, int]:

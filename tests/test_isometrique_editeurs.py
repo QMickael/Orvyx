@@ -257,6 +257,21 @@ def test_scened_carte_et_entites_en_isometrique(app, scenes, tmp_path):
     assert not canvas.grab().isNull()
 
 
+def test_scened_pose_l_image_selon_ses_pieds(app, scenes, tmp_path):
+    """Réglage « pieds » du Sprite : ScenEd descend l'image comme le jeu."""
+    root, _ = core_project.create_project("Iso", tmp_path, template="Top-down", view="isometric")
+    app.project_manager.open(str(root))
+    scenes._load_scene(str(root / "scenes" / "main.scene"))
+    QApplication.processEvents()
+    canvas = scenes._canvas
+    heros = next(e for e in scenes._doc.all_entities() if e.name == "Player")
+    avant = canvas._entity_screen_rect(heros)
+    heros.get_component("Sprite").props["foot"] = 10.0
+    apres = canvas._entity_screen_rect(heros)
+    assert apres.x() == avant.x()
+    assert apres.y() == pytest.approx(avant.y() + 10.0 * canvas._zoom)
+
+
 # ── Le critère ────────────────────────────────────────────────────────────────
 
 def test_critere_du_lanceur_au_jeu_sans_tiled(app, cartes, scenes, tmp_path):

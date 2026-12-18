@@ -214,6 +214,9 @@ class FogManager(Manager):
             if drawable is None:
                 continue
             drawable.set_style(visible=shown)
+            shadow = getattr(found, "shadow", None)
+            if shadow is not None:
+                shadow.set_visible(shown)
             if shown:
                 self._hidden.discard(entity.uid)
             else:

@@ -98,6 +98,22 @@ class BaseEditorTab(QWidget):
         pour l'empêcher (document du projet non enregistré…)."""
         return True
 
+    def in_project(self, path, root=None) -> bool:
+        """``path`` appartient-il au projet ``root`` (par défaut le projet
+        ouvert), et non à un projet rangé dans un de ses sous-dossiers ? Sans
+        projet ouvert : vrai (rien à comparer)."""
+        from orvyx.core.project import belongs_to
+
+        if root is None:
+            pm = self.app.project_manager
+            if not pm.is_open:
+                return True
+            root = pm.root
+        try:
+            return belongs_to(path, root)
+        except (OSError, TypeError, ValueError):
+            return False
+
     # ── Session (fermer / rouvrir l'éditeur) ──────────────────────────────
 
     #: Nom de la section de session (``"editors.<session_key>"``).

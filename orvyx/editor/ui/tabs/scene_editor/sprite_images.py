@@ -19,6 +19,7 @@ disque (sprite modifié puis enregistré dans SpritEd, par exemple).
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QRect, Qt
@@ -78,22 +79,32 @@ def tinted(img: QImage, tint: QColor) -> QImage:
     return out
 
 
+#: Intervalle (s) entre deux lectures de la date d'un fichier : une vue de
+#: centaines d'entités se redessine sans interroger le disque à chaque fois.
+STAT_INTERVAL = 0.5
+
+
 class SpriteImageCache:
-    """Cache des images de sprites, invalidé par la date de modification."""
+    """Cache des images de sprites, invalidé par la date de modification
+    (relue au plus toutes les :data:`STAT_INTERVAL` secondes)."""
 
     def __init__(self) -> None:
         self._images: dict[Path, tuple[float, QImage | None]] = {}
+        self._paths: dict[tuple[str, str], Path | None] = {}
+        self._mtimes: dict[Path, tuple[float, float | None]] = {}
         self._tinted: dict[tuple[Path, float, int], QImage] = {}
         self._frames: dict[tuple, QImage] = {}
 
     def image(self, path: str, root: str | Path | None, tint: str = "") -> QImage | None:
         """Image de l'asset ``path`` (``None`` : vide, introuvable ou illisible)."""
-        real = resolve_asset(path, root)
+        key = (path, str(root))
+        if key not in self._paths:
+            self._paths[key] = resolve_asset(path, root)
+        real = self._paths[key]
         if real is None:
             return None
-        try:
-            mtime = real.stat().st_mtime
-        except OSError:
+        mtime = self._mtime(real)
+        if mtime is None:
             return None
         cached = self._images.get(real)
         if cached is None or cached[0] != mtime:
@@ -114,6 +125,20 @@ class SpriteImageCache:
         if key not in self._tinted:
             self._tinted[key] = tinted(img, color)
         return self._tinted[key]
+
+    def _mtime(self, real: Path) -> float | None:
+        """Date de modification de ``real`` (``None`` : absent), relue au plus
+        toutes les :data:`STAT_INTERVAL` secondes."""
+        now = time.monotonic()
+        checked = self._mtimes.get(real)
+        if checked is None or now - checked[0] >= STAT_INTERVAL:
+            try:
+                mtime: float | None = real.stat().st_mtime
+            except OSError:
+                mtime = None
+            checked = (now, mtime)
+            self._mtimes[real] = checked
+        return checked[1]
 
     def frame(self, entity, root: str | Path | None, tint: str = "") -> QImage | None:
         """Ce que ScenEd dessine pour ``entity`` : l'image de son Sprite, ou,
@@ -153,3 +178,10 @@ class SpriteImageCache:
         self._images.clear()
         self._tinted.clear()
         self._frames.clear()
+        self._paths.clear()
+        self._mtimes.clear()
+
+    def recheck(self) -> None:
+        """Relit la date des fichiers au prochain dessin (retour sur la vue
+        après un enregistrement ailleurs, dans SpritEd par exemple)."""
+        self._mtimes.clear()

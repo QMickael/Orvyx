@@ -107,6 +107,7 @@ class SpriteEditorTab(BaseEditorTab):
         self._set_tool(ToolId.PENCIL)
         self._sync_document()
         self.apply_theme()
+        app.project_manager.project_opened.connect(self._on_project_opened)
 
     # ── Theme ─────────────────────────────────────────────────────────────────
 
@@ -740,6 +741,21 @@ class SpriteEditorTab(BaseEditorTab):
         """Voir :meth:`maybe_save` ; les animations modifiées aussi."""
         return self.maybe_save() and self.animations.maybe_save(self.ask_save_changes)
 
+    def can_leave_project(self) -> bool:
+        """Sprite et animations modifiés : à enregistrer avant de changer de projet."""
+        return self.can_close()
+
+    def _on_project_opened(self, root: str) -> None:
+        """Un autre projet s'ouvre : le sprite et les animations d'un autre
+        projet sont fermés (un sprite neuf, jamais enregistré, reste)."""
+        if self._current_path and not self.in_project(self._current_path, root):
+            self.create_sprite(self.app.settings.get("sprite.new_width"),
+                               self.app.settings.get("sprite.new_height"))
+        anims = self.animations
+        if (anims.path and not self.in_project(anims.path, root)) or \
+                (anims.path is None and anims.data.sheet and not self.in_project(anims.data.sheet, root)):
+            anims.clear()
+
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_state(self) -> dict:
@@ -752,16 +768,17 @@ class SpriteEditorTab(BaseEditorTab):
         return state
 
     def restore_session_state(self, state: dict) -> None:
-        """Disposition des panneaux et sprite de la session précédente."""
+        """Disposition des panneaux, sprite et animations de la session
+        précédente (s'ils appartiennent au projet ouvert)."""
         super().restore_session_state(state)
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():
             self._window.restoreState(docks)
         anims = state.get("animations")
-        if isinstance(anims, str) and anims and Path(anims).is_file():
+        if isinstance(anims, str) and anims and Path(anims).is_file() and self.in_project(anims):
             self.animations.open(anims)
         path = state.get("image")
-        if isinstance(path, str) and path and Path(path).is_file():
+        if isinstance(path, str) and path and Path(path).is_file() and self.in_project(path):
             frame = state.get("frame")
             sheet = (isinstance(frame, list) and len(frame) == 2
                      and all(isinstance(v, int) and v > 0 for v in frame))

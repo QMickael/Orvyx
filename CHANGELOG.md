@@ -133,10 +133,47 @@ sur TestPyPI.
 - Particules : `hauteur` d'un émetteur de carte (le haut d'une cheminée) ;
   en isométrique, la fumée monte droit à l'écran.
 - La minicarte se cache sous les écrans opaques (menu titre).
+- Isométrique : réglage **Pieds au-dessus du bas de l'image** du Sprite
+  (`foot`) pour poser un bâtiment sur le centre de son emprise au sol (jeu,
+  fantôme de construction et ScenEd) ; barres de vie de la stratégie
+  au-dessus des images, et non plus sur les coins du losange.
+- Rendu `linear` : plus de liseré sombre au bord des images détourées ni de
+  joints entre les tuiles isométriques au zoom non entier (les pixels
+  transparents prennent la couleur de leur voisin au chargement).
+- Vue libre (stratégie) : la **molette** zoome et dézoome autour du point
+  sous la souris, de la moitié au double du zoom de la caméra.
+- **Mort animée** : clip `death` de l'Animation (« Images de mort », joué une
+  fois) ; le corps reste quelques secondes à sa place (« Les restes
+  restent », réglage de la Santé, 4 s par défaut), puis s'efface.
+- **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
+  place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie isométrique : une unité, un bâtiment ou une ressource se
+  choisissent en cliquant sur leur image (la plus en avant si plusieurs se
+  recouvrent), et non plus sur leur petite emprise au sol ; l'ellipse de
+  sélection est sous les pieds, comme l'ombre.
+- Au lancement, le jeu écrit le nombre d'entités de la scène, et non plus
+  leur liste (plus de 500 noms sur une grande carte).
+- Ombre des personnages à la largeur de leur silhouette, et non de la case
+  de leur planche ; cachée avec l'unité par le brouillard.
 - Nouveaux projets en rendu pixel art (`nearest`) par défaut.
 
 ### Éditeur
 
+- ScenEd fluide sur une grande scène (500 entités, carte isométrique) :
+  20 fois plus rapide à dessiner. Les étiquettes ne sont placées que pour
+  les entités à l'écran, rangées dans une grille au lieu d'être comparées
+  toutes entre elles ; les entités hors de la vue ne sont plus dessinées ;
+  la date des images n'est plus relue sur le disque à chaque dessin (elle
+  l'est en revenant sur la vue).
+- TileMapEd et SpritEd ne montrent plus les fichiers d'un autre projet :
+  en ouvrant un autre jeu, la carte, l'image et les animations qui n'en
+  font pas partie sont fermées (après proposition de les enregistrer), et
+  la session suivante ne rouvre que celles du projet ouvert.
+- Un projet rangé dans le dossier d'un autre (un exemple copié dans une
+  démo) n'est plus pris pour une partie de celui-ci : ScenEd ne rouvre plus
+  sa scène, sans ses images, dans l'autre projet. Et « Copier et ouvrir… »
+  un exemple, « Nouveau jeu » et « Importer un jeu » ne proposent plus de
+  dossier à l'intérieur du projet ouvert, mais celui qui le contient.
 - Sept éditeurs : **ScenEd**, **TileMapEd**, **SpritEd**, **CodEd**, et les
   nouveaux **LangEd** (textes et dialogues), **ScreenEd** (menus et HUD) et
   **LogicEd** (graphes de nœuds pour les entrées, les zones, les dialogues

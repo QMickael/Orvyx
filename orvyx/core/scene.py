@@ -162,6 +162,10 @@ ComponentData.register_builtin("Sprite", [
     # Au sol : dessinée sous les personnages, sans tri par profondeur (dalle, tapis).
     {"key": "ground",  "label": QT_TRANSLATE_NOOP("Components", "On the ground (under characters)"),
      "type": "bool", "default": False},
+    # Isométrique : les pieds (la position) sont à cette hauteur au-dessus du bas
+    # de l'image, au centre de l'emprise au sol d'un bâtiment par exemple.
+    {"key": "foot",    "label": QT_TRANSLATE_NOOP("Components", "Feet above the image bottom (isometric, px)"),
+     "type": "float", "default": 0.0, "min": 0.0, "step": 1.0},
 ])
 
 ComponentData.register_builtin("RigidBody", [
@@ -342,6 +346,8 @@ ComponentData.register_builtin("Animation", [
      "default": ""},
     {"key": "guard",      "label": QT_TRANSLATE_NOOP("Components", "Guard frames"), "type": "str", "default": ""},
     {"key": "hurt",       "label": QT_TRANSLATE_NOOP("Components", "Hurt frames"), "type": "str", "default": ""},
+    # Mort : jouée une fois par le corps laissé au sol (Health.corpse_time).
+    {"key": "death",      "label": QT_TRANSLATE_NOOP("Components", "Death frames"), "type": "str", "default": ""},
 ])
 
 ComponentData.register_builtin("PlayerController", [
@@ -403,6 +409,12 @@ ComponentData.register_builtin("Health", [
      "default": []},
     {"key": "remove",     "label": QT_TRANSLATE_NOOP("Components", "Disappears at death"), "type": "bool",
      "default": True},
+    # Image laissée à sa place à la mort (la ruine d'un bâtiment), posée comme le Sprite.
+    {"key": "remains",    "label": QT_TRANSLATE_NOOP("Components", "Remains image"), "type": "asset",
+     "default": "", "accept": "*.png *.osprite"},
+    # Le corps (clip « death » de l'Animation) ou les restes restent ces secondes, puis s'effacent.
+    {"key": "corpse_time", "label": QT_TRANSLATE_NOOP("Components", "Remains stay (s)"), "type": "float",
+     "default": 4.0, "min": 0.0, "max": 600.0},
     # Points ajoutés au score (variable « score ») quand elle est vaincue.
     {"key": "points",     "label": QT_TRANSLATE_NOOP("Components", "Points when defeated (score)"),
      "type": "int", "default": 0, "min": 0},

@@ -22,6 +22,15 @@ clip et la direction (:meth:`play`) et les détachent quand ils les retirent
 Quand l'entité se déplace, la direction vient de son déplacement **à
 l'écran** (projeté en isométrique) : la diagonale si la planche l'a, sinon
 la plus proche des quatre.
+
+**Mort** : une entité dont la planche a un clip ``death`` laisse un **corps**
+quand elle meurt (:meth:`leave_corpse`, appelé par la vie) : une image à sa
+place, qui joue ``death`` une fois (la dernière image reste), puis s'efface
+pendant :data:`CORPSE_FADE` secondes. Une entité qui a une image de
+**restes** (réglage ``remains`` de la Santé : la ruine d'un bâtiment) laisse
+celle-ci à la place (:meth:`leave_remains`), posée comme son Sprite. L'entité,
+elle, a déjà quitté le jeu : corps et ruines ne se sélectionnent pas, ne
+bloquent rien, et le brouillard les cache comme l'entité qu'ils étaient.
 """
 
 from __future__ import annotations
@@ -39,6 +48,11 @@ from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
 
 log = logging.getLogger(__name__)
+
+#: Clip joué par le corps d'une entité morte.
+DEATH_CLIP = "death"
+#: Dernières secondes d'un corps, pendant lesquelles il s'efface.
+CORPSE_FADE = 1.0
 
 @dataclass
 class AnimationState:
@@ -81,6 +95,26 @@ class AnimationState:
         return self.animations.cell_rect(*(frame.cell if frame else (0, 0)))
 
 
+@dataclass
+class Corpse:
+    """Restes d'une entité morte : son corps (:meth:`AnimationManager.leave_corpse`)
+    ou sa ruine (:meth:`AnimationManager.leave_remains`).
+
+    Attributes:
+        entity: l'entité morte (sa position, son camp : pour le brouillard).
+        drawable: l'image laissée au sol.
+        left: secondes avant qu'elle disparaisse.
+        opacity: opacité de l'image de l'entité à sa mort.
+        state: l'animation du corps (le clip ``death``) ; ``None`` : une image fixe.
+    """
+
+    entity: EntityData
+    drawable: Drawable
+    left: float
+    opacity: float = 1.0
+    state: AnimationState | None = None
+
+
 class AnimationManager(Manager):
     """Animations par planche des entités et des objets."""
 
@@ -90,16 +124,97 @@ class AnimationManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self._states: dict[str, AnimationState] = {}
+        #: Corps des entités mortes, encore au sol.
+        self.corpses: list[Corpse] = []
+
+    def setup(self) -> None:
+        """Les corps restent dans leur scène."""
+        self.engine.events.subscribe("scene.loaded", lambda *_: self.clear_corpses())
 
     def shutdown(self) -> None:
         """Oublie les animations."""
         self._states.clear()
+        self.clear_corpses()
 
     def update(self, dt: float) -> None:
         """Fait avancer chaque animation et met à jour son image."""
         for state in self._states.values():
             state.time += dt
             self._apply(state)
+        if self.corpses:
+            self._update_corpses(dt)
+
+    # --- corps ------------------------------------------------------------
+
+    def leave_corpse(self, entity: EntityData, seconds: float) -> bool:
+        """Laisse le corps de ``entity`` à sa place ``seconds`` secondes : il
+        joue le clip ``death`` dans la direction où elle regardait, puis
+        s'efface. Rien si sa planche n'a pas ce clip, ou si ``seconds`` est nul.
+
+        Returns:
+            ``True`` si un corps est resté.
+        """
+        state = self.state(entity)
+        render = getattr(self.engine, "render", None)
+        if (state is None or render is None or seconds <= 0.0 or state.drawable is None
+                or not self.has_clip(entity, DEATH_CLIP)):
+            return False
+        old = state.drawable
+        body = AnimationState(entity=entity, drawable=old, sheet=state.sheet,
+                              animations=state.animations, clip=DEATH_CLIP,
+                              direction=state.direction)
+        drawable = render.add_image(self, state.sheet, old.x, old.y, region=body.region,
+                                    size=(old.width, old.height), anchor=old.anchor,
+                                    layer=old.layer, opacity=old.opacity, projected=old.projected)
+        drawable.set_foot(old.foot)
+        drawable.set_lift(old.lift)
+        drawable.set_flip(old.flip_x, old.flip_y)
+        drawable.set_style(rotation=old.rotation, color=old.color, visible=old.visible)
+        body.drawable = drawable
+        self.corpses.append(Corpse(entity, drawable, float(seconds), old.opacity, body))
+        return True
+
+    def leave_remains(self, entity: EntityData, asset: str, seconds: float) -> bool:
+        """Laisse l'image ``asset`` (la ruine d'un bâtiment) à la place de
+        ``entity`` ``seconds`` secondes, posée comme son Sprite (échelle,
+        pieds, teinte), puis l'efface. Rien si l'image est illisible.
+
+        Returns:
+            ``True`` si des restes sont restés.
+        """
+        if seconds <= 0.0 or not asset or getattr(self.engine, "render", None) is None:
+            return False
+        from orvyx.runtime.sprites import create_sprite
+
+        drawable = create_sprite(self.engine, self, entity, asset=asset)
+        if drawable is None:
+            return False
+        self.corpses.append(Corpse(entity, drawable, float(seconds), drawable.opacity))
+        return True
+
+    def clear_corpses(self) -> None:
+        """Retire tous les corps."""
+        for corpse in self.corpses:
+            corpse.drawable.delete()
+        self.corpses.clear()
+
+    def _update_corpses(self, dt: float) -> None:
+        fog = getattr(self.engine, "fog", None)
+        kept = []
+        for corpse in self.corpses:
+            corpse.left -= dt
+            drawable = corpse.drawable
+            if corpse.left <= 0.0:
+                drawable.delete()
+                continue
+            if corpse.state is not None:
+                corpse.state.time += dt
+                self._apply(corpse.state)
+            fade = min(1.0, corpse.left / CORPSE_FADE) if CORPSE_FADE > 0 else 1.0
+            shown = fog is None or fog.shown(corpse.entity)
+            drawable.set_style(opacity=corpse.opacity * fade, visible=shown)
+            kept.append(corpse)
+        self.corpses = kept
 
     # --- API --------------------------------------------------------------
 

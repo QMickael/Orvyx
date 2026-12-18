@@ -380,9 +380,11 @@ class ProjectForm(QWidget):
         """Dossier des projets des réglages, sinon le dernier emplacement choisi."""
         candidates = (self.app.settings.get("project.dir"),
                       self.app.settings.get("files.last_dirs").get("projects", ""))
+        from orvyx.core.project import outside_projects
+
         for folder in candidates:
             if folder and Path(folder).expanduser().is_dir():
-                return str(Path(folder).expanduser())
+                return str(outside_projects(Path(folder).expanduser()))   # pas dans un projet
         return ""
 
     def _browse_folder(self) -> None:

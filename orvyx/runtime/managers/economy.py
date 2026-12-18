@@ -894,6 +894,10 @@ class EconomyManager(Manager):
                                            anchor="center", layer=10_000_000,
                                            opacity=GHOST_OPACITY)
             self._ghost_ok = not ok
+            try:
+                self._ghost.set_foot(float(sprite.get("foot", 0.0) or 0.0))
+            except (TypeError, ValueError):
+                pass
         self._ghost.move(x, y)
         if ok != self._ghost_ok:
             self._ghost_ok = ok
@@ -1026,8 +1030,13 @@ class EconomyManager(Manager):
         unit_manager = self.engine.units
         workers = [e for e in units if e.has_component("Worker")]
         others = [e for e in units if not e.has_component("Worker")]
-        deposit = self._deposit_at(*point, camps.PLAYER_CAMP)
-        site = unit_manager.entity_at(*point, camp=camps.PLAYER_CAMP)
+        mouse = getattr(unit_manager, "click_mouse", None)
+        if mouse is not None:                         # la silhouette cliquée (isométrique)
+            deposit = unit_manager.pick(mouse, lambda e: self.usable(e, camps.PLAYER_CAMP))
+            site = unit_manager.entity_under_mouse(mouse, camp=camps.PLAYER_CAMP)
+        else:
+            deposit = self._deposit_at(*point, camps.PLAYER_CAMP)
+            site = unit_manager.entity_at(*point, camp=camps.PLAYER_CAMP)
         if workers and deposit is not None:
             self.gather(workers, deposit)
         elif workers and site is not None and site.uid in self.sites:

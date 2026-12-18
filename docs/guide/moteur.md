@@ -92,7 +92,8 @@ niveau d'un nouveau projet Platformer.
 
 Le composant **Animation** choisit l'image affichée d'une entité selon ce
 qu'elle fait (`idle` immobile, `walk` en marche, `attack` en attaque, `jump`
-et `fall` en l'air dans un [jeu de plateforme](#jeu-de-plateforme)) et la
+et `fall` en l'air dans un [jeu de plateforme](#jeu-de-plateforme), `death`
+joué une fois par son corps quand elle meurt, voir [Mourir](#mourir)) et la
 direction où elle regarde (`down`, `left`, `right`, `up`). Le joueur et les
 entités pilotées par l'IA le font d'eux-mêmes. Sa **planche** est :
 
@@ -122,7 +123,7 @@ fond, et la façon dont elle suit le joueur :
 | Secousse quand le joueur est touché (px) | la vue tremble un quart de seconde à chaque coup reçu (3 par défaut ; 0 : jamais) |
 | Défilement automatique X et Y (px/s) | la vue avance seule à cette vitesse, sans suivre personne, jusqu'au bord de la carte (shoot'em up, voir [Tirs et défilement](#tirs-et-defilement)) ; 0 : elle suit son entité |
 | Vue libre (flèches, bords de l'écran) | la vue ne suit personne : les flèches, le stick, et la souris posée au bord de la fenêtre la déplacent (jeu de stratégie, voir [Stratégie en temps réel](#strategie-en-temps-reel)) |
-| Vitesse de la vue libre | en pixels de l'écran par seconde (480 par défaut) |
+| Vitesse de la vue libre | en pixels de l'écran par seconde (480 par défaut) ; en vue libre, la **molette** zoome et dézoome autour du point sous la souris, de la moitié au double du zoom réglé |
 | Minicarte | une petite carte du monde en haut à droite (jeu de stratégie, voir [Carte et brouillard](#carte-et-brouillard)) |
 | Brouillard de guerre | ce que les unités et bâtiments du joueur ne voient pas est caché (voir [Carte et brouillard](#carte-et-brouillard)) |
 
@@ -361,6 +362,18 @@ Ce que règle sa Santé :
   `{"action": "add", "var": "loups_chasses"}` ;
 - **Disparaît à la mort** (coché par défaut) : elle quitte le jeu ; elle
   revient quand on recharge la scène.
+- **Image des restes** : une image laissée à sa place, posée comme son
+  Sprite (même échelle, mêmes pieds) : la ruine d'un bâtiment détruit.
+  Faites-la de la même largeur et avec le même bas que l'image du
+  bâtiment ;
+- **Les restes restent (s)** (4 par défaut) : la durée de ces restes. Sans
+  image de restes, si son [Animation](#animations) a des **Images de
+  mort**, c'est son corps qui reste : il joue la mort une seule fois (la
+  dernière image reste, couchée par exemple). Dans les deux cas, ils
+  s'effacent pendant la dernière seconde. L'entité, elle, a déjà quitté le
+  jeu : corps et ruines ne se sélectionnent pas, ne bloquent pas le
+  passage, et le brouillard les cache comme l'entité qu'ils étaient. 0 :
+  rien ne reste.
 
 Si son Cerveau a un état nommé « Mort » (ou « dead »), elle y passe au lieu
 de disparaître. Le joueur, lui, reste : le [menu de défaite](#menus) s'ouvre.
@@ -800,7 +813,11 @@ Les briques d'un jeu de stratégie à la Age of Empires, sans script :
   rectangle tiré à la souris choisit toutes celles qu'il couvre, Maj ajoute
   à la sélection (ou retire l'unité cliquée), un clic sur le sol vide la
   sélection. Une ellipse de la couleur du camp marque les unités choisies ;
-  une barre de vie apparaît au-dessus des unités choisies ou blessées ;
+  une barre de vie apparaît au-dessus des unités choisies ou blessées. Sur
+  une carte isométrique, on clique sur l'**image** d'une unité, d'un
+  bâtiment ou d'une ressource (sa partie visible ; celle de devant si deux
+  se recouvrent), l'ellipse est sous ses pieds, et le rectangle choisit les
+  unités dont le milieu du corps est dedans ;
 - **les ordres** : un clic droit sur le sol y envoie les unités choisies,
   rangées en carré autour du point, en contournant les murs ; un clic droit
   sur un adversaire le fait attaquer. Une unité au corps à corps va au
@@ -1178,7 +1195,12 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   redescendant. La propriété de calque `trier` (booléen) change ce choix.
 - **Entités** : une entité a ses **pieds** sur sa position (le bas de son
   image), et c'est leur profondeur qui compte pour le tri. Son collider est
-  une boîte de l'espace de la carte autour des pieds.
+  une boîte de l'espace de la carte autour des pieds. Le réglage **Pieds
+  au-dessus du bas de l'image** du Sprite (`foot`, en pixels de l'image)
+  remonte ce point dans l'image : pour un bâtiment dessiné sur son emprise
+  au sol, c'est la distance du coin bas du losange à son centre (la moitié
+  de la hauteur du losange), et la position de l'entité est alors le centre
+  de l'emprise. ScenEd montre l'image à la même place.
 - **Joueur** : il va en huit directions à l'écran : la flèche droite le mène à
   droite de l'écran (en diagonale dans la carte), à sa vitesse. Avec
   **Suivre les axes isométriques** (composant Contrôle du joueur), droite et
@@ -1194,7 +1216,10 @@ une carte ordinaire ; seul l'affichage est projeté en losanges.
   maison ne la fait pas pâlir. La propriété de calque `estomper` (booléen) à
   faux l'en empêche.
 - **Ombre** : chaque personnage animé a une petite ombre au sol, sous ses
-  pieds, qui aide à voir où il se tient.
+  pieds, qui aide à voir où il se tient. Sa largeur suit la partie visible
+  de l'image (la première image d'une planche), pas la case entière : une
+  case élargie pour un coup de hache ne donne pas une ombre trop grande. Une
+  unité cachée par le brouillard cache aussi son ombre.
 - **Objets tuiles** (une maison, un rocher posés dans un calque d'objets,
   voir [l'éditeur](editeur.md#objets-tuiles)) : triés avec les entités selon
   leur **emprise au sol**. Un personnage derrière la maison passe derrière

@@ -138,6 +138,8 @@ class InputManager(Manager):
         self.mouse_released = False
         #: Le bouton droit vient d'être enfoncé (une seule image).
         self.right_clicked = False
+        #: Crans de molette pendant cette image (positif : vers l'avant).
+        self.wheel = 0.0
         #: Touches enfoncées pendant cette image (codes pyglet), même relâchées depuis.
         self.typed: set[int] = set()
         self._mouse_in: tuple[float, float] | None = None
@@ -145,6 +147,7 @@ class InputManager(Manager):
         self._clicked_in = False
         self._released_in = False
         self._right_in = False
+        self._wheel_in = 0.0
         self.load_controls()
 
     # --- cycle de vie -----------------------------------------------------
@@ -167,6 +170,7 @@ class InputManager(Manager):
                              on_mouse_drag=self.on_mouse_drag,
                              on_mouse_press=self.on_mouse_press,
                              on_mouse_release=self.on_mouse_release,
+                             on_mouse_scroll=self.on_mouse_scroll,
                              on_mouse_leave=self.on_mouse_leave)
         try:
             import pyglet
@@ -210,6 +214,7 @@ class InputManager(Manager):
         self.clicked, self._clicked_in = self._clicked_in and not blocked, False
         self.mouse_released, self._released_in = self._released_in, False
         self.right_clicked, self._right_in = self._right_in and not blocked, False
+        self.wheel, self._wheel_in = (0.0 if blocked else self._wheel_in), 0.0
         if blocked:
             self.typed = set()
         self.mouse = self._mouse_in
@@ -376,6 +381,12 @@ class InputManager(Manager):
     def ctrl(self) -> bool:
         """Une touche Ctrl est-elle tenue ?"""
         return bool(self._held & {key.LCTRL, key.RCTRL})
+
+    def on_mouse_scroll(self, x: float, y: float, scroll_x: float, scroll_y: float) -> None:
+        """pyglet : la molette tourne (``scroll_y`` crans, positif vers l'avant)."""
+        self._mouse_in = self._to_screen(x, y)
+        self._wheel_in += float(scroll_y)
+        self.device = MOUSE
 
     def on_mouse_leave(self, x: float, y: float) -> None:
         """pyglet : la souris sort de la fenêtre."""
