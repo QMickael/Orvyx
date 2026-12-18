@@ -167,6 +167,9 @@ sur TestPyPI.
 
 ### Éditeur
 
+- SpritEd : « Importer une planche » découpe aussi une planche dont les
+  images ne sont pas sur une grille (figures détachées, même sur un fond
+  texturé), et les range en planche régulière, pieds alignés.
 - ScenEd fluide sur une grande scène (500 entités, carte isométrique) :
   20 fois plus rapide à dessiner. Les étiquettes ne sont placées que pour
   les entités à l'écran, rangées dans une grille au lieu d'être comparées

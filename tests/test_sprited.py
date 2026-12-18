@@ -509,3 +509,26 @@ def test_la_planche_est_redecoupee_a_la_session_suivante(app, tab, tmp_path):
         autre._preview_win.hide()
         autre.shutdown()
         autre.deleteLater()
+
+
+def test_importer_une_planche_irreguliere(app, tab, tmp_path, monkeypatch):
+    from PIL import Image, ImageDraw
+
+    from orvyx.editor.ui.tabs.sprite_editor import import_sheet_dialog as dialogue
+    png = tmp_path / "troupe.png"
+    img = Image.new("RGBA", (100, 60), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for x, w, h in ((5, 10, 30), (30, 20, 40), (70, 14, 20)):
+        d.rectangle((x, 50 - h, x + w - 1, 49), fill=(10, 200, 10, 255))
+    img.save(png)
+    monkeypatch.setattr(app.file_manager, "open_file", lambda *a, **k: str(png))
+
+    def accepte(self):
+        self.set_mode(dialogue.FIGURES)
+        assert "3 figure(s) in 1 row(s)" in self.summary.text()
+        return QDialog.DialogCode.Accepted
+    monkeypatch.setattr(dialogue.ImportSheetDialog, "exec", accepte)
+    tab._import_sheet()
+    doc = tab._doc
+    assert (doc.width, doc.height, doc.frame_count) == (22, 42, 3)
+    assert doc.modified and tab._current_path == ""                # la planche d'origine intacte

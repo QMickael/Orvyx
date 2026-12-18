@@ -366,7 +366,11 @@ terrains.
 Dessine en pixel art : **Calques** (visibilité, opacité, ordre), **Images** de
 l'animation (vitesse en images par seconde, pelure d'oignon), **Couleurs
 favorites**, symétries, tramage, grille de tuiles pour les planches, aperçu
-animé. Importe une planche PNG (découpée en images de l'animation) ;
+animé. Importe une planche PNG, découpée en images de l'animation : en
+grille régulière (taille d'une image), ou en **figures détachées** quand
+les images ne sont pas alignées (chaque groupe de pixels sur le fond,
+transparent ou texturé comme de l'herbe, devient une image ; elles sont
+rangées par ligne, pieds alignés, dans un nouveau sprite à enregistrer) ;
 exporte en GIF ou en planche PNG. Voir le
 [tutoriel](../tutoriels/sprite-dans-une-scene.md).
 

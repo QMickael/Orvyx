@@ -37,7 +37,7 @@ from orvyx.editor.ui.tabs.base import BaseEditorTab
 from orvyx.editor.ui.tabs.sprite_editor.animations_panel import AnimationsPanel
 from orvyx.editor.ui.tabs.sprite_editor.canvas_widget import CanvasWidget
 from orvyx.editor.ui.tabs.sprite_editor.layers_widget import LayersPanel
-from orvyx.editor.ui.tabs.sprite_editor.import_sheet_dialog import ImportSheetDialog
+from orvyx.editor.ui.tabs.sprite_editor.import_sheet_dialog import FIGURES, ImportSheetDialog
 from orvyx.editor.ui.tabs.sprite_editor.new_sprite_dialog import NewSpriteDialog
 from orvyx.editor.ui.tabs.sprite_editor.palette_panel import PalettePanel
 from orvyx.editor.ui.tabs.sprite_editor.preview_window import PreviewWindow
@@ -697,10 +697,27 @@ class SpriteEditorTab(BaseEditorTab):
         if img.isNull():
             QMessageBox.warning(self, translate("SpritEd", "SpritEd"), translate("SpritEd", "Could not load image."))
             return
-        dlg = ImportSheetDialog(img.width(), img.height(), self)
+        from .sprite_data import qimage_to_pil
+        dlg = ImportSheetDialog(img.width(), img.height(), self, image=qimage_to_pil(img))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
+        if dlg.mode() == FIGURES:
+            cut = dlg.figures()
+            if cut is not None:
+                self.load_figures(*cut)
+            return
         self.load_sheet(path, *dlg.frame_size())
+
+    def load_figures(self, sheet, frame_w: int, frame_h: int, columns: int) -> None:
+        """Ouvre une planche régulière faite par la découpe automatique
+        (:func:`orvyx.core.sheet_cut.regular_sheet`) : un sprite sans nom
+        (la planche d'origine n'est pas réécrite), à enregistrer."""
+        doc = SpriteDocument.from_spritesheet(sheet, frame_w, frame_h)
+        doc.sheet_columns = columns
+        doc._saved = None                              # pas encore enregistré : modifié
+        self._doc = doc
+        self._current_path = ""
+        self._sync_document()
 
     def load_sheet(self, path: str, frame_w: int, frame_h: int) -> bool:
         """Charge une planche découpée en images de ``frame_w``×``frame_h`` ;
