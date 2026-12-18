@@ -143,8 +143,10 @@ sur TestPyPI.
 - Vue libre (stratégie) : la **molette** zoome et dézoome autour du point
   sous la souris, de la moitié au double du zoom de la caméra.
 - **Mort animée** : clip `death` de l'Animation (« Images de mort », joué une
-  fois) ; le corps reste quelques secondes à sa place (« Le corps reste »,
-  réglage de la Santé, 4 s par défaut), puis s'efface.
+  fois) ; le corps reste quelques secondes à sa place (« Les restes
+  restent », réglage de la Santé, 4 s par défaut), puis s'efface.
+- **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
+  place de l'entité détruite (un bâtiment), le même temps.
 - Ombre des personnages à la largeur de leur silhouette, et non de la case
   de leur planche ; cachée avec l'unité par le brouillard.
 - Nouveaux projets en rendu pixel art (`nearest`) par défaut.

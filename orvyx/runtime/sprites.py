@@ -58,21 +58,26 @@ def transform(entity: EntityData) -> tuple[float, float, float]:
             float(t.props.get("rotation", 0.0)))
 
 
-def create_sprite(engine: Engine, owner: object, entity: EntityData) -> Drawable | None:
+def create_sprite(engine: Engine, owner: object, entity: EntityData,
+                  asset: str | None = None) -> Drawable | None:
     """Image de ``entity`` : son composant Sprite, ou la planche de son
     composant Animation (l'AnimationManager choisit alors l'image affichée).
+
+    Args:
+        asset: une autre image, posée comme le Sprite (la ruine d'un
+            bâtiment détruit) ; l'Animation est alors ignorée.
 
     Returns:
         L'image, ``None`` si l'entité est masquée ou n'a aucune image lisible.
     """
     sprite = entity.get_component("Sprite")
     props = sprite.props if sprite is not None else {}
-    animated = entity.has_component("Animation")
+    animated = asset is None and entity.has_component("Animation")
     if not entity.visible or not props.get("visible", True) or (sprite is None and not animated):
         return None
     sx, sy, rotation = transform(entity)
     drawable = None
-    asset = str(props.get("asset", "") or "")
+    asset = str(props.get("asset", "") or "") if asset is None else asset
     image = engine.resources.resolve(asset) if asset else None
     if image is not None and engine.resources.image(image) is not None:
         width, height = engine.render.image_size(image)

@@ -1,5 +1,6 @@
 """Mort animée : le corps d'une entité qui a un clip « death » reste quelques
-secondes à sa place, joue sa mort une fois, puis s'efface."""
+secondes à sa place, joue sa mort une fois, puis s'efface ; un bâtiment
+détruit laisse sa ruine (image de restes)."""
 
 from PIL import Image
 from test_degats_contact import _engine, _tick
@@ -68,3 +69,34 @@ def test_la_mort_d_une_planche_en_grille_ne_boucle_pas():
     props = {"columns": 4, "rows": 1, "directions": "right", "idle": "0", "death": "1,2,3"}
     anims, _ = AnimationSet.from_component(props, "a.png", (32, 8))
     assert not anims.get("death").loop and anims.get("idle").loop
+
+
+def test_un_batiment_detruit_laisse_sa_ruine(tmp_path):
+    tour = _unite("T", 212, 240, 2, vie=1, attaque=False)
+    tour.add_component("Sprite").props.update(asset="assets/u.png", foot=3.0)
+    tour.get_component("Health").props.update(remains="assets/ruine.png", corpse_time=2.0)
+    root = _projet(tmp_path, [_unite("H", 200, 240), tour])
+    Image.new("RGBA", (16, 6), (120, 110, 100, 255)).save(root / "assets" / "ruine.png")
+    engine = _engine(root)
+    for _ in range(120):
+        _tick(engine, 1 / 60)
+        if engine.animation.corpses:
+            break
+    assert not _vivant(engine, "T")
+    (ruine,) = engine.animation.corpses
+    assert ruine.state is None and ruine.drawable.image.name == "ruine.png"
+    assert (ruine.drawable.width, ruine.drawable.height) == (16, 6)
+    assert ruine.drawable.foot == 3.0                               # posée comme le Sprite
+    _tick(engine, 1.5)
+    assert 0.0 < ruine.drawable.opacity < 1.0
+    _tick(engine, 0.6)
+    assert engine.animation.corpses == []
+
+
+def test_une_image_de_restes_illisible_ne_laisse_rien(tmp_path):
+    tour = _unite("T", 212, 240, 2, vie=1, attaque=False)
+    tour.add_component("Sprite").props["asset"] = "assets/u.png"
+    tour.get_component("Health").props["remains"] = "assets/absente.png"
+    engine = _engine(_projet(tmp_path, [_unite("H", 200, 240), tour]))
+    _tick(engine, 2.0)
+    assert not _vivant(engine, "T") and engine.animation.corpses == []

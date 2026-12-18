@@ -362,13 +362,18 @@ Ce que règle sa Santé :
   `{"action": "add", "var": "loups_chasses"}` ;
 - **Disparaît à la mort** (coché par défaut) : elle quitte le jeu ; elle
   revient quand on recharge la scène.
-- **Le corps reste (s)** (4 par défaut) : si son
-  [Animation](#animations) a des **Images de mort**, son corps reste ce
-  temps-là à sa place. Il joue la mort une seule fois (la dernière image
-  reste, couchée par exemple), puis s'efface pendant la dernière seconde.
-  L'entité, elle, a déjà quitté le jeu : le corps ne se sélectionne pas, ne
-  bloque pas le passage, et le brouillard le cache comme l'unité qu'il
-  était. 0 : pas de corps.
+- **Image des restes** : une image laissée à sa place, posée comme son
+  Sprite (même échelle, mêmes pieds) : la ruine d'un bâtiment détruit.
+  Faites-la de la même largeur et avec le même bas que l'image du
+  bâtiment ;
+- **Les restes restent (s)** (4 par défaut) : la durée de ces restes. Sans
+  image de restes, si son [Animation](#animations) a des **Images de
+  mort**, c'est son corps qui reste : il joue la mort une seule fois (la
+  dernière image reste, couchée par exemple). Dans les deux cas, ils
+  s'effacent pendant la dernière seconde. L'entité, elle, a déjà quitté le
+  jeu : corps et ruines ne se sélectionnent pas, ne bloquent pas le
+  passage, et le brouillard les cache comme l'entité qu'ils étaient. 0 :
+  rien ne reste.
 
 Si son Cerveau a un état nommé « Mort » (ou « dead »), elle y passe au lieu
 de disparaître. Le joueur, lui, reste : le [menu de défaite](#menus) s'ouvre.

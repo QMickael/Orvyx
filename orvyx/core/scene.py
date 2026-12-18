@@ -409,9 +409,12 @@ ComponentData.register_builtin("Health", [
      "default": []},
     {"key": "remove",     "label": QT_TRANSLATE_NOOP("Components", "Disappears at death"), "type": "bool",
      "default": True},
-    # Avec un clip « death » (Animation) : le corps reste ces secondes, puis s'efface.
-    {"key": "corpse_time", "label": QT_TRANSLATE_NOOP("Components", "Body stays (s)"), "type": "float",
-     "default": 4.0, "min": 0.0, "max": 60.0},
+    # Image laissée à sa place à la mort (la ruine d'un bâtiment), posée comme le Sprite.
+    {"key": "remains",    "label": QT_TRANSLATE_NOOP("Components", "Remains image"), "type": "asset",
+     "default": "", "accept": "*.png *.osprite"},
+    # Le corps (clip « death » de l'Animation) ou les restes restent ces secondes, puis s'effacent.
+    {"key": "corpse_time", "label": QT_TRANSLATE_NOOP("Components", "Remains stay (s)"), "type": "float",
+     "default": 4.0, "min": 0.0, "max": 600.0},
     # Points ajoutés au score (variable « score ») quand elle est vaincue.
     {"key": "points",     "label": QT_TRANSLATE_NOOP("Components", "Points when defeated (score)"),
      "type": "int", "default": 0, "min": 0},
