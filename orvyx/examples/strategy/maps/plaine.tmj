@@ -21,8 +21,8 @@
       "spacing": 0,
       "margin": 0,
       "imagewidth": 48,
-      "imageheight": 16,
-      "tilecount": 3,
+      "imageheight": 112,
+      "tilecount": 21,
       "columns": 3,
       "properties": {}
     }

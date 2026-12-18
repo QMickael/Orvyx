@@ -193,6 +193,13 @@ class Behaviour:
         (voir :class:`~orvyx.runtime.managers.weather.WeatherManager`)."""
         return self.engine.weather.set(effect, intensity, fade)
 
+    def ambience(self, settings: dict | None, fade: float = 0.0) -> None:
+        """Change l'éclairage et les effets d'écran de la scène, peu à peu en
+        ``fade`` secondes : ``self.ambience({"ambient": "#202848"}, fade=5)``
+        fait tomber la nuit ; ``None`` revient à l'ambiance de la scène (voir
+        :class:`~orvyx.runtime.managers.lighting.LightingManager`)."""
+        self.engine.lighting.set_ambience(settings, fade)
+
     def run(self, actions) -> bool:
         """Exécute des actions sans script (voir :mod:`orvyx.runtime.actions`) ;
         ``"self"`` y désigne cette entité.

@@ -1,0 +1,62 @@
+{
+  "opaque": true,
+  "back": false,
+  "background": {
+    "color": "#3c6a35",
+    "image": "assets/ui/titre_fond.png"
+  },
+  "size": 24,
+  "color": "#ffffff",
+  "selected_color": "#ffd84a",
+  "flow": {
+    "anchor": "top",
+    "y": "40%",
+    "spacing": 40
+  },
+  "elements": [
+    {
+      "type": "image",
+      "image": "assets/ui/titre_logo.png",
+      "anchor": "top",
+      "y": "9%",
+      "width": 722
+    },
+    {
+      "type": "button",
+      "id": "continue",
+      "text": "menu.continue",
+      "action": {
+        "action": "continue"
+      },
+      "if": {
+        "check": "saved"
+      },
+      "hide_if_failed": true
+    },
+    {
+      "type": "button",
+      "id": "new_game",
+      "text": "menu.new_game",
+      "action": {
+        "action": "new_game"
+      }
+    },
+    {
+      "type": "button",
+      "id": "options",
+      "text": "menu.options",
+      "action": {
+        "action": "open_menu",
+        "menu": "options"
+      }
+    },
+    {
+      "type": "button",
+      "id": "quit",
+      "text": "menu.quit",
+      "action": {
+        "action": "quit"
+      }
+    }
+  ]
+}

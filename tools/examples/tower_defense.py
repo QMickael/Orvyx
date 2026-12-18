@@ -14,6 +14,7 @@ modification du modèle :
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -21,8 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from orvyx.core import pixelart as px  # noqa: E402
 from orvyx.core import project as core_project  # noqa: E402
+from orvyx.core import td_art as art  # noqa: E402
 from orvyx.core import td_template as tpl  # noqa: E402
+
+import vitrine  # noqa: E402
 
 TARGET = ROOT / "orvyx" / "examples" / "tower_defense"
 WIDTH, HEIGHT = 960, 540                 # vue de 320 × 180 (zoom 3)
@@ -114,6 +119,63 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+#: Fin d'après-midi : lumière dorée, ombres un peu bleues.
+GOLDEN = {"ambient": "#fff0dc", "saturation": 1.12, "contrast": 1.06, "brightness": 1.04,
+          "vignette": 0.35, "tint": "#fff0dc"}
+
+
+def title_background() -> px.Canvas:
+    """Fond du menu titre : le chemin qui serpente vers le château, les tours
+    qui le gardent, la horde de gobelins et d'orcs qui arrive."""
+    w, h = vitrine.TITLE_SIZE
+    c = px.Canvas(w, h)
+    tiles = art.tileset(tpl.TILESET_COLUMNS)
+    cols = tpl.TILESET_COLUMNS
+    path = set()
+    r = 12
+    for col in range(w // 16 + 1):
+        r = 12 + round(2.5 * math.sin(col / 4))
+        path |= {(col, r), (col, r + 1)}
+
+    def tile(i: int, x: int, y: int) -> None:
+        part = px.Canvas(16, 16)
+        part.image.paste(tiles.image.crop((i % cols * 16, i // cols * 16, i % cols * 16 + 16,
+                                           i // cols * 16 + 16)))
+        c.paste(part, x, y)
+
+    for rr in range(h // 16 + 1):
+        for col in range(w // 16 + 1):
+            if (col, rr) in path:
+                mask = 0
+                for bit, (dc, dr) in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))):
+                    if (col + dc, rr + dr) not in path:
+                        mask |= bit
+                tile(tpl.ROAD_EDGES + mask if mask else tpl.ROAD, col * 16, rr * 16)
+            else:
+                tile(tpl.GRASS2 if px.hash01(col, rr, 3) < 0.15 else tpl.GRASS, col * 16, rr * 16)
+    oak = art.tree()
+    for k in range(40):
+        x, y = int(px.hash01(k, 1, 4) * w), int(px.hash01(k, 2, 4) * h)
+        if 150 < y < 250 or abs(x - 240) < 120 and y < 140:
+            continue
+        c.paste(oak, x, y)
+
+    def big(canvas, x, y, k=2):
+        c.paste(canvas.image.resize((canvas.w * k, canvas.h * k), 0), x, y)
+
+    big(art.base(), 420, 160)
+    for kind, color, lvl, x, y in (("archer", "#3a6ad8", 2, 120, 140), ("cannon", "#c84444", 1, 250, 236),
+                                   ("frost", "#7ad0f8", 1, 330, 140)):
+        big(art.spot(), x, y)
+        big(art.tower(kind, color, lvl), x, y - 6)
+    big(art.flag(), 6, 176)
+    gob, orc = art.creature("#6ab84a", 10), art.creature("#7a9a4a", 14, tusks=True, helmet=True)
+    for k, x in enumerate((40, 64, 92, 150, 176, 206)):
+        y = 192 + round(40 * math.sin(x / 16 / 4)) - 10
+        big(orc if k % 3 == 1 else gob, x, y)
+    return c
+
+
 def build(target: Path = TARGET) -> Path:
     """Écrit la démo dans ``target`` (remplacée si elle existe) ; rend sa racine."""
     if target.exists():
@@ -130,6 +192,12 @@ def build(target: Path = TARGET) -> Path:
     second = tpl.write_level(root, "passe", LEVEL_2, WIDTH, HEIGHT, waves=WAVES_2,
                              victory=[{"action": "wait", "seconds": 1.5},
                                       {"action": "open_menu", "menu": "victory"}])
+    for scene in (first, second):
+        vitrine.add_ambience(scene, GOLDEN)
+    vitrine.write_title(root, title_background(),
+                        px.logo("LES REMPARTS", "#e8d8b0", scale=5, outline=(30, 24, 30), shadow=3),
+                        background="#3c6a35", color="#ffffff", selected="#ffd84a",
+                        flow_y="28%")
     data["scenes"] = [p.relative_to(root).as_posix() for p in (first, second)]
     data["engine"]["title_screen"] = True
     data["version"] = "1.0"

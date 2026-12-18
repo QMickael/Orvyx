@@ -22,8 +22,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from orvyx.core import pixelart as px  # noqa: E402
 from orvyx.core import project as core_project  # noqa: E402
+from orvyx.core import race_art as art  # noqa: E402
 from orvyx.core import race_template as tpl  # noqa: E402
+from orvyx.core.scene import EntityData, SceneDocument  # noqa: E402
+
+import vitrine  # noqa: E402
 
 TARGET = ROOT / "orvyx" / "examples" / "racing"
 WIDTH, HEIGHT = 960, 540                 # vue de 320 × 180 (zoom 3)
@@ -142,6 +147,65 @@ TEXTS = {
 }
 
 
+#: Le Parc : plein soleil d'après-midi. Le Lac gelé : froid bleuté, neige qui tombe.
+SUNNY = {"saturation": 1.12, "contrast": 1.05, "brightness": 1.02, "vignette": 0.3,
+         "tint": "#fff6e6"}
+FROZEN = {"ambient": "#e4ecf8", "saturation": 1.0, "contrast": 1.06, "brightness": 1.06,
+          "vignette": 0.4, "tint": "#e8f0ff"}
+
+
+def add_snow(scene_path: Path) -> None:
+    """Neige sur tout l'écran (la météo de la scène)."""
+    doc = SceneDocument.load(scene_path)
+    weather = EntityData.create("Météo", 0, 0)
+    weather.add_component("ParticleEmitter").props.update(effect="snow", screen=True, rate=40.0)
+    doc.entities.append(weather)
+    doc.save(scene_path)
+
+
+def title_background() -> px.Canvas:
+    """Fond du menu titre : la ligne droite des stands vue d'en haut, la grille
+    qui s'élance, pneus, arbres et bacs à sable."""
+    w, h = vitrine.TITLE_SIZE
+    c = px.Canvas(w, h)
+    tiles = art.tileset(tpl.TILESET_COLUMNS)
+
+    def tile(i: int, x: int, y: int) -> None:
+        cols = tpl.TILESET_COLUMNS
+        part = px.Canvas(16, 16)
+        part.image.paste(tiles.image.crop((i % cols * 16, i // cols * 16, i % cols * 16 + 16,
+                                           i // cols * 16 + 16)))
+        c.paste(part, x, y)
+
+    road = range(11, 15)                                       # rangées de la piste
+    for r in range(h // 16 + 1):
+        for col in range(w // 16 + 1):
+            x, y = col * 16, r * 16
+            if r in road:
+                tile(tpl.FINISH if col == 20 else tpl.ROAD, x, y)
+                mask = (1 if r == road[0] else 0) | (4 if r == road[-1] else 0)
+                if mask:
+                    tile(tpl.KERBS + mask, x, y)
+            elif r in (10, 15) and col % 5 in (0, 1, 2):
+                tile(tpl.SAND, x, y)
+            elif r == 16:
+                tile(tpl.TIRES, x, y)
+            else:
+                tile(tpl.GRASS2 if px.hash01(col, r, 2) < 0.2 else tpl.GRASS, x, y)
+    for col, r in ((1, 7), (6, 8), (13, 7), (24, 8), (28, 6), (3, 17), (18, 17), (26, 18)):
+        tile(tpl.TREE, col * 16, r * 16)
+    colors = (("#d8383a", "#f4f4f0"), ("#3a64d8", "#f4f4f0"), ("#3aa85a", "#f4e05a"),
+              ("#e8b830", "#2a2a30"))
+    for k, ((body, stripe), (x, y)) in enumerate(zip(colors, ((350, 186), (300, 200),
+                                                              (250, 186), (200, 202)))):
+        car = art.car(body, stripe)
+        c.paste(car.image.resize((36, 24), 0), x, y)
+        for t in range(12):                                     # traces de gomme
+            c.set(x - 4 - t * 3, y + 4, (30, 30, 34, 120 - t * 9))
+            c.set(x - 4 - t * 3, y + 19, (30, 30, 34, 120 - t * 9))
+    return c
+
+
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -160,7 +224,13 @@ def build(target: Path = TARGET) -> Path:
     finish = [{"action": "wait", "seconds": 1.5}, {"action": "open_menu", "menu": "finish"}]
     first = tpl.write_track(root, "parc", PARK, WIDTH, HEIGHT, laps=3, on_finish=finish)
     second = tpl.write_track(root, "lac", LAKE, WIDTH, HEIGHT, laps=2, on_finish=finish,
-                             rival_speeds=(104.0, 108.0, 112.0, 116.0))
+                             rival_speeds=(104.0, 108.0, 112.0, 116.0), winter=True)
+    vitrine.add_ambience(first, SUNNY)
+    vitrine.add_ambience(second, FROZEN)
+    add_snow(second)
+    vitrine.write_title(root, title_background(),
+                        px.logo("GRAND PRIX", "#ff4a3a", scale=6, outline=(30, 16, 20), shadow=3),
+                        background="#3c6e32", color="#ffffff", selected="#ffd84a", flow_y="28%")
     data["scenes"] = [p.relative_to(root).as_posix() for p in (first, second)]
     data["engine"]["title_screen"] = True
     data["version"] = "1.0"

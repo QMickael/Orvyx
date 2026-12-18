@@ -6,8 +6,8 @@ les emplacements (clic : menu de construction), avec l'argent gagné en
 battant les ennemis. Un ennemi arrivé au bout fait perdre une vie ; à zéro,
 c'est la défaite. Après la dernière vague, la victoire.
 
-Pur Python (ni Qt ni pyglet) : les images sont dessinées pixel par pixel
-(:func:`~orvyx.core.parallax.write_png`), le niveau est une carte de
+Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
+(:mod:`orvyx.core.td_art`), le niveau est une carte de
 TileMapEd construite à partir d'un plan en caractères (une case de 16 px) :
 
 =====  =====================================================================
@@ -33,8 +33,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from orvyx.core import parallax
 from orvyx.core import prefab as prefab_format
+from orvyx.core import td_art as art
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 
@@ -82,6 +82,9 @@ START_GRAPH = "logic/partie.graph"
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, ROAD = range(3)
 TILESET_COLUMNS = 3
+#: Puis les 16 bords du chemin (voir :mod:`orvyx.core.td_art`).
+ROAD_EDGES = 3
+TILESET_ROWS = 7
 
 #: Petit niveau du modèle de projet (20 × 11 cases : une vue de 320 × 176).
 STARTER_LEVEL = (
@@ -110,118 +113,25 @@ STARTER_WAVES = (
 
 # ── Images ───────────────────────────────────────────────────────────────────
 
-_CLEAR = (0, 0, 0, 0)
-
-
-def _grass(variant: int, x: int, y: int) -> tuple[int, int, int, int]:
-    n = (x * 31 + y * 17 + variant * 7 + (x * y) % 3) % 7
-    if variant and n == 0:
-        return 120, 170, 70, 255                                   # brin clair
-    return 70 + n * 3, 130 + n * 4, 60 + n * 2, 255
-
-
-def _road(x: int, y: int) -> tuple[int, int, int, int]:
-    n = (x * 13 + y * 29 + (x ^ y)) % 5
-    return 176 - n * 5, 150 - n * 5, 104 - n * 4, 255
-
-
-def _tileset(x: int, y: int) -> tuple[int, int, int, int]:
-    tile, px = divmod(x, TILE)
-    if tile == ROAD:
-        return _road(px, y)
-    return _grass(tile, px, y)
-
-
-def _tree(x: int, y: int) -> tuple[int, int, int, int]:
-    if 6 <= x <= 9 and y >= 11:
-        return 110, 75, 40, 255                                    # tronc
-    if (x - 7.5) ** 2 + (y - 6) ** 2 <= 36:
-        shade = 40 if (x - 6) ** 2 + (y - 4) ** 2 > 9 else 70
-        return 30 + shade // 2, 90 + shade, 40, 255
-    return _CLEAR
-
-
-def _spot(x: int, y: int) -> tuple[int, int, int, int]:
-    if 1 <= x <= 14 and 1 <= y <= 14:
-        edge = x in (1, 14) or y in (1, 14)
-        return (120, 120, 130, 255) if edge else (160, 160, 168, 255)
-    return _CLEAR
-
-
-def _base(x: int, y: int) -> tuple[int, int, int, int]:
-    if y < 6 and x % 4 in (0, 1) and 1 <= x <= 14:
-        return 150, 140, 130, 255                                  # créneaux
-    if 6 <= y <= 15 and 1 <= x <= 14:
-        if 6 <= x <= 9 and y >= 10:
-            return 70, 45, 30, 255                                 # porte
-        return 180, 170, 155, 255
-    return _CLEAR
-
-
-def _flag(x: int, y: int) -> tuple[int, int, int, int]:
-    if x == 4 and 2 <= y <= 15:
-        return 90, 70, 50, 255
-    if 5 <= x <= 13 and 2 <= y <= 7:
-        return 220, 60, 60, 255
-    return _CLEAR
-
-
-def _creature(body: tuple[int, int, int], size: int):
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        c = (size - 1) / 2
-        if (x - c) ** 2 + (y - c - 1) ** 2 <= (size / 2 - 1) ** 2:
-            if y == round(c - 1) and x in (round(c - 2), round(c + 2)):
-                return 250, 240, 120, 255                          # yeux
-            return (*body, 255)
-        return _CLEAR
-    return pixel
-
-
-def _tower(roof: tuple[int, int, int], wide: bool):
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        if y < 5 and abs(x - 7.5) <= y + (2 if wide else 1):
-            return (*roof, 255)
-        if 5 <= y <= 15 and 3 <= x <= 12:
-            return (130, 115, 100, 255) if (x + y) % 5 else (105, 95, 85, 255)
-        return _CLEAR
-    return pixel
-
-
-def _arrow(x: int, y: int) -> tuple[int, int, int, int]:
-    if y == 1:
-        return (230, 230, 220, 255) if x >= 5 else (150, 110, 60, 255)
-    return (230, 230, 220, 255) if x == 6 else _CLEAR
-
-
-def _snow(x: int, y: int) -> tuple[int, int, int, int]:
-    if x == 2 or y == 2 or x == y or x + y == 4:
-        return (210, 240, 255, 255) if (x, y) != (2, 2) else (255, 255, 255, 255)
-    return _CLEAR
-
-
-def _ball(x: int, y: int) -> tuple[int, int, int, int]:
-    return (40, 40, 45, 255) if (x - 2.5) ** 2 + (y - 2.5) ** 2 <= 7 else _CLEAR
-
-
 def write_images(root: Path) -> None:
-    """Écrit les images du modèle (prairie, route, décor, ennemis, tours) dans ``root``."""
+    """Écrit les images du modèle dans ``root`` (dessinées par :mod:`orvyx.core.td_art`)."""
     root = Path(root)
-    parallax.write_png(root / TILESET_IMAGE, TILE * TILESET_COLUMNS, TILE, _tileset)
-    parallax.write_png(root / TREE_IMAGE, 16, 16, _tree)
-    parallax.write_png(root / SPOT_IMAGE, 16, 16, _spot)
-    parallax.write_png(root / BASE_IMAGE, 16, 16, _base)
-    parallax.write_png(root / FLAG_IMAGE, 16, 16, _flag)
-    parallax.write_png(root / GOBLIN_IMAGE, 10, 10, _creature((90, 170, 70), 10))
-    parallax.write_png(root / ORC_IMAGE, 14, 14, _creature((150, 90, 60), 14))
-    parallax.write_png(root / ARCHER_IMAGE, 16, 16, _tower((60, 110, 200), False))
-    parallax.write_png(root / ARCHER2_IMAGE, 16, 16, _tower((240, 200, 60), False))
-    parallax.write_png(root / CANNON_IMAGE, 16, 16, _tower((180, 60, 60), True))
-    parallax.write_png(root / CANNON2_IMAGE, 16, 16, _tower((120, 40, 160), True))
-    parallax.write_png(root / ARROW_IMAGE, 8, 3, _arrow)
-    parallax.write_png(root / BALL_IMAGE, 6, 6, _ball)
-    parallax.write_png(root / FROST_IMAGE, 16, 16, _tower((140, 210, 250), False))
-    parallax.write_png(root / FROST2_IMAGE, 16, 16, _tower((235, 250, 255), False))
-    parallax.write_png(root / SNOW_IMAGE, 5, 5, _snow)
+    art.tileset(TILESET_COLUMNS).save(root / TILESET_IMAGE)
+    art.tree().save(root / TREE_IMAGE)
+    art.spot().save(root / SPOT_IMAGE)
+    art.base().save(root / BASE_IMAGE)
+    art.flag().save(root / FLAG_IMAGE)
+    art.creature("#6ab84a", 10).save(root / GOBLIN_IMAGE)
+    art.creature("#7a9a4a", 14, tusks=True, helmet=True).save(root / ORC_IMAGE)
+    art.tower("archer", "#3a6ad8").save(root / ARCHER_IMAGE)
+    art.tower("archer", "#3a6ad8", 2).save(root / ARCHER2_IMAGE)
+    art.tower("cannon", "#c84444").save(root / CANNON_IMAGE)
+    art.tower("cannon", "#8a46c8", 2).save(root / CANNON2_IMAGE)
+    art.tower("frost", "#7ad0f8").save(root / FROST_IMAGE)
+    art.tower("frost", "#d8f4ff", 2).save(root / FROST2_IMAGE)
+    art.arrow().save(root / ARROW_IMAGE)
+    art.ball().save(root / BALL_IMAGE)
+    art.snowflake().save(root / SNOW_IMAGE)
 
 
 # ── Modèles d'entités ───────────────────────────────────────────────────────
@@ -383,13 +293,21 @@ def build_level(rows, *, waves=STARTER_WAVES, victory: list | None = None,
     road = _road_cells(route)
     doc = TilemapDocument(width, height, TILE, TILE)
     doc.add_tileset(TilesetRef(1, "prairie", f"../{TILESET_IMAGE}", TILE, TILE,
-                               image_width=TILE * TILESET_COLUMNS, image_height=TILE))
+                               image_width=TILE * TILESET_COLUMNS,
+                               image_height=TILE * TILESET_ROWS))
     ground = doc.layers[0]
     ground.name = "Ground"
     paths = doc.add_object_layer("Paths")
     for r in range(height):
         for c in range(width):
             tile = ROAD if (c, r) in road else (GRASS2 if (c * 7 + r * 3) % 5 == 0 else GRASS)
+            if tile == ROAD:                                 # l'herbe déborde sur les bords
+                mask = 0
+                for bit, (dc, dr) in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))):
+                    cc, rr = c + dc, r + dr
+                    if 0 <= cc < width and 0 <= rr < height and (cc, rr) not in road:
+                        mask |= bit
+                tile = ROAD_EDGES + mask if mask else ROAD
             ground.set(c, r, tile + 1)
     for i, (c, r) in enumerate(route[1:], 1):
         paths.add_object(TilemapObject(0, f"{ROUTE} {i}", "point", (c + 0.5) * TILE,

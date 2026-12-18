@@ -115,6 +115,25 @@ sur TestPyPI.
   particules réglables, météo, sons, langues du jeu.
 - Sauvegarde de partie, scripts Python rechargés à chaud, console de
   débogage, rendu et captures sans écran.
+- **Éclairage et effets d'écran** : composant Ambiance (lumière ambiante,
+  halo des lampes, vignettage, saturation, contraste, luminosité, teinte) et
+  composant Lumière (couleur, portée, vacillement), lampes posées sur la
+  carte (propriété `lumiere`), nuit qui tombe par script (`self.ambience`).
+- **Pixel art généré par le code** (`orvyx.core.pixelart`,
+  `orvyx.core.pixel_people`) : dégradés à teinte décalée, ombrage, tramage,
+  bruit, contours, volumes isométriques, police de titre, personnages
+  animés ; les images du modèle isométrique en sont refaites.
+- Images de tous les modèles de projet refaites dans ce style
+  (`platformer_art`, `topdown_art`, `shmup_art`, `race_art`, `rts_art`,
+  `td_art`) : ciel et collines à l'échelle des tuiles, dalles et murs vus en
+  plongée, roche à cristaux et nébuleuses, vibreurs au bord des circuits et
+  variante d'hiver (`winter`), rives de sable, chemins bordés d'herbe ;
+  combattants de profil et petits personnages de 16 × 16
+  (`pixel_people`) ; torche murale qui éclaire (`make_torch`).
+- Particules : `hauteur` d'un émetteur de carte (le haut d'une cheminée) ;
+  en isométrique, la fumée monte droit à l'écran.
+- La minicarte se cache sous les écrans opaques (menu titre).
+- Nouveaux projets en rendu pixel art (`nearest`) par défaut.
 
 ### Éditeur
 
@@ -157,6 +176,13 @@ sur TestPyPI.
   **Les Remparts** (tower defense), **Grand Prix** (course), **Le Donjon**
   (vue de dessus) et **Le Village** (isométrique). Lanceur →
   **Exemples**, ou `orvyx example`.
+- **Les huit exemples redessinés**, chacun avec son menu titre illustré et
+  son ambiance : **Le Village** (soirée aux fenêtres éclairées, cheminées
+  qui fument, intérieur à la chandelle), **Hop Hop** (plein jour),
+  **Le Donjon** (dans le noir, torches et lanterne du héros), **Baston !**
+  (rue de nuit, lampadaires, vitrines et néons), **Escadrille** (nébuleuses,
+  réacteurs qui éclairent), **Grand Prix** (soleil au Parc, neige sur le Lac
+  gelé), **Deux Rives** et **Les Remparts** (fin d'après-midi).
 - Modèles de projet Platformer, Top-down, **Shoot'em up** et **Tower
   defense** jouables (`orvyx init --template shmup`, `--template
   tower-defense`).

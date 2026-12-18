@@ -20,10 +20,10 @@
       "tileheight": 16,
       "spacing": 0,
       "margin": 0,
-      "imagewidth": 32,
+      "imagewidth": 48,
       "imageheight": 16,
-      "tilecount": 2,
-      "columns": 2,
+      "tilecount": 3,
+      "columns": 3,
       "properties": {}
     }
   ],

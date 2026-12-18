@@ -272,6 +272,10 @@ class Particle:
     layer: int
     age: float = 0.0
     phase: float = 0.0
+    #: Point de naissance : en isométrique, le déplacement depuis ce point se
+    #: lit à l'écran (la fumée monte, la neige tombe), pas sur la carte.
+    ox: float | None = None
+    oy: float | None = None
 
     @property
     def size(self) -> float:
@@ -291,7 +295,7 @@ def spawn(effect: Effect, rng: random.Random, cx: float, cy: float, width: float
     y = cy + rng.uniform(-height / 2, height / 2)
     vx, vy = effect.velocity(rng)
     return Particle(effect, x, y, vx, vy, rng.uniform(*effect.life), layer,
-                    phase=rng.uniform(0, math.tau))
+                    phase=rng.uniform(0, math.tau), ox=x, oy=y)
 
 
 def step(particles: list[Particle], dt: float) -> list[Particle]:

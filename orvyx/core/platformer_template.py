@@ -1,7 +1,7 @@
 """Modèle de projet Platformer : images, niveaux décrits en texte, scène.
 
-Pur Python (ni Qt ni pyglet) : les images sont dessinées pixel par pixel
-(:func:`~orvyx.core.parallax.write_png`), les niveaux sont des cartes de
+Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
+(:mod:`orvyx.core.platformer_art`), les niveaux sont des cartes de
 TileMapEd construites à partir d'un plan en caractères :
 
 =====  =====================================================================
@@ -31,6 +31,7 @@ import math
 from pathlib import Path
 
 from orvyx.core import parallax
+from orvyx.core import platformer_art as art
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 
@@ -78,135 +79,17 @@ STARTER_LEVEL = (
 
 # ── Images ───────────────────────────────────────────────────────────────────
 
-def _noise(x: int, y: int) -> int:
-    """Petit bruit déterministe (0..7) pour la texture des tuiles."""
-    return (x * 73 + y * 151 + (x * y) % 7) % 8
-
-
-def _tile_pixel(tile: int, x: int, y: int) -> tuple[int, int, int, int]:
-    """Pixel ``(x, y)`` (0..15) de la tuile ``tile``."""
-    n = _noise(x, y)
-    if tile in (GRASS, DIRT):
-        if tile == GRASS and y < 4 + (1 if (x // 3) % 2 else 0):
-            return (70, 170, 60, 255) if y < 3 else (50, 130, 45, 255)
-        base = 120 + n * 3
-        return base, round(base * 0.62), round(base * 0.38), 255
-    if tile == BRICK:
-        row = y // 4
-        mortar = y % 4 == 3 or (x + (4 if row % 2 else 0)) % 8 == 7
-        return (90, 80, 80, 255) if mortar else (170 + n * 4, 80 + n * 2, 60, 255)
-    if tile == PLANK:
-        if y >= 6:
-            return 0, 0, 0, 0
-        edge = y in (0, 5) or x % 8 == 0
-        return (110, 70, 35, 255) if edge else (180, 120, 60, 255)
-    if tile == SPIKES:
-        local = x % 8
-        height = 8 - abs(local - 3.5) * 2
-        if y >= 16 - height:
-            return (210, 210, 220, 255) if local < 4 else (150, 150, 165, 255)
-        return 0, 0, 0, 0
-    if tile == FLAG:
-        if x in (3, 4):
-            return 200, 200, 200, 255
-        if 5 <= x <= 13 and 2 <= y <= 8 - abs(x - 9) // 3:
-            return 220, 50, 50, 255
-        return 0, 0, 0, 0
-    if tile in (DOOR_BOTTOM, DOOR_TOP):
-        yy = y + (16 if tile == DOOR_BOTTOM else 0)            # porte de 16 × 32
-        if x < 2 or x > 13 or (tile == DOOR_TOP and math.hypot(x - 7.5, y - 8) > 7 and y < 8):
-            return 0, 0, 0, 0
-        frame = x in (2, 13) or yy == 0 or (tile == DOOR_TOP and math.hypot(x - 7.5, y - 8) > 5.6
-                                             and y < 8)
-        if frame:
-            return 90, 60, 30, 255
-        if (x, yy) in ((11, 18), (11, 19)):
-            return 240, 210, 80, 255
-        return (150, 95, 45, 255) if x % 4 else (120, 75, 35, 255)
-    return 0, 0, 0, 0
-
-
-def _tileset(x: int, y: int) -> tuple[int, int, int, int]:
-    return _tile_pixel(x // TILE, x % TILE, y)
-
-
-def _hero(x: int, y: int) -> tuple[int, int, int, int]:
-    """Planche du héros : 5 colonnes (repos, marche ×2, saut, chute), 2 lignes
-    (droite, gauche ; la gauche est le miroir de la droite)."""
-    w, h = HERO_CELL
-    frame, row = x // w, y // h
-    lx, ly = x % w, y % h
-    if row == 1:
-        lx = w - 1 - lx
-    skin, shirt, pants, hair = (245, 200, 160, 255), (50, 110, 210, 255), (40, 50, 90, 255), \
-        (90, 50, 20, 255)
-    if math.hypot(lx - 8, ly - 5) < 4.2:                       # tête
-        if ly < 3 or (ly < 5 and lx < 6):
-            return hair
-        if (lx, ly) == (10, 5):
-            return 20, 20, 20, 255                              # œil, du côté où il regarde
-        return skin
-    if 9 <= ly <= 16 and 4 <= lx <= 11:
-        return shirt
-    if ly >= 17:
-        legs = {0: (5, 10), 1: (4, 11), 2: (6, 9), 3: (4, 10), 4: (6, 10)}[frame]
-        lift = {3: 2, 4: 0}.get(frame, 0)
-        for leg in legs:
-            if leg <= lx <= leg + 1 and ly <= 23 - (lift if leg == legs[0] else 0):
-                return pants
-    if 10 <= ly <= 14 and lx in (3, 12) and frame != 3:
-        return skin                                             # bras
-    if frame == 3 and lx in (3, 12) and 6 <= ly <= 9:
-        return skin                                             # bras levés
-    return 0, 0, 0, 0
-
-
-def _slime(x: int, y: int) -> tuple[int, int, int, int]:
-    """Planche de la limace : 2 colonnes (aplatie, étirée), 2 lignes (droite, gauche)."""
-    w, h = SLIME_CELL
-    frame, row = x // w, y // h
-    lx, ly = x % w, y % h
-    if row == 1:
-        lx = w - 1 - lx
-    rx, top = (7.5, 3) if frame == 0 else (6.5, 1)
-    if ly < top or abs(lx - 7.5) > rx * math.sqrt(max(0.0, 1 - ((ly - 11) / (11 - top + 1)) ** 2)):
-        return 0, 0, 0, 0
-    if (lx, ly) in ((10, top + 3), (12, top + 3)):
-        return 20, 20, 20, 255
-    return (120, 200, 90, 255) if ly > top + 1 else (170, 235, 140, 255)
-
-
-def _coin(x: int, y: int) -> tuple[int, int, int, int]:
-    d = math.hypot(x - 5.5, y - 5.5)
-    if d > 5.6:
-        return 0, 0, 0, 0
-    if d > 4.4:
-        return 200, 140, 20, 255
-    return (255, 245, 170, 255) if (x, y) in ((4, 3), (4, 4), (3, 4)) else (250, 205, 50, 255)
-
-
-def _heart(x: int, y: int) -> tuple[int, int, int, int]:
-    u, v = (x - 5.5) / 5.5, (5.0 - y) / 5.5
-    inside = (u * u + v * v - 1) ** 3 - u * u * v ** 3 <= 0
-    return (230, 50, 70, 255) if inside else (0, 0, 0, 0)
-
-
-def _platform(x: int, y: int) -> tuple[int, int, int, int]:
-    if y in (0, PLATFORM_SIZE[1] - 1) or x in (0, PLATFORM_SIZE[0] - 1) or x % 12 == 0:
-        return 90, 90, 110, 255
-    return (150, 150, 175, 255) if y < 3 else (120, 120, 140, 255)
-
-
 def write_images(root: Path) -> None:
-    """Écrit les images du modèle (tuiles, personnages, objets, fonds) dans ``root``."""
+    """Écrit les images du modèle (tuiles, personnages, objets, fonds) dans ``root``
+    (dessinées par :mod:`orvyx.core.platformer_art`)."""
     root = Path(root)
     parallax.write_template_images(root)
-    parallax.write_png(root / TILESET_IMAGE, TILE * TILESET_COLUMNS, TILE, _tileset)
-    parallax.write_png(root / HERO_IMAGE, HERO_CELL[0] * 5, HERO_CELL[1] * 2, _hero)
-    parallax.write_png(root / SLIME_IMAGE, SLIME_CELL[0] * 2, SLIME_CELL[1] * 2, _slime)
-    parallax.write_png(root / COIN_IMAGE, 12, 12, _coin)
-    parallax.write_png(root / HEART_IMAGE, 12, 12, _heart)
-    parallax.write_png(root / PLATFORM_IMAGE, *PLATFORM_SIZE, _platform)
+    art.tileset(TILESET_COLUMNS).save(root / TILESET_IMAGE)
+    art.hero_sheet().save(root / HERO_IMAGE)
+    art.slime_sheet().save(root / SLIME_IMAGE)
+    art.coin().save(root / COIN_IMAGE)
+    art.heart().save(root / HEART_IMAGE)
+    art.platform(*PLATFORM_SIZE).save(root / PLATFORM_IMAGE)
 
 
 # ── Entités ──────────────────────────────────────────────────────────────────
@@ -338,6 +221,8 @@ def build_level(rows, *, exit_target: str = "", exit_actions=None,
             above = rows[r - 1][c] if r > 0 else " "
             if ch == "#":
                 ground.set(c, r, (GRASS if above != "#" else DIRT) + 1)
+                if r == len(rows) - 1:                       # la terre descend sous l'écran
+                    ground.set(c, r + 1, DIRT + 1)
             elif ch == "B":
                 ground.set(c, r, BRICK + 1)
             elif ch == "=":

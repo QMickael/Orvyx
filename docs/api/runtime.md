@@ -33,6 +33,8 @@
 ::: orvyx.runtime.managers.sound
 ::: orvyx.runtime.managers.particles
 ::: orvyx.runtime.managers.weather
+::: orvyx.runtime.managers.lighting
+::: orvyx.runtime.post
 ::: orvyx.runtime.managers.scripts
 ::: orvyx.runtime.script
 ::: orvyx.runtime.roles

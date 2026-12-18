@@ -26,6 +26,7 @@ Relancer après une modification :
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -33,10 +34,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from orvyx.core import parallax  # noqa: E402
+from orvyx.core import pixel_people as people  # noqa: E402
+from orvyx.core import pixelart as px  # noqa: E402
 from orvyx.core import project as core_project  # noqa: E402
+from orvyx.core import topdown_art as art  # noqa: E402
 from orvyx.core import topdown_template as td  # noqa: E402
-from orvyx.core.scene import EntityData  # noqa: E402
+from orvyx.core.scene import EntityData, SceneDocument  # noqa: E402
+
+import vitrine  # noqa: E402
 
 TARGET = ROOT / "orvyx" / "examples" / "dungeon"
 WIDTH, HEIGHT = 960, 540
@@ -115,6 +120,15 @@ def _plan() -> list[str]:
     put(17, 22, "s")
     put(5, 31, "s")
     put(19, 33, "h")
+    # Des torches au mur nord de chaque salle, régulièrement espacées.
+    for name, (c, r, w, h) in ROOMS.items():
+        if name == "Escalier":
+            continue
+        count = max(2, w // 7)
+        for k in range(count):
+            col = c + round((k + 0.5) * w / count)
+            if grid[r][col] == "." and grid[r - 1][col] == "#":
+                grid[r][col] = "T"
     # Le gardien.
     put(38, 9, "W")
     put(27, 15, "h")
@@ -124,9 +138,6 @@ def _plan() -> list[str]:
 
 # ── Ennemis ──────────────────────────────────────────────────────────────────
 
-SKELETON_COLORS = {"skin": (230, 226, 210, 255), "hair": (200, 196, 180, 255),
-                   "tunic": (110, 100, 120, 255), "belt": (70, 60, 70, 255),
-                   "legs": (200, 196, 180, 255), "blade": (170, 170, 180, 255)}
 
 
 def make_skeleton(x: float, y: float, name: str) -> EntityData:
@@ -190,7 +201,14 @@ LEGEND = {
     "K": (lambda x, y, n: td.make_chest(x, y, td.BIG_KEY, n), "Coffre de la grande clé"),
     "B": (lambda x, y, n: td.make_door(x, y, td.BIG_KEY, n, td.BOSS_DOOR_IMAGE), "Porte du gardien"),
     "X": (lambda x, y, n: td.make_gate(x, y, "gardien", n), "Grille de l'escalier"),
+    "T": (lambda x, y, n: td.make_torch(x, y - 5, n), "Torche"),
 }
+
+#: Le donjon dans le noir : les torches et la lanterne du héros éclairent.
+DARKNESS = {"ambient": "#5c5878", "glow": 0.55, "vignette": 0.6, "saturation": 1.1,
+            "contrast": 1.08, "brightness": 1.05, "tint": "#fff0e4"}
+#: La lanterne du héros : un halo qui le suit.
+LANTERN = {"color": "#ffd8a0", "radius": 72.0, "intensity": 0.75, "flicker": 0.15}
 
 
 # ── Menus et textes ──────────────────────────────────────────────────────────
@@ -236,6 +254,71 @@ TEXTS = {
 }
 
 
+def title_background() -> px.Canvas:
+    """Fond du menu titre : un mur de moellons, une grande arche ouverte sur
+    l'escalier qui s'enfonce dans le noir, deux torches et leurs halos."""
+    w, h = vitrine.TITLE_SIZE
+    c = px.Canvas(w, h)
+    stone = px.ramp("#4a4c6a", 6)
+    for y in range(h):
+        for x in range(w):
+            row = y // 14
+            shift = 12 if row % 2 else 0
+            joint = y % 14 == 13 or (x + shift) % 24 == 23
+            level = 0.42 + (px.fbm(x / 9, y / 7, 3, seed=2) - 0.5) * 0.35
+            level += (px.hash01((x + shift) // 24, row, 9) - 0.5) * 0.2
+            if y % 14 == 0 or (x + shift) % 24 == 0:
+                level += 0.12
+            c.ramp_pixel(x, y, stone, 0.05 if joint else level)
+    # l'arche : un trou noir, l'escalier qui descend, une lueur tout au fond
+    cx, top, bottom, half = w / 2, 92, h, 92
+    for y in range(top - half, bottom):
+        for x in range(int(cx - half - 12), int(cx + half + 12)):
+            dy = max(0.0, top - y)
+            inner = (x - cx) ** 2 + dy * dy
+            if inner <= half * half:
+                depth = (y - top + half) / (bottom - top + half)
+                glow = max(0.0, 1 - math.hypot(x - cx, y - 150) / 70)
+                col = px.mix((6, 5, 12), (120, 60, 30), glow ** 1.6 * 0.8)
+                if y > 150 and (y - 150) % 10 < 2:
+                    col = px.mix(col, (60, 50, 60), 0.5 * (1 - depth))      # nez des marches
+                c.set(x, y, col)
+            elif inner <= (half + 12) ** 2:                                # voussoirs
+                angle = math.atan2(dy, x - cx)
+                joint = int(angle / math.pi * 13) != int((angle + 0.02) / math.pi * 13)
+                level = 0.75 - (x - cx + half) / (2 * half) * 0.4
+                c.ramp_pixel(x, y, px.ramp("#7a7c98", 6), 0.1 if joint else level)
+    # les marches vues de face, de plus en plus étroites
+    for k in range(8):
+        y0 = h - 14 - k * 11
+        inset = k * 8
+        for y in range(y0, y0 + 11):
+            for x in range(int(cx - half + 14 + inset), int(cx + half - 14 - inset)):
+                level = 0.55 - k * 0.07 - (0.25 if y >= y0 + 8 else 0)
+                c.set(x, y, px.shade(px.ramp("#6a6478", 5)[2], max(0.1, level * 1.4)))
+    # deux torches, et leur lumière sur la pierre
+    for tx in (cx - half - 52, cx + half + 40):
+        ty = 108
+        for y in range(ty - 70, ty + 70):
+            for x in range(int(tx - 70), int(tx + 70)):
+                d = math.hypot(x - tx - 8, y - ty) / 70
+                if 0 <= x < w and 0 <= y < h and d < 1:
+                    r, g, b, _ = c.get(x, y)
+                    k = (1 - d) ** 2 * 0.9
+                    c.set(x, y, (min(255, round(r + 255 * k * 0.55)), min(255, round(g + 150 * k * 0.5)),
+                                 min(255, round(b + 60 * k * 0.3))))
+        flame = art.torch(0)
+        c.paste(flame.image.resize((32, 32), 0), int(tx) - 8, ty - 24)
+    # un squelette qui guette, une gelée au pied de l'arche
+    skel = people.small_frame(people.SKELETON, "right", 0)
+    c.paste(skel.image.resize((32, 32), 0), int(cx - half - 70), h - 44)
+    slime = art.slime_sheet("#9a52c8", size=32, crown=True)
+    part = px.Canvas(32, 32)
+    part.image.paste(slime.image.crop((0, 0, 32, 32)))
+    c.paste(part, int(cx + half + 30), h - 40)
+    return c
+
+
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -252,16 +335,24 @@ def build(target: Path = TARGET) -> Path:
     (root / core_project.MAIN_SCENE).unlink()
     (root / "maps" / "main.tmj").unlink()
     td.write_items(root, {td.KEY: "item.cle", td.BIG_KEY: "item.grande_cle"})
-    parallax.write_png(root / SKELETON, td.PERSON_CELL * 4, td.PERSON_CELL * 4,
-                       td.person_painter(SKELETON_COLORS))
-    parallax.write_png(root / GUARDIAN, 64, 32,
-                       td.slime_painter((150, 80, 190, 255), size=32, crown=True))
+    people.small_sheet(people.SKELETON).save(root / SKELETON)
+    art.slime_sheet("#9a52c8", size=32, crown=True).save(root / GUARDIAN)
     gc, gr, gw, gh = ROOMS["Gardien"]
     td.write_level(
         root, "donjon", _plan(), WIDTH, HEIGHT, legend=LEGEND,
         exit_actions=[{"action": "open_menu", "menu": "victory"}],
         zones=[("Salle du gardien", gc, gr + 2, gw, gh - 2,
                 {"action": json.dumps({"action": "set", "var": "combat", "value": True})})])
+    scene_path = root / "scenes" / "donjon.scene"
+    doc = SceneDocument.load(scene_path)
+    hero = next(e for e in doc.entities if "player" in e.tags)
+    hero.add_component("Light").props.update(LANTERN)
+    doc.save(scene_path)
+    vitrine.add_ambience(scene_path, DARKNESS)
+    vitrine.write_title(root, title_background(),
+                        px.logo("LE DONJON", "#f0a850", scale=6, outline=(26, 16, 24), shadow=3),
+                        background="#0e0c16", color="#efe6dc", selected="#ffb85a",
+                        flow_y="42%")
     data["scenes"] = ["scenes/donjon.scene"]
     data["engine"]["title_screen"] = True
     data["version"] = "1.0"

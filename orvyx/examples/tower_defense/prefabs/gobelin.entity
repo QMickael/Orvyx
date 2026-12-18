@@ -1,7 +1,7 @@
 {
   "format": 1,
   "entity": {
-    "uid": "857cdb35ac774b9c9300d23e676c8c93",
+    "uid": "fb43419fffce4da186b0ee84164669d9",
     "name": "Goblin",
     "visible": true,
     "locked": false,
@@ -55,7 +55,8 @@
               "value": 3
             }
           ],
-          "remove": true
+          "remove": true,
+          "points": 0
         }
       },
       {

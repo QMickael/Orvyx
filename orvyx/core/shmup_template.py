@@ -4,8 +4,8 @@ Un shoot'em up à défilement horizontal : la caméra avance seule (défilement
 automatique), le vaisseau du joueur reste dans l'écran et tire à la touche
 d'attaque, les ennemis attendent que la vue les atteigne.
 
-Pur Python (ni Qt ni pyglet) : les images sont dessinées pixel par pixel
-(:func:`~orvyx.core.parallax.write_png`), les niveaux sont des cartes de
+Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
+(:mod:`orvyx.core.shmup_art`), les niveaux sont des cartes de
 TileMapEd construites à partir d'un plan en caractères (une case de 16 px) :
 
 =====  =====================================================================
@@ -34,7 +34,8 @@ import json
 import math
 from pathlib import Path
 
-from orvyx.core import parallax
+from orvyx.core import platformer_art
+from orvyx.core import shmup_art as art
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 
@@ -64,8 +65,8 @@ FAR_STARS = "assets/backgrounds/etoiles_loin.png"
 NEAR_STARS = "assets/backgrounds/etoiles_pres.png"
 
 #: Tuiles du tileset (indice local ; GID = indice + 1).
-ROCK_EDGE, ROCK = range(2)
-TILESET_COLUMNS = 2
+ROCK_EDGE, ROCK, ROCK_UNDER = range(3)
+TILESET_COLUMNS = 3
 
 #: Tailles des images (pixels) et des colliders.
 SHIP_SIZE = (24, 14)
@@ -100,130 +101,21 @@ STARTER_LEVEL = (
 
 # ── Images ───────────────────────────────────────────────────────────────────
 
-_CLEAR = (0, 0, 0, 0)
-
-
-def _rock(tile: int, x: int, y: int) -> tuple[int, int, int, int]:
-    n = (x * 37 + y * 91 + (x * y) % 5) % 6
-    if tile == ROCK_EDGE and y < 3:
-        return (150, 120, 190, 255) if y == 0 else (110, 85, 150, 255)
-    base = 70 + n * 4
-    return base, round(base * 0.8), round(base * 1.15), 255
-
-
-def _tileset(x: int, y: int) -> tuple[int, int, int, int]:
-    return _rock(x // TILE, x % TILE, y)
-
-
-def _ship(x: int, y: int) -> tuple[int, int, int, int]:
-    """Vaisseau du joueur, tourné vers la droite."""
-    cy = 6.5
-    if x < 4 and abs(y - cy) < 2:                                  # flamme
-        return (255, 200, 60, 255) if x >= 2 else (255, 120, 40, 255)
-    half = 6.5 * (1 - (x - 4) / 20) if x >= 4 else 0
-    if abs(y - cy) > half:
-        if 6 <= x <= 12 and (y in (0, 1, 12, 13)):               # ailerons
-            return 90, 110, 200, 255
-        return _CLEAR
-    if 13 <= x <= 17 and 4 <= y <= 8:
-        return 120, 230, 255, 255                                  # cockpit
-    return (220, 230, 245, 255) if y < cy else (160, 175, 210, 255)
-
-
-def _laser(x: int, y: int) -> tuple[int, int, int, int]:
-    if y == 1:
-        return 255, 255, 230, 255
-    return 120, 255, 200, 255 if x > 1 else 160
-
-
-def _drone(x: int, y: int) -> tuple[int, int, int, int]:
-    """Soucoupe rouge."""
-    d = ((x - 7.5) / 7.5) ** 2 + ((y - 8) / 4) ** 2
-    if d <= 1:
-        return (220, 60, 70, 255) if y >= 8 else (250, 110, 110, 255)
-    if math.hypot(x - 7.5, y - 5) < 3.5:
-        return 255, 230, 120, 255
-    return _CLEAR
-
-
-def _fighter(x: int, y: int) -> tuple[int, int, int, int]:
-    """Flèche verte tournée vers la gauche."""
-    half = 6 * x / 15
-    if abs(y - 5.5) > half:
-        return _CLEAR
-    if x > 11 and abs(y - 5.5) < 1.5:
-        return 255, 180, 60, 255
-    return (90, 210, 110, 255) if y < 6 else (50, 150, 80, 255)
-
-
-def _turret(x: int, y: int) -> tuple[int, int, int, int]:
-    """Dôme gris posé sur le sol, son canon au-dessus."""
-    if 6 <= x <= 9 and y < 6:
-        return 170, 170, 190, 255
-    if y >= 6 and ((x - 7.5) / 7.5) ** 2 + ((y - 15) / 9) ** 2 <= 1:
-        return (140, 140, 160, 255) if y > 10 else (190, 190, 210, 255)
-    return _CLEAR
-
-
-def _boss(x: int, y: int) -> tuple[int, int, int, int]:
-    """Grand vaisseau violet tourné vers la gauche, son cœur au milieu."""
-    w, h = BOSS_SIZE
-    d = math.hypot(x - w / 2 + 0.5, y - h / 2 + 0.5)
-    if d < 6:
-        return (255, 240, 120, 255) if d < 3 else (255, 140, 60, 255)
-    hull = abs(y - h / 2 + 0.5) <= (h / 2) * (0.4 + 0.6 * (w - 1 - x) / w)
-    if hull and x < w - 3:
-        return (120, 60, 170, 255) if (x // 6 + y // 6) % 2 else (150, 80, 200, 255)
-    return _CLEAR
-
-
-def _power(x: int, y: int) -> tuple[int, int, int, int]:
-    d = math.hypot(x - 5.5, y - 5.5)
-    if d > 5.6:
-        return _CLEAR
-    if 3 <= x <= 8 and 3 <= y <= 8 and (x == 3 or y in (3, 6) and x < 8 or x == 8 and y < 6):
-        return 255, 255, 255, 255                                  # « P »
-    return (60, 140, 255, 255) if d > 4 else (100, 180, 255, 255)
-
-
-def _heart(x: int, y: int) -> tuple[int, int, int, int]:
-    u, v = (x - 5.5) / 5.5, (5.0 - y) / 5.5
-    return (230, 50, 70, 255) if (u * u + v * v - 1) ** 3 - u * u * v ** 3 <= 0 else _CLEAR
-
-
-def _stars(far: bool):
-    """Champ d'étoiles 320 × 180 qui se raccorde à droite et à gauche."""
-    w, h = STARS_SIZE
-
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        seed = (x * 7919 + y * 104729 + (11 if far else 3)) % 9973
-        if far:
-            if seed < 18:
-                return 140, 150, 190, 255
-            t = y / (h - 1)
-            return round(8 + 10 * t), round(8 + 6 * t), round(26 + 20 * t), 255
-        if seed < 6:
-            return 255, 255, 255, 255
-        if seed < 10:
-            return 255, 230, 170, 255
-        return _CLEAR
-    return pixel
-
-
 def write_images(root: Path) -> None:
-    """Écrit les images du modèle (roche, vaisseaux, tirs, objets, étoiles) dans ``root``."""
+    """Écrit les images du modèle (roche, vaisseaux, tirs, objets, étoiles) dans ``root``
+    (dessinées par :mod:`orvyx.core.shmup_art`)."""
     root = Path(root)
-    parallax.write_png(root / TILESET_IMAGE, TILE * TILESET_COLUMNS, TILE, _tileset)
-    parallax.write_png(root / SHIP_IMAGE, *SHIP_SIZE, _ship)
-    parallax.write_png(root / LASER_IMAGE, 8, 3, _laser)
-    parallax.write_png(root / DRONE_IMAGE, *DRONE_SIZE, _drone)
-    parallax.write_png(root / FIGHTER_IMAGE, *FIGHTER_SIZE, _fighter)
-    parallax.write_png(root / TURRET_IMAGE, *TURRET_SIZE, _turret)
-    parallax.write_png(root / BOSS_IMAGE, *BOSS_SIZE, _boss)
-    parallax.write_png(root / POWER_IMAGE, 12, 12, _power)
-    parallax.write_png(root / HEART_IMAGE, 12, 12, _heart)
-    parallax.write_png(root / FAR_STARS, *STARS_SIZE, _stars(True))
-    parallax.write_png(root / NEAR_STARS, *STARS_SIZE, _stars(False))
+    art.tileset(TILESET_COLUMNS).save(root / TILESET_IMAGE)
+    art.ship(*SHIP_SIZE).save(root / SHIP_IMAGE)
+    art.laser().save(root / LASER_IMAGE)
+    art.drone(*DRONE_SIZE).save(root / DRONE_IMAGE)
+    art.fighter(*FIGHTER_SIZE).save(root / FIGHTER_IMAGE)
+    art.turret(*TURRET_SIZE).save(root / TURRET_IMAGE)
+    art.boss(*BOSS_SIZE).save(root / BOSS_IMAGE)
+    art.power().save(root / POWER_IMAGE)
+    platformer_art.heart().save(root / HEART_IMAGE)
+    art.far_space(*STARS_SIZE).save(root / FAR_STARS)
+    art.near_stars(*STARS_SIZE).save(root / NEAR_STARS)
 
 
 # ── Entités ──────────────────────────────────────────────────────────────────
@@ -399,7 +291,9 @@ def build_level(rows, *, boss_actions: list | None = None, end_target: str = "",
             x, y = (c + 0.5) * TILE, (r + 0.5) * TILE
             if ch == "#":
                 above = rows[r - 1][c] if r > 0 else " "
-                ground.set(c, r, (ROCK_EDGE if above != "#" else ROCK) + 1)
+                below = rows[r + 1][c] if r + 1 < len(rows) else "#"
+                tile = ROCK_EDGE if above != "#" else ROCK_UNDER if below != "#" else ROCK
+                ground.set(c, r, tile + 1)
             elif ch == "P":
                 player = make_player(x, y)
             elif ch == "d":

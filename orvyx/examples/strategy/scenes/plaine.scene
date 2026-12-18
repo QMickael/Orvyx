@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "ffd5403b84874400b5676c9b4f8ecb44",
+      "uid": "f88bb75b4bca4817b530d43f60352143",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -33,7 +33,7 @@
       "children": []
     },
     {
-      "uid": "6f91386004de48aeab5e05b99ccfdd2f",
+      "uid": "fe74a2092d754cf4937e5af679bb4721",
       "name": "Tree 1",
       "visible": true,
       "locked": false,
@@ -71,7 +71,7 @@
       "children": []
     },
     {
-      "uid": "0fc074ce4d47404593b0bed2ebc6486f",
+      "uid": "53d69e29085a45b5bc70f9abf40a8d2d",
       "name": "Tree 2",
       "visible": true,
       "locked": false,
@@ -109,7 +109,7 @@
       "children": []
     },
     {
-      "uid": "e2bcf0f1353446869b8bb8c328aecdc0",
+      "uid": "3e5dc91a2a844f3b8c2137e8a79ba9cb",
       "name": "Tree 3",
       "visible": true,
       "locked": false,
@@ -147,7 +147,7 @@
       "children": []
     },
     {
-      "uid": "4a165c9e37974bf69f4b19e1d606f98b",
+      "uid": "3a220b5b838345a9b5737f547cc74a93",
       "name": "Tree 4",
       "visible": true,
       "locked": false,
@@ -185,7 +185,7 @@
       "children": []
     },
     {
-      "uid": "ce0439ed08a9435590392a82384afe73",
+      "uid": "367e49c40c044518b02f0f2844a36025",
       "name": "Tree 5",
       "visible": true,
       "locked": false,
@@ -223,7 +223,7 @@
       "children": []
     },
     {
-      "uid": "5f359e4af98b4a648b413e05990926fa",
+      "uid": "b6c02ef5a090464d86ffb81013eb28a4",
       "name": "Tree 6",
       "visible": true,
       "locked": false,
@@ -261,7 +261,7 @@
       "children": []
     },
     {
-      "uid": "cf43fcff85934c83a66c5f1dd1eaeea1",
+      "uid": "e0bffc8ced514737a47ef3ac3c49209d",
       "name": "Tree 7",
       "visible": true,
       "locked": false,
@@ -299,7 +299,7 @@
       "children": []
     },
     {
-      "uid": "1af47ff3ba8a48db82631d786c7c0d19",
+      "uid": "03e0888cde554354b611dcf1a05bdb36",
       "name": "Tree 8",
       "visible": true,
       "locked": false,
@@ -337,7 +337,7 @@
       "children": []
     },
     {
-      "uid": "5bea374d898b46eb9f823f55a46e63a1",
+      "uid": "985d838f89164714bef4711691971001",
       "name": "Tree 9",
       "visible": true,
       "locked": false,
@@ -375,7 +375,7 @@
       "children": []
     },
     {
-      "uid": "f2aee0f7254c462c9d9b33634055354d",
+      "uid": "816bb9ed6ea6444bb5914c6cfd430d56",
       "name": "Tree 10",
       "visible": true,
       "locked": false,
@@ -413,7 +413,7 @@
       "children": []
     },
     {
-      "uid": "2833e080791c45e99d5a80ae0c467405",
+      "uid": "ade7afbb58c4482b99776338a49a478d",
       "name": "Tree 11",
       "visible": true,
       "locked": false,
@@ -451,7 +451,7 @@
       "children": []
     },
     {
-      "uid": "ea0542b5c2d142588340291ffbe23922",
+      "uid": "1be4feac3b7c4a2a8cd8dbbf2e58be65",
       "name": "Tree 12",
       "visible": true,
       "locked": false,
@@ -489,7 +489,7 @@
       "children": []
     },
     {
-      "uid": "38dd10f0871d4fb3acbad4fa21a4a3fa",
+      "uid": "8f0621d009264f82b9d51015f433710c",
       "name": "Tree 13",
       "visible": true,
       "locked": false,
@@ -527,7 +527,7 @@
       "children": []
     },
     {
-      "uid": "cc1ecc3cb67a48c4a383a7e33dd26a76",
+      "uid": "52e248de062141ce9287d38d51165555",
       "name": "Tree 14",
       "visible": true,
       "locked": false,
@@ -565,7 +565,7 @@
       "children": []
     },
     {
-      "uid": "724f0db3f6ef42d28e08bceebd94ed1f",
+      "uid": "9f81229454824885ae35cc650f464d8b",
       "name": "Tree 15",
       "visible": true,
       "locked": false,
@@ -603,7 +603,7 @@
       "children": []
     },
     {
-      "uid": "51e395ac6df24074a416378fd7db112e",
+      "uid": "ef2212f0874a4e3abdc6881f0efc5117",
       "name": "Tree 16",
       "visible": true,
       "locked": false,
@@ -641,7 +641,7 @@
       "children": []
     },
     {
-      "uid": "df3b7b4474824a218ccd363f1876fa4f",
+      "uid": "c338d47eb40c403891a42b0a51cde208",
       "name": "Tree 17",
       "visible": true,
       "locked": false,
@@ -679,7 +679,7 @@
       "children": []
     },
     {
-      "uid": "566556ec7be54c55a626a163acd1a249",
+      "uid": "878821bd557d4b69aac9ec7f50753ed7",
       "name": "Tree 18",
       "visible": true,
       "locked": false,
@@ -717,7 +717,7 @@
       "children": []
     },
     {
-      "uid": "a73a2e1ddd7c4eb98cb2ae42a290d65c",
+      "uid": "ae77a852c39042d38578bb84c75a6c32",
       "name": "Tree 19",
       "visible": true,
       "locked": false,
@@ -755,7 +755,7 @@
       "children": []
     },
     {
-      "uid": "ce0860df751741448fc61cb9c73c5ca3",
+      "uid": "3505832f68da4cbc80d0c1d0fff82530",
       "name": "Tree 20",
       "visible": true,
       "locked": false,
@@ -793,7 +793,7 @@
       "children": []
     },
     {
-      "uid": "6feb5826598548fc9fb0fc0c0492b1bf",
+      "uid": "c506d9af8a424067a76e0e1f3472a4d0",
       "name": "Tree 21",
       "visible": true,
       "locked": false,
@@ -831,7 +831,7 @@
       "children": []
     },
     {
-      "uid": "d8bec87900cc45e49dc3265a15a2701d",
+      "uid": "d981f7c4210d4997adc1fd86c3672d4a",
       "name": "Tree 22",
       "visible": true,
       "locked": false,
@@ -869,7 +869,7 @@
       "children": []
     },
     {
-      "uid": "9677f3eb7475490ba1a266636c595084",
+      "uid": "d80e7ea30d734c0fa230f3c24c31f6f8",
       "name": "Tree 23",
       "visible": true,
       "locked": false,
@@ -907,7 +907,7 @@
       "children": []
     },
     {
-      "uid": "ccbf319fa16b4b00a290fa815881b1e1",
+      "uid": "89bcd9e2433a4de583c0c108d45700df",
       "name": "Tree 24",
       "visible": true,
       "locked": false,
@@ -945,7 +945,7 @@
       "children": []
     },
     {
-      "uid": "e7f1defbfe5e4842bccbf8066aebbf4f",
+      "uid": "2b571ef243be4f0cbd2b54e2c754a17e",
       "name": "Tree 25",
       "visible": true,
       "locked": false,
@@ -983,7 +983,7 @@
       "children": []
     },
     {
-      "uid": "f62817aa9748494795ee8d513b47ba0c",
+      "uid": "1a4db6c716144924a616dab1c4e797a3",
       "name": "Tree 26",
       "visible": true,
       "locked": false,
@@ -1021,7 +1021,7 @@
       "children": []
     },
     {
-      "uid": "eee167f5ac644fa79df20990e2ef9ee7",
+      "uid": "c75fce118ef44724bee9a416356a5565",
       "name": "Tree 27",
       "visible": true,
       "locked": false,
@@ -1059,7 +1059,7 @@
       "children": []
     },
     {
-      "uid": "904af4cc2a264fcd896c91fb764bb48a",
+      "uid": "875a189809c84c5c8c9190a4a8e17ca5",
       "name": "Tree 28",
       "visible": true,
       "locked": false,
@@ -1097,7 +1097,7 @@
       "children": []
     },
     {
-      "uid": "50c23406705d465082da2dbea7c99827",
+      "uid": "16f3fba45c5a42b5be8d4db31b6228b8",
       "name": "Tree 29",
       "visible": true,
       "locked": false,
@@ -1135,7 +1135,7 @@
       "children": []
     },
     {
-      "uid": "9f286f58eb094ab0876cb8935b49a58e",
+      "uid": "37309b8b05564795b61c32c88142c58e",
       "name": "Tree 30",
       "visible": true,
       "locked": false,
@@ -1173,7 +1173,7 @@
       "children": []
     },
     {
-      "uid": "fd2fb26882bd4b90a106b208d8e1c286",
+      "uid": "1e93d76a85674c74967d4570f81c43f0",
       "name": "Tree 31",
       "visible": true,
       "locked": false,
@@ -1211,7 +1211,7 @@
       "children": []
     },
     {
-      "uid": "2c20a6c4048343d088e67be9a92a214b",
+      "uid": "04e408af77ac40c5ba0105f8617ff603",
       "name": "Tree 32",
       "visible": true,
       "locked": false,
@@ -1249,7 +1249,7 @@
       "children": []
     },
     {
-      "uid": "8ec9b4913d82435e90acd9928e808602",
+      "uid": "418bd6f4fa654f1880a1d4ff6bcb76f1",
       "name": "Tree 33",
       "visible": true,
       "locked": false,
@@ -1287,7 +1287,7 @@
       "children": []
     },
     {
-      "uid": "4ed2e6b7896f4672a5bd3bb0ae397d17",
+      "uid": "3bafd8f6a89d47558b46875ff43e9c02",
       "name": "Tree 34",
       "visible": true,
       "locked": false,
@@ -1325,7 +1325,7 @@
       "children": []
     },
     {
-      "uid": "470317c784184c498d10e2bcf916707f",
+      "uid": "aced930f725f406eb575109bb0549a5a",
       "name": "Tree 35",
       "visible": true,
       "locked": false,
@@ -1363,7 +1363,7 @@
       "children": []
     },
     {
-      "uid": "73b09e6a06e644aaa88f381516b25592",
+      "uid": "b673df1b0779466eb79f41b01bc995a5",
       "name": "Tree 36",
       "visible": true,
       "locked": false,
@@ -1401,7 +1401,7 @@
       "children": []
     },
     {
-      "uid": "dffbdafad6de4ac2a2401d08d40ba3bc",
+      "uid": "a7f425226994487b927f56d966426ddc",
       "name": "Tree 37",
       "visible": true,
       "locked": false,
@@ -1439,7 +1439,7 @@
       "children": []
     },
     {
-      "uid": "96c4d4236559411681986eca23c633f9",
+      "uid": "8b4d9301c22b43ee851aad3fa405008e",
       "name": "Gold 1",
       "visible": true,
       "locked": false,
@@ -1477,7 +1477,7 @@
       "children": []
     },
     {
-      "uid": "390c49d983f1443e95bf22999681b50f",
+      "uid": "d181f34e481548c8b74b9566193a4b80",
       "name": "Tree 38",
       "visible": true,
       "locked": false,
@@ -1515,7 +1515,7 @@
       "children": []
     },
     {
-      "uid": "3c03c81f6deb4ef5a36e4e38e93d572f",
+      "uid": "efd6ee73c77e4e3ab59b987fc3aa03a9",
       "name": "Tree 39",
       "visible": true,
       "locked": false,
@@ -1553,7 +1553,7 @@
       "children": []
     },
     {
-      "uid": "134162d5a3a04d2ebcc4af7d3fca3a51",
+      "uid": "33a97b37c3b740b6b94bf00a42f0c2ca",
       "name": "Gold 2",
       "visible": true,
       "locked": false,
@@ -1591,7 +1591,7 @@
       "children": []
     },
     {
-      "uid": "2450abca87ce4c2da5878620cf92cb98",
+      "uid": "28678d4c0a154313891aaa2b855479b1",
       "name": "Gold 3",
       "visible": true,
       "locked": false,
@@ -1629,7 +1629,7 @@
       "children": []
     },
     {
-      "uid": "6e3aebe874b64581837a08f6985b76cb",
+      "uid": "04ab334fa5af46329bc55f65187d0c08",
       "name": "Tree 40",
       "visible": true,
       "locked": false,
@@ -1667,7 +1667,7 @@
       "children": []
     },
     {
-      "uid": "a777c357287041eda36d3bc6668e1d72",
+      "uid": "c68e14742e00421d9df93aacad67bb3a",
       "name": "Tree 41",
       "visible": true,
       "locked": false,
@@ -1705,7 +1705,7 @@
       "children": []
     },
     {
-      "uid": "bb11310ed8764df182bf39b1f5f5d2a1",
+      "uid": "c42eb24db7c242cb8abf115775a3fcfc",
       "name": "Tree 42",
       "visible": true,
       "locked": false,
@@ -1743,7 +1743,7 @@
       "children": []
     },
     {
-      "uid": "8c418e2872a24148aa9784df1762f99c",
+      "uid": "d1129b523aef4397bb67b09780051a3d",
       "name": "Tree 43",
       "visible": true,
       "locked": false,
@@ -1781,7 +1781,7 @@
       "children": []
     },
     {
-      "uid": "91f59f29a7eb4f4097313fd681bf007b",
+      "uid": "600a8e795a9b471ebbf72d4122ec0f8e",
       "name": "Tree 44",
       "visible": true,
       "locked": false,
@@ -1819,7 +1819,7 @@
       "children": []
     },
     {
-      "uid": "49cfb3732a134d9bb9a33bc6c8d15d29",
+      "uid": "4ac5cc3f8eba48cbb4c4754e5ccd0da6",
       "name": "Tree 45",
       "visible": true,
       "locked": false,
@@ -1857,7 +1857,7 @@
       "children": []
     },
     {
-      "uid": "17e0be71ad6a45958ae1d614221f7192",
+      "uid": "f8f59f28051f404ea2f9b6cb1826ae59",
       "name": "Tree 46",
       "visible": true,
       "locked": false,
@@ -1895,7 +1895,7 @@
       "children": []
     },
     {
-      "uid": "f7b7a730a50a4f20b7ed16ef1dba2c59",
+      "uid": "dfb3c46be1f34cb4a30611e3a1f8a5ed",
       "name": "Tree 47",
       "visible": true,
       "locked": false,
@@ -1933,7 +1933,7 @@
       "children": []
     },
     {
-      "uid": "ee1228556dbe47c5a52953ef4dc11f9f",
+      "uid": "e2d7ace8e634458eaeb20e12d7d85d16",
       "name": "Tree 48",
       "visible": true,
       "locked": false,
@@ -1971,7 +1971,7 @@
       "children": []
     },
     {
-      "uid": "bdbdb6782ac64677b69702a01292b9f2",
+      "uid": "a735ee1e509446d0b5d98598655017fa",
       "name": "Tree 49",
       "visible": true,
       "locked": false,
@@ -2009,7 +2009,7 @@
       "children": []
     },
     {
-      "uid": "5958491509f84e1db96e9609594dcc4c",
+      "uid": "d88ab071cfc443fd91ee8add7213c4f4",
       "name": "Tree 50",
       "visible": true,
       "locked": false,
@@ -2047,7 +2047,7 @@
       "children": []
     },
     {
-      "uid": "e424d77ba2f64204bebea3d74e908b98",
+      "uid": "f9ce6d1e53be4d98b1879111ec075fc7",
       "name": "Tree 51",
       "visible": true,
       "locked": false,
@@ -2085,7 +2085,7 @@
       "children": []
     },
     {
-      "uid": "110461b7cc9f4eabb9cf828af6b14cc8",
+      "uid": "1fd1fb41218b4e6f9f578e3e300105c5",
       "name": "Tree 52",
       "visible": true,
       "locked": false,
@@ -2123,7 +2123,7 @@
       "children": []
     },
     {
-      "uid": "23df3a1e64d641bcb68796789b7d1fe4",
+      "uid": "028d2d1b1b194d439c583531ff703617",
       "name": "Tree 53",
       "visible": true,
       "locked": false,
@@ -2161,7 +2161,7 @@
       "children": []
     },
     {
-      "uid": "6657e9ade9c54afaa69f3236ea3b9b45",
+      "uid": "8ff78b7c8bf24a4eb0e35d1f2f4d2adc",
       "name": "Tree 54",
       "visible": true,
       "locked": false,
@@ -2199,7 +2199,7 @@
       "children": []
     },
     {
-      "uid": "f6ba103f3fb945ababe022d1072e6ac5",
+      "uid": "a0485a1dd5ee44638adf1d71dff5b8c8",
       "name": "Stone 1",
       "visible": true,
       "locked": false,
@@ -2237,7 +2237,7 @@
       "children": []
     },
     {
-      "uid": "2e1e2b5a003e40409433f895964043b4",
+      "uid": "bc9d0aac42cd4ef6adf52efd2b716a6d",
       "name": "Tree 55",
       "visible": true,
       "locked": false,
@@ -2275,7 +2275,7 @@
       "children": []
     },
     {
-      "uid": "4350a6015f664dcbabbb9fc7e1be601f",
+      "uid": "f8945bb11cf04f33af012b588c331ff0",
       "name": "Tree 56",
       "visible": true,
       "locked": false,
@@ -2313,7 +2313,7 @@
       "children": []
     },
     {
-      "uid": "7a38ef209478402facbeafddd9db1b58",
+      "uid": "21548c5fed4044eda3f489742174b513",
       "name": "Tree 57",
       "visible": true,
       "locked": false,
@@ -2351,7 +2351,7 @@
       "children": []
     },
     {
-      "uid": "961e299eb66f45c6b5bdf5d9307c9c8d",
+      "uid": "86b58caf46924640bcad4571a8e2b55f",
       "name": "Stone 2",
       "visible": true,
       "locked": false,
@@ -2389,7 +2389,7 @@
       "children": []
     },
     {
-      "uid": "845eca821a324bc5ba37c2750baa44c6",
+      "uid": "dca716cc0b364e1292da503354bc2305",
       "name": "Tree 58",
       "visible": true,
       "locked": false,
@@ -2427,7 +2427,7 @@
       "children": []
     },
     {
-      "uid": "235d2ace995240c6a57dc2ed77cae739",
+      "uid": "22026464ea4642dab564e86bff0a27ee",
       "name": "Stone 3",
       "visible": true,
       "locked": false,
@@ -2465,7 +2465,7 @@
       "children": []
     },
     {
-      "uid": "358a83fba435401b8a1a944242d45289",
+      "uid": "184acb18af1b490e89de2b07e7dddf58",
       "name": "Tree 59",
       "visible": true,
       "locked": false,
@@ -2503,7 +2503,7 @@
       "children": []
     },
     {
-      "uid": "ea0dd8e16a514d43b2842a0050dbb1cd",
+      "uid": "c943fd3c715a4f4f8a4cefc75c8b2e73",
       "name": "Tree 60",
       "visible": true,
       "locked": false,
@@ -2541,7 +2541,7 @@
       "children": []
     },
     {
-      "uid": "6cf41c3af3f847f9b0ab8dc3cb796d82",
+      "uid": "2241ba7eb9df42219cd8c4fd6b28a873",
       "name": "Tree 61",
       "visible": true,
       "locked": false,
@@ -2579,7 +2579,7 @@
       "children": []
     },
     {
-      "uid": "4aff3a4be3464a6d8a1e0a5e01184656",
+      "uid": "9db4ece1f1264a679c48f15826b03ebb",
       "name": "Tree 62",
       "visible": true,
       "locked": false,
@@ -2617,7 +2617,7 @@
       "children": []
     },
     {
-      "uid": "c701676016ab46d399f6f6d13cc19664",
+      "uid": "c69cba7e46174757b999115c3df42207",
       "name": "Tree 63",
       "visible": true,
       "locked": false,
@@ -2655,7 +2655,7 @@
       "children": []
     },
     {
-      "uid": "c8e5a1ba1fb6488fa93521e67c536ae3",
+      "uid": "9552bb28e4ba48249bea1e65efd1bc94",
       "name": "Tree 64",
       "visible": true,
       "locked": false,
@@ -2693,7 +2693,7 @@
       "children": []
     },
     {
-      "uid": "3f648796987b44d795a85abdac99ef81",
+      "uid": "f86746c266014a3798be1519a77a0a34",
       "name": "Tree 65",
       "visible": true,
       "locked": false,
@@ -2731,7 +2731,7 @@
       "children": []
     },
     {
-      "uid": "a0ae2a3950a64c1f9984b149b7e256db",
+      "uid": "ccac85ad655345d4b77f273542dd1f5f",
       "name": "Tree 66",
       "visible": true,
       "locked": false,
@@ -2769,7 +2769,7 @@
       "children": []
     },
     {
-      "uid": "59207b2e764848a89085248fbadece60",
+      "uid": "0b7f2e5ee4ae4d83a4b01b9cf4a44f23",
       "name": "Tree 67",
       "visible": true,
       "locked": false,
@@ -2807,7 +2807,7 @@
       "children": []
     },
     {
-      "uid": "234c133108de4801bbd4ea34b1ddb180",
+      "uid": "1a5b9df9cade4be482ac8a962be123e2",
       "name": "Tree 68",
       "visible": true,
       "locked": false,
@@ -2845,7 +2845,7 @@
       "children": []
     },
     {
-      "uid": "6b7ed41226f940449fb2e549e30a4bc1",
+      "uid": "ca4c4619fa9442ffa76b1ccbaa6ae03e",
       "name": "Tree 69",
       "visible": true,
       "locked": false,
@@ -2883,7 +2883,7 @@
       "children": []
     },
     {
-      "uid": "567a28223c0b41b694b2aa32f720f233",
+      "uid": "281b7ddd87d74a5e90926cf9452c2268",
       "name": "Berry bush 1",
       "visible": true,
       "locked": false,
@@ -2921,7 +2921,7 @@
       "children": []
     },
     {
-      "uid": "e07ea2aa3b734ca9812bf61af6b5cfd7",
+      "uid": "cfb258a95e844301adf63337cf27346c",
       "name": "Tree 70",
       "visible": true,
       "locked": false,
@@ -2959,7 +2959,7 @@
       "children": []
     },
     {
-      "uid": "b387786153bc4de795029a74bdd00557",
+      "uid": "68f17c04c2ef4a91a6eeeca75a4351ea",
       "name": "Tree 71",
       "visible": true,
       "locked": false,
@@ -2997,7 +2997,7 @@
       "children": []
     },
     {
-      "uid": "2a08e8365e8e4149ab04092bb4a8c263",
+      "uid": "79b74fd1e79a496298af689423ea887c",
       "name": "Tree 72",
       "visible": true,
       "locked": false,
@@ -3035,7 +3035,7 @@
       "children": []
     },
     {
-      "uid": "8200e95526f749c5a8bc62585c866192",
+      "uid": "8f7abe32491e446cbd206161ab1479e8",
       "name": "Berry bush 2",
       "visible": true,
       "locked": false,
@@ -3073,7 +3073,7 @@
       "children": []
     },
     {
-      "uid": "17246357e1a843c184dfa65e6d8105a4",
+      "uid": "93e148712e4f4d9ca4860a2c0e969212",
       "name": "Gold 4",
       "visible": true,
       "locked": false,
@@ -3111,7 +3111,7 @@
       "children": []
     },
     {
-      "uid": "b15ad0e50e9b4211a1fe4664aa224e29",
+      "uid": "e65908079a2c472cb6f771a9e0b5430b",
       "name": "Gold 5",
       "visible": true,
       "locked": false,
@@ -3149,7 +3149,7 @@
       "children": []
     },
     {
-      "uid": "4005da5714b3463f876299bc2ec9906e",
+      "uid": "f884a2fdaa1d4729bb5f2baa0117e6ef",
       "name": "Tree 73",
       "visible": true,
       "locked": false,
@@ -3187,7 +3187,7 @@
       "children": []
     },
     {
-      "uid": "7036dc0782d94f2c8bda80ed65048988",
+      "uid": "251c0396e3ac4b1790d542fb99e82a56",
       "name": "Tree 74",
       "visible": true,
       "locked": false,
@@ -3225,7 +3225,7 @@
       "children": []
     },
     {
-      "uid": "25204219ebdb4e18a3dfd705cecd9431",
+      "uid": "5da75f19af1b43299e530e8d92c50312",
       "name": "Tree 75",
       "visible": true,
       "locked": false,
@@ -3263,7 +3263,7 @@
       "children": []
     },
     {
-      "uid": "f439d7cf8fe3427b8ff2a04833cd0c14",
+      "uid": "cb288a49244b4f47ad189a1a5ea10e2c",
       "name": "Tree 76",
       "visible": true,
       "locked": false,
@@ -3301,7 +3301,7 @@
       "children": []
     },
     {
-      "uid": "dadef34b0c464b7f8ae3b1e9b45bf83e",
+      "uid": "5de614bf55364be9bb12e4d1a94b0526",
       "name": "Stone 4",
       "visible": true,
       "locked": false,
@@ -3339,7 +3339,7 @@
       "children": []
     },
     {
-      "uid": "8ba723da62344435be2e8fd1be1669a8",
+      "uid": "0b0ad45b33b54560a7e89d4a0ffe856c",
       "name": "Tree 77",
       "visible": true,
       "locked": false,
@@ -3377,7 +3377,7 @@
       "children": []
     },
     {
-      "uid": "57a2a62a42144af381f27c1d8eb8773e",
+      "uid": "96c0bd72a89147a5af9d83a43f235453",
       "name": "Gold 6",
       "visible": true,
       "locked": false,
@@ -3415,7 +3415,7 @@
       "children": []
     },
     {
-      "uid": "23bd7d24209346e4b6e2bd71b9f1eab4",
+      "uid": "87dc594e12c441169c9c07e08f56d11c",
       "name": "Tree 78",
       "visible": true,
       "locked": false,
@@ -3453,7 +3453,7 @@
       "children": []
     },
     {
-      "uid": "518d43abfbab44a8826e180760fc65ba",
+      "uid": "b42b6ac4ec434359b9cad5bb6b58c29e",
       "name": "Tree 79",
       "visible": true,
       "locked": false,
@@ -3491,7 +3491,7 @@
       "children": []
     },
     {
-      "uid": "ff190cc9cc2a4a7993b8a834922fd476",
+      "uid": "1677a81c5f0a429981ef84a09ff34fa9",
       "name": "Tree 80",
       "visible": true,
       "locked": false,
@@ -3529,7 +3529,7 @@
       "children": []
     },
     {
-      "uid": "93a46c1ae9954814b3ddb88177cf49e0",
+      "uid": "f3e946152bd94f468f5b32d9b4ccc89b",
       "name": "Stone 5",
       "visible": true,
       "locked": false,
@@ -3567,7 +3567,7 @@
       "children": []
     },
     {
-      "uid": "6d49ff9452e64e898e3b1d923e127ae7",
+      "uid": "9d12171d05e74110a448ad3cfb25dd24",
       "name": "Tree 81",
       "visible": true,
       "locked": false,
@@ -3605,7 +3605,7 @@
       "children": []
     },
     {
-      "uid": "3d3b7f954a3248c88738b83a1b051b58",
+      "uid": "826451f31e8a4183bc6c27d3e6f83700",
       "name": "Tree 82",
       "visible": true,
       "locked": false,
@@ -3643,7 +3643,7 @@
       "children": []
     },
     {
-      "uid": "78e26c3290b9471a94b39bface74dedf",
+      "uid": "ae3f51e3e72046f188d4c5890fb3ae43",
       "name": "Gold 7",
       "visible": true,
       "locked": false,
@@ -3681,7 +3681,7 @@
       "children": []
     },
     {
-      "uid": "6bd9dd2fe5fc4ae2839f80a0c54a3062",
+      "uid": "209e7d48c264495bb86f489ae5b7b426",
       "name": "Gold 8",
       "visible": true,
       "locked": false,
@@ -3719,7 +3719,7 @@
       "children": []
     },
     {
-      "uid": "cbe664ad11874498aff64d4e7b08fb1c",
+      "uid": "1db6b8272c45433abc6a8a0acf414bf4",
       "name": "Tree 83",
       "visible": true,
       "locked": false,
@@ -3757,7 +3757,7 @@
       "children": []
     },
     {
-      "uid": "cf5f855e817a4c55b32806fb5ab4f737",
+      "uid": "509c73c77913488097281034557d094f",
       "name": "Gold 9",
       "visible": true,
       "locked": false,
@@ -3795,7 +3795,7 @@
       "children": []
     },
     {
-      "uid": "fac507db18274f6a90b3ed137eaadbad",
+      "uid": "43e6eb4ff2bb4b9c8df8efe876fbecd9",
       "name": "Stone 6",
       "visible": true,
       "locked": false,
@@ -3833,7 +3833,7 @@
       "children": []
     },
     {
-      "uid": "98eb87ed97d24218a76c7e1457b8609f",
+      "uid": "0a5fd93242d04e79acf4d14330df5426",
       "name": "Stone 7",
       "visible": true,
       "locked": false,
@@ -3871,7 +3871,7 @@
       "children": []
     },
     {
-      "uid": "db7849caf18040c2a4b7be2d6e779ebe",
+      "uid": "4aed327af9fa447481ca2fe2866d8da8",
       "name": "Stone 8",
       "visible": true,
       "locked": false,
@@ -3909,7 +3909,7 @@
       "children": []
     },
     {
-      "uid": "9d724ae5811d439ca6f819b9623e7369",
+      "uid": "56125f470f0d4909854a21e4e9b5d0bc",
       "name": "Tree 84",
       "visible": true,
       "locked": false,
@@ -3947,7 +3947,7 @@
       "children": []
     },
     {
-      "uid": "a462cf286b964b798b5421057e652141",
+      "uid": "87606c4866584e16a66fdef9baa09a15",
       "name": "Tree 85",
       "visible": true,
       "locked": false,
@@ -3985,7 +3985,7 @@
       "children": []
     },
     {
-      "uid": "598111ee27d8496e82277a9342985ff3",
+      "uid": "acfb39f5f9c141a3b60aaefb1bdc7b6c",
       "name": "Gold 10",
       "visible": true,
       "locked": false,
@@ -4023,7 +4023,7 @@
       "children": []
     },
     {
-      "uid": "497f958ff4844dec84ba0d924755f180",
+      "uid": "9785ee075c1b4c75be19baa2ae51000b",
       "name": "Stone 9",
       "visible": true,
       "locked": false,
@@ -4061,7 +4061,7 @@
       "children": []
     },
     {
-      "uid": "2482bdc1628a41c199f18f1febc239e5",
+      "uid": "c861483630bd49938d3b7dd6d419de2a",
       "name": "Tree 86",
       "visible": true,
       "locked": false,
@@ -4099,7 +4099,7 @@
       "children": []
     },
     {
-      "uid": "80bb66e179304e318901c0f3133822b3",
+      "uid": "1998b13fd84f492e9f58113ca63fe1da",
       "name": "Tree 87",
       "visible": true,
       "locked": false,
@@ -4137,7 +4137,7 @@
       "children": []
     },
     {
-      "uid": "26305f532a214dc080bf6cbb04f47133",
+      "uid": "cf5ea94207a04c849398d0b2b27e41c2",
       "name": "Gold 11",
       "visible": true,
       "locked": false,
@@ -4175,7 +4175,7 @@
       "children": []
     },
     {
-      "uid": "fe4be7315af44bbf911ee08223f3c929",
+      "uid": "68deb34b9d684f73b3e00263fadbf43d",
       "name": "Tree 88",
       "visible": true,
       "locked": false,
@@ -4213,7 +4213,7 @@
       "children": []
     },
     {
-      "uid": "193cce3054a7438cbbbeee6e2479882a",
+      "uid": "49c55f2af8d8487083c22511247a6f1b",
       "name": "Berry bush 3",
       "visible": true,
       "locked": false,
@@ -4251,7 +4251,7 @@
       "children": []
     },
     {
-      "uid": "b7426eccf23740d6891526474f2d4846",
+      "uid": "8a6f0dad10004b9e8db9fc3812d89e8f",
       "name": "Tree 89",
       "visible": true,
       "locked": false,
@@ -4289,7 +4289,7 @@
       "children": []
     },
     {
-      "uid": "3d88ac69dd144d2cb2a6dc951795cb8f",
+      "uid": "66eb1f198b6a49468823d79ccc2d973a",
       "name": "Tree 90",
       "visible": true,
       "locked": false,
@@ -4327,7 +4327,7 @@
       "children": []
     },
     {
-      "uid": "105894f91dda4b44b15b1b92abf604b1",
+      "uid": "3ca15fb93ebf444483c804005373d424",
       "name": "Tree 91",
       "visible": true,
       "locked": false,
@@ -4365,7 +4365,7 @@
       "children": []
     },
     {
-      "uid": "4c7e89c768eb45d0bca745919d618d4c",
+      "uid": "bb0bf2ac26134b438957e30d7e071f4d",
       "name": "Tree 92",
       "visible": true,
       "locked": false,
@@ -4403,7 +4403,7 @@
       "children": []
     },
     {
-      "uid": "e0e561314fa84e32bf0b86bb1e743907",
+      "uid": "d6dd5802b6ea43d08c82251ace9e8dd0",
       "name": "Tree 93",
       "visible": true,
       "locked": false,
@@ -4441,7 +4441,7 @@
       "children": []
     },
     {
-      "uid": "43930e0fb4aa4867a02eefd0e7a91ad6",
+      "uid": "5a0b231282e84c409c9d5f7115e5f74b",
       "name": "Tree 94",
       "visible": true,
       "locked": false,
@@ -4479,7 +4479,7 @@
       "children": []
     },
     {
-      "uid": "4b5b61b1e1444a89b1848f94cfab95a0",
+      "uid": "cd05e654fc174d7f9e2d2cd4859d2352",
       "name": "Berry bush 4",
       "visible": true,
       "locked": false,
@@ -4517,7 +4517,7 @@
       "children": []
     },
     {
-      "uid": "c30a25778c824fb4b4e08b8ea464d83e",
+      "uid": "56313747429449c0820f5eea0a15d8bb",
       "name": "Tree 95",
       "visible": true,
       "locked": false,
@@ -4555,7 +4555,7 @@
       "children": []
     },
     {
-      "uid": "6f3cc5dc3cad4085ad9773dbd0d9cbc7",
+      "uid": "fc55e45a1fb840448f0e86a187cb59be",
       "name": "Tree 96",
       "visible": true,
       "locked": false,
@@ -4593,7 +4593,7 @@
       "children": []
     },
     {
-      "uid": "62f30dc569384cd3bc04bddf2ce6f363",
+      "uid": "958c57d86eb943b090cb8d02aaf69a31",
       "name": "Tree 97",
       "visible": true,
       "locked": false,
@@ -4631,7 +4631,7 @@
       "children": []
     },
     {
-      "uid": "df7229bac25a4c6d922e82e43f5e661b",
+      "uid": "a57f991e58ef48e4a303601a34eebe2d",
       "name": "Tree 98",
       "visible": true,
       "locked": false,
@@ -4669,7 +4669,7 @@
       "children": []
     },
     {
-      "uid": "3982d7979ba143cbb13bfb3d2cae7296",
+      "uid": "f5ee5bf613d04b33953eca13bcdbccd2",
       "name": "Tree 99",
       "visible": true,
       "locked": false,
@@ -4707,7 +4707,7 @@
       "children": []
     },
     {
-      "uid": "6b8c82440ad14a4c94054b8ae733497b",
+      "uid": "038f6f7ee3434fcd8bb9d259404a1ec2",
       "name": "Tree 100",
       "visible": true,
       "locked": false,
@@ -4745,7 +4745,7 @@
       "children": []
     },
     {
-      "uid": "0502d85f0a2541b0adad6fec938dacc1",
+      "uid": "de5d21b37df54030a2df1e6c2b30b205",
       "name": "Tree 101",
       "visible": true,
       "locked": false,
@@ -4783,7 +4783,7 @@
       "children": []
     },
     {
-      "uid": "b751478be22f4e76b66f22df4940b984",
+      "uid": "da66c2b85b69423a92742b181dce29ea",
       "name": "Tree 102",
       "visible": true,
       "locked": false,
@@ -4821,7 +4821,7 @@
       "children": []
     },
     {
-      "uid": "bad98ee0ceeb4cb4bda40f6c8771e14c",
+      "uid": "6349c54e7ac04f849fb2b4928905403b",
       "name": "Tree 103",
       "visible": true,
       "locked": false,
@@ -4859,7 +4859,7 @@
       "children": []
     },
     {
-      "uid": "ca50cf4dac1f4d6daaa0a647cab30b97",
+      "uid": "c259fd89de4e421ba7ffd6e7f568814e",
       "name": "Tree 104",
       "visible": true,
       "locked": false,
@@ -4897,7 +4897,7 @@
       "children": []
     },
     {
-      "uid": "6eb0e1f9e7564f199fc91ac59571a8e0",
+      "uid": "8accb87765834b73981198da1a622974",
       "name": "Tree 105",
       "visible": true,
       "locked": false,
@@ -4935,7 +4935,7 @@
       "children": []
     },
     {
-      "uid": "4e975190fbda423ca85bb9cad1d5bd11",
+      "uid": "0eacc5e26d65433593be1ef72baf78bc",
       "name": "Tree 106",
       "visible": true,
       "locked": false,
@@ -4973,7 +4973,7 @@
       "children": []
     },
     {
-      "uid": "d1aa112f2cc546ae87949be8d04da86a",
+      "uid": "870c07e1abec4286b4f9df16e0dc6560",
       "name": "Tree 107",
       "visible": true,
       "locked": false,
@@ -5011,7 +5011,7 @@
       "children": []
     },
     {
-      "uid": "24849a894c044a128688f903dbd22575",
+      "uid": "c9c8c4ee428945d49841cc54d4f0e8ad",
       "name": "Tree 108",
       "visible": true,
       "locked": false,
@@ -5049,7 +5049,7 @@
       "children": []
     },
     {
-      "uid": "2f987cae71ba42c88b3b8fe92d8c3d27",
+      "uid": "e5f8843d849a4302bf861e6c14f772ab",
       "name": "Tree 109",
       "visible": true,
       "locked": false,
@@ -5087,7 +5087,7 @@
       "children": []
     },
     {
-      "uid": "e592b39ca41f4a5b94089f75386b46c2",
+      "uid": "7ef01553a674460da829021551cc5f87",
       "name": "Tree 110",
       "visible": true,
       "locked": false,
@@ -5125,7 +5125,7 @@
       "children": []
     },
     {
-      "uid": "0064ad86ed624ba19a0439d3e1e432cf",
+      "uid": "1a0294dfce3e4a24932cd922732b8728",
       "name": "Tree 111",
       "visible": true,
       "locked": false,
@@ -5163,7 +5163,7 @@
       "children": []
     },
     {
-      "uid": "ee41cdf02f7c4eaeb2b91d9512a79dc2",
+      "uid": "88c20af3371e4220a877721e90fcb5d3",
       "name": "Tree 112",
       "visible": true,
       "locked": false,
@@ -5201,7 +5201,7 @@
       "children": []
     },
     {
-      "uid": "0f7dcf22e74c40e8b6843b7da12ca509",
+      "uid": "3a68fca859c9450f932bbdf1d116f16f",
       "name": "Tree 113",
       "visible": true,
       "locked": false,
@@ -5239,7 +5239,7 @@
       "children": []
     },
     {
-      "uid": "f1e609846a6549a6bdfb2d8b846eea9a",
+      "uid": "93ffd031337f4217a0dbe802753bbcc8",
       "name": "Tree 114",
       "visible": true,
       "locked": false,
@@ -5277,7 +5277,7 @@
       "children": []
     },
     {
-      "uid": "85f1cd409b0743d0b6e067a0c9398088",
+      "uid": "98ec10cd951043cca7cd58052783413e",
       "name": "Stone 10",
       "visible": true,
       "locked": false,
@@ -5315,7 +5315,7 @@
       "children": []
     },
     {
-      "uid": "5f8a6fb1444949e9b36b08a8d567dd32",
+      "uid": "01765b0cbccf4d138c3786b24e853890",
       "name": "Stone 11",
       "visible": true,
       "locked": false,
@@ -5353,7 +5353,7 @@
       "children": []
     },
     {
-      "uid": "90e781074c474c01bef7720188a9a9de",
+      "uid": "651aba8743eb4e52ae5441ffbcdcd97b",
       "name": "Tree 115",
       "visible": true,
       "locked": false,
@@ -5391,7 +5391,7 @@
       "children": []
     },
     {
-      "uid": "debb164c8c714ff99b4bab460433a7d8",
+      "uid": "054379af7d1f4192a43e2779e37794f6",
       "name": "Tree 116",
       "visible": true,
       "locked": false,
@@ -5429,7 +5429,7 @@
       "children": []
     },
     {
-      "uid": "3a572413b49644b4af8f2b487d9fc283",
+      "uid": "0b9d4db73c83451a91b319fb58a0ad5f",
       "name": "Stone 12",
       "visible": true,
       "locked": false,
@@ -5467,7 +5467,7 @@
       "children": []
     },
     {
-      "uid": "622730416c514bbaaf131b5e04282f8e",
+      "uid": "5ec41783949344f784028e4ecac4ea04",
       "name": "Tree 117",
       "visible": true,
       "locked": false,
@@ -5505,7 +5505,7 @@
       "children": []
     },
     {
-      "uid": "e81704cf1352405fb7616722180967c3",
+      "uid": "c3a9d81ec7504d788a5f28d08937af9c",
       "name": "Tree 118",
       "visible": true,
       "locked": false,
@@ -5543,7 +5543,7 @@
       "children": []
     },
     {
-      "uid": "a62c15c9ba3245d080d4ee736197e1d9",
+      "uid": "645d3d619bd04e4cb83d59dbbaed8aa4",
       "name": "Tree 119",
       "visible": true,
       "locked": false,
@@ -5581,7 +5581,7 @@
       "children": []
     },
     {
-      "uid": "ccda1bdea9c2457797649b0f63214a57",
+      "uid": "2008384add1b481ca1e26952fb1493a3",
       "name": "Tree 120",
       "visible": true,
       "locked": false,
@@ -5619,7 +5619,7 @@
       "children": []
     },
     {
-      "uid": "4b0e58069d614a8584e21ee41f9cbbcd",
+      "uid": "b82997332fb14e308e76ca61baa24367",
       "name": "Tree 121",
       "visible": true,
       "locked": false,
@@ -5657,7 +5657,7 @@
       "children": []
     },
     {
-      "uid": "bec457a5f20548c99f459b01aa213bde",
+      "uid": "7263ca2231de4531aa23a1a67e4436d6",
       "name": "Tree 122",
       "visible": true,
       "locked": false,
@@ -5695,7 +5695,7 @@
       "children": []
     },
     {
-      "uid": "bdcaeea80d374e12a354a3d7ebdbb9ae",
+      "uid": "943c78569f8f4420a89c250961984ccc",
       "name": "Tree 123",
       "visible": true,
       "locked": false,
@@ -5733,7 +5733,7 @@
       "children": []
     },
     {
-      "uid": "24348d1d72994379a0a087d9525eae29",
+      "uid": "ceaad5480e384d56a04487756e65bc61",
       "name": "Tree 124",
       "visible": true,
       "locked": false,
@@ -5771,7 +5771,7 @@
       "children": []
     },
     {
-      "uid": "71363e0cbb5a45f5af0ad586df0b5408",
+      "uid": "539c2f3e85f747ac9bede15978373e31",
       "name": "Tree 125",
       "visible": true,
       "locked": false,
@@ -5809,7 +5809,7 @@
       "children": []
     },
     {
-      "uid": "448efb11da3046d8bdd7609a7550d55f",
+      "uid": "4901da24a538437bbfd8cb56e28229bc",
       "name": "Tree 126",
       "visible": true,
       "locked": false,
@@ -5847,7 +5847,7 @@
       "children": []
     },
     {
-      "uid": "06f549cab0434d0994b2e6f946ea1258",
+      "uid": "beb112b1642c47c895f87ad216e3ef05",
       "name": "Tree 127",
       "visible": true,
       "locked": false,
@@ -5885,7 +5885,7 @@
       "children": []
     },
     {
-      "uid": "d710c0d90b264907b1bf253b6b259ffb",
+      "uid": "6e3610d5ab3940fc93e157a43ad827e4",
       "name": "Tree 128",
       "visible": true,
       "locked": false,
@@ -5923,7 +5923,7 @@
       "children": []
     },
     {
-      "uid": "0dcfb17804a04dcb88face6ec337f23c",
+      "uid": "81419737fdbe4c5a9adc121a35e02246",
       "name": "Tree 129",
       "visible": true,
       "locked": false,
@@ -5961,7 +5961,7 @@
       "children": []
     },
     {
-      "uid": "ebd30afe2cbb463a9c51f89028ecdbaf",
+      "uid": "313b59f3f65848e0867d6137db5fa1b8",
       "name": "Tree 130",
       "visible": true,
       "locked": false,
@@ -5999,7 +5999,7 @@
       "children": []
     },
     {
-      "uid": "568d0baa90e7497891d8fd8711f4e66b",
+      "uid": "b062a7a8012b4911b63308db9621fa84",
       "name": "Tree 131",
       "visible": true,
       "locked": false,
@@ -6037,7 +6037,7 @@
       "children": []
     },
     {
-      "uid": "815a93a2ae9a4566a2931163f4a2ccf1",
+      "uid": "aab0fbb5b046412db7e6b0e1b6e1f880",
       "name": "Tree 132",
       "visible": true,
       "locked": false,
@@ -6075,7 +6075,7 @@
       "children": []
     },
     {
-      "uid": "50c0e506a5624f708232be6806011d2b",
+      "uid": "664565beb7454449b5c47210e52a8aa3",
       "name": "Tree 133",
       "visible": true,
       "locked": false,
@@ -6113,7 +6113,7 @@
       "children": []
     },
     {
-      "uid": "3d03d344a3034d54ba6996a3671b8d2f",
+      "uid": "9f84b4d5d14d4c59a4a03d6804a6694b",
       "name": "Tree 134",
       "visible": true,
       "locked": false,
@@ -6151,7 +6151,7 @@
       "children": []
     },
     {
-      "uid": "39aaa4ae935f472093264b4bdaa8829a",
+      "uid": "17182bde6d7c47c08ed305862bdd0081",
       "name": "Tree 135",
       "visible": true,
       "locked": false,
@@ -6189,7 +6189,7 @@
       "children": []
     },
     {
-      "uid": "e8e48e110cfd4534a139a7933757a78c",
+      "uid": "d64f4ee0dfef411fac02187e8501e73e",
       "name": "Tree 136",
       "visible": true,
       "locked": false,
@@ -6227,7 +6227,7 @@
       "children": []
     },
     {
-      "uid": "b647d41bf6bb420da6666157b8693185",
+      "uid": "005685e27f4a4ce9962aa5645d2ff2dc",
       "name": "Tree 137",
       "visible": true,
       "locked": false,
@@ -6265,7 +6265,7 @@
       "children": []
     },
     {
-      "uid": "b8923ea6220f49eb8f59249c9082ee38",
+      "uid": "8383c7ab158f4eb0bf215d4f7566e255",
       "name": "Tree 138",
       "visible": true,
       "locked": false,
@@ -6303,7 +6303,7 @@
       "children": []
     },
     {
-      "uid": "4c672238ccd94c76b3caf0261f7a3112",
+      "uid": "dc10b89871394cd8821961edc0716745",
       "name": "Tree 139",
       "visible": true,
       "locked": false,
@@ -6341,7 +6341,7 @@
       "children": []
     },
     {
-      "uid": "b8fc596a7b7b43bf9a9a97051ee9185a",
+      "uid": "ade5fd6bd13349beac0070a6a53f60e6",
       "name": "Tree 140",
       "visible": true,
       "locked": false,
@@ -6379,7 +6379,7 @@
       "children": []
     },
     {
-      "uid": "7df172ce81504512b44e2c3e472787fe",
+      "uid": "cb66d7bfc9ab48df987d2c583099c57b",
       "name": "Tree 141",
       "visible": true,
       "locked": false,
@@ -6417,7 +6417,7 @@
       "children": []
     },
     {
-      "uid": "93fdc8812a67422bae4a72bbb033d18e",
+      "uid": "5f656a22e2c04e47926663bb320d69f9",
       "name": "Tree 142",
       "visible": true,
       "locked": false,
@@ -6455,7 +6455,7 @@
       "children": []
     },
     {
-      "uid": "903838fdf7e149758cdac147ae970389",
+      "uid": "bdbbf890de5344c1a2c5b3403ee51a9a",
       "name": "Tree 143",
       "visible": true,
       "locked": false,
@@ -6493,7 +6493,7 @@
       "children": []
     },
     {
-      "uid": "b11a6fab74ef49669a8c60471a5551fe",
+      "uid": "ec57a9c1afb14a9d8391a47a3b8c2cc0",
       "name": "Tree 144",
       "visible": true,
       "locked": false,
@@ -6531,7 +6531,7 @@
       "children": []
     },
     {
-      "uid": "4dce3fbfb2ff4919b3432313595be571",
+      "uid": "f0024de05a75409199452a82a3aa19c7",
       "name": "Tree 145",
       "visible": true,
       "locked": false,
@@ -6569,7 +6569,7 @@
       "children": []
     },
     {
-      "uid": "c0b385a7a3a545f9aa5bf330987c1f98",
+      "uid": "f81c13f1a17d433ba19e1c4049cfda6b",
       "name": "Tree 146",
       "visible": true,
       "locked": false,
@@ -6607,7 +6607,7 @@
       "children": []
     },
     {
-      "uid": "eb3969316a9246c59fbc425f7fcbca19",
+      "uid": "67e1cba348c4478c90a68372dd741187",
       "name": "Tree 147",
       "visible": true,
       "locked": false,
@@ -6645,7 +6645,7 @@
       "children": []
     },
     {
-      "uid": "c86d2cefe7b84d0eb408e26f69ea3c30",
+      "uid": "e3e86d3ee97b46c3830c505d1eb125ab",
       "name": "Tree 148",
       "visible": true,
       "locked": false,
@@ -6683,7 +6683,7 @@
       "children": []
     },
     {
-      "uid": "a21f551f9fca47279776673a78429e4d",
+      "uid": "74c11037501647f89992bffd8a5d655a",
       "name": "Tree 149",
       "visible": true,
       "locked": false,
@@ -6721,7 +6721,7 @@
       "children": []
     },
     {
-      "uid": "cc622d22fab84e61811536a419dbfca3",
+      "uid": "2e777952ee6a4842835f95b6c0ac39f2",
       "name": "Tree 150",
       "visible": true,
       "locked": false,
@@ -6759,7 +6759,7 @@
       "children": []
     },
     {
-      "uid": "e0e85e49cd4141a089b3031f3adacc19",
+      "uid": "8514cb904cd14b1eb2054fe1285fb463",
       "name": "Tree 151",
       "visible": true,
       "locked": false,
@@ -6797,7 +6797,7 @@
       "children": []
     },
     {
-      "uid": "d783919d23b84b1b91c0915022dcc912",
+      "uid": "c61d441610f5432c97fadab4a2d0ad92",
       "name": "Tree 152",
       "visible": true,
       "locked": false,
@@ -6835,7 +6835,7 @@
       "children": []
     },
     {
-      "uid": "0d5c99dcdbd747c582fcf03d96c11edf",
+      "uid": "e8d1620359e749e89707e4668ba74634",
       "name": "Tree 153",
       "visible": true,
       "locked": false,
@@ -6873,7 +6873,7 @@
       "children": []
     },
     {
-      "uid": "240b19af9d954cce9f47bb37ccc4f01a",
+      "uid": "dc3506a175ae4c28bfb3d7c4275d3975",
       "name": "Tree 154",
       "visible": true,
       "locked": false,
@@ -6911,7 +6911,7 @@
       "children": []
     },
     {
-      "uid": "126a2dd025b545a28c412346beec13e3",
+      "uid": "345b4a22af2f40e9a8a0430cee5d9680",
       "name": "Tree 155",
       "visible": true,
       "locked": false,
@@ -6949,7 +6949,7 @@
       "children": []
     },
     {
-      "uid": "1410a72ee0a34364bc03b92b256dd7d4",
+      "uid": "c82e1ba23b4741f3984b2b08789d833f",
       "name": "Tree 156",
       "visible": true,
       "locked": false,
@@ -6987,7 +6987,7 @@
       "children": []
     },
     {
-      "uid": "cccf53668f194af3b628f4da5253e852",
+      "uid": "51b480bcdec74621abf358e9eabeb3ff",
       "name": "Tree 157",
       "visible": true,
       "locked": false,
@@ -7025,7 +7025,7 @@
       "children": []
     },
     {
-      "uid": "97c4845fb25c43fba69ef9474658d9db",
+      "uid": "4b385ba0e8744a1bafde66762baf3528",
       "name": "Tree 158",
       "visible": true,
       "locked": false,
@@ -7063,7 +7063,7 @@
       "children": []
     },
     {
-      "uid": "8278b639465f4bfa98e3dfd655bd187b",
+      "uid": "4b2d69143e344299a7503823a0f91f46",
       "name": "Tree 159",
       "visible": true,
       "locked": false,
@@ -7101,7 +7101,7 @@
       "children": []
     },
     {
-      "uid": "38f5129ce470447684390475de242ab6",
+      "uid": "31fd5865dd4648968f9b9e98598975c6",
       "name": "Camp 1",
       "visible": true,
       "locked": false,
@@ -7136,7 +7136,7 @@
       "children": []
     },
     {
-      "uid": "731ca520bd0a4a719768b8c71de02a15",
+      "uid": "bafacb1071ff4109874948e605122fb8",
       "name": "Town center 1",
       "visible": true,
       "locked": false,
@@ -7239,7 +7239,7 @@
       "children": []
     },
     {
-      "uid": "1cfd1f6f18c64cd8bbc3abb1b2657165",
+      "uid": "1c955e6679074b58a722f6797b509d9e",
       "name": "Villager 1.1",
       "visible": true,
       "locked": false,
@@ -7339,7 +7339,7 @@
       "children": []
     },
     {
-      "uid": "53238d98b7f642e9999a6318802383d0",
+      "uid": "9ac2a0748efa4ed3a7b2eae1fa576c95",
       "name": "Villager 1.2",
       "visible": true,
       "locked": false,
@@ -7439,7 +7439,7 @@
       "children": []
     },
     {
-      "uid": "27f88c0d11544c119e0aa2855fd0ca2d",
+      "uid": "a05237bfe2f74cd88f3838f004bc43f3",
       "name": "Villager 1.3",
       "visible": true,
       "locked": false,
@@ -7539,7 +7539,7 @@
       "children": []
     },
     {
-      "uid": "e33a66de791a409d8d7e39738688cff1",
+      "uid": "c9c3f05fec8c441994b5e2375f953a16",
       "name": "Militia 1",
       "visible": true,
       "locked": false,
@@ -7625,7 +7625,7 @@
       "children": []
     },
     {
-      "uid": "3b8f3f4bf9ef40bb88ae13948dacfc6b",
+      "uid": "f11bb61f37bf480bb49fe3ba32b9469a",
       "name": "Camp 2",
       "visible": true,
       "locked": false,
@@ -7660,7 +7660,7 @@
       "children": []
     },
     {
-      "uid": "51bf2fc72e7648d6a6b6c4b8bb484edb",
+      "uid": "f386dc42dc914def9b66279ba99d0b70",
       "name": "Town center 2",
       "visible": true,
       "locked": false,
@@ -7763,7 +7763,7 @@
       "children": []
     },
     {
-      "uid": "82d4ce7b21e34426b5e17ace23d89af1",
+      "uid": "fb4feb0494e845d4bddc435fe8f248c9",
       "name": "Villager 2.1",
       "visible": true,
       "locked": false,
@@ -7863,7 +7863,7 @@
       "children": []
     },
     {
-      "uid": "3a05b00aec584a4ca725177fb486e761",
+      "uid": "145d7763cb1645efa7560810008b3a50",
       "name": "Villager 2.2",
       "visible": true,
       "locked": false,
@@ -7963,7 +7963,7 @@
       "children": []
     },
     {
-      "uid": "a88a90fded3348679ab5d583df8194c6",
+      "uid": "45b2f15e096946d0885eeb92eefff51f",
       "name": "Villager 2.3",
       "visible": true,
       "locked": false,
@@ -8063,7 +8063,7 @@
       "children": []
     },
     {
-      "uid": "dc0b915e573b487391fe1be80f214508",
+      "uid": "e3c10dad91c7480ea3905d899d6c3793",
       "name": "Militia 2",
       "visible": true,
       "locked": false,
@@ -8149,7 +8149,7 @@
       "children": []
     },
     {
-      "uid": "c383954e27834e8fa6c3eabc80b6c2ca",
+      "uid": "ffaedbb4872e446b8649c805bb145920",
       "name": "Camera",
       "visible": true,
       "locked": false,
@@ -8182,6 +8182,38 @@
             "pan_speed": 480.0,
             "minimap": true,
             "fog": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "914db3ae856d4db9b3cfb0d0982127ca",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#ffffff",
+            "glow": 0.35,
+            "vignette": 0.3,
+            "saturation": 1.1,
+            "contrast": 1.05,
+            "brightness": 1.02,
+            "tint": "#fff4e4"
           }
         }
       ],

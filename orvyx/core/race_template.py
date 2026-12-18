@@ -5,8 +5,8 @@ adversaires (Pilote de course) sur un circuit : passages dans l'ordre,
 tours, chrono, compte à rebours, place. Voir
 :mod:`~orvyx.runtime.managers.race` et :mod:`~orvyx.runtime.vehicle`.
 
-Pur Python (ni Qt ni pyglet) : les images sont dessinées pixel par pixel
-(:func:`~orvyx.core.parallax.write_png`), le circuit est une carte de
+Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
+(:mod:`orvyx.core.race_art`), le circuit est une carte de
 TileMapEd construite à partir d'un plan en caractères (une case de 16 px) :
 
 =====  =====================================================================
@@ -33,7 +33,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from orvyx.core import parallax, solid_tiles, surfaces
+from orvyx.core import race_art as art
+from orvyx.core import solid_tiles, surfaces
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilesetRef
 
@@ -51,6 +52,11 @@ RIVAL_IMAGES = ("assets/sprites/voiture_bleue.png", "assets/sprites/voiture_vert
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, ROAD, SAND, MUD, ICE, TIRES, TREE, FINISH = range(9)
 TILESET_COLUMNS = 9
+#: Puis les 16 vibreurs du bord de la piste (voir :mod:`orvyx.core.race_art`).
+KERBS = 9
+#: Variante d'hiver (``winter``) : neige au lieu d'herbe, sapins enneigés.
+SNOW, SNOWY_PINE = art.SNOW_TILE, art.PINE_TILE
+TILESET_ROWS = 3
 #: Caractère du plan → tuile.
 TILES = {".": GRASS, "#": ROAD, ":": SAND, "~": MUD, "i": ICE, "W": TIRES, "T": TREE}
 #: Caractère d'un passage → son ordre (``0`` : la ligne d'arrivée).
@@ -93,70 +99,15 @@ STARTER_TRACK = (
 
 # ── Images ───────────────────────────────────────────────────────────────────
 
-_CLEAR = (0, 0, 0, 0)
-
-
-def _tile(tile: int, x: int, y: int) -> tuple[int, int, int, int]:
-    n = (x * 31 + y * 17 + (x * y) % 3 + tile * 5) % 7
-    if tile in (GRASS, GRASS2):
-        if tile == GRASS2 and n == 0:
-            return 120, 170, 70, 255
-        return 70 + n * 3, 130 + n * 4, 60 + n * 2, 255
-    if tile == ROAD:
-        return 88 - n * 2, 90 - n * 2, 96 - n * 2, 255
-    if tile == SAND:
-        return 214 - n * 4, 190 - n * 4, 130 - n * 3, 255
-    if tile == MUD:
-        return 104 - n * 3, 76 - n * 3, 46 - n * 2, 255
-    if tile == ICE:
-        shine = 30 if (x + y) % 11 == 0 else 0
-        return min(255, 196 + shine + n), min(255, 226 + shine), 250, 255
-    if tile == TIRES:
-        ring = (x % 8 - 3.5) ** 2 + (y % 8 - 3.5) ** 2
-        if ring < 4:
-            return 120, 120, 128, 255
-        return (230, 60, 50, 255) if ((x // 8) + (y // 8)) % 2 else (30, 30, 34, 255)
-    if tile == TREE:
-        d = (x - 7.5) ** 2 + (y - 7.5) ** 2
-        if d < 42:
-            return 40 + n * 4, 110 + n * 5, 50, 255
-        return _tile(GRASS, x, y)
-    if tile == FINISH:
-        return (240, 240, 240, 255) if ((x // 4) + (y // 4)) % 2 else (24, 24, 28, 255)
-    return _CLEAR
-
-
-def _tileset(x: int, y: int) -> tuple[int, int, int, int]:
-    tile, px = divmod(x, TILE)
-    return _tile(tile, px, y)
-
-
-def _car(body: tuple[int, int, int]):
-    """Une voiture de 12 × 8 qui regarde vers la droite."""
-    def pixel(x: int, y: int) -> tuple[int, int, int, int]:
-        if (x in (2, 3, 8, 9)) and y in (0, 7):
-            return 20, 20, 22, 255                                 # roues
-        if 1 <= y <= 6 and 0 <= x <= 11:
-            if x in (0, 11) and y in (1, 6):
-                return _CLEAR                                      # coins arrondis
-            if x in (7, 8) and 2 <= y <= 5:
-                return 150, 200, 230, 255                          # pare-brise
-            if x == 11:
-                return 250, 230, 140, 255                          # phares
-            light = 30 if y in (2, 3) else 0
-            return min(255, body[0] + light), min(255, body[1] + light), min(255, body[2] + light), 255
-        return _CLEAR
-    return pixel
-
-
 def write_images(root: Path) -> None:
-    """Écrit le tileset du circuit et les voitures dans ``root``."""
+    """Écrit le tileset du circuit et les voitures dans ``root`` (dessinés par
+    :mod:`orvyx.core.race_art`)."""
     root = Path(root)
-    parallax.write_png(root / TILESET_IMAGE, TILE * TILESET_COLUMNS, TILE, _tileset)
-    parallax.write_png(root / PLAYER_IMAGE, 12, 8, _car((210, 50, 45)))
-    for path, color in zip(RIVAL_IMAGES, ((50, 90, 210), (50, 160, 70), (220, 180, 40),
-                                          (140, 70, 190))):
-        parallax.write_png(root / path, 12, 8, _car(color))
+    art.tileset(TILESET_COLUMNS).save(root / TILESET_IMAGE)
+    art.car("#d8383a").save(root / PLAYER_IMAGE)
+    for path, color, stripe in zip(RIVAL_IMAGES, ("#3a64d8", "#3aa85a", "#e8b830", "#8a4ac8"),
+                                   ("#f4f4f0", "#f4e05a", "#2a2a30", "#f4f4f0")):
+        art.car(color, stripe).save(root / path)
 
 
 # ── Circuit ──────────────────────────────────────────────────────────────────
@@ -182,14 +133,16 @@ def gate_rect(rows: list[str], c: int, r: int) -> tuple[float, float, float, flo
 
 def _tileset_ref() -> TilesetRef:
     ts = TilesetRef(1, "circuit", f"../{TILESET_IMAGE}", TILE, TILE,
-                    image_width=TILE * TILESET_COLUMNS, image_height=TILE)
+                    image_width=TILE * TILESET_COLUMNS, image_height=TILE * TILESET_ROWS)
     surfaces.set_surface(ts, GRASS, surfaces.GRASS)
     surfaces.set_surface(ts, GRASS2, surfaces.GRASS)
+    surfaces.set_surface(ts, SNOW, surfaces.GRASS)
     surfaces.set_surface(ts, SAND, surfaces.SAND)
     surfaces.set_surface(ts, MUD, surfaces.MUD)
     surfaces.set_surface(ts, ICE, surfaces.ICE)
     solid_tiles.set_solidity(ts, TIRES, 1.0)
     solid_tiles.set_solidity(ts, TREE, 0.5)
+    solid_tiles.set_solidity(ts, SNOWY_PINE, 0.5)
     return ts
 
 
@@ -229,9 +182,10 @@ def camera_zoom(window_height: int) -> float:
 
 
 def build_track(rows, *, laps: int = 3, heading: float = 0.0, on_finish: list | None = None,
-                zoom: float = 4.0, rival_speeds=RIVAL_SPEEDS
+                zoom: float = 4.0, rival_speeds=RIVAL_SPEEDS, winter: bool = False
                 ) -> tuple[TilemapDocument, list[EntityData]]:
-    """Carte et entités d'un circuit décrit par ``rows`` (voir le module)."""
+    """Carte et entités d'un circuit décrit par ``rows`` (voir le module) ;
+    ``winter`` : la neige remplace l'herbe, les sapins enneigés les arbres."""
     rows = [line.rstrip("\n") for line in rows]
     width = max(len(line) for line in rows)
     rows = [line.ljust(width, ".") for line in rows]
@@ -243,9 +197,26 @@ def build_track(rows, *, laps: int = 3, heading: float = 0.0, on_finish: list | 
     for r, line in enumerate(rows):
         for c, ch in enumerate(line):
             tile = TILES.get(ch, ROAD if ch in TRACK else GRASS)
+            if ch in "PR" and "i" in (line[c - 1:c] + line[c + 1:c + 2]):
+                tile = ICE                               # une place de départ sur la glace
             if tile == GRASS and (c * 7 + r * 3) % 5 == 0:
                 tile = GRASS2
+            if winter:
+                tile = {GRASS: SNOW, GRASS2: SNOW, TREE: SNOWY_PINE}.get(tile, tile)
             ground.set(c, r, tile + 1)
+    kerbs = doc.add_tile_layer("Kerbs")                  # vibreurs, au bord de la piste
+    road = TRACK | {"i"}
+    for r, line in enumerate(rows):
+        for c, ch in enumerate(line):
+            if ch not in road:
+                continue
+            mask = 0
+            for bit, (dc, dr) in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))):
+                rr, cc = r + dr, c + dc
+                if 0 <= rr < height and 0 <= cc < width and rows[rr][cc] not in road:
+                    mask |= bit
+            if mask:
+                kerbs.set(c, r, KERBS + mask + 1)
     entities: list[EntityData] = []
     rivals = 0
     for r, line in enumerate(rows):

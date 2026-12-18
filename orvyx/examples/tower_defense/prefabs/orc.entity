@@ -1,7 +1,7 @@
 {
   "format": 1,
   "entity": {
-    "uid": "dbb3b667c8ce4986a93fc3fc9e9b77b1",
+    "uid": "288369b08d5d4bfb9374d80944e0b0c4",
     "name": "Orc",
     "visible": true,
     "locked": false,
@@ -55,7 +55,8 @@
               "value": 6
             }
           ],
-          "remove": true
+          "remove": true,
+          "points": 0
         }
       },
       {

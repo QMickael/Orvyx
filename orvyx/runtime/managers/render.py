@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from orvyx.runtime.managers.base import Manager
+from orvyx.runtime.post import NEUTRAL, Ambience, PostProcess
 
 log = logging.getLogger(__name__)
 
@@ -402,6 +403,66 @@ class Shadow:
             self.shape = None
 
 
+class Light:
+    """Une lampe : un halo de lumière colorée dans le monde, qui éclaire la
+    scène assombrie par son ambiance (voir :mod:`orvyx.runtime.post`).
+    Créée par :meth:`RenderManager.add_light`.
+
+    Attributes:
+        x: centre, en pixels du monde.
+        y: centre (y vers le bas).
+        radius: portée en pixels du monde (la lumière s'éteint au bord).
+        color: ``(r, g, b)`` de 0 à 255.
+        intensity: 0 éteinte, 1 pleine ; au-delà, la couleur est saturée.
+        sprite: le halo pyglet (``None`` si le rendu est inactif).
+    """
+
+    def __init__(self, render: RenderManager, owner: object, x: float, y: float,
+                 radius: float, color, intensity: float) -> None:
+        self._render = render
+        self.owner = owner
+        self.x, self.y = float(x), float(y)
+        self.radius = max(1.0, float(radius))
+        self.color = tuple(int(c) for c in tuple(color)[:3])
+        self.intensity = max(0.0, float(intensity))
+        self.sprite = render._create_light(self)
+        self._sync()
+
+    def place(self, x: float, y: float) -> None:
+        """Déplace la lampe (coordonnées du monde)."""
+        self.x, self.y = float(x), float(y)
+        self._sync()
+
+    def set(self, *, radius: float | None = None, color=None,
+            intensity: float | None = None) -> None:
+        """Change la portée, la couleur ou l'intensité."""
+        if radius is not None:
+            self.radius = max(1.0, float(radius))
+        if color is not None:
+            self.color = tuple(int(c) for c in tuple(color)[:3])
+        if intensity is not None:
+            self.intensity = max(0.0, float(intensity))
+        self._sync()
+
+    def _sync(self) -> None:
+        if self.sprite is None:
+            return
+        sx, sy = self._render.to_screen(self.x, self.y)
+        size = self.sprite.image.width
+        self.sprite.update(x=sx, y=-sy, scale=2 * self.radius / size)
+        k = self.intensity
+        self.sprite.color = tuple(min(255, round(c * k)) for c in self.color)
+
+    def delete(self) -> None:
+        """Éteint et retire la lampe."""
+        if self in self._render._owned.get(id(self.owner), ()):
+            self._render._lights -= 1
+        self._render._forget(self)
+        if self.sprite is not None:
+            self.sprite.delete()
+            self.sprite = None
+
+
 def _rgba(color) -> tuple[int, int, int, int]:
     color = tuple(int(c) for c in color)
     return color if len(color) == 4 else (*color[:3], 255)
@@ -436,6 +497,13 @@ class RenderManager(Manager):
         self._regions: dict[tuple[Path, Region | None, str], Any] = {}
         self._owned: dict[int, list[Drawable]] = defaultdict(list)
         self._view_size: tuple[float, float] | None = None
+        #: Éclairage et effets d'écran de la scène (LightingManager).
+        self.ambience: Ambience = NEUTRAL
+        #: Batch des lampes (halos additionnés dans la carte de lumière).
+        self.light_batch = None
+        self._light_group = None
+        self._lights = 0
+        self._post: PostProcess | None = None
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -455,6 +523,9 @@ class RenderManager(Manager):
         self._world_group = pyglet.graphics.Group()
         self._world_group.set_camera(self._camera)
         self.ui_batch = pyglet.graphics.Batch()
+        self.light_batch = pyglet.graphics.Batch()
+        self._light_group = pyglet.graphics.Group()
+        self._light_group.set_camera(self._camera)
         self.font_name = self._load_font(self.engine.project.font)
         self.active = True
 
@@ -480,7 +551,16 @@ class RenderManager(Manager):
             # Arrondi au pixel écran : pas de tuiles qui « tremblent » en pixel art.
             self._camera.zoom = zoom
             self._camera.position = (round(x * zoom) / zoom, -round(y * zoom) / zoom)
-        self.batch.draw()
+        ambience = self.ambience
+        if self._lights or ambience.dark or ambience.grading:
+            if self._post is None:
+                self._post = PostProcess()
+            r, g, b = camera.background if camera is not None else (0, 0, 0)
+            window = self.engine.window
+            self._post.draw(ambience, window.get_framebuffer_size(), self.engine.view_size,
+                            (r / 255, g / 255, b / 255), self.batch.draw, self.light_batch.draw)
+        else:
+            self.batch.draw()
         self.ui_batch.draw()
 
     def _follow_view_size(self) -> None:
@@ -508,9 +588,15 @@ class RenderManager(Manager):
         self._textures.clear()
         self._layers.clear()
         self._ui_layers.clear()
+        if self._post is not None:
+            self._post.release()
+            self._post = None
         self.active = False
         self.batch = None
         self.ui_batch = None
+        self.light_batch = None
+        self._lights = 0
+        self.ambience = NEUTRAL
 
     # --- API --------------------------------------------------------------
 
@@ -606,6 +692,19 @@ class RenderManager(Manager):
         self._owned[id(owner)].append(shadow)
         return shadow
 
+    def add_light(self, owner: object, x: float, y: float, radius: float,
+                  color=(255, 220, 160), intensity: float = 1.0) -> Light:
+        """Ajoute une lampe au monde (voir :class:`Light`) : elle éclaire la
+        scène assombrie par la lumière ambiante (:attr:`ambience`)."""
+        light = Light(self, owner, x, y, radius, color, intensity)
+        self._owned[id(owner)].append(light)
+        self._lights += 1
+        return light
+
+    def set_ambience(self, ambience: Ambience | None) -> None:
+        """Éclairage et effets d'écran de la scène ; ``None`` : aucun."""
+        self.ambience = ambience if ambience is not None else NEUTRAL
+
     def measure_text(self, text: str, font_size: float = 16.0,
                      width: float = 0.0, font: str | None = None) -> tuple[float, float]:
         """Taille en pixels de ``text`` affiché (passé à la ligne à ``width`` si > 0).
@@ -694,6 +793,20 @@ class RenderManager(Manager):
         return pyglet.shapes.Ellipse(x, -y, shadow.width / 2, shadow.width / 4,
                                      color=shadow.color, batch=self.batch,
                                      group=self._layer(shadow.layer))
+
+    def _create_light(self, light: Light) -> Any | None:
+        if not self.active:
+            return None
+        import pyglet
+        from pyglet.enums import BlendFactor
+
+        if self._post is None:
+            self._post = PostProcess()
+        # Additionnée à la lumière ambiante : les halos qui se croisent s'ajoutent.
+        return pyglet.sprite.Sprite(self._post.glow_texture, 0, 0, anchor="center",
+                                    blend_src=BlendFactor.ONE, blend_dest=BlendFactor.ONE,
+                                    batch=self.light_batch, group=self._light_group,
+                                    subpixel=True)
 
     def _create_widget(self, widget: Widget) -> Any | None:
         if not self.active:

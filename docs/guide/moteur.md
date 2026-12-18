@@ -761,7 +761,10 @@ de tuiles), `W` pneus et `T` arbres (des murs), `0` la ligne d'arrivée,
 `1` à `9` les passages, `P` le départ du joueur, `R` celui d'un adversaire.
 Un passage couvre la route en travers, sur toute sa largeur. La caméra suit
 la voiture du joueur, avec une vue d'environ 180 pixels de haut. Choisissez
-le rendu « Pixel art » à la création du projet.
+le rendu « Pixel art » à la création du projet. Des vibreurs rouges et
+blancs bordent la piste (calque « Kerbs ») ; `winter=True` (fonction
+`write_track`) met de la neige à la place de l'herbe et des sapins
+enneigés à la place des arbres.
 
 ### La démo « Grand Prix »
 
@@ -1651,6 +1654,12 @@ Un réglage qu'on ne touche pas garde la valeur de l'effet ; changer d'effet
 remet tous les réglages à ceux du nouvel effet. Les réglages de l'émetteur
 « Météo » d'une scène s'appliquent à sa neige ou à sa pluie.
 
+Sur une carte, un objet (point ou zone) avec la propriété `particules` émet
+aussi un effet (`debit` : particules par seconde) ; `hauteur` (pixels) monte
+le point d'émission à l'écran, au sommet d'une cheminée par exemple. En
+isométrique, les particules se déplacent à l'écran : la fumée monte droit, la
+neige tombe droit, quelle que soit l'orientation de la carte.
+
 ### Aperçu
 
 Le bouton **Aperçu…** du composant ouvre une fenêtre qui anime l'effet, avec
@@ -1694,6 +1703,44 @@ L'intensité multiplie le débit de l'effet. Passer de la neige à la pluie fait
 disparaître l'une pendant que l'autre arrive. Pour qu'une météo dure d'une
 scène à l'autre, un script peut la noter dans `self.game` et la remettre dans
 son `start()`.
+
+## Éclairage et effets d'écran
+
+Une scène peut avoir son **ambiance** : une entité avec un composant
+**Ambiance** règle la lumière et l'aspect de toute l'image.
+
+| Réglage | Effet |
+|---|---|
+| Lumière ambiante | là où aucune lampe n'éclaire : blanc pour le plein jour, bleu sombre pour la nuit, orangé pour le crépuscule |
+| Halo des lampes | lueur que les lampes ajoutent aux couleurs qu'elles éclairent (0 : aucune) |
+| Vignettage | bords de l'écran assombris en douceur, de 0 à 1 |
+| Saturation | 0 : noir et blanc, 1 : normal, plus : couleurs plus vives |
+| Contraste, Luminosité | 1 : normal |
+| Teinte | couleur multipliée à toute l'image (blanc : aucune) |
+
+Les **lampes** éclairent la scène assombrie :
+
+- une entité avec un composant **Lumière** (couleur, portée en pixels,
+  intensité, vacillement pour une flamme, décalage) : la lampe la suit, une
+  torche portée par le héros par exemple ;
+- un objet de carte (point ou zone) avec la propriété `lumiere` :
+
+    | Propriété | Valeur |
+    |---|---|
+    | `lumiere` | une couleur (`#ffb860`) ou `oui` pour une lumière chaude |
+    | `rayon` | portée, en pixels de la carte (par défaut : la taille de l'objet, 64 au moins) |
+    | `intensite` | 1 par défaut, jusqu'à 3 |
+    | `scintillement` | 0 (fixe) à 1 (flamme très vive) |
+
+L'interface (barres de vie, menus, dialogues) n'est pas assombrie. Une scène
+sans ambiance ni lampe est dessinée telle quelle, sans coût supplémentaire.
+
+Un **script** change l'ambiance, d'un coup ou peu à peu :
+
+```python
+self.ambience({"ambient": "#202848", "vignette": 0.5}, fade=5)   # la nuit tombe en 5 s
+self.ambience(None)                                              # retour à celle de la scène
+```
 
 ## Actions sans script
 

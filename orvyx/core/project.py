@@ -76,7 +76,7 @@ def create_project(name: str, location: str | Path, *,
                    width: int = 1280, height: int = 720,
                    template: str = "Empty", title: str = "", author: str = "",
                    icon: str = "", fullscreen: bool = False,
-                   render_mode: str = "linear", fps: int = 60,
+                   render_mode: str = "nearest", fps: int = 60,
                    gravity: bool = False, languages: list[str] | None = None,
                    default_lang: str = "en", view: str = "orthogonal") -> tuple[Path, dict]:
     """Crée l'arborescence d'un nouveau projet dans ``location/name``.

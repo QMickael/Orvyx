@@ -14,6 +14,7 @@ modification du modèle :
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -21,8 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from orvyx.core import pixelart as px  # noqa: E402
+from orvyx.core import platformer_art as art  # noqa: E402
 from orvyx.core import platformer_template as tpl  # noqa: E402
 from orvyx.core import project as core_project  # noqa: E402
+
+import vitrine  # noqa: E402
 
 TARGET = ROOT / "orvyx" / "examples" / "platformer"
 WIDTH, HEIGHT = 960, 540
@@ -179,6 +184,47 @@ TEXTS = {
 }
 
 
+#: Plein jour : couleurs franches, léger vignettage.
+DAYLIGHT = {"saturation": 1.12, "contrast": 1.06, "brightness": 1.02, "vignette": 0.3,
+            "tint": "#fff8ec"}
+
+
+def title_background() -> px.Canvas:
+    """Fond du menu titre : ciel, collines, une prairie en tuiles ; à gauche le
+    héros en plein saut et un arc de pièces, à droite une limace et le drapeau
+    (le milieu reste dégagé pour les boutons)."""
+    w, h = vitrine.TITLE_SIZE
+    c = art.sky(w, h)
+    c.paste(art.hills(w, 180), 0, h - 200)
+    tiles = art.tileset()
+
+    def tile(index: int, x: int, y: int) -> None:
+        part = px.Canvas(16, 16)
+        part.image.paste(tiles.image.crop((index * 16, 0, index * 16 + 16, 16)))
+        c.paste(part, x, y)
+
+    ground = h - 40
+    for x in range(0, w, 16):
+        if 96 <= x < 128:                                   # un trou à sauter
+            continue
+        tile(tpl.GRASS, x, ground)
+        for y in range(ground + 16, h, 16):
+            tile(tpl.DIRT, x, y)
+    for x in range(384, 432, 16):
+        tile(tpl.BRICK, x, ground - 64)
+    tile(tpl.FLAG, 446, ground - 16)
+    hero = art.hero_frame(3)
+    c.paste(hero.image.resize((hero.w * 2, hero.h * 2), 0), 88, ground - 100)
+    slime = art.slime_frame(1).mirrored()
+    c.paste(slime.image.resize((32, 24), 0), 360, ground - 24)
+    coin = art.coin()
+    for k in range(4):
+        c.paste(coin, 40 + k * 22, ground - 64 - round(26 * math.sin((k + 0.5) / 4 * math.pi)))
+    for k in range(3):
+        c.paste(coin, 392 + k * 16, ground - 82)
+    return c
+
+
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -210,6 +256,12 @@ def build(target: Path = TARGET) -> Path:
     data["engine"]["title_screen"] = True
     data["version"] = "1.0"
     core_project.write_project(core_project.project_file_path(root, data), data)
+    for scene in scenes:
+        vitrine.add_ambience(root / scene, DAYLIGHT)
+    vitrine.write_title(root, title_background(), px.logo("HOP HOP", "#ffcf3a", scale=6,
+                                                           outline=(40, 30, 70), shadow=3),
+                        background="#3a78d8", color="#ffffff", selected="#ffe066",
+                        flow_y="40%")
     write_json(root / "menus" / "hud.json", HUD)
     write_json(root / "menus" / "victory.json", VICTORY)
     for code, texts in TEXTS.items():

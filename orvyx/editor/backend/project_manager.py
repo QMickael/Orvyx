@@ -96,7 +96,7 @@ class ProjectManager(QObject):
     def create(self, name: str, location: str, width: int, height: int,
                 template: str, title: str = "", author: str = "",
                 icon: str = "", fullscreen: bool = False,
-                render_mode: str = "linear", fps: int = 60,
+                render_mode: str = "nearest", fps: int = 60,
                 gravity: bool = False, languages: list | None = None,
                 default_lang: str = "en", view: str = "orthogonal") -> Path:
 

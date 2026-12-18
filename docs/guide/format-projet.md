@@ -17,7 +17,7 @@ Fichier JSON à la racine, nommé d'après le projet :
   "icon": "",
   "engine": {
     "width": 1280, "height": 720, "fps": 60,
-    "fullscreen": false, "render_mode": "linear", "gravity": true,
+    "fullscreen": false, "render_mode": "nearest", "gravity": true,
     "transition": {"duration": 0.3, "color": "#000000"}
   },
   "i18n": {"default": "en", "languages": ["en"]},
@@ -26,7 +26,8 @@ Fichier JSON à la racine, nommé d'après le projet :
 }
 ```
 
-`render_mode` vaut `linear` (mise à l'échelle lisse) ou `nearest` (pixel art).
+`render_mode` vaut `nearest` (pixel art, par défaut pour un nouveau projet) ou
+`linear` (mise à l'échelle lisse, pour des images détaillées) ; absent : `linear`.
 `view` (facultatif) rappelle la vue choisie à la création : `orthogonal` (par
 défaut) ou `isometric` ; TileMapEd la propose pour les nouvelles cartes.
 La première scène de `scenes` est celle que charge le jeu. `transition` règle

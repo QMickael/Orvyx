@@ -5,7 +5,7 @@
   "bg_color": "#1a1a2e",
   "entities": [
     {
-      "uid": "e43b88ab109a4903affc6fbb750a330b",
+      "uid": "a064cd1e509b4719b9b8dfb9091acb98",
       "name": "Far stars",
       "visible": true,
       "locked": false,
@@ -42,7 +42,7 @@
       "children": []
     },
     {
-      "uid": "24cd25b3a0984af98eb51af367c34786",
+      "uid": "e36ae4aaf59546e4aedb1c0b8b127464",
       "name": "Near stars",
       "visible": true,
       "locked": false,
@@ -79,7 +79,7 @@
       "children": []
     },
     {
-      "uid": "2d7c03da903646e99dc43ad8f5bc0fce",
+      "uid": "f05a3993d13a4b04b0bb65bd8481f1ca",
       "name": "Map",
       "visible": true,
       "locked": false,
@@ -107,7 +107,7 @@
       "children": []
     },
     {
-      "uid": "9bd7bdb3634d49239a920ac972d1ac4d",
+      "uid": "b8070ce88b4f4802ad6723d5859258cf",
       "name": "Fighter 1",
       "visible": true,
       "locked": false,
@@ -161,7 +161,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -183,7 +184,8 @@
             "speed": 80.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -198,6 +200,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": true,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -215,7 +219,7 @@
       "children": []
     },
     {
-      "uid": "4afb90d39d3045eebd13d08bf80a59bf",
+      "uid": "944cc2094e884385a2439ecab7dcac4b",
       "name": "Drone 1",
       "visible": true,
       "locked": false,
@@ -269,7 +273,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -291,7 +296,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -306,6 +312,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -323,7 +331,7 @@
       "children": []
     },
     {
-      "uid": "bb02889ed16943b79f2451acdcff9f85",
+      "uid": "1d7bc4e9b7e74acabd0529099205c808",
       "name": "Drone 2",
       "visible": true,
       "locked": false,
@@ -377,7 +385,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -399,7 +408,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -414,6 +424,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -431,7 +443,7 @@
       "children": []
     },
     {
-      "uid": "6d183e832eee4813af07da24340b7bda",
+      "uid": "c2aa9aa6ec4a470c803eeaa012b277e8",
       "name": "Fighter 2",
       "visible": true,
       "locked": false,
@@ -485,7 +497,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -507,7 +520,8 @@
             "speed": 80.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -522,6 +536,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": true,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -539,7 +555,7 @@
       "children": []
     },
     {
-      "uid": "f48b61691dec43babb13836fe4aa4139",
+      "uid": "eb78c9a3ba8a47a2bd807479f72f7e17",
       "name": "Boss",
       "visible": true,
       "locked": false,
@@ -597,7 +613,8 @@
                 "menu": "victory"
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -619,7 +636,8 @@
             "speed": 30.0,
             "pause": 0.3,
             "loop": "back",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -634,6 +652,8 @@
             "speed": 80.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 5,
             "spread": 72.0,
             "spin": 13.0,
@@ -646,12 +666,23 @@
             "effect": "sparkles",
             "sound": ""
           }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#ffa84a",
+            "radius": 60.0,
+            "intensity": 1.0,
+            "flicker": 0.15,
+            "offset_x": 0.0,
+            "offset_y": 0.0
+          }
         }
       ],
       "children": []
     },
     {
-      "uid": "68e02ce736794a30873259a07cf813d6",
+      "uid": "6ee47ec9ceef4c758539752d8404bdf4",
       "name": "Drone 3",
       "visible": true,
       "locked": false,
@@ -705,7 +736,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -727,7 +759,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -742,6 +775,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -759,7 +794,7 @@
       "children": []
     },
     {
-      "uid": "9049b098440248afa43dccd25c18381f",
+      "uid": "519a1fcf144b44f6811e5192efd50b96",
       "name": "Power-up 1",
       "visible": true,
       "locked": false,
@@ -809,7 +844,7 @@
       "children": []
     },
     {
-      "uid": "29bdc25891d74fba9ddcd5e80b7c3466",
+      "uid": "9e96727cb7b24d798ab1fb577daf2cd1",
       "name": "Drone 4",
       "visible": true,
       "locked": false,
@@ -863,7 +898,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -885,7 +921,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -900,6 +937,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -917,7 +956,7 @@
       "children": []
     },
     {
-      "uid": "0b14a22ff0904f35a700144f97129d47",
+      "uid": "ec24e40b28054d75a68a27e8a812ecaa",
       "name": "Heart 1",
       "visible": true,
       "locked": false,
@@ -961,7 +1000,7 @@
       "children": []
     },
     {
-      "uid": "7eb959e3c7a6482eb9ded419d7ce7021",
+      "uid": "31a06ac0e74644f3b16dabbd66495ade",
       "name": "Fighter 3",
       "visible": true,
       "locked": false,
@@ -1015,7 +1054,8 @@
                 "value": 150
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1037,7 +1077,8 @@
             "speed": 80.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -1052,6 +1093,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": true,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1069,7 +1112,7 @@
       "children": []
     },
     {
-      "uid": "7d31cc7bcf1a49cea4b8de6c88d5385d",
+      "uid": "cf984d9bf0cf4dcaa56d4c3edb7aa9be",
       "name": "Drone 5",
       "visible": true,
       "locked": false,
@@ -1123,7 +1166,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1145,7 +1189,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -1160,6 +1205,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1177,7 +1224,7 @@
       "children": []
     },
     {
-      "uid": "7c79daea02cf4c65aff019f750cd17d5",
+      "uid": "50caf1f40b684a0a89f82294ab922e8a",
       "name": "Drone 6",
       "visible": true,
       "locked": false,
@@ -1231,7 +1278,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1253,7 +1301,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -1268,6 +1317,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1285,7 +1336,7 @@
       "children": []
     },
     {
-      "uid": "9846e34acf07468ea9ca83b1039eb61e",
+      "uid": "54095d8e53d645a99991b253c83f9a60",
       "name": "Heart 2",
       "visible": true,
       "locked": false,
@@ -1329,7 +1380,7 @@
       "children": []
     },
     {
-      "uid": "0e08a873042e4713945332139f575c25",
+      "uid": "7751e254bfaa432e94a9383ef68703da",
       "name": "Drone 7",
       "visible": true,
       "locked": false,
@@ -1383,7 +1434,8 @@
                 "value": 100
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1405,7 +1457,8 @@
             "speed": 50.0,
             "pause": 0.0,
             "loop": "remove",
-            "on_screen": true
+            "on_screen": true,
+            "on_end": []
           }
         },
         {
@@ -1420,6 +1473,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1437,7 +1492,7 @@
       "children": []
     },
     {
-      "uid": "a19e730e012e4e1594613594bfcc47e0",
+      "uid": "a3ea024618a24d99b312f4e306fd5315",
       "name": "Turret 1",
       "visible": true,
       "locked": false,
@@ -1491,7 +1546,8 @@
                 "value": 200
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1516,6 +1572,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": true,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1533,7 +1591,7 @@
       "children": []
     },
     {
-      "uid": "30676608c7484bc28e21ab7943554ef1",
+      "uid": "9cf7285d2c6449a996c1c7adf4f630e2",
       "name": "Turret 2",
       "visible": true,
       "locked": false,
@@ -1587,7 +1645,8 @@
                 "value": 200
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1612,6 +1671,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": true,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1629,7 +1690,7 @@
       "children": []
     },
     {
-      "uid": "23f55f3159504e12925dffaeb088ec54",
+      "uid": "36d8fe63a2bd40c5877ff6bd45f8ad2b",
       "name": "Turret 3",
       "visible": true,
       "locked": false,
@@ -1683,7 +1744,8 @@
                 "value": 200
               }
             ],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1708,6 +1770,8 @@
             "speed": 110.0,
             "direction": 180.0,
             "aim": true,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1725,7 +1789,7 @@
       "children": []
     },
     {
-      "uid": "6c091064601846beaaa355a572a7b4b1",
+      "uid": "f7a0351cadd04c339a20153c340d04b3",
       "name": "Camera",
       "visible": true,
       "locked": false,
@@ -1753,14 +1817,18 @@
             "hit_shake": 2.0,
             "scroll_x": 40.0,
             "scroll_y": 0.0,
-            "on_scroll_end": []
+            "on_scroll_end": [],
+            "free": false,
+            "pan_speed": 480.0,
+            "minimap": false,
+            "fog": false
           }
         }
       ],
       "children": []
     },
     {
-      "uid": "c6845471a0774436ad9c8e2575bf63ff",
+      "uid": "fa636a12e4d84cf8a4084ad924e92ebc",
       "name": "Player",
       "visible": true,
       "locked": false,
@@ -1818,7 +1886,11 @@
             "air_jumps": 0,
             "stomp": 1,
             "guard": false,
-            "on_screen": true
+            "on_screen": true,
+            "steering": "free",
+            "acceleration": 160.0,
+            "turn_speed": 180.0,
+            "grip": 0.85
           }
         },
         {
@@ -1831,7 +1903,8 @@
             "steady": false,
             "death_effect": "fire",
             "on_death": [],
-            "remove": true
+            "remove": true,
+            "points": 0
           }
         },
         {
@@ -1846,6 +1919,8 @@
             "speed": 360.0,
             "direction": 0.0,
             "aim": false,
+            "range": 0.0,
+            "priority": "nearest",
             "count": 1,
             "spread": 15.0,
             "spin": 0.0,
@@ -1857,6 +1932,49 @@
             "walls": true,
             "effect": "sparkles",
             "sound": ""
+          }
+        },
+        {
+          "type_id": "Light",
+          "props": {
+            "color": "#7ae8ff",
+            "radius": 36.0,
+            "intensity": 0.9,
+            "flicker": 0.2,
+            "offset_x": -10.0,
+            "offset_y": 0.0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "uid": "a4a930db135a4f24958fc7a4c8537772",
+      "name": "Ambiance",
+      "visible": true,
+      "locked": false,
+      "tags": [],
+      "components": [
+        {
+          "type_id": "Transform",
+          "props": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0.0,
+            "scale_x": 1.0,
+            "scale_y": 1.0
+          }
+        },
+        {
+          "type_id": "Ambience",
+          "props": {
+            "ambient": "#a8a6c8",
+            "glow": 0.7,
+            "vignette": 0.4,
+            "saturation": 1.15,
+            "contrast": 1.08,
+            "brightness": 1.05,
+            "tint": "#f4f0ff"
           }
         }
       ],
