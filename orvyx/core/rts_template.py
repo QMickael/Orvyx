@@ -530,13 +530,42 @@ def hud() -> dict:
     ]}
 
 
-def victory_menu() -> dict:
-    """Menu ``victory`` du modèle."""
-    return {"opaque": False, "back": False, "elements": [
-        {"type": "text", "text": "Victory!", "size": 36, "margin": 30},
+#: Lignes du bilan de fin de partie : libellé, statistique (voir
+#: :data:`orvyx.runtime.managers.economy.STATS`).
+STAT_LINES = (("Units trained", "trained"), ("Units lost", "lost"), ("Foes killed", "killed"),
+              ("Buildings built", "built"), ("Buildings lost", "buildings_lost"),
+              ("Buildings razed", "razed"), ("Resources gathered", "gathered"),
+              ("Technologies", "researched"))
+
+
+def end_menu(title: str, color: str) -> dict:
+    """Menu de fin de partie : ``title``, la durée, le bilan du joueur face à
+    ses adversaires (variables ``stat_*`` du moteur), et les boutons."""
+    elements = [
+        {"type": "text", "text": title, "size": 36, "color": color, "margin": 6},
+        {"type": "text", "text": "Game time  {stat_time}", "size": 14, "margin": 12},
+        {"type": "text", "text": "You  —  Enemy", "size": 14, "color": "#ffd966", "margin": 4},
+    ]
+    for label, key in STAT_LINES:
+        elements.append({"type": "text", "size": 14,
+                         "text": f"{label}   {{stat_{key}}}  —  {{stat_foe_{key}}}"})
+    elements[-1]["margin"] = 16
+    elements += [
         {"type": "button", "text": "menu.restart", "action": {"action": "restart"}},
         {"type": "button", "text": "menu.quit_game", "action": {"action": "quit"}},
-    ]}
+    ]
+    return {"opaque": False, "back": False, "flow": {"y": "9%", "spacing": 24},
+            "elements": elements}
+
+
+def victory_menu() -> dict:
+    """Menu ``victory`` du modèle, avec le bilan de la partie."""
+    return end_menu("Victory!", "#ffe08a")
+
+
+def defeat_menu() -> dict:
+    """Menu ``defeat`` du modèle, avec le bilan de la partie."""
+    return end_menu("Defeat", "#ff8a7a")
 
 
 def _write_json(path: Path, data: dict) -> None:
@@ -545,12 +574,13 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 def write_common(root: Path, camp_count: int = 2) -> None:
-    """Images, modèles d'entités, HUD et menu de victoire."""
+    """Images, modèles d'entités, HUD et menus de fin de partie (victoire, défaite)."""
     root = Path(root)
     write_images(root, camp_count)
     write_prefabs(root, camp_count)
     _write_json(root / "menus" / "hud.json", hud())
     _write_json(root / "menus" / "victory.json", victory_menu())
+    _write_json(root / "menus" / "defeat.json", defeat_menu())
 
 
 def write_project_files(root: Path, name: str, width: int, height: int) -> Path:

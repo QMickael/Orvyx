@@ -142,3 +142,62 @@ def test_les_distances_suivent_la_taille_des_cases(tmp_path, monkeypatch):
     x2, _ = engine.strategy.find_place("prefabs/maison.entity", (400, 240))
     assert (x2 - 400) - (x1 - 400) == ia.PLACE_STEP                # premier anneau : pas doublé
     assert marges == [ia.PLACE_MARGIN, ia.PLACE_MARGIN * 2]
+
+
+def test_une_vague_part_avec_une_armee_partielle(tmp_path, monkeypatch):
+    monkeypatch.setitem(ia.DIFFICULTIES["normal"], "wave", 2.0)
+    soldats = [_unite(f"S{i}", 420 + i * 14, 300, 2) for i in range(2)]
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(armee=4, bois=0, nourriture=0), _centre_ia(),
+                            *soldats, _batiment("Base", 80, 80, camp=1), _unite("Moi", 60, 200)])
+    attaques = _ecoute(engine, "strategy.attack")
+    _tick(engine, 1.2)
+    assert not attaques                                         # pas encore l'heure de la vague
+    _tick(engine, 2.0)
+    assert len(attaques) == 1 and len(attaques[0][1]) == 2
+
+
+def test_un_raid_vise_les_ouvriers(tmp_path):
+    soldats = [_unite(f"S{i}", 400 + i * 14, 300, 2) for i in range(2 + ia.ARMY_GROWTH)]
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(armee=2, bois=0, nourriture=0), _centre_ia(),
+                            *soldats, _batiment("Base", 80, 80, camp=1),
+                            _ouvrier("Paysan", 200, 300, camp=1)])
+    engine.strategy.minds[2].attacks = 1                        # la deuxième attaque : un raid
+    attaques = _ecoute(engine, "strategy.attack")
+    _tick(engine, 1.5)
+    assert attaques and attaques[0][2] is _e(engine, "Paysan")
+
+
+def test_surveille_sa_base(tmp_path):
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(armee=10, attaque=999.0, bois=0, nourriture=0),
+                            _centre_ia(), _unite("Garde", 420, 320, 2),
+                            _unite("Éclaireur", 470, 240)])
+    defenses = _ecoute(engine, "strategy.defend")
+    assert engine.strategy.intruders(2) == [_e(engine, "Éclaireur")]
+    _tick(engine, 1.5)                                          # sans coup reçu
+    assert defenses and engine.units.unit(_e(engine, "Garde")).order == "attack_move"
+
+
+def test_rappelle_son_armee_quand_la_base_est_menacee(tmp_path):
+    loin = _unite("Parti", 60, 60, 2)
+    envahisseurs = [_unite(f"E{i}", 460 + i * 12, 200) for i in range(ia.THREAT)]
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(armee=10, attaque=999.0, bois=0, nourriture=0),
+                            _centre_ia(), loin, *envahisseurs])
+    parti = _e(engine, "Parti")
+    engine.units.order_move([parti], (20, 20), attack=True)
+    _tick(engine, 1.2)
+    cible = engine.units.unit(parti).goal
+    assert cible is not None and cible[0] > 300                  # il revient vers la base
+
+
+def test_recherche_une_technologie(tmp_path):
+    techno = EntityData.create("Forgeage")
+    techno.add_component("Technology").props.update(time=1.0, cost_wood=10,
+                                                    effect_1="Attack.amount+1")
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(ouvriers=0, bois=500), _centre_ia(),
+                            _batiment("Forge IA", 460, 320, camp=2,
+                                      unit_1="prefabs/forgeage.entity"),
+                            _unite("Moi", 60, 60)])
+    root = next(tmp_path.glob("*/prefabs")).parent
+    prefab.save(techno, root / "prefabs" / "forgeage.entity")
+    _tick(engine, 3.0)
+    assert engine.economy.has_researched(2, "prefabs/forgeage.entity")

@@ -147,6 +147,15 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie : IA plus vivante — vagues d'attaque à intervalle régulier,
+  raids sur les ouvriers, surveillance de sa base (rappel de l'armée si la
+  menace est sérieuse), plusieurs sortes de bâtiments militaires selon la
+  difficulté, recherche de technologies.
+- Stratégie : formations face à la marche (au contact devant, tireurs
+  derrière) ; Ctrl + clic droit pour avancer en attaquant ; une touche par
+  bouton du panneau (E, R, T…) ; barre de formation au-dessus des bâtiments.
+- Stratégie : bilan de fin de partie (variables stat_*), montré par les
+  menus de victoire et de défaite du modèle.
 - Stratégie : bateaux. Tuiles d'eau (propriété « eau ») ; une Unité qui
   navigue n'y va que là (grille de chemin à part) ; port posé sur la rive ;
   poissons (gisement dans l'eau) pêchés par les bateaux seuls. Le modèle

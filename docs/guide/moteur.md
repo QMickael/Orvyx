@@ -821,10 +821,13 @@ Les briques d'un jeu de stratégie à la Age of Empires, sans script :
   se recouvrent), l'ellipse est sous ses pieds, et le rectangle choisit les
   unités dont le milieu du corps est dedans ;
 - **les ordres** : un clic droit sur le sol y envoie les unités choisies,
-  rangées en carré autour du point, en contournant les murs ; un clic droit
-  sur un adversaire le fait attaquer. Une unité au corps à corps va au
-  contact ; une unité qui tire s'arrête à sa **Portée**. En chemin, elles
-  n'attaquent pas ;
+  en formation autour du point, face à la marche : au premier rang celles
+  qui frappent de près, puis les tireurs, puis les autres (soigneurs,
+  ouvriers, engins) ; elles contournent les murs. Un clic droit sur un
+  adversaire le fait attaquer. Une unité au corps à corps va au contact ;
+  une unité qui tire s'arrête à sa **Portée**. En chemin, elles n'attaquent
+  pas ; avec **Ctrl + clic droit**, elles **avancent en attaquant** ce
+  qu'elles croisent (marque rouge) ;
 - **la riposte** : une unité au repos attaque d'elle-même l'adversaire le
   plus proche qui entre dans sa vue, le poursuit un peu, puis revient à son
   poste ;
@@ -835,7 +838,15 @@ Les briques d'un jeu de stratégie à la Age of Empires, sans script :
 - **la fin de partie** : un camp qui n'a plus ni unité ni bâtiment vivant
   est vaincu (test `{"check": "camp_defeated", "camp": 2}`). Le camp du
   joueur vaincu, le menu de défaite s'ouvre ; tous ses adversaires vaincus,
-  le menu `victory` du projet, s'il en a un.
+  le menu `victory` du projet, s'il en a un. Juste avant, le **bilan** de la
+  partie est mis dans des variables du jeu, pour ces menus : `stat_time`
+  (« 12:34 »), et pour le joueur `stat_trained` (unités formées),
+  `stat_lost`, `stat_killed`, `stat_built` (bâtiments construits),
+  `stat_buildings_lost`, `stat_razed` (bâtiments adverses détruits),
+  `stat_gathered` (ressources récoltées), `stat_researched` ; les mêmes en
+  `stat_foe_…` pour ses adversaires réunis (« Unités tuées
+  {stat_killed} — {stat_foe_killed} »). `self.engine.economy.stat(camp,
+  "killed")` les lit en jeu.
 
 L'action `{"action": "send_units", "to": "Gué", "camp": 2}` envoie les
 unités de combat d'un camp (2 par défaut) vers un point de la carte : elles
@@ -913,7 +924,12 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   **Population**). Un clic les met en file (5 au plus), un clic sur la file
   annule la dernière et rembourse ; un clic droit sur le sol fixe le point de
   ralliement. Une formation attend tant que la population est au maximum
-  (construisez des maisons).
+  (construisez des maisons). Une barre bleue au-dessus du bâtiment montre où
+  en est la formation (ou la recherche), et combien attendent en file ;
+- **les touches** : les boutons du panneau (bâtir, former, rechercher) ont
+  chacun une touche, écrite dans leur coin : E, R, T, Y, U, F, G, B, N, M,
+  K, O, dans l'ordre (les lettres que les déplacements de la vue laissent
+  libres, en AZERTY comme en QWERTY).
 
 Un script passe par `self.engine.economy` : `stock`, `add`, `pay`,
 `gather`, `build`, `place`, `train`, `cancel`, `set_rally`. Événements :
@@ -931,20 +947,29 @@ camp. À intervalle régulier (plus souvent en difficile), elle :
 - envoie ses ouvriers au repos récolter la ressource dont elle manque le
   plus ;
 - forme des ouvriers jusqu'à en avoir **Ordinateur : ouvriers voulus** ;
-- construit une maison quand la population approche du maximum, un
-  bâtiment qui forme des combattants si elle n'en a pas, un dépôt près des
-  gisements trop loin des siens ; elle laisse un passage autour ;
+- construit une maison quand la population approche du maximum, des
+  bâtiments qui forment des combattants (de sortes différentes : un en
+  facile, deux en normal, trois en difficile), un dépôt près des gisements
+  trop loin des siens ; elle laisse un passage autour ; jamais de port ;
 - forme des combattants sans arrêt ;
-- **défend** : un de ses bâtiments ou une de ses unités touché, ses
-  combattants au repos vont attaquer l'agresseur ;
+- **recherche** (normal et difficile) les technologies qu'elle peut payer
+  deux fois ;
+- **défend** : un de ses bâtiments ou une de ses unités touché, ou un
+  adversaire qui s'approche de ses bâtiments, ses combattants au repos vont
+  l'attaquer ; trois adversaires ou plus près de sa base, elle rappelle
+  aussi son armée partie à l'attaque ;
 - **attaque** : passé **Ordinateur : première attaque après**, dès qu'elle a
   **Ordinateur : attaque avec** combattants au repos, ils avancent en
   attaquant vers le bâtiment adverse le plus proche. Chaque attaque rend la
-  suivante plus grosse.
+  suivante plus grosse. Des **vagues** partent aussi à intervalle régulier
+  (5 min en facile, 3 en normal, 2 en difficile après la dernière attaque)
+  avec ce qu'elle a, la moitié au moins ; une attaque sur deux est un
+  **raid** sur les ouvriers adverses.
 
 La difficulté change aussi la vitesse de récolte de ses ouvriers (× 0,7 en
 facile, × 1,3 en difficile), la taille et l'heure de ses attaques.
-Événement : `strategy.attack` (camp, unités, cible).
+Événements : `strategy.attack` (camp, unités, cible), `strategy.defend`
+(camp, adversaire).
 
 #### Carte et brouillard
 
@@ -977,13 +1002,15 @@ Le modèle **Stratégie** (module `orvyx.core.rts_template`, `orvyx init
 et un milicien ; l'adversaire est mené par l'ordinateur (Normal). Les
 villageois construisent maisons, fermes (un bâtiment qui est aussi un
 gisement de nourriture), entrepôt, caserne (miliciens), camp de tir
-(archers) et tour de guet (elle tire, comme le forum). Chaque camp a ses
-modèles d'entités (`prefabs/1/`, `prefabs/2/`) et ses images, à sa couleur.
-La carte est décrite en texte, un caractère par case de 16 px : `.` herbe,
-`~` eau, `T` arbre, `B` buisson de baies, `G` or, `P` pierre, `1` à `4` le
-forum d'un camp. La caméra est en vue libre, avec minicarte et brouillard ;
-le HUD montre les réserves, le menu `victory` s'ouvre quand tous les
-adversaires sont vaincus.
+(archers), tour de guet (elle tire, comme le forum), forge (technologies),
+église (moines), atelier de siège (catapultes), port (bateaux de pêche,
+galères), palissades et portes. Chaque camp a ses modèles d'entités
+(`prefabs/1/`, `prefabs/2/`) et ses images, à sa couleur. La carte est
+décrite en texte, un caractère par case de 16 px : `.` herbe, `~` eau, `F`
+des poissons dans l'eau, `T` arbre, `B` buisson de baies, `G` or, `P`
+pierre, `1` à `4` le forum d'un camp. La caméra est en vue libre, avec minicarte et brouillard ;
+le HUD montre les réserves ; les menus `victory` et `defeat` montrent le
+bilan de la partie, le joueur face à ses adversaires.
 
 ### La démo « Deux Rives »
 

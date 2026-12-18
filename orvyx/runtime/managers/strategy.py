@@ -16,16 +16,24 @@ qu'ils forment. À chaque réflexion (plus souvent en difficile), elle :
    trop loin des siens ;
 4. forme des combattants sans arrêt dans ces bâtiments ;
 5. **défend** : une de ses unités ou un de ses bâtiments touché par un
-   adversaire, ses combattants au repos vont l'attaquer ;
+   adversaire, ou un adversaire qui s'approche de ses bâtiments
+   (:data:`BASE_RADIUS`), ses combattants au repos vont l'attaquer ; quand
+   ils sont au moins :data:`THREAT` à menacer sa base, elle rappelle aussi
+   son armée partie à l'attaque ;
 6. **attaque** : passé ``first_attack`` secondes, dès qu'elle a ``army``
    combattants au repos, ils avancent en attaquant vers le bâtiment adverse
    le plus proche (sinon l'unité) ; chaque attaque rend la suivante un peu
-   plus grosse.
+   plus grosse. Une **vague** part aussi quand la dernière attaque date de
+   ``wave`` secondes, avec ce qu'elle a (la moitié au moins) ; une attaque
+   sur deux vise les ouvriers adverses (un raid) ;
+7. bâtit jusqu'à ``producers`` bâtiments militaires de sortes différentes,
+   et **recherche** les technologies qu'elle peut largement payer.
 
 La difficulté change aussi la vitesse de récolte de ses ouvriers
 (:data:`DIFFICULTIES`).
 
-Événements publiés : ``"strategy.attack"`` (camp, unités envoyées, cible).
+Événements publiés : ``"strategy.attack"`` (camp, unités envoyées, cible),
+``"strategy.defend"`` (camp, adversaire).
 """
 
 from __future__ import annotations
@@ -42,9 +50,12 @@ from orvyx.runtime.managers.units import body_box
 #: Difficultés : intervalle de réflexion (s), vitesse de récolte, taille des
 #: attaques et délai de la première (multiplicateurs).
 DIFFICULTIES: dict[str, dict[str, float]] = {
-    "easy":   {"think": 2.0, "gather": 0.7, "army": 1.5, "delay": 1.5},
-    "normal": {"think": 1.0, "gather": 1.0, "army": 1.0, "delay": 1.0},
-    "hard":   {"think": 0.5, "gather": 1.3, "army": 0.8, "delay": 0.7},
+    "easy":   {"think": 2.0, "gather": 0.7, "army": 1.5, "delay": 1.5, "wave": 300.0,
+               "producers": 1, "research": 0},
+    "normal": {"think": 1.0, "gather": 1.0, "army": 1.0, "delay": 1.0, "wave": 180.0,
+               "producers": 2, "research": 1},
+    "hard":   {"think": 0.5, "gather": 1.3, "army": 0.8, "delay": 0.7, "wave": 120.0,
+               "producers": 3, "research": 1},
 }
 LEVELS = ("none", *DIFFICULTIES)
 #: Part de chaque ressource dans ce que l'IA veut récolter.
@@ -57,6 +68,12 @@ DROPOFF_DISTANCE = 180.0
 ARMY_QUEUE = 2
 #: Chaque attaque rend la suivante plus grosse d'autant.
 ARMY_GROWTH = 2
+#: Un adversaire à moins de cette distance (pixels) d'un de ses bâtiments
+#: menace sa base ; à partir de THREAT adversaires, elle rappelle son armée.
+BASE_RADIUS = 160.0
+THREAT = 3
+#: Elle recherche une technologie quand ses réserves valent ce multiple du prix.
+RESEARCH_MARGIN = 2.0
 #: Recherche d'une place pour bâtir : pas (pixels), anneaux essayés, écart gardé.
 #: Les distances de ce module sont multipliées par l'échelle du monde
 #: (:attr:`~orvyx.runtime.managers.world.WorldManager.distance_scale`).
@@ -78,6 +95,7 @@ class Mind:
     wait: float = 0.0
     attacks: int = 0
     alarm: EntityData | None = None
+    last_attack: float = 0.0
 
 
 def _int(props: dict, key: str, default: int) -> int:
@@ -130,18 +148,21 @@ class StrategyManager(Manager):
 
     def think(self, mind: Mind) -> None:
         """Une réflexion de l'IA du camp (voir le module)."""
+        self._watch(mind)
         self._defend(mind)
         self._gather(mind)
         self._train_workers(mind)
         self._build(mind)
         self._train_army(mind)
+        self._research(mind)
         self._attack(mind)
 
     def export_state(self) -> dict | None:
         """Où en est l'IA de chaque camp (voir :mod:`.saves`) ; ``None`` sans IA."""
         if not self.minds:
             return None
-        return {"minds": {str(c): {"clock": m.clock, "attacks": m.attacks}
+        return {"minds": {str(c): {"clock": m.clock, "attacks": m.attacks,
+                                   "last_attack": m.last_attack}
                           for c, m in self.minds.items()}}
 
     def import_state(self, state: dict) -> None:
@@ -151,6 +172,7 @@ class StrategyManager(Manager):
             if mind is not None and isinstance(saved, dict):
                 mind.clock = float(saved.get("clock", 0.0))
                 mind.attacks = max(0, int(saved.get("attacks", 0)))
+                mind.last_attack = float(saved.get("last_attack", 0.0))
 
     # --- interne : économie -----------------------------------------------
 
@@ -241,13 +263,18 @@ class StrategyManager(Manager):
                       and _int(t.get_component("Building").props, "population", 0) > 0]
             if self._try_build(mind, houses, workers, self._home(mind)):
                 return
-        if not self._producers(mind, workers=False):
-            barracks = [p for p, t in templates.items() if t is not None and any(
-                (economy._template(u) is not None
-                 and economy._template(u).has_component("Unit")
-                 and not economy._template(u).has_component("Worker"))
-                for u in economy.offers(t))]
-            if self._try_build(mind, barracks, workers, self._home(mind)):
+        producers = self._producers(mind, workers=False)
+        kinds = {self._trains(b) for b, _ in producers}
+        if len(kinds) < DIFFICULTIES[mind.level]["producers"]:
+            barracks = [p for p, t in templates.items() if t is not None
+                        and self._trains(t) not in kinds and any((economy._template(u) is not None
+                                 and economy._template(u).has_component("Unit")
+                                 and not economy._template(u).has_component("Worker"))
+                                for u in economy.offers(t))]
+            if barracks and not producers:              # le premier : le moins cher
+                if self._try_build(mind, barracks, workers, self._home(mind)):
+                    return
+            elif barracks and self._try_build(mind, barracks[:1], workers, self._home(mind)):
                 return
         home = self._home(mind)                         # une ferme, s'il n'y a rien à cueillir
         if economy.nearest_deposit(*home, "food", DROPOFF_DISTANCE * self._scale(), mind.camp) is None:
@@ -263,6 +290,29 @@ class StrategyManager(Manager):
             dropoffs = [p for p, t in templates.items() if t is not None and accepts(t, resource)]
             if self._try_build(mind, dropoffs, workers, (deposit.x, deposit.y)):
                 return
+
+    def _trains(self, building: EntityData) -> tuple[str, ...]:
+        """Les unités que forme un bâtiment (ou son modèle) : sa sorte."""
+        economy = self.engine.economy
+        return tuple(sorted(p for p in economy.offers(building)
+                            if (t := economy._template(p)) is not None and t.has_component("Unit")))
+
+    def _research(self, mind: Mind) -> None:
+        """Recherche une technologie qu'elle peut largement payer."""
+        if not DIFFICULTIES[mind.level]["research"]:
+            return
+        economy = self.engine.economy
+        for building in self._buildings(mind.camp):
+            if economy.under_construction(building) or economy.queue(building):
+                continue
+            for prefab in economy.offers(building):
+                template = economy._template(prefab)
+                if template is None or not template.has_component("Technology"):
+                    continue
+                costs = costs_of(template)
+                if all(economy.stock(mind.camp, r) >= n * RESEARCH_MARGIN
+                       for r, n in costs.items()) and economy.train(building, prefab):
+                    return
 
     def _far_deposit(self, mind: Mind, resource: str) -> EntityData | None:
         """Gisement que ses ouvriers récoltent, trop loin de ses dépôts."""
@@ -335,6 +385,38 @@ class StrategyManager(Manager):
             found.append(entity)
         return found
 
+    def _watch(self, mind: Mind) -> None:
+        """Des adversaires près de ses bâtiments : l'alarme ; nombreux, elle
+        rappelle son armée."""
+        intruders = self.intruders(mind.camp)
+        if not intruders:
+            return
+        home = self._home(mind)
+        nearest = min(intruders, key=lambda e: math.hypot(e.x - home[0], e.y - home[1]))
+        if mind.alarm is None:
+            mind.alarm = nearest
+        if len(intruders) >= THREAT:
+            away = [e for e in self._army(mind, idle=False)
+                    if e not in self._army(mind, idle=True)]
+            if away:
+                self.engine.units.order_move(away, (nearest.x, nearest.y), attack=True)
+
+    def intruders(self, camp: int) -> list[EntityData]:
+        """Unités adverses près des bâtiments du camp (sa base menacée)."""
+        units = self.engine.units
+        buildings = self._buildings(camp)
+        if not buildings:
+            return []
+        reach = BASE_RADIUS * self._scale()
+        found = []
+        for entity in [u.entity for u in units.units.values()]:
+            if not camps.foes(camp, entity) or not units._alive(entity) \
+                    or not units._fights(entity):
+                continue
+            if any(math.hypot(entity.x - b.x, entity.y - b.y) <= reach for b in buildings):
+                found.append(entity)
+        return found
+
     def _defend(self, mind: Mind) -> None:
         enemy = mind.alarm
         mind.alarm = None
@@ -343,6 +425,7 @@ class StrategyManager(Manager):
         army = self._army(mind, idle=True)
         if army:
             self.engine.units.order_move(army, (enemy.x, enemy.y), attack=True)
+            self.engine.events.emit("strategy.defend", mind.camp, enemy)
 
     def _attack(self, mind: Mind) -> None:
         delay = mind.first_attack * DIFFICULTIES[mind.level]["delay"]
@@ -351,17 +434,21 @@ class StrategyManager(Manager):
         size = max(1, round((mind.army + mind.attacks * ARMY_GROWTH)
                             * DIFFICULTIES[mind.level]["army"]))
         army = self._army(mind, idle=True)
-        if len(army) < size:
+        wave = mind.clock - max(mind.last_attack, delay) >= DIFFICULTIES[mind.level]["wave"]
+        if len(army) < size and not (wave and len(army) >= max(2, size // 2)):
             return
-        target = self._target(mind, army)
+        target = self._target(mind, army, raid=mind.attacks % 2 == 1)
         if target is None:
             return
         self.engine.units.order_move(army, (target.x, target.y), attack=True)
         mind.attacks += 1
+        mind.last_attack = mind.clock
         self.engine.events.emit("strategy.attack", mind.camp, army, target)
 
-    def _target(self, mind: Mind, army: list[EntityData]) -> EntityData | None:
-        """Le bâtiment adverse le plus proche de l'armée (sinon l'unité)."""
+    def _target(self, mind: Mind, army: list[EntityData], *,
+                raid: bool = False) -> EntityData | None:
+        """Le bâtiment adverse le plus proche de l'armée (sinon l'unité) ;
+        pour un ``raid``, l'ouvrier adverse le plus proche d'abord."""
         scene = self.engine.scene
         if scene is None or not army:
             return None
@@ -372,8 +459,10 @@ class StrategyManager(Manager):
             if not camps.foes(mind.camp, entity) or not entity.has_component("Health") \
                     or not self.engine.units._alive(entity):
                 continue
-            key = (0 if entity.has_component("Building") else 1,
-                   math.hypot(entity.x - x, entity.y - y))
+            rank = 0 if entity.has_component("Building") else 1
+            if raid:
+                rank = 0 if entity.has_component("Worker") else rank + 1
+            key = (rank, math.hypot(entity.x - x, entity.y - y))
             if best_key is None or key < best_key:
                 best, best_key = entity, key
         return best

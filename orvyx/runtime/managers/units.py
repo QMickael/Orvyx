@@ -92,6 +92,10 @@ FRAME_FILL = (120, 255, 120, 40)
 BAR_BACK = (20, 20, 20, 200)
 BAR_GOOD, BAR_MID, BAR_LOW = (90, 220, 90, 255), (240, 200, 60, 255), (230, 70, 60, 255)
 ORDER_MARK = (255, 255, 255, 150)
+#: Marque d'un ordre d'avancer en attaquant (Ctrl + clic droit).
+ATTACK_MARK = (255, 90, 70, 170)
+#: Barre de formation (au-dessus d'un bâtiment qui forme ou recherche).
+BAR_WORK = (90, 170, 255, 255)
 ORDER_MARK_TIME = 0.5
 #: Touches des groupes (1 à 9, rangée du haut).
 GROUP_KEYS = {getattr(key, f"_{n}"): n for n in range(1, 10)}
@@ -184,19 +188,44 @@ def nearest_point(box: Box, x: float, y: float) -> Point:
     return min(max(x, box.x0), box.x1), min(max(y, box.y0), box.y1)
 
 
-def formation(point: Point, count: int, spacing: float) -> list[Point]:
-    """``count`` places en carré centré sur ``point``, espacées de ``spacing``."""
+def formation(point: Point, count: int, spacing: float,
+              heading: Point | None = None) -> list[Point]:
+    """``count`` places en carré centré sur ``point``, espacées de ``spacing``.
+
+    Avec ``heading`` (la direction de la marche), les rangs font face à cette
+    direction : la première place est au premier rang, au milieu ; les
+    suivantes remplissent ce rang, puis ceux de derrière.
+    """
     if count <= 0:
         return []
     columns = math.ceil(math.sqrt(count))
     rows = math.ceil(count / columns)
+    hx, hy = heading if heading is not None and math.hypot(*heading) > 1e-6 else (0.0, -1.0)
+    length = math.hypot(hx, hy)
+    hx, hy = hx / length, hy / length                       # devant
+    sx, sy = -hy, hx                                         # sur le côté
     places = []
     for i in range(count):
         row, column = divmod(i, columns)
-        in_row = min(columns, count - row * columns)       # dernière ligne : centrée
-        places.append((point[0] + (column - (in_row - 1) / 2) * spacing,
-                       point[1] + (row - (rows - 1) / 2) * spacing))
+        in_row = min(columns, count - row * columns)       # dernier rang : centré
+        side = column - (in_row - 1) / 2
+        back = row - (rows - 1) / 2
+        if heading is None:
+            places.append((point[0] + side * spacing, point[1] + back * spacing))
+        else:
+            places.append((point[0] + (side * sx - back * hx) * spacing,
+                           point[1] + (side * sy - back * hy) * spacing))
     return places
+
+
+def rank_of(entity: EntityData) -> int:
+    """Rang d'une unité dans une formation : 0 au contact (attaque de près),
+    1 les tireurs, 2 les autres (soigneurs, ouvriers, engins)."""
+    if entity.has_component("Attack"):
+        return 0
+    if entity.has_component("Shooter") and not entity.has_component("Worker"):
+        return 1
+    return 2
 
 
 class UnitManager(Manager):
@@ -225,6 +254,7 @@ class UnitManager(Manager):
         self._frame: list = []
         self._rings: dict[str, object] = {}
         self._bars: dict[str, tuple] = {}
+        self._work_bars: dict[str, tuple] = {}
         self._marks: list[list] = []
         self._last_group: tuple[int, float] = (0, -1.0)
         self._clock = 0.0
@@ -412,24 +442,34 @@ class UnitManager(Manager):
 
     def order_move(self, entities: list[EntityData], point: Point, *,
                    attack: bool = False) -> None:
-        """Envoie les unités ``entities`` au point ``point``, rangées en carré ;
-        avec ``attack``, elles attaquent ce qu'elles croisent."""
+        """Envoie les unités ``entities`` au point ``point``, en formation
+        (:func:`formation`) face à la marche : au premier rang celles qui
+        frappent de près, puis les tireurs, puis les autres ; avec
+        ``attack``, elles attaquent ce qu'elles croisent."""
         units = [self.units[e.uid] for e in entities if e.uid in self.units]
         if not units:
             return
         spacing = max(size_of(u.entity) for u in units) + SPACING
-        places = formation(point, len(units), spacing)
-        grid = self._grid(units[0].entity)
-        if grid is not None:
-            places = [self._free_point(grid, p) for p in places]
-        # Chaque place à l'unité la plus proche, en commençant par les plus éloignées.
-        free = list(places)
-        for unit in sorted(units, key=lambda u: -math.hypot(u.entity.x - point[0],
-                                                             u.entity.y - point[1])):
-            place = min(free, key=lambda p: math.hypot(p[0] - unit.entity.x,
-                                                       p[1] - unit.entity.y))
-            free.remove(place)
-            self._command(unit, "attack_move" if attack else "move", goal=place)
+        cx = sum(u.entity.x for u in units) / len(units)
+        cy = sum(u.entity.y for u in units) / len(units)
+        heading = (point[0] - cx, point[1] - cy) if len(units) > 1 else None
+        places = formation(point, len(units), spacing, heading)
+        # Les places dans l'ordre des rangs ; dans un rang, à l'unité la plus proche.
+        ordered = sorted(units, key=lambda u: rank_of(u.entity))
+        start = 0
+        for rank in sorted({rank_of(u.entity) for u in units}):
+            members = [u for u in ordered if rank_of(u.entity) == rank]
+            free = places[start:start + len(members)]
+            start += len(members)
+            for unit in sorted(members, key=lambda u: -math.hypot(u.entity.x - point[0],
+                                                                  u.entity.y - point[1])):
+                place = min(free, key=lambda p: math.hypot(p[0] - unit.entity.x,
+                                                           p[1] - unit.entity.y))
+                free.remove(place)
+                grid = self._grid(unit.entity)
+                if grid is not None:
+                    place = self._free_point(grid, place)
+                self._command(unit, "attack_move" if attack else "move", goal=place)
         self.engine.events.emit("units.ordered", "attack_move" if attack else "move",
                                 [u.entity for u in units])
 
@@ -572,6 +612,11 @@ class UnitManager(Manager):
             if ally is not None and self.wounded(healers[0], ally):
                 self.order_heal(healers, ally)
                 return
+        inp = getattr(self.engine, "input", None)
+        if units and inp is not None and inp.ctrl:     # avancer en attaquant
+            self.order_move(units, point, attack=True)
+            self._mark(point, ATTACK_MARK)
+            return
         handled: list = []
         self.click_mouse = mouse
         try:
@@ -1067,10 +1112,10 @@ class UnitManager(Manager):
         box = body_box(entity)
         return (box.x0 + box.x1) / 2, box.y1
 
-    def _mark(self, point: Point) -> None:
+    def _mark(self, point: Point, color=ORDER_MARK) -> None:
         render = getattr(self.engine, "render", None)
         if render is not None:
-            mark = render.add_shadow(self, point[0], point[1], 10.0, ORDER_MARK,
+            mark = render.add_shadow(self, point[0], point[1], 10.0, color,
                                      layer=SPRITE_LAYER_BASE - 2)
             self._marks.append([mark, ORDER_MARK_TIME])
 
@@ -1096,6 +1141,7 @@ class UnitManager(Manager):
         health = getattr(self.engine, "health", None)
         scene = self.engine.scene
         shown: set[str] = set()
+        shown_work: set[str] = set()
         chosen = {e.uid for e in self.selection}
         fog = getattr(self.engine, "fog", None)
         if health is not None and scene is not None:
@@ -1103,7 +1149,9 @@ class UnitManager(Manager):
                 if not camps.camp_of(entity) or (fog is not None and not fog.shown(entity)):
                     continue                     # (pas de barre dans le brouillard)
                 life = health.health(entity)
-                if life is None or life[0] <= 0 or (life[0] >= life[1] and entity.uid not in chosen):
+                work = self._work_done(entity)
+                if life is None or life[0] <= 0 or (life[0] >= life[1] and entity.uid not in chosen
+                                                    and work is None):
                     continue
                 box = body_box(entity)
                 if not camera.on_screen(entity.x, entity.y, 16.0):
@@ -1125,10 +1173,40 @@ class UnitManager(Manager):
                 bars[1].set(x=left + 1, y=top - 5, width=max(1.0, (width - 2) * part),
                             height=2, color=color, visible=True)
                 shown.add(entity.uid)
+                if work is not None:                     # ce qu'il forme : une barre bleue
+                    done, count = work
+                    extra = self._work_bars.get(entity.uid)
+                    if extra is None:
+                        extra = self._work_bars[entity.uid] = (
+                            render.add_rect(self, 0, 0, 1, 1, BAR_BACK, layer=UI_LAYER),
+                            render.add_rect(self, 0, 0, 1, 1, BAR_WORK, layer=UI_LAYER + 1),
+                            render.add_text(self, "", 0, 0, font_size=8,
+                                            color=(220, 235, 255, 255), layer=UI_LAYER + 1))
+                    extra[0].set(x=left, y=top - 11, width=width, height=4, visible=True)
+                    extra[1].set(x=left + 1, y=top - 10, width=max(1.0, (width - 2) * done),
+                                 height=2, visible=True)
+                    extra[2].set(text=f"{count}" if count > 1 else "", x=left + width + 3,
+                                 y=top - 14, visible=True)
+                    shown_work.add(entity.uid)
         for uid, bars in self._bars.items():
             if uid not in shown:
                 for bar in bars:
                     bar.set(visible=False)
+        for uid, bars in self._work_bars.items():
+            if uid not in shown_work:
+                for bar in bars:
+                    bar.set(visible=False)
+
+    def _work_done(self, entity: EntityData) -> tuple[float, int] | None:
+        """Un bâtiment du joueur qui forme ou recherche : ``(avancement, en
+        file)`` ; ``None`` sinon."""
+        if camps.camp_of(entity) != camps.PLAYER_CAMP or not entity.has_component("Building"):
+            return None
+        economy = getattr(self.engine, "economy", None)
+        production = economy.productions.get(entity.uid) if economy is not None else None
+        if production is None or not production.queue:
+            return None
+        return min(1.0, production.progress), len(production.queue)
 
     def _iso_bar(self, camera, entity: EntityData, box) -> tuple[float, float, float]:
         """Barre de vie en isométrique : ``(gauche, haut, largeur)`` à l'écran,
@@ -1245,6 +1323,7 @@ class UnitManager(Manager):
             render.remove_owner(self)
         self._frame = []
         self._bars.clear()
+        self._work_bars.clear()
         self._marks.clear()
         self._start_camps, self._defeated = set(), set()
         self._dirty, self._ending, self._ended = False, None, False

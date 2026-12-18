@@ -75,6 +75,18 @@ LINE_MAX = 40
 #: Un ouvrier qui finit un morceau de mur passe au chantier le plus proche à
 #: moins de ce nombre de cases de la grille de pose.
 NEXT_SITE = 12
+#: Statistiques comptées pour chaque camp : unités formées, perdues, tuées ;
+#: bâtiments construits, perdus, détruits ; ressources récoltées ;
+#: technologies.
+STATS = ("trained", "lost", "killed", "built", "buildings_lost", "razed", "gathered",
+         "researched")
+#: Variables du jeu où le joueur trouve ses statistiques en fin de partie
+#: (``stat_trained``…, et ``stat_foe_trained``… pour ses adversaires réunis).
+STAT_PREFIX, FOE_STAT_PREFIX = "stat_", "stat_foe_"
+#: Touches des boutons du panneau (bâtir, former, rechercher), dans l'ordre :
+#: celles que les déplacements de la vue (ZQSD, WASD) et les actions du
+#: moteur laissent libres.
+HOTKEYS = ("E", "R", "T", "Y", "U", "F", "G", "B", "N", "M", "K", "O")
 #: Unités en file d'un bâtiment, au plus.
 QUEUE_SIZE = 5
 #: Un ouvrier travaille à cette distance (pixels) d'un gisement ou d'un bâtiment.
@@ -104,6 +116,8 @@ BUTTON_OFF = (45, 40, 40, 255)
 TEXT_COLOR = (235, 235, 235, 255)
 WARN_COLOR = (255, 140, 120, 255)
 PROGRESS_COLOR = (120, 220, 120, 255)
+#: Lettre de la touche d'un bouton.
+HOTKEY_COLOR = (255, 230, 150, 230)
 #: Temps d'affichage d'un message du panneau (secondes).
 MESSAGE_TIME = 2.0
 UI_LAYER = 8
@@ -165,6 +179,14 @@ def on_shore(building: EntityData) -> bool:
     return bool(_props(building, "Building").get("shore", False))
 
 
+def _hotkey_index() -> dict[int, int]:
+    from pyglet.window import key
+    return {getattr(key, name): i for i, name in enumerate(HOTKEYS)}
+
+
+_HOTKEY_INDEX = _hotkey_index()
+
+
 def _int(props: dict, key: str, default: int = 0) -> int:
     try:
         return int(props.get(key, default) or 0)
@@ -207,6 +229,10 @@ class EconomyManager(Manager):
         self.productions: dict[str, Production] = {}
         #: Technologies finies, par camp (modèles).
         self.researched: dict[int, set[str]] = {}
+        #: Statistiques de la partie, par camp (voir :data:`STATS`).
+        self.stats: dict[int, dict[str, int]] = {}
+        #: Temps de jeu de la partie (secondes).
+        self.clock = 0.0
         self.placing: str | None = None
         self.active = False
         self._ghost = None
@@ -232,6 +258,14 @@ class EconomyManager(Manager):
         events.subscribe("entity.removed", self._on_removed)
         events.subscribe("units.right_click", self._on_right_click)
         events.subscribe("units.selected", lambda *_: self.cancel_placing())
+        events.subscribe("unit.trained", lambda unit, _b=None: self._count(unit, "trained"))
+        events.subscribe("building.completed", lambda site: self._count(site, "built"))
+        events.subscribe("economy.delivered",
+                         lambda camp, _r=None, amount=0: self._count_camp(camp, "gathered", amount))
+        events.subscribe("economy.researched", lambda camp, _p=None: self._count_camp(camp, "researched"))
+        events.subscribe("health.dead", self._on_dead)
+        events.subscribe("game.victory", self.publish_stats)
+        events.subscribe("game.defeat", self.publish_stats)
 
     def shutdown(self) -> None:
         """Retire ce qui est dessiné."""
@@ -241,6 +275,7 @@ class EconomyManager(Manager):
         """Forme les unités, suit la souris (bâtiment à poser, panneau)."""
         if not self.active:
             return
+        self.clock += dt
         for uid, production in list(self.productions.items()):
             self._produce(uid, production, dt)
         self._message_time = max(0.0, self._message_time - dt)
@@ -532,6 +567,8 @@ class EconomyManager(Manager):
             "stocks": {str(c): dict(stock) for c, stock in self.stocks.items()},
             "max_population": {str(c): n for c, n in self.max_population.items()},
             "researched": {str(c): sorted(done) for c, done in self.researched.items()},
+            "stats": {str(c): dict(st) for c, st in self.stats.items()},
+            "clock": self.clock,
             "sites": {uid: site.progress for uid, site in self.sites.items()},
             "productions": {uid: {"queue": list(p.queue), "progress": p.progress,
                                   "rally": list(p.rally) if p.rally is not None else None}
@@ -552,6 +589,9 @@ class EconomyManager(Manager):
             self.max_population[int(camp)] = max(0, int(n))
         for camp, done in state.get("researched", {}).items():    # effets déjà dans les entités
             self.researched[int(camp)] = {str(p) for p in done}
+        for camp, saved in state.get("stats", {}).items():
+            self.stats[int(camp)] = {k: int(saved.get(k, 0)) for k in STATS}
+        self.clock = float(state.get("clock", 0.0))
         for uid, amount in state.get("deposits", {}).items():
             deposit = find(uid)
             if deposit is not None:
@@ -586,6 +626,44 @@ class EconomyManager(Manager):
             self._publish(camp)
 
     # --- formation ---------------------------------------------------------
+
+    def stat(self, camp: int, name: str) -> int:
+        """Statistique ``name`` du camp ``camp`` (voir :data:`STATS`)."""
+        return self.stats.get(camp, {}).get(name, 0)
+
+    def publish_stats(self) -> None:
+        """Met les statistiques dans les variables du jeu (``stat_trained``,
+        ``stat_foe_trained``…, ``stat_time`` : « mm:ss ») : le menu de fin
+        de partie les montre."""
+        game = self.engine.scripts.game if getattr(self.engine, "scripts", None) else None
+        if game is None:
+            return
+        foes = [c for c in self.stats if c != camps.PLAYER_CAMP]
+        for name in STATS:
+            game[STAT_PREFIX + name] = self.stat(camps.PLAYER_CAMP, name)
+            game[FOE_STAT_PREFIX + name] = sum(self.stat(c, name) for c in foes)
+        minutes, seconds = divmod(int(self.clock), 60)
+        game[STAT_PREFIX + "time"] = f"{minutes}:{seconds:02d}"
+
+    def _count_camp(self, camp: int, name: str, amount: int = 1) -> None:
+        if camp:
+            stats = self.stats.setdefault(int(camp), dict.fromkeys(STATS, 0))
+            stats[name] = stats.get(name, 0) + int(amount)
+
+    def _count(self, entity: EntityData, name: str) -> None:
+        self._count_camp(camps.camp_of(entity), name)
+
+    def _on_dead(self, entity: EntityData, source: EntityData | None = None) -> None:
+        camp = camps.camp_of(entity)
+        if not camp:
+            return
+        building = entity.has_component("Building")
+        if not building and not entity.has_component("Unit"):
+            return
+        self._count_camp(camp, "buildings_lost" if building else "lost")
+        killer = camps.camp_of(source) if source is not None else 0
+        if killer and killer != camp:
+            self._count_camp(killer, "razed" if building else "killed")
 
     def offers(self, building: EntityData) -> list[str]:
         """Unités que forme ``building``, et technologies qu'il peut encore
@@ -990,6 +1068,13 @@ class EconomyManager(Manager):
                 if box.x0 <= inp.mouse[0] <= box.x1 and box.y0 <= inp.mouse[1] <= box.y1:
                     self._press(button)
                     return
+        if inp.typed and not inp.ctrl and self._panel_shown():
+            buttons = [b for _, b in self.layout()[1] if b["kind"] != "queue"]
+            for symbol in inp.typed:
+                index = _HOTKEY_INDEX.get(symbol)
+                if index is not None and index < len(buttons):
+                    self._press(buttons[index])
+                    return
 
     def _press(self, button: dict) -> None:
         kind = button.get("kind")
@@ -1230,6 +1315,13 @@ class EconomyManager(Manager):
                 done = production.progress if production is not None else 0.0
                 add(render.add_rect(self, box.x0, box.y1 - 3, (box.x1 - box.x0) * done, 3,
                                     PROGRESS_COLOR, layer=UI_LAYER + 3))
+            if button["kind"] != "queue":                 # sa touche, dans le coin
+                index = sum(1 for _, b in self._buttons[:self._buttons.index((box, button))]
+                            if b["kind"] != "queue")
+                if index < len(HOTKEYS):
+                    add(render.add_text(self, HOTKEYS[index], box.x1 - 3, box.y0 + 2, font_size=7,
+                                        color=HOTKEY_COLOR, anchor_x="right",
+                                        layer=UI_LAYER + 3))
             if hovered and template is not None:
                 hover_text = (self._text("rts.cancel", name=template.name)
                               if button["kind"] == "queue"
@@ -1405,6 +1497,8 @@ class EconomyManager(Manager):
         self.sites.clear()
         self.productions.clear()
         self.researched.clear()
+        self.stats.clear()
+        self.clock = 0.0
         self._barriers.clear()
         self.active = False
 

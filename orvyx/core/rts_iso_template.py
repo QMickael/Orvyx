@@ -280,4 +280,5 @@ def write_project_files(root: Path, name: str, width: int, height: int) -> Path:
     write_prefabs(root, feet)
     rts._write_json(root / "menus" / "hud.json", rts.hud())
     rts._write_json(root / "menus" / "victory.json", rts.victory_menu())
+    rts._write_json(root / "menus" / "defeat.json", rts.defeat_menu())
     return write_level(root, name, rts.STARTER_MAP, width, height, feet)
