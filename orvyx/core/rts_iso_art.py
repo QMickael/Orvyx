@@ -1237,6 +1237,8 @@ def unit(camp: int, kind: str) -> tuple[Image.Image, float]:
     """Villageois, milicien ou archer, de trois quarts face, éclairé de gauche :
     bottes, chausses, tunique à plis et ceinture, visage, coiffe, équipement ;
     la couleur du camp sur la tunique (ou le tabard) et le bouclier."""
+    if kind == "moine":
+        return monk(camp)
     w, h = 30, 46
     s = Sheet(w, h)
     c = CAMPS[camp]
@@ -1389,6 +1391,105 @@ def unit(camp: int, kind: str) -> tuple[Image.Image, float]:
         s.line([(cx - 9.6, f - 22.4), (cx + 6.6, f - 20)], (130, 94, 54), 0.6)                    # flèche
         s.poly([(cx - 11.6, f - 22.6), (cx - 9.6, f - 23.4), (cx - 9.6, f - 21.6)], (200, 204, 214))
     return s.result(), 3.0
+
+
+def monk(camp: int) -> tuple[Image.Image, float]:
+    """Moine, de trois quarts face : bure de laine jusqu'aux pieds, capuche
+    rabattue, tonsure, étole à la couleur du camp, crosse de bois à la main."""
+    w, h = 30, 46
+    s = Sheet(w, h)
+    c = CAMPS[camp]
+    col, trim = c["flag"], c["trim"]
+    cx, f = w / 2 - 0.5, h - 3
+    s.ellipse(cx + 1, f, 9, 2.8, (10, 14, 20, 100))
+    robe = (118, 88, 58)
+    body = [(cx - 5.4, f - 28), (cx + 5.4, f - 28), (cx + 8.2, f - 1), (cx - 8.4, f - 1)]
+    _lit(s, body, robe, cx + 1.4)
+    for xx in (cx - 4.0, cx - 0.6, cx + 3.4):                    # plis
+        s.line([(xx, f - 16), (xx + (xx - cx) * 0.25, f - 1.6)], darken(robe, 0.66), 0.6)
+    s.line([(cx - 6.6, f - 17.4), (cx + 6.6, f - 17.4)], (226, 214, 180), 0.9)   # cordelière
+    s.line([(cx - 1.0, f - 17.4), (cx - 1.6, f - 9)], (226, 214, 180), 0.6)
+    s.ellipse(cx - 1.6, f - 8.6, 0.7, 0.9, (226, 214, 180))
+    for x0, x1 in ((cx - 3.4, cx - 1.6), (cx + 1.0, cx + 2.8)):  # étole du camp
+        s.poly([(x0, f - 28), (x1, f - 28), (x1 + 0.4, f - 13), (x0 + 0.4, f - 13)], col)
+        s.line([(x0 + 0.4, f - 14), (x1 + 0.4, f - 14)], trim, 0.6)
+    s.poly([(cx - 1.4, f - 22.8), (cx - 0.4, f - 21.4), (cx - 1.4, f - 20), (cx - 2.4, f - 21.4)], trim)
+    # bras droit et crosse
+    _limb(s, (cx + 5.4, f - 26.5), (cx + 8.2, f - 19), 3.2, darken(robe, 0.72))
+    s.ellipse(cx + 8.4, f - 18.4, 1.6, 1.6, darken(SKIN, 0.85))
+    s.line([(cx + 9.0, f - 1.5), (cx + 9.2, f - 37)], (122, 86, 50), 1.2)
+    s.line([(cx + 9.2, f - 37), (cx + 11.6, f - 39.4), (cx + 13.0, f - 37.2), (cx + 11.6, f - 35.4)],
+           (214, 184, 96), 1.0)
+    # bras gauche replié (mains jointes)
+    _limb(s, (cx - 5.2, f - 26.5), (cx - 2.0, f - 20.8), 3.2, robe)
+    s.ellipse(cx - 1.6, f - 20.4, 1.5, 1.5, SKIN)
+    # tête
+    hx, hy = cx, f - 33.2
+    s.poly([(hx - 6.2, hy + 4.6), (hx - 5.8, hy - 1.4), (hx + 5.8, hy - 1.4), (hx + 6.4, hy + 4.6)],
+           darken(robe, 0.8))                                     # capuche rabattue
+    s.ellipse(hx, hy, 4.4, 4.8, SKIN)
+    s.ellipse(hx + 2.0, hy + 0.4, 2.6, 4.2, darken(SKIN, 0.84))
+    s.ellipse(hx - 1.6, hy - 0.4, 0.75, 0.9, (36, 28, 30))
+    s.ellipse(hx + 1.3, hy - 0.4, 0.7, 0.85, (36, 28, 30))
+    s.line([(hx - 0.2, hy + 0.2), (hx - 0.6, hy + 1.6)], darken(SKIN, 0.72), 0.6)
+    s.line([(hx - 1.2, hy + 2.7), (hx + 0.8, hy + 2.7)], darken(SKIN, 0.6), 0.5)
+    s.poly([(hx - 4.6, hy - 0.6), (hx - 4.4, hy - 2.6), (hx - 2.6, hy - 2.2), (hx - 2.8, hy + 0.4)],
+           (104, 84, 70))                                         # couronne de la tonsure
+    s.poly([(hx + 2.6, hy - 2.2), (hx + 4.4, hy - 2.6), (hx + 4.6, hy - 0.6), (hx + 2.8, hy + 0.4)],
+           (84, 66, 54))
+    return s.result(), 3.0
+
+
+def church(camp: int, size: int = 80) -> tuple[Image.Image, float]:
+    """Église : nef de pierre à contreforts, toit de tuiles du camp, clocher
+    carré à flèche, portail cintré, rosace."""
+    b = Building(size, 170)
+    c = CAMPS[camp]
+    W = 300
+    b.yard(4, size - 4, 4, size - 4, cobble_tex(240, 240, seed=camp + 70), seed=camp + 70)
+    b.ground_shadow(10, size - 6, 14, size - 10, 80)
+    stl = stone_tex(W, 300, (176, 168, 152), block=(10, 6), seed=camp + 71)
+    str_ = stone_tex(W, 300, (176, 168, 152), block=(10, 6), seed=camp + 72)
+    u0, u1, v0, v1 = 10, size - 8, 20, size - 14
+    # clocher, à l'arrière gauche (dessiné d'abord : la nef passe devant)
+    t0, t1 = u0 - 2, u0 + 14
+    s0, s1 = v0 - 6, v0 + 10
+    b.box(t0, t1, s0, s1, 0, 78, stone_tex(W, 420, (168, 160, 146), block=(9, 6), seed=camp + 75),
+          stone_tex(W, 420, (168, 160, 146), block=(9, 6), seed=camp + 76))
+    TL, TR = b.wall("L", s1), b.wall("R", t1)
+    TL.slit((t0 + t1) / 2, 40)
+    for w_, a in ((TL, (t0 + t1) / 2), (TR, (s0 + s1) / 2)):    # abat-sons
+        w_.rect(a - 2.4, a + 2.4, 62, 72, (40, 34, 34))
+    p = b.p                                                     # flèche pyramidale
+    roof = tiles_tex(W, 300, c["roof"], seed=camp + 77)
+    col = mean_color(roof)
+    apex = p((t0 + t1) / 2, (s0 + s1) / 2, 120)
+    o, z, side = 2.5, 78, t1 - t0
+    lf = [p(t0 - o, s1 + o, z), p(t1 + o, s1 + o, z), apex]
+    rf = [p(t1 + o, s1 + o, z), p(t1 + o, s0 - o, z), apex]
+    b.sheet.face(lf, roof, [(0, 80 * SS), (side * SS, 80 * SS), (side * SS / 2, 0)], 1.0)
+    b.sheet.face(rf, roof, [(0, 80 * SS), (side * SS, 80 * SS), (side * SS / 2, 0)], 0.7)
+    b.sheet.line([lf[0], lf[1], rf[1]], darken(col, 0.4), 1.4)
+    for corner in (lf[0], lf[1], rf[1]):
+        b.sheet.line([corner, apex], darken(col, 0.6), 1.6)
+    x, y = apex
+    b.sheet.line([(x, y), (x, y - 9)], (214, 184, 96), 1.0)     # croix
+    b.sheet.line([(x - 3, y - 6), (x + 3, y - 6)], (214, 184, 96), 1.0)
+    b.plinth(u0 - 1.5, u1 + 1.5, v0 - 1.5, v1 + 1.5, 3)
+    b.box(u0, u1, v0, v1, 3, 34, stl, str_, eave=True)
+    L, R = b.wall("L", v1), b.wall("R", u1)
+    for a in (u0 + 12, u0 + 28, u0 + 44):                       # fenêtres hautes
+        if a < u1 - 6:
+            L.window(a, 16, 4, 10)
+    R.door((v0 + v1) / 2, 3, 11, 18, double=True)
+    x, y = b.p(u1, (v0 + v1) / 2, 27)                           # rosace
+    b.sheet.ellipse(x, y, 3.6, 4.2, (70, 70, 90))
+    b.sheet.ellipse(x, y, 2.6, 3.0, (90, 110, 180))
+    b.sheet.ellipse(x - 0.6, y - 0.8, 0.9, 0.9, (220, 230, 255))
+    R.banner((v0 + v1) / 2 - 10, 32, 6, 11, c["flag"], c["trim"])
+    b.roof_u(u0, u1, v0, v1, 34, 24, tiles_tex(W, 220, c["roof"], seed=camp + 73),
+             stone_tex(W, 120, (176, 168, 152), block=(10, 6), seed=camp + 74), overhang=3)
+    return b.result(), b.foot
 
 
 # ── Gisements et décor ───────────────────────────────────────────────────────

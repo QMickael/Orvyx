@@ -880,6 +880,12 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   tout droit et s'arrête au premier bâtiment ; s'il est adverse et qu'elle
   avance en attaquant (ou se bat d'elle-même), elle l'attaque. Le modèle
   Stratégie a une **palissade** et une **porte** ;
+- **les soigneurs** : une Unité avec le composant **Soigneur** (`Healer` :
+  **Soigne** tant de vie à chaque fois, **Temps entre deux soins**,
+  **Portée des soins**, **Répare aussi les bâtiments**) rend la vie aux
+  unités blessées de son camp : au repos, il va de lui-même soigner la plus
+  proche qu'il voit ; un clic droit sur un allié blessé l'y envoie. Il ne
+  se bat pas. Le moine du modèle Stratégie (formé à l'église) en est un ;
 - **la formation** : bâtiment choisi, le panneau montre les unités qu'il
   forme (une **Unité** a elle aussi un prix, un **Temps de formation** et une
   **Population**). Un clic les met en file (5 au plus), un clic sur la file

@@ -44,12 +44,12 @@ OAK_IMAGE = "assets/sprites/chene.png"
 BUILDERS = {"forum": art.town_center, "maison": art.house, "ferme": art.farm,
             "entrepot": art.storehouse, "caserne": art.barracks,
             "camp_de_tir": art.archery_range, "tour": art.tower,
-            "palissade": art.palisade, "porte": art.gate}
+            "eglise": art.church, "palissade": art.palisade, "porte": art.gate}
 #: Bâtiments posés au sol (sous les personnages).
 GROUND_BUILDINGS = ("ferme",)
 #: Bâtiments qui laissent une ruine (:mod:`orvyx.core.ruins`), et combien de
 #: temps (secondes).
-RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour")
+RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "eglise")
 RUIN_TIME = 30.0
 
 

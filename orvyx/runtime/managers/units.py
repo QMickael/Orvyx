@@ -117,6 +117,7 @@ class Unit:
         reload: temps avant de pouvoir tirer à nouveau (``Shooter``).
         scan: temps avant de chercher un adversaire.
         task: travail en cours (ouvrier : voir :mod:`.economy`), ``None`` sans.
+        patient: allié soigné (``Healer``), ``None`` : aucun.
     """
 
     entity: EntityData
@@ -132,6 +133,7 @@ class Unit:
     reload: float = 0.0
     scan: float = 0.0
     task: object | None = None
+    patient: EntityData | None = None
     _best: float = math.inf
     _stalled: float = 0.0
 
@@ -558,6 +560,13 @@ class UnitManager(Manager):
         if units and target is not None and target.has_component("Health"):
             self.order_attack(units, target)
             return
+        healers = [e for e in units if e.has_component("Healer")]
+        if healers:
+            ally = self.entity_under_mouse(mouse, camp=camps.PLAYER_CAMP) if mouse is not None \
+                else self.entity_at(*point, camp=camps.PLAYER_CAMP)
+            if ally is not None and self.wounded(healers[0], ally):
+                self.order_heal(healers, ally)
+                return
         handled: list = []
         self.click_mouse = mouse
         try:
@@ -596,7 +605,7 @@ class UnitManager(Manager):
     def _command(self, unit: Unit, order: str, *, goal: Point | None = None,
                  target: EntityData | None = None) -> None:
         unit.order, unit.goal, unit.target, unit.auto = order, goal, target, False
-        unit.task = None
+        unit.task, unit.patient = None, None
         unit.route, unit.route_goal, unit.waiting = [], None, False
         unit._best, unit._stalled = math.inf, 0.0
         if order == "idle":
@@ -618,6 +627,8 @@ class UnitManager(Manager):
             unit.target = None
         if unit.order == "attack" and unit.target is None:
             self._command(unit, "idle")             # sa cible est tombée
+        if entity.has_component("Healer") and self._care(unit, dt):
+            return
         if unit.order in ("idle", "attack_move") and unit.task is None:
             self._look_for_foes(unit, dt)
         if unit.target is not None:
@@ -640,6 +651,89 @@ class UnitManager(Manager):
                 self._walk(unit, 0.0, 0.0, dt)
             return
         self._walk(unit, 0.0, 0.0, dt)
+
+    def order_heal(self, entities: list[EntityData], patient: EntityData) -> None:
+        """Fait soigner ``patient`` par les soigneurs parmi ``entities``."""
+        healers = [self.units[e.uid] for e in entities
+                   if e.uid in self.units and e.has_component("Healer")]
+        for unit in healers:
+            self._command(unit, "idle")
+            unit.patient, unit.auto = patient, False
+        if healers:
+            self.engine.events.emit("units.ordered", "heal", [u.entity for u in healers])
+
+    def wounded(self, entity: EntityData, other: EntityData) -> bool:
+        """``other`` est-il un allié que le soigneur ``entity`` peut soigner
+        (de son camp, vivant, blessé ; un bâtiment s'il répare) ?"""
+        if other is entity or camps.camp_of(other) != camps.camp_of(entity) \
+                or not self._alive(other):
+            return False
+        if other.has_component("Building"):
+            healer = entity.get_component("Healer")
+            if not (healer is not None and healer.props.get("buildings")):
+                return False
+            economy = getattr(self.engine, "economy", None)
+            if economy is not None and economy.under_construction(other):
+                return False                          # un chantier se construit
+        elif not other.has_component("Unit"):
+            return False
+        health = getattr(self.engine, "health", None)
+        life = health.health(other) if health is not None else None
+        return life is not None and life[0] < life[1]
+
+    def _care(self, unit: Unit, dt: float) -> bool:
+        """Le soigneur soigne son patient, ou en cherche un au repos ;
+        ``True`` s'il s'en occupe."""
+        entity = unit.entity
+        if unit.patient is not None and not self.wounded(entity, unit.patient):
+            unit.patient = None
+            if not unit.auto:
+                self._command(unit, "idle")
+        if unit.patient is None:
+            if unit.order != "idle" or unit.task is not None:
+                return False
+            unit.scan -= dt
+            if unit.scan > 0.0:
+                return False
+            unit.scan = SCAN_INTERVAL
+            sight = _number(unit_props(entity), "sight", 96.0)
+            x, y = body_box(entity).center
+            best, best_d = None, sight
+            for other in self.engine.scene.all_entities():
+                if self.wounded(entity, other):
+                    d = math.hypot(other.x - x, other.y - y)
+                    if d <= best_d:
+                        best, best_d = other, d
+            if best is None:
+                return False
+            unit.patient, unit.auto = best, True
+        props = entity.get_component("Healer").props
+        reach = max(1.0, _number(props, "range", 40.0))
+        mine, theirs = body_box(entity), body_box(unit.patient)
+        mx, my = mine.center
+        nx, ny = nearest_point(theirs, mx, my)
+        if math.hypot(nx - mx, ny - my) > reach:
+            if unit.auto and math.hypot(nx - unit.post[0], ny - unit.post[1]) \
+                    > _number(unit_props(entity), "sight", 96.0) * CHASE_LIMIT:
+                unit.patient = None               # trop loin de son poste
+                return False
+            self._go(unit, (entity.x + nx - mx, entity.y + ny - my), dt, stop=reach * 0.8,
+                     chasing=True)
+            return True
+        self._walk(unit, 0.0, 0.0, dt)
+        if unit.reload <= 0.0:
+            health = self.engine.health
+            health.heal(unit.patient, max(1, int(_number(props, "amount", 2))))
+            unit.reload = max(0.05, _number(props, "cooldown", 1.0))
+            effect = str(props.get("effect") or "")
+            particles = getattr(self.engine, "particles", None)
+            if effect and particles is not None:
+                px, py = body_box(unit.patient).center
+                particles.burst(effect, px, py)
+            actor = self._actor(entity)
+            if actor is not None:
+                actor.attacking = 0.25
+        return True
 
     def _look_for_foes(self, unit: Unit, dt: float) -> None:
         if unit.target is not None or unit.entity.has_component("Worker"):

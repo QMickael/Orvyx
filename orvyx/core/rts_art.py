@@ -174,7 +174,8 @@ def arrow() -> px.Canvas:
 
 def unit(color, kind: str, width: int = 12, height: int = 14) -> px.Canvas:
     """Une unité de face : tunique à la couleur du camp ; villageois (hache),
-    milicien (casque, épée, bouclier), archer (capuche, arc)."""
+    milicien (casque, épée, bouclier), archer (capuche, arc), moine (bure,
+    étole du camp, crosse)."""
     tunic = px.ramp(color, 5)
     c = px.Canvas(width, height)
     c.ellipse(6, 13, 3.5, 1, SHADOW)
@@ -202,6 +203,25 @@ def unit(color, kind: str, width: int = 12, height: int = 14) -> px.Canvas:
         c.set(11, 9, TIMBER[2])
         c.sphere(2.5, 8.5, 2.2, 2.6, tunic, bias=0.2)           # bouclier
         c.set(2, 8, GOLD[3])
+    elif kind == "moine":
+        robe = px.ramp("#7a5a3a", 5)
+        for y in range(6, 13):                                  # bure jusqu'aux pieds
+            for x in range(3 - (y > 9), 9 + (y > 9)):
+                n = (x + 0.5 - 6) / 3.5
+                c.ramp_pixel(x, y, robe, px.lit(n, 0.2, math.sqrt(max(0.0, 1 - n * n)), 0.25))
+        for x in range(5, 8):                                   # étole du camp
+            c.ramp_pixel(x, 7, tunic, 0.7)
+        c.ramp_pixel(6, 7, tunic, 0.6)
+        c.ramp_pixel(6, 8, tunic, 0.5)
+        for x in (3, 9):                                        # capuche rabattue
+            for y in (4, 5):
+                c.ramp_pixel(x, y, robe, 0.45)
+        for x in range(4, 9):
+            c.ramp_pixel(x, 6, robe, 0.35)
+        for y in range(1, 12):                                  # crosse
+            c.set(10, y, TIMBER[2])
+        c.set(10, 0, GOLD[3])
+        c.set(11, 1, GOLD[3])
     elif kind == "archer":
         hood = px.ramp("#4a6a3a", 4)
         for y in range(0, 4):
@@ -312,6 +332,23 @@ def building(color, kind: str, size: int) -> px.Canvas:
             for x in range(g0, g1):
                 c.ramp_pixel(x, 6, camp, 0.7)                    # la couleur du camp
                 c.set(x, s - 5, TIMBER[1])
+        c.outline(0.75)
+        return c
+    if kind == "eglise":
+        x0, x1 = 4, s - 4
+        _wall(c, x0, x1, s * 0.42, s - 3, STONE_WALL, stone=True)
+        _roof(c, x0, x1, s * 0.22, s * 0.43, camp, overhang=2)
+        tx0, tx1 = round(s * 0.62), round(s * 0.62) + 8          # clocher
+        _wall(c, tx0, tx1, 6, s * 0.45, STONE_WALL, stone=True)
+        for y in range(0, 7):
+            for x in range(tx0 - 1, tx1 + 1):
+                if abs(x + 0.5 - (tx0 + tx1) / 2) <= (y + 1) * 0.75:
+                    c.ramp_pixel(x, y, camp, 0.8 - y * 0.05)
+        c.rect(tx0 + 3, 9, tx0 + 5, 12, (30, 26, 30))
+        cx = round(s * 0.32)                                     # rosace et porte
+        c.ellipse(cx, s * 0.55, 2.2, 2.2, (60, 80, 140))
+        c.set(cx, round(s * 0.55), (200, 210, 250))
+        _door(c, cx, s - 3, max(4, s // 7), max(6, s // 4))
         c.outline(0.75)
         return c
     if kind == "tour":

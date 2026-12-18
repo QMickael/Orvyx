@@ -814,6 +814,20 @@ ComponentData.register_builtin("Building", [
      "type": "bool", "default": False},
 ])
 
+# Soigneur (avec une Unité) : un moine, qui rend la vie aux unités de son camp.
+ComponentData.register_builtin("Healer", [
+    {"key": "amount", "label": QT_TRANSLATE_NOOP("Components", "Heals (life per time)"),
+     "type": "int", "default": 2, "min": 1},
+    {"key": "cooldown", "label": QT_TRANSLATE_NOOP("Components", "Time between heals (s)"),
+     "type": "float", "default": 1.0, "min": 0.05, "step": 0.1},
+    {"key": "range", "label": QT_TRANSLATE_NOOP("Components", "Heal range (px)"),
+     "type": "float", "default": 40.0, "min": 1.0, "step": 4.0},
+    {"key": "buildings", "label": QT_TRANSLATE_NOOP("Components", "Also repairs buildings"),
+     "type": "bool", "default": False},
+    {"key": "effect", "label": QT_TRANSLATE_NOOP("Components", "Effect"), "type": "str",
+     "default": "sparkles", "source": "effect"},
+])
+
 # Ouvrier (avec une Unité) : récolte les gisements et construit des bâtiments.
 ComponentData.register_builtin("Worker", [
     {"key": "capacity", "label": QT_TRANSLATE_NOOP("Components", "Carries at most"),
@@ -1040,6 +1054,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Unit":            QT_TRANSLATE_NOOP("Components", "Unit"),
     "Building":        QT_TRANSLATE_NOOP("Components", "Building"),
     "Worker":          QT_TRANSLATE_NOOP("Components", "Worker"),
+    "Healer":          QT_TRANSLATE_NOOP("Components", "Healer"),
     "Deposit":         QT_TRANSLATE_NOOP("Components", "Resource deposit"),
     "Camp":            QT_TRANSLATE_NOOP("Components", "Camp"),
     "Clickable":       QT_TRANSLATE_NOOP("Components", "Clickable"),
@@ -1084,6 +1099,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Unit",
     "Building",
     "Worker",
+    "Healer",
     "Deposit",
     "Camp",
     "Clickable",

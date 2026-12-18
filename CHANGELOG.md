@@ -147,6 +147,9 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie : soigneurs (composant Healer) ; ils soignent les unités
+  blessées de leur camp, d'eux-mêmes ou sur un clic droit. Le modèle
+  Stratégie a une église qui forme des moines.
 - Stratégie : remparts et portes. Un bâtiment « Posé en ligne » (un mur) se
   pose en tirant la souris, les ouvriers vont de morceau en morceau ; une
   « Porte » ne laisse passer que son camp ; une armée sans chemin attaque le

@@ -3,8 +3,9 @@
 Chaque camp part d'un forum (il reçoit toutes les ressources et forme des
 villageois), de quelques villageois et d'un milicien. Les villageois
 récoltent (arbres, buissons de baies, or, pierre, fermes) et construisent
-maisons, fermes, entrepôt, caserne, camp de tir et tour de guet ; la caserne forme
-des miliciens, le camp de tir des archers. Le camp 2 est mené par l'IA. Le
+maisons, fermes, entrepôt, caserne, camp de tir, tour de guet, église, palissade
+et porte ; la caserne forme des miliciens, le camp de tir des archers, l'église
+des moines (ils soignent). Le camp 2 est mené par l'IA. Le
 camp qui n'a plus ni unité ni bâtiment a perdu.
 
 Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
@@ -56,12 +57,12 @@ STONE_IMAGE = "assets/sprites/pierre.png"
 ARROW_IMAGE = "assets/sprites/fleche.png"
 
 #: Unités et bâtiments : nom du fichier (image et modèle d'entité).
-UNITS = ("villageois", "milicien", "archer")
+UNITS = ("villageois", "milicien", "archer", "moine")
 BUILDINGS = ("forum", "maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
-             "palissade", "porte")
+             "eglise", "palissade", "porte")
 #: Ce que construisent les villageois (``build_1`` à ``build_6``).
 VILLAGER_BUILDS = ("maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
-                   "palissade", "porte")
+                   "eglise", "palissade", "porte")
 
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, WATER = range(3)
@@ -115,7 +116,7 @@ def image_path(camp: int, name: str) -> str:
 
 #: Taille des bâtiments (côté, en pixels).
 BUILDING_SIZES = {"forum": 48, "maison": 32, "ferme": 32, "entrepot": 32,
-                  "caserne": 40, "camp_de_tir": 40, "tour": 24, "palissade": 16,
+                  "caserne": 40, "camp_de_tir": 40, "tour": 24, "eglise": 40, "palissade": 16,
                   "porte": 16}
 #: Bâtiments posés en ligne (murs), et les portes parmi eux.
 WALLS = ("palissade", "porte")
@@ -153,7 +154,8 @@ def _health(entity: EntityData, life: int, *, points: int = 0) -> None:
 
 def make_unit(camp: int, name: str) -> EntityData:
     """Une unité du camp ``camp`` : villageois, milicien ou archer."""
-    label = {"villageois": "Villager", "milicien": "Militia", "archer": "Archer"}[name]
+    label = {"villageois": "Villager", "milicien": "Militia", "archer": "Archer",
+             "moine": "Monk"}[name]
     unit = EntityData.create(label, 0, 0)
     unit.add_component("Sprite").props["asset"] = image_path(camp, name)
     unit.add_component("BoxCollider").props.update(width=10.0, height=12.0, is_sensor=True)
@@ -163,6 +165,7 @@ def make_unit(camp: int, name: str) -> EntityData:
                          cost={"cost_food": 60, "cost_gold": 20}, time=10.0),
         "archer": dict(life=35, speed=42.0, sight=140.0,
                        cost={"cost_wood": 25, "cost_gold": 45}, time=11.0),
+        "moine": dict(life=30, speed=34.0, sight=120.0, cost={"cost_gold": 100}, time=15.0),
     }[name]
     unit.add_component("Unit").props.update(camp=camp, speed=stats["speed"], sight=stats["sight"],
                                             size=12.0, time=stats["time"], population=1,
@@ -175,6 +178,9 @@ def make_unit(camp: int, name: str) -> EntityData:
         unit.add_component("Worker").props.update(
             capacity=10, gather_rate=0.8, build_rate=1.0,
             **{f"build_{i}": prefab_path(camp, b) for i, b in enumerate(VILLAGER_BUILDS, 1)})
+    elif name == "moine":                                 # soigne les unités de son camp
+        unit.add_component("Healer").props.update(amount=2, cooldown=1.0, range=40.0,
+                                                  buildings=False, effect="sparkles")
     elif name == "milicien":
         unit.add_component("Attack").props.update(target="foes", amount=6, range=8.0,
                                                   width=14.0, cooldown=1.0, knockback=0.0,
@@ -191,7 +197,8 @@ def make_building(camp: int, name: str) -> EntityData:
     """Un bâtiment du camp ``camp``."""
     label = {"forum": "Town center", "maison": "House", "entrepot": "Storehouse",
              "ferme": "Farm", "caserne": "Barracks", "camp_de_tir": "Archery range",
-             "tour": "Watch tower", "palissade": "Palisade", "porte": "Gate"}[name]
+             "tour": "Watch tower", "eglise": "Church", "palissade": "Palisade",
+             "porte": "Gate"}[name]
     size = BUILDING_SIZES[name]
     building = EntityData.create(label, 0, 0)
     building.add_component("Sprite").props["asset"] = image_path(camp, name)
@@ -209,6 +216,8 @@ def make_building(camp: int, name: str) -> EntityData:
         "camp_de_tir": dict(life=350, cost={"cost_wood": 175}, time=25.0, units=("archer",)),
         "tour": dict(life=300, cost={"cost_wood": 50, "cost_stone": 100}, time=30.0,
                      sight=160.0),
+        "eglise": dict(life=400, cost={"cost_wood": 150, "cost_stone": 50}, time=35.0,
+                       units=("moine",)),
         "palissade": dict(life=200, cost={"cost_wood": 4}, time=4.0, sight=48.0),
         "porte": dict(life=300, cost={"cost_wood": 20}, time=8.0, sight=48.0),
     }[name]
