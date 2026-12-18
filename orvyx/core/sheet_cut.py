@@ -71,8 +71,8 @@ def background(image: Image.Image) -> list[tuple[int, int, int]]:
     rgb = rgba.convert("RGB")
     strips = [rgb.crop((0, 0, w, b)), rgb.crop((0, h - b, w, h)),
               rgb.crop((0, 0, b, h)), rgb.crop((w - b, 0, w, h))]
-    border = Image.new("RGB", (sum(s.width * s.height for s in strips), 1))
-    border.putdata([p for s in strips for p in s.getdata()])
+    data = b"".join(strip.tobytes() for strip in strips)   # les pixels des bandes, à la suite
+    border = Image.frombytes("RGB", (len(data) // 3, 1), data)
     palette = border.quantize(BACKGROUND_COLORS, method=Image.Quantize.MEDIANCUT)
     counts = sorted(palette.getcolors() or [], reverse=True)
     flat = palette.getpalette()
