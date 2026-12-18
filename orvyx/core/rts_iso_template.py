@@ -10,7 +10,8 @@ bâtiments, même carte de départ, même IA), mais :
 - tout compte deux fois plus (:data:`K`) : tailles, vitesses, vues, portées ;
 - les images sont dessinées en isométrique (:mod:`orvyx.core.rts_iso_art`),
   chacune avec la hauteur de ses pieds (réglage ``foot`` du Sprite), et
-  les fermes sont posées au sol ;
+  les fermes sont posées au sol ; un bâtiment détruit laisse sa ruine
+  (:mod:`orvyx.core.ruins`) :data:`RUIN_TIME` secondes ;
 - le rendu est lissé (``render_mode: linear``) : ces images ne sont pas du
   pixel art.
 
@@ -27,6 +28,7 @@ from orvyx.core import iso_template as iso
 from orvyx.core import prefab as prefab_format
 from orvyx.core import rts_iso_art as art
 from orvyx.core import rts_template as rts
+from orvyx.core import ruins
 from orvyx.core.isometric import ISOMETRIC
 from orvyx.core.scene import EntityData
 from orvyx.core.solid_tiles import set_solidity
@@ -44,6 +46,15 @@ BUILDERS = {"forum": art.town_center, "maison": art.house, "ferme": art.farm,
             "camp_de_tir": art.archery_range, "tour": art.tower}
 #: Bâtiments posés au sol (sous les personnages).
 GROUND_BUILDINGS = ("ferme",)
+#: Bâtiments qui laissent une ruine (:mod:`orvyx.core.ruins`), et combien de
+#: temps (secondes).
+RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour")
+RUIN_TIME = 30.0
+
+
+def ruin_path(camp: int, name: str) -> str:
+    """Image de la ruine du bâtiment ``name`` du camp ``camp``."""
+    return f"assets/sprites/{camp}/{name}_ruine.png"
 #: Composants et réglages multipliés par :data:`K`.
 SCALED = (("BoxCollider", ("width", "height")), ("Unit", ("speed", "sight", "size")),
           ("Building", ("sight", "size")), ("Attack", ("range", "width")),
@@ -75,6 +86,9 @@ def write_images(root: Path, camp_count: int = 2) -> dict[str, float]:
             img, foot = BUILDERS[name](drawn, int(size * K))
             _save(img, root, rts.image_path(camp, name))
             feet[rts.image_path(camp, name)] = foot
+            if name in RUINED:
+                _save(ruins.ruin(img, foot, size * K, seed=camp * 10 + len(name)), root,
+                      ruin_path(camp, name))
     for path, (img, foot) in ((rts.TREE_IMAGE, art.pine(1)), (OAK_IMAGE, art.oak(2)),
                               (rts.BUSH_IMAGE, art.berry_bush()),
                               (rts.GOLD_IMAGE, art.mine(True)),
@@ -122,6 +136,9 @@ def prefabs(feet: dict[str, float], camp_count: int = 2) -> dict[str, EntityData
         for name in rts.BUILDINGS:
             building = rts.make_building(camp, name)
             _building_size(building, name)
+            if name in RUINED:
+                building.get_component("Health").props.update(remains=ruin_path(camp, name),
+                                                              corpse_time=RUIN_TIME)
             found[rts.prefab_path(camp, name)] = scale(building, feet)
     return found
 
@@ -203,7 +220,12 @@ def build_level(rows, feet: dict[str, float], *, zoom: float = 1.0,
                 sprite.props["asset"] = OAK_IMAGE
         building = entity.get_component("Building")
         if building is not None and entity.prefab:
-            _building_size(entity, Path(entity.prefab).stem)
+            name = Path(entity.prefab).stem
+            _building_size(entity, name)
+            if name in RUINED:
+                camp = int(building.props.get("camp", 1))
+                entity.get_component("Health").props.update(remains=ruin_path(camp, name),
+                                                            corpse_time=RUIN_TIME)
         if entity.has_component("Camera"):
             entity.x, entity.y = entity.x * K, entity.y * K
             entity.get_component("Transform").props.update(x=entity.x, y=entity.y)

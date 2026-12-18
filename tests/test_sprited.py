@@ -532,3 +532,19 @@ def test_importer_une_planche_irreguliere(app, tab, tmp_path, monkeypatch):
     doc = tab._doc
     assert (doc.width, doc.height, doc.frame_count) == (22, 42, 3)
     assert doc.modified and tab._current_path == ""                # la planche d'origine intacte
+
+
+def test_faire_des_ruines(app, tab, monkeypatch):
+    from PIL import Image, ImageDraw
+
+    from orvyx.editor.ui.tabs.sprite_editor import ruins_dialog
+    img = Image.new("RGBA", (80, 90), (0, 0, 0, 0))
+    ImageDraw.Draw(img).rectangle((15, 20, 65, 89), fill=(220, 200, 170, 255))
+    tab.open_image(img)
+    monkeypatch.setattr(ruins_dialog.RuinsDialog, "exec", lambda self: QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(tab, "maybe_save", lambda: True)
+    tab._make_ruins()
+    doc = tab._doc
+    assert (doc.width, doc.height, doc.frame_count) == (80, 90, 1)
+    assert doc.modified and tab._current_path == ""
+    assert doc.composite(0).tobytes() != img.tobytes()

@@ -371,7 +371,10 @@ grille régulière (taille d'une image), ou en **figures détachées** quand
 les images ne sont pas alignées (chaque groupe de pixels sur le fond,
 transparent ou texturé comme de l'herbe, devient une image ; elles sont
 rangées par ligne, pieds alignés, dans un nouveau sprite à enregistrer) ;
-exporte en GIF ou en planche PNG. Voir le
+exporte en GIF ou en planche PNG. Image → **Faire des ruines…** fait la
+ruine du bâtiment dessiné (le bas de ses murs, calciné, sur un sol brûlé,
+avec des débris), de même taille, pour le réglage « Image des restes » du
+composant Santé. Voir le
 [tutoriel](../tutoriels/sprite-dans-une-scene.md).
 
 ### Animations

@@ -54,3 +54,14 @@ def test_la_partie_isometrique_se_joue(tmp_path, monkeypatch):
         engine.update(1 / 30)
     villageois = [e for e in engine.scene.all_entities() if e.name.startswith("Villager 1")]
     assert len(villageois) == 3 and all(engine.units.drawn_box(v) for v in villageois)
+
+
+def test_les_batiments_laissent_leur_ruine(tmp_path):
+    root, _ = core_project.create_project("Iso", tmp_path, template="Strategy", view="isometric")
+    caserne = load_prefab(root / rts.prefab_path(2, "caserne"))
+    sante = caserne.get_component("Health").props
+    assert sante["remains"] == iso_rts.ruin_path(2, "caserne") and sante["corpse_time"] == 30.0
+    assert (root / iso_rts.ruin_path(2, "caserne")).is_file()
+    scene = SceneDocument.load(root / "scenes" / "main.scene")
+    forum = next(e for e in scene.all_entities() if e.name == "Town center 2")
+    assert forum.get_component("Health").props["remains"] == iso_rts.ruin_path(2, "forum")

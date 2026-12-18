@@ -332,6 +332,9 @@ class SpriteEditorTab(BaseEditorTab):
                                        self._flip_horizontal, "H"))
         im.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Flip vertical"),
                                        self._flip_vertical, "V"))
+        im.addSeparator()
+        im.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Make ruins…"),
+                                          self._make_ruins))
 
         vm = mb.addMenu(translate("SpritEd", "View"))
         vm.addAction(self.add_menu_action(QT_TRANSLATE_NOOP("SpritEd", "Zoom in"), self._zoom_in, "Ctrl+="))
@@ -877,6 +880,29 @@ class SpriteEditorTab(BaseEditorTab):
             self._layers.refresh_thumbnails()
             self._canvas.repaint_canvas()
             self._update_undo_btns()
+
+    # ── Ruines ────────────────────────────────────────────────────────────────
+
+    def _make_ruins(self):
+        """Image → Faire des ruines… : la ruine de l'image affichée, dans un
+        nouveau sprite."""
+        from .ruins_dialog import RuinsDialog
+        image = self._doc.composite(self._ctx.frame_idx)
+        if image.getbbox() is None:
+            return
+        dlg = RuinsDialog(image, self)
+        if dlg.exec() != QDialog.DialogCode.Accepted or not self.maybe_save():
+            return
+        self.open_image(dlg.ruin())
+
+    def open_image(self, image) -> None:
+        """Ouvre ``image`` (PIL) comme un nouveau sprite d'une image, sans nom,
+        à enregistrer."""
+        doc = SpriteDocument.from_spritesheet(image.convert("RGBA"), image.width, image.height)
+        doc._saved = None                              # pas encore enregistré : modifié
+        self._doc = doc
+        self._current_path = ""
+        self._sync_document()
 
     # ── Tile grid ─────────────────────────────────────────────────────────────
 

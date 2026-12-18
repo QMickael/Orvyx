@@ -6743,7 +6743,7 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Supprimer le calque</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="409"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="412"/>
         <source>Foreground color</source>
         <translation>Couleur de premier plan</translation>
     </message>
@@ -6972,131 +6972,136 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="336"/>
+        <source>Make ruins…</source>
+        <translation>Faire des ruines…</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="339"/>
         <source>View</source>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="337"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="340"/>
         <source>Zoom in</source>
         <translation>Zoom avant</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="338"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="341"/>
         <source>Zoom out</source>
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="342"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="345"/>
         <source>Pixel grid</source>
         <translation>Grille des pixels</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="372"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="748"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="375"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="751"/>
         <source>untitled</source>
         <translation>sans titre</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="373"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="376"/>
         <source>{name}  {w}×{h}  {frames} frame(s)</source>
         <translation>{name}  {w}×{h}  {frames} image(s)</translation>
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="74"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="416"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="419"/>
         <source>Background color</source>
         <translation>Couleur d&apos;arrière-plan</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="664"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="667"/>
         <source>Open sprite</source>
         <extracomment>Réglages de SpritEd suivis par l&apos;éditeur.</extracomment>
         <translation>Ouvrir un sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="665"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="693"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="668"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="696"/>
         <source>Images (*.png *.bmp *.jpg *.jpeg)</source>
         <translation>Images (*.png *.bmp *.jpg *.jpeg)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="669"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="698"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="672"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="701"/>
         <source>SpritEd</source>
         <translation>SpritEd</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="669"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="698"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="672"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="701"/>
         <source>Could not load image.</source>
         <translation>Impossible de charger l&apos;image.</translation>
     </message>
     <message>
         <location filename="../ui/tabs/sprite_editor/import_sheet_dialog.py" line="55"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="692"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="695"/>
         <source>Import sprite sheet</source>
         <extracomment>Façons de découper : grille régulière, figures détachées.</extracomment>
         <translation>Importer une planche</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="809"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="812"/>
         <source>Save sprite</source>
         <translation>Enregistrer le sprite</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="810"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="813"/>
         <source>PNG (*.png);;BMP (*.bmp)</source>
         <translation>PNG (*.png);;BMP (*.bmp)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="823"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="826"/>
         <source>Could not save image.</source>
         <translation>Impossible d&apos;enregistrer l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="891"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="917"/>
         <source>Configure grid</source>
         <translation>Configurer la grille</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="899"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="925"/>
         <source>Tile width (px)</source>
         <translation>Largeur tuile (px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="900"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="926"/>
         <source>Tile height (px)</source>
         <translation>Hauteur tuile (px)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="956"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="982"/>
         <source>Save animated GIF</source>
         <translation>Enregistrer le GIF animé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="962"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="989"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="988"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="1015"/>
         <source>Export successful</source>
         <translation>Export réussi</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="963"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="989"/>
         <source>GIF saved: {path}</source>
         <translation>GIF enregistré : {path}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="966"/>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="995"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="992"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="1021"/>
         <source>Export error</source>
         <translation>Erreur d&apos;export</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="979"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="1005"/>
         <source>Save spritesheet</source>
         <translation>Enregistrer la spritesheet</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="990"/>
+        <location filename="../ui/tabs/sprite_editor/sprite_editor_tab.py" line="1016"/>
         <source>Spritesheet saved: {path}
 ({cols} col × {rows} row)</source>
         <translation>Spritesheet enregistrée : {path}
@@ -7492,6 +7497,51 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <location filename="../ui/tabs/sprite_editor/animations_panel.py" line="800"/>
         <source>Frame {n}: cell {col}, {row}</source>
         <translation>Image {n} : case {col}, {row}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="26"/>
+        <source>Make ruins</source>
+        <translation>Faire des ruines</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="31"/>
+        <source>The ruin of the building drawn in this frame: the bottom of its walls, burnt, on scorched ground, with debris. It opens as a new sprite, same size: give it to the Health component (Remains image).</source>
+        <translation>La ruine du bâtiment dessiné dans cette image : le bas de ses murs, calciné, sur un sol brûlé, avec des débris. Elle s&apos;ouvre dans un nouveau sprite de même taille : donnez-la au composant Santé (Image des restes).</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="39"/>
+        <source>Isometric (diamond footprint)</source>
+        <translation>Isométrique (emprise en losange)</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="47"/>
+        <source>Height of the middle of the footprint above the bottom of the image (the Sprite&apos;s « Feet above the image bottom » setting).</source>
+        <translation>Hauteur du milieu de l&apos;emprise au-dessus du bas de l&apos;image (réglage « Pieds au-dessus du bas de l&apos;image » du Sprite).</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="52"/>
+        <source>Another number, other cracks and debris.</source>
+        <translation>Un autre nombre, d&apos;autres brèches et d&apos;autres débris.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="53"/>
+        <source>Footprint shape</source>
+        <translation>Forme de l&apos;emprise</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="54"/>
+        <source>Feet</source>
+        <translation>Pieds</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="55"/>
+        <source>Footprint width</source>
+        <translation>Largeur de l&apos;emprise</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/sprite_editor/ruins_dialog.py" line="56"/>
+        <source>Variant</source>
+        <translation>Variante</translation>
     </message>
 </context>
 <context>

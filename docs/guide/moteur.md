@@ -365,7 +365,7 @@ Ce que règle sa Santé :
 - **Image des restes** : une image laissée à sa place, posée comme son
   Sprite (même échelle, mêmes pieds) : la ruine d'un bâtiment détruit.
   Faites-la de la même largeur et avec le même bas que l'image du
-  bâtiment ;
+  bâtiment : SpritEd la fait pour vous (Image → **Faire des ruines…**) ;
 - **Les restes restent (s)** (4 par défaut) : la durée de ces restes. Sans
   image de restes, si son [Animation](#animations) a des **Images de
   mort**, c'est son corps qui reste : il joue la mort une seule fois (la

@@ -167,6 +167,9 @@ sur TestPyPI.
 
 ### Éditeur
 
+- SpritEd : Image → « Faire des ruines… » fait la ruine d'un bâtiment à
+  partir de son image (pour « Image des restes » du composant Santé). Les
+  bâtiments du modèle Stratégie isométrique laissent la leur.
 - SpritEd : « Importer une planche » découpe aussi une planche dont les
   images ne sont pas sur une grille (figures détachées, même sur un fond
   texturé), et les range en planche régulière, pieds alignés.
