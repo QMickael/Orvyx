@@ -63,6 +63,7 @@ CAMERA_H       = 56
 SELECT_ALPHA   = 40          # alpha du rectangle de sélection
 LABEL_PX       = 11          # taille du texte des étiquettes
 LABEL_PAD      = 2           # marge autour du texte d'une étiquette
+LABEL_MARGIN   = 200         # au-delà du bord de la vue, plus d'étiquette à placer
 BADGE_ICON_PX  = 13          # taille de l'icône d'un badge
 
 TOOL_SELECT = "select"
@@ -134,6 +135,7 @@ class SceneCanvasWidget(QWidget):
         # ── Images des sprites (chemins relatifs à la racine du projet) ─────
         self._asset_root: Path | None = None
         self._sprite_images = SpriteImageCache()
+        self._iso_rects: dict[str, QRectF] | None = None      # le temps d'un dessin
         self._tilemap_images = TilemapImageCache()
         self._iso: IsoProjection | None = None     # scène isométrique (voir projection)
         self._iso_cell = 0.0
@@ -576,7 +578,12 @@ class SceneCanvasWidget(QWidget):
         if entity.uid in self._badges and self._has_badge(entity):
             return QRectF(self._badges[entity.uid])
         if self._iso is not None:
-            return self._iso_entity_rect(entity)
+            cache = self._iso_rects
+            if cache is None:
+                return self._iso_entity_rect(entity)
+            if entity.uid not in cache:
+                cache[entity.uid] = self._iso_entity_rect(entity)
+            return QRectF(cache[entity.uid])
         r = self._entity_world_rect(entity)
         tl = self.world_to_screen(r.left(),  r.top())
         br = self.world_to_screen(r.right(), r.bottom())
@@ -1001,8 +1008,21 @@ class SceneCanvasWidget(QWidget):
     #  Rendu principal
     # ──────────────────────────────────────────────────────────────────────────
 
+    def showEvent(self, event) -> None:
+        """De retour à l'écran : un sprite a pu être modifié entre-temps."""
+        self._sprite_images.recheck()
+        super().showEvent(event)
+
     def paintEvent(self, event) -> None:
-        """Qt : fond, scène, grille, entités, sélection et rectangle de sélection."""
+        """Qt : fond, scène, grille, entités, sélection et rectangle de sélection.
+        Le rectangle de chaque entité isométrique est calculé une fois par dessin."""
+        self._iso_rects = {}
+        try:
+            self._paint()
+        finally:
+            self._iso_rects = None
+
+    def _paint(self) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -1151,10 +1171,24 @@ class SceneCanvasWidget(QWidget):
                 self._draw_tilemap_image(painter, entity, img)
         if self._iso is not None:               # isométrique : de l'arrière vers l'avant
             entities = sorted(entities, key=lambda e: self._iso.depth(e.x, e.y))
+        view = QRectF(self.rect())
         for entity in entities:
-            self._draw_entity(painter, entity)
+            if not self._off_screen(entity, view):
+                self._draw_entity(painter, entity)
         for entity in fronts:
             self._draw_parallax(painter, entity)
+
+    def _off_screen(self, entity: EntityData, view: QRectF) -> bool:
+        """L'image de ``entity`` est-elle loin de la vue (rien à dessiner) ?
+        Marge d'une demi-diagonale (rotation, colliders) ; une caméra ou une
+        entité sans Sprite est toujours dessinée (cadre, badge)."""
+        if not entity.has_component("Sprite") or entity.has_component("Camera"):
+            return False
+        rect = self._entity_screen_rect(entity)
+        if rect.isEmpty():
+            return False
+        m = max(rect.width(), rect.height()) / 2 + 32
+        return not rect.adjusted(-m, -m, m, m).intersects(view)
 
     def parallax_tiles(self, entity: EntityData) -> list[QRectF]:
         """Copies de l'image d'un calque en parallaxe dans la scène, en
@@ -1346,14 +1380,26 @@ class SceneCanvasWidget(QWidget):
         if not self._show_all_labels or self._zoom < 0.3:
             shown = [e for e in shown if e.uid in focus]
         shown.sort(key=lambda e: e.uid not in focus)             # sélection et survol d'abord
+        # Seules comptent les entités à l'écran (ou juste au bord : leur
+        # étiquette peut déborder dedans) ; une grande scène en a des centaines.
+        view = QRectF(self.rect()).adjusted(-LABEL_MARGIN, -LABEL_MARGIN, LABEL_MARGIN, LABEL_MARGIN)
         items = []
+        anchors: dict[str, QRectF] = {}
         for entity in shown:
             size = QSizeF(metrics.horizontalAdvance(entity.name) + 2 * LABEL_PAD,
                           metrics.height() + LABEL_PAD)
-            items.append((entity.uid, self._label_anchor(entity, size.height()), size))
-        walls = list(self._badges.values())
-        walls += [self._entity_screen_rect(e) for e in self._doc.all_entities()
-                  if e.visible and e.uid not in self._badges and e.has_component("Sprite")]
+            anchor = self._label_anchor(entity, size.height())
+            if not entity.has_component("TilemapRenderer"):      # sinon, ancre = coin de la carte
+                anchors[entity.uid] = anchor
+            # (un rectangle plat, le coin d'une carte, n'« intersecte » rien)
+            if anchor.intersects(view) or view.contains(anchor.topLeft()) or entity.uid in focus:
+                items.append((entity.uid, anchor, size))
+        walls = [r for r in self._badges.values() if r.intersects(view)]
+        for e in self._doc.all_entities():
+            if e.visible and e.uid not in self._badges and e.has_component("Sprite"):
+                rect = anchors.get(e.uid) or self._entity_screen_rect(e)
+                if rect.intersects(view):
+                    walls.append(rect)
         return place_labels(items, walls)
 
     def _draw_labels(self, painter: QPainter) -> None:

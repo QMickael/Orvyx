@@ -95,18 +95,57 @@ def place_labels(items: list[tuple[str, QRectF, QSizeF]],
         une étiquette déjà posée ni un obstacle ; sinon la première qui ne
         chevauche aucune étiquette ; sinon à droite.
     """
-    walls = list(obstacles)
+    walls = _Grid(obstacles)
+    labels = _Grid()
     placed: dict[str, QRectF] = {}
     for uid, anchor, size in items:
-        labels = list(placed.values())
         options = list(_candidates(anchor, size))
-        choice = (next((r for r in options if not _hits(r, labels) and not _hits(r, walls, anchor)), None)
-                  or next((r for r in options if not _hits(r, labels)), None)
+        choice = (next((r for r in options if not labels.hits(r) and not walls.hits(r, anchor)), None)
+                  or next((r for r in options if not labels.hits(r)), None)
                   or options[0])
         placed[uid] = choice
+        labels.add(choice)
     return placed
 
 
-def _hits(rect: QRectF, others: list[QRectF], own: QRectF | None = None) -> bool:
-    """``rect`` chevauche-t-il l'un des ``others`` (sauf ``own``, l'image de l'entité) ?"""
-    return any(rect.intersects(o) for o in others if own is None or o != own)
+class _Grid:
+    """Rectangles rangés par cases de :data:`CELL` pixels : un test de
+    chevauchement ne regarde que les rectangles des cases touchées (des
+    centaines d'étiquettes sur une grande scène, pas toutes contre toutes)."""
+
+    CELL = 64.0
+    #: Au-delà de ce nombre de cases, un rectangle (une carte entière) est
+    #: gardé à part et testé à chaque fois.
+    MAX_CELLS = 256
+
+    def __init__(self, rects: Iterable[QRectF] = ()) -> None:
+        self._cells: dict[tuple[int, int], list[QRectF]] = {}
+        self._big: list[QRectF] = []
+        for rect in rects:
+            self.add(rect)
+
+    def _span(self, rect: QRectF) -> tuple[range, range]:
+        c = self.CELL
+        return (range(int(rect.left() // c), int(rect.right() // c) + 1),
+                range(int(rect.top() // c), int(rect.bottom() // c) + 1))
+
+    def add(self, rect: QRectF) -> None:
+        xs, ys = self._span(rect)
+        if len(xs) * len(ys) > self.MAX_CELLS:
+            self._big.append(rect)
+            return
+        for x in xs:
+            for y in ys:
+                self._cells.setdefault((x, y), []).append(rect)
+
+    def hits(self, rect: QRectF, own: QRectF | None = None) -> bool:
+        """``rect`` chevauche-t-il un rectangle rangé (sauf ``own``, l'image de l'entité) ?"""
+        def hit(other: QRectF) -> bool:
+            return rect.intersects(other) and (own is None or other != own)
+
+        if any(hit(o) for o in self._big):
+            return True
+        xs, ys = self._span(rect)
+        if len(xs) * len(ys) > self.MAX_CELLS:
+            return any(hit(o) for cell in self._cells.values() for o in cell)
+        return any(hit(o) for x in xs for y in ys for o in self._cells.get((x, y), ()))

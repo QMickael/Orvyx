@@ -144,6 +144,12 @@ sur TestPyPI.
 
 ### Éditeur
 
+- ScenEd fluide sur une grande scène (500 entités, carte isométrique) :
+  20 fois plus rapide à dessiner. Les étiquettes ne sont placées que pour
+  les entités à l'écran, rangées dans une grille au lieu d'être comparées
+  toutes entre elles ; les entités hors de la vue ne sont plus dessinées ;
+  la date des images n'est plus relue sur le disque à chaque dessin (elle
+  l'est en revenant sur la vue).
 - Sept éditeurs : **ScenEd**, **TileMapEd**, **SpritEd**, **CodEd**, et les
   nouveaux **LangEd** (textes et dialogues), **ScreenEd** (menus et HUD) et
   **LogicEd** (graphes de nœuds pour les entrées, les zones, les dialogues
