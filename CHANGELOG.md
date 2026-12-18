@@ -137,6 +137,9 @@ sur TestPyPI.
   (`foot`) pour poser un bâtiment sur le centre de son emprise au sol (jeu,
   fantôme de construction et ScenEd) ; barres de vie de la stratégie
   au-dessus des images, et non plus sur les coins du losange.
+- Rendu `linear` : plus de liseré sombre au bord des images détourées ni de
+  joints entre les tuiles isométriques au zoom non entier (les pixels
+  transparents prennent la couleur de leur voisin au chargement).
 - Nouveaux projets en rendu pixel art (`nearest`) par défaut.
 
 ### Éditeur

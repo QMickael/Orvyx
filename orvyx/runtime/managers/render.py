@@ -914,6 +914,10 @@ class RenderManager(Manager):
 
                 smooth = self.engine.project.render_mode != "nearest"
                 filters = TextureFilter.LINEAR if smooth else TextureFilter.NEAREST
+                if smooth:
+                    from orvyx.runtime.managers.resources import bleed_edges
+
+                    data = bleed_edges(data)  # pas de liseré noir au bord des images
                 self._textures[image] = Texture.create_from_image(data, filters=filters)
         return self._textures[image]
 

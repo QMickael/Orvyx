@@ -61,6 +61,47 @@ class ResourceManager(Manager):
         self._images.clear()
 
 
+#: Pixels de bord recolorés par :func:`bleed_edges` : assez pour le filtrage
+#: linéaire (il lit les texels voisins), zoom avant comme arrière.
+BLEED_PASSES = 2
+
+
+def bleed_edges(data: ImageData) -> ImageData:
+    """Copie de ``data`` dont les pixels transparents prennent la couleur de
+    leur voisin visible (leur alpha reste nul).
+
+    En filtrage linéaire, un bord d'image mélange ses texels visibles à ceux
+    d'à côté : s'ils sont transparents *et noirs* (le cas d'une image
+    détourée), le bord s'assombrit. On voit alors un liseré autour des
+    sprites et un joint sombre entre les tuiles qui se touchent (losanges
+    isométriques) dès que le zoom n'est pas entier. Une image sans pixel
+    transparent est rendue telle quelle.
+    """
+    from PIL import Image, ImageChops
+
+    w, h = data.width, data.height
+    img = Image.frombytes("RGBA", (w, h), bytes(data.get_bytes("RGBA", -w * 4)))
+    alpha = img.getchannel("A")
+    if alpha.getextrema()[0] > 0:
+        return data
+    known = alpha.point(lambda v: 255 if v else 0)
+    if known.getextrema()[1] == 0:
+        return data
+    color = img.copy()
+    color.putalpha(known)
+    for _ in range(BLEED_PASSES):
+        grown = color.copy()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            moved = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            moved.paste(color, (dx, dy))
+            # Les trous (rien de connu) que le voisin décalé peut remplir.
+            holes = ImageChops.invert(grown.getchannel("A"))
+            grown.paste(moved, (0, 0), ImageChops.multiply(holes, moved.getchannel("A")))
+        color = grown
+    color.putalpha(alpha)
+    return ImageData(w, h, "RGBA", color.tobytes(), pitch=-w * 4)
+
+
 def _load_image(path: Path) -> ImageData:
     """Décode ``path`` en :class:`ImageData` (``.osprite`` via le cœur d'Orvyx)."""
     if path.suffix.lower() == ".osprite":

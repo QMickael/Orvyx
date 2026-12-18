@@ -28,6 +28,9 @@ Fichier JSON à la racine, nommé d'après le projet :
 
 `render_mode` vaut `nearest` (pixel art, par défaut pour un nouveau projet) ou
 `linear` (mise à l'échelle lisse, pour des images détaillées) ; absent : `linear`.
+En `linear`, le moteur donne aux pixels transparents de chaque image la couleur
+de leur voisin visible : pas de liseré sombre autour des sprites ni de joint
+entre les tuiles qui se touchent quand le zoom n'est pas entier.
 `view` (facultatif) rappelle la vue choisie à la création : `orthogonal` (par
 défaut) ou `isometric` ; TileMapEd la propose pour les nouvelles cartes.
 La première scène de `scenes` est celle que charge le jeu. `transition` règle
