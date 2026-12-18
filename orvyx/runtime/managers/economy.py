@@ -13,7 +13,8 @@ départ d'un camp et sa population maximale sont dans un composant ``Camp``
   gisement l'envoie récolter : il en prend ``gather_rate`` par seconde
   jusqu'à en porter ``capacity``, va le déposer au plus proche des bâtiments
   de son camp qui la reçoivent, et revient. Un gisement vidé, il passe au
-  plus proche de la même ressource (à :data:`SEARCH_RADIUS` pixels). Il
+  plus proche de la même ressource (à :data:`SEARCH_RADIUS` pixels, fois
+  l'échelle du monde : voir ``WorldManager.distance_scale``). Il
   construit les bâtiments ``build_1`` à ``build_6`` (modèles d'entités).
 - **Bâtiment** (``Building``) : son camp, son prix (``cost_food``…), son
   temps de construction (``time``), la population qu'il loge
@@ -635,7 +636,7 @@ class EconomyManager(Manager):
         props = _props(entity, "Worker")
         capacity = max(1, _int(props, "capacity", 10))
         if task.phase in ("go", "work") and (task.target is None or not self._alive(task.target)):
-            task.target = self.nearest_deposit(entity.x, entity.y, task.resource, SEARCH_RADIUS,
+            task.target = self.nearest_deposit(entity.x, entity.y, task.resource, SEARCH_RADIUS * self._scale(),
                                                camp)
             task.phase = "go"
             if task.target is None:
@@ -659,7 +660,7 @@ class EconomyManager(Manager):
             task.phase = "go"
             if task.target is None or not self._alive(task.target):
                 task.target = self.nearest_deposit(entity.x, entity.y, task.resource,
-                                                   SEARCH_RADIUS, camp)
+                                                   SEARCH_RADIUS * self._scale(), camp)
                 if task.target is None:
                     return False
             return True
@@ -731,7 +732,7 @@ class EconomyManager(Manager):
             return True
         for resource in RESOURCES:
             if accepts(site, resource):
-                deposit = self.nearest_deposit(site.x, site.y, resource, SEARCH_RADIUS,
+                deposit = self.nearest_deposit(site.x, site.y, resource, SEARCH_RADIUS * self._scale(),
                                                camps.camp_of(unit.entity))
                 if deposit is not None:
                     unit.task = Task("gather", deposit, resource)
@@ -1012,6 +1013,11 @@ class EconomyManager(Manager):
         if text:
             add(render.add_text(self, text, width - GAP * 2, top + GAP, font_size=10,
                                 color=color, anchor_x="right", layer=UI_LAYER + 2))
+
+    def _scale(self) -> float:
+        """Échelle des distances (voir :attr:`WorldManager.distance_scale`)."""
+        world = getattr(self.engine, "world", None)
+        return world.distance_scale if world is not None else 1.0
 
     # --- interne : clics droits des unités -------------------------------------
 

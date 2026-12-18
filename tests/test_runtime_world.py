@@ -354,3 +354,14 @@ def test_rendu_cree_les_sprites_en_coordonnees_pyglet(root, fenetre):
     assert all(i not in render.owned(engine.world) and i.sprite is None for i in images)
     engine.stop()
     assert not any(render._owned.values())
+
+
+def test_echelle_des_distances_selon_la_case(tmp_path):
+    from aide_iso_strategie import projet
+    engine = projet(tmp_path, [])
+    assert engine.world.maps[0].cell_size == (32.0, 32.0)
+    assert engine.world.distance_scale == 2.0                       # deux fois la case de référence
+    engine.world.maps[0].cell_size = (16.0, 16.0)
+    assert engine.world.distance_scale == 1.0
+    engine.world.maps[0].cell_size = (8.0, 8.0)
+    assert engine.world.distance_scale == 1.0                       # jamais moins de 1

@@ -78,6 +78,12 @@ FADE_OPACITY = 0.4
 FADE_SPEED = 4.0
 
 
+
+#: Case de référence des distances de jeu (pixels de l'espace de la carte ;
+#: celle du modèle Stratégie vu de dessus) :
+#: voir :attr:`WorldManager.distance_scale`.
+REFERENCE_CELL = 16.0
+
 class AlphaMask:
     """Pixels opaques d'une région d'image : une tuile ne s'estompe que si
     ce qu'elle cache est sous ses pixels opaques, pas sous ses coins
@@ -286,6 +292,16 @@ class WorldManager(Manager):
         self.projection = None
         if render is not None:
             render.projection = None
+
+    @property
+    def distance_scale(self) -> float:
+        """Échelle des distances de jeu (recherche de ressources, place des
+        bâtiments de l'IA…) : la case de la première carte, en fois
+        :data:`REFERENCE_CELL`, jamais moins de 1. Une carte aux cases deux
+        fois plus grandes double ces distances."""
+        if not self.maps:
+            return 1.0
+        return max(1.0, max(self.maps[0].cell_size) / REFERENCE_CELL)
 
     @property
     def bounds(self) -> Rect | None:

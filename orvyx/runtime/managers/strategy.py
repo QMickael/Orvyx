@@ -58,6 +58,8 @@ ARMY_QUEUE = 2
 #: Chaque attaque rend la suivante plus grosse d'autant.
 ARMY_GROWTH = 2
 #: Recherche d'une place pour bâtir : pas (pixels), anneaux essayés, écart gardé.
+#: Les distances de ce module sont multipliées par l'échelle du monde
+#: (:attr:`~orvyx.runtime.managers.world.WorldManager.distance_scale`).
 PLACE_STEP = 16.0
 PLACE_RINGS = 14
 PLACE_MARGIN = 8.0
@@ -243,7 +245,7 @@ class StrategyManager(Manager):
             if self._try_build(mind, barracks, workers, self._home(mind)):
                 return
         home = self._home(mind)                         # une ferme, s'il n'y a rien à cueillir
-        if economy.nearest_deposit(*home, "food", DROPOFF_DISTANCE, mind.camp) is None:
+        if economy.nearest_deposit(*home, "food", DROPOFF_DISTANCE * self._scale(), mind.camp) is None:
             farms = [p for p, t in templates.items() if t is not None
                      and t.has_component("Deposit")
                      and str(t.get_component("Deposit").props.get("resource")) == "food"]
@@ -267,7 +269,7 @@ class StrategyManager(Manager):
                 continue
             dropoff = economy.nearest_dropoff(mind.camp, target.x, target.y, resource)
             if dropoff is None or math.hypot(dropoff.x - target.x,
-                                             dropoff.y - target.y) > DROPOFF_DISTANCE:
+                                             dropoff.y - target.y) > DROPOFF_DISTANCE * self._scale():
                 return target
         return None
 
@@ -294,18 +296,25 @@ class StrategyManager(Manager):
         template = economy._template(prefab)
         if template is None:
             return None
-        size = max(PLACE_STEP, max(body_box(template).x1 - body_box(template).x0,
+        scale = self._scale()
+        step, margin = PLACE_STEP * scale, PLACE_MARGIN * scale
+        size = max(step, max(body_box(template).x1 - body_box(template).x0,
                                    body_box(template).y1 - body_box(template).y0))
         for ring in range(1, PLACE_RINGS + 1):
-            radius = ring * PLACE_STEP + size / 2
+            radius = ring * step + size / 2
             steps = max(8, ring * 8)
             for i in range(steps):
                 angle = i / steps * math.tau
                 x, y = economy._snap(prefab, near[0] + math.cos(angle) * radius,
                                      near[1] + math.sin(angle) * radius)
-                if economy.can_place(prefab, x, y, margin=PLACE_MARGIN):
+                if economy.can_place(prefab, x, y, margin=margin):
                     return x, y
         return None
+
+    def _scale(self) -> float:
+        """Échelle des distances (voir :attr:`WorldManager.distance_scale`)."""
+        world = getattr(self.engine, "world", None)
+        return world.distance_scale if world is not None else 1.0
 
     # --- interne : combat -------------------------------------------------
 

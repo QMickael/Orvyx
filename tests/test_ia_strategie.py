@@ -127,3 +127,18 @@ def test_trouve_une_place_libre(tmp_path):
     x, y = engine.strategy.find_place("prefabs/maison.entity", (400, 240))
     assert engine.economy.can_place("prefabs/maison.entity", x, y, margin=ia.PLACE_MARGIN)
     assert abs(x - 400) + abs(y - 240) > 32
+
+
+def test_les_distances_suivent_la_taille_des_cases(tmp_path, monkeypatch):
+    from orvyx.runtime.managers.world import WorldManager
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(), _centre_ia(), _unite("Moi", 60, 60)])
+    assert engine.world.distance_scale == 1.0                       # cases de 16 px : inchangé
+    marges = []
+    monkeypatch.setattr(engine.economy, "_snap", lambda prefab, x, y: (x, y))
+    monkeypatch.setattr(engine.economy, "can_place",
+                        lambda prefab, x, y, margin=0.0: marges.append(margin) or True)
+    x1, _ = engine.strategy.find_place("prefabs/maison.entity", (400, 240))
+    monkeypatch.setattr(WorldManager, "distance_scale", property(lambda self: 2.0))
+    x2, _ = engine.strategy.find_place("prefabs/maison.entity", (400, 240))
+    assert (x2 - 400) - (x1 - 400) == ia.PLACE_STEP                # premier anneau : pas doublé
+    assert marges == [ia.PLACE_MARGIN, ia.PLACE_MARGIN * 2]
