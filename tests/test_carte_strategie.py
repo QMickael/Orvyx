@@ -1,5 +1,7 @@
 """Stratégie, lot 4 : minicarte et brouillard de guerre."""
 
+import pytest
+
 from test_degats_contact import _engine, _tick
 from test_economie import _arbre, _batiment
 from test_strategie import _e, _projet, _unite
@@ -145,3 +147,14 @@ def test_une_ferme_se_cultive_finie_et_par_son_camp(tmp_path):
     assert eco.usable(ferme, 1) and not eco.usable(ferme, 2)
     assert eco.nearest_deposit(x, y, "food", camp=2) is not ferme
     assert eco.gather([villageois], ferme) == [villageois]
+
+
+def test_la_minicarte_reste_petite_dans_une_petite_vue(tmp_path):
+    from orvyx.runtime.managers import minimap
+    engine = _projet_carte(tmp_path, [_unite("Moi", 100, 100)])
+    zone = engine.minimap.area
+    largeur, hauteur = engine.view_size
+    cote = max(zone.x1 - zone.x0, zone.y1 - zone.y0)
+    assert cote == pytest.approx(min(minimap.SIZE, largeur * minimap.MAX_SHARE[0],
+                                     hauteur * minimap.MAX_SHARE[1]))
+    assert cote <= largeur / 4

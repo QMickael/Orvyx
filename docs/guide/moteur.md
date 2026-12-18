@@ -918,7 +918,8 @@ Deux cases de la caméra principale :
   bâtiments (couleur de leur camp), le brouillard et le cadre de la vue. Un
   clic (ou un glissé) dessus y amène la vue, un clic droit y envoie les
   unités choisies. Sur une carte isométrique, elle montre la carte telle
-  qu'on la voit, en losange ;
+  qu'on la voit, en losange. Elle fait 170 px de côté, moins dans une
+  petite fenêtre (au plus un quart de sa largeur et 30 % de sa hauteur) ;
 - **Brouillard de guerre** : la carte est couverte de cases de 32 px,
   **noires** tant qu'elles n'ont jamais été vues, **assombries** une fois
   vues, **claires** à portée de vue d'une unité (**Portée de vue** de

@@ -24,6 +24,9 @@ from orvyx.runtime.managers.units import body_box
 #: Plus grand côté de la minicarte, et sa marge au bord de l'écran (pixels de l'écran).
 SIZE = 170.0
 MARGIN = 10.0
+#: Dans une petite vue, la minicarte n'en prend pas plus que cette part
+#: (de la largeur, de la hauteur).
+MAX_SHARE = (0.25, 0.3)
 #: Intervalle entre deux mises à jour des points (secondes).
 INTERVAL = 0.15
 #: Murs au-delà desquels on ne les dessine plus (cartes faites de tuiles solides).
@@ -173,17 +176,19 @@ class MinimapManager(Manager):
         self._projection = getattr(world, "projection", None)
         display = world.display_bounds if self._projection is not None else bounds
         self._display = tuple(float(v) for v in display)
-        _dx, _dy, dw, dh = self._display
-        self._scale = SIZE / max(dw, dh, 1.0)
         self._place()
 
     def _place(self) -> None:
         """Pose la minicarte en haut à droite de l'écran (de nouveau quand sa
-        largeur change)."""
+        largeur change), à sa taille : :data:`SIZE`, moins dans une petite
+        vue (:data:`MAX_SHARE`)."""
         self._clear()
         _dx, _dy, dw, dh = self._display
+        view_w, view_h = self.engine.view_size
+        self._view_width = view_w
+        side = min(SIZE, view_w * MAX_SHARE[0], view_h * MAX_SHARE[1])
+        self._scale = side / max(dw, dh, 1.0)
         width, height = dw * self._scale, dh * self._scale
-        view_w = self._view_width = self.engine.view_size[0]
         self.area = Box(view_w - MARGIN - width, MARGIN, view_w - MARGIN, MARGIN + height)
         self.active = True
         self._draw_static(self.engine.camera)

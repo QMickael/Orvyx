@@ -147,6 +147,8 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Minicarte plus petite dans une petite fenêtre (elle n'en couvre plus le
+  quart).
 - Nouveau projet : le modèle Stratégie existe en vue isométrique (carte en
   losanges, bâtiments, unités et gisements dessinés en isométrique, rendu
   lissé).
