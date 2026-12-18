@@ -280,27 +280,33 @@ class AIManager(Manager):
         self._enter(brain, state)
         return True
 
-    def grid(self, cell: float = GRID_CELL, clearance: tuple[float, float] = (0.5, 0.5)
-             ) -> pathfinding.Grid | None:
+    def grid(self, cell: float = GRID_CELL, clearance: tuple[float, float] = (0.5, 0.5),
+             blockers: tuple = ()) -> pathfinding.Grid | None:
         """Grille de recherche de chemin du monde : cases de ``cell`` pixels,
         bloquées quand une boîte de demi-côtés ``clearance`` posée sur leur
         centre touche un mur (sur une carte à estrades, un mur de l'étage de
-        la case). Gardée en cache ; ``None`` sans physique ni carte."""
+        la case), ou un des rectangles ``blockers`` (``x0, y0, x1, y1`` : les
+        portes d'un autre camp). Gardée en cache ; ``None`` sans physique ni
+        carte."""
         physics = getattr(self.engine, "physics", None)
         world = getattr(self.engine, "world", None)
         bounds = world.bounds if world is not None else None
         if physics is None or bounds is None:
             return None
         hw, hh = (float(v) for v in clearance)
+        extra = tuple((float(b[0]), float(b[1]), float(b[2]), float(b[3])) for b in blockers)
         key = (round(float(cell), 2), round(hw, 1), round(hh, 1), tuple(bounds),
-               len(physics.map_collidables))
+               len(physics.map_collidables), extra)
         grid = self._grids.get(key)
         if grid is None:
             near = [(x0 - hw, y0 - hh, x1 + hw, y1 + hh) for x0, y0, x1, y1 in physics.wall_bounds()]
+            closed = [(x0 - hw, y0 - hh, x1 + hw, y1 + hh) for x0, y0, x1, y1 in extra]
 
             floor_of = world.floor_at if world.has_levels else None
 
             def blocked(x: float, y: float) -> bool:       # loin de tout mur : libre, sans requête
+                if any(x0 < x < x1 and y0 < y < y1 for x0, y0, x1, y1 in closed):
+                    return True
                 return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in near) \
                     and physics.wall_in_box(x, y, hw, hh,
                                             floor_of(x, y) if floor_of is not None else None)

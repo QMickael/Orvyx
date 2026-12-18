@@ -57,9 +57,11 @@ ARROW_IMAGE = "assets/sprites/fleche.png"
 
 #: Unités et bâtiments : nom du fichier (image et modèle d'entité).
 UNITS = ("villageois", "milicien", "archer")
-BUILDINGS = ("forum", "maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour")
+BUILDINGS = ("forum", "maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
+             "palissade", "porte")
 #: Ce que construisent les villageois (``build_1`` à ``build_6``).
-VILLAGER_BUILDS = ("maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour")
+VILLAGER_BUILDS = ("maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
+                   "palissade", "porte")
 
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, WATER = range(3)
@@ -113,7 +115,10 @@ def image_path(camp: int, name: str) -> str:
 
 #: Taille des bâtiments (côté, en pixels).
 BUILDING_SIZES = {"forum": 48, "maison": 32, "ferme": 32, "entrepot": 32,
-                  "caserne": 40, "camp_de_tir": 40, "tour": 24}
+                  "caserne": 40, "camp_de_tir": 40, "tour": 24, "palissade": 16,
+                  "porte": 16}
+#: Bâtiments posés en ligne (murs), et les portes parmi eux.
+WALLS = ("palissade", "porte")
 #: Nourriture d'une ferme (puis on la reconstruit).
 FARM_FOOD = 250
 #: Taille des unités (largeur, hauteur).
@@ -186,7 +191,7 @@ def make_building(camp: int, name: str) -> EntityData:
     """Un bâtiment du camp ``camp``."""
     label = {"forum": "Town center", "maison": "House", "entrepot": "Storehouse",
              "ferme": "Farm", "caserne": "Barracks", "camp_de_tir": "Archery range",
-             "tour": "Watch tower"}[name]
+             "tour": "Watch tower", "palissade": "Palisade", "porte": "Gate"}[name]
     size = BUILDING_SIZES[name]
     building = EntityData.create(label, 0, 0)
     building.add_component("Sprite").props["asset"] = image_path(camp, name)
@@ -204,10 +209,14 @@ def make_building(camp: int, name: str) -> EntityData:
         "camp_de_tir": dict(life=350, cost={"cost_wood": 175}, time=25.0, units=("archer",)),
         "tour": dict(life=300, cost={"cost_wood": 50, "cost_stone": 100}, time=30.0,
                      sight=160.0),
+        "palissade": dict(life=200, cost={"cost_wood": 4}, time=4.0, sight=48.0),
+        "porte": dict(life=300, cost={"cost_wood": 20}, time=8.0, sight=48.0),
     }[name]
     props = building.add_component("Building").props
     props.update(camp=camp, time=stats["time"], population=stats.get("population", 0),
                  sight=stats.get("sight", 128.0), **stats["cost"])
+    if name in WALLS:
+        props.update(line=True, gate=name == "porte")
     for resource in stats.get("drops", ()):
         props[f"drop_{resource}"] = True
     for i, unit in enumerate(stats.get("units", ()), 1):

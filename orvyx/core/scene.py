@@ -808,6 +808,10 @@ ComponentData.register_builtin("Building", [
                                  QT_TRANSLATE_NOOP("Components", "Trains unit 4")), 1)),
     {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Selection size (px, without collider)"),
      "type": "float", "default": 32.0, "min": 1.0, "step": 4.0},
+    {"key": "gate", "label": QT_TRANSLATE_NOOP("Components", "Gate (lets its camp through)"),
+     "type": "bool", "default": False},
+    {"key": "line", "label": QT_TRANSLATE_NOOP("Components", "Placed in a line (walls)"),
+     "type": "bool", "default": False},
 ])
 
 # Ouvrier (avec une Unité) : récolte les gisements et construit des bâtiments.
@@ -824,7 +828,11 @@ ComponentData.register_builtin("Worker", [
                                  QT_TRANSLATE_NOOP("Components", "Builds 3"),
                                  QT_TRANSLATE_NOOP("Components", "Builds 4"),
                                  QT_TRANSLATE_NOOP("Components", "Builds 5"),
-                                 QT_TRANSLATE_NOOP("Components", "Builds 6")), 1)),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 6"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 7"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 8"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 9"),
+                                 QT_TRANSLATE_NOOP("Components", "Builds 10")), 1)),
 ])
 
 # Gisement : un arbre, une mine, un buisson… que les ouvriers récoltent.

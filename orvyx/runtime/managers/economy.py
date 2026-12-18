@@ -68,7 +68,12 @@ POPULATION_VAR, POPULATION_MAX_VAR = "population", "population_max"
 DEFAULT_MAX_POPULATION = 200
 #: Réglages des bâtiments et ouvriers qui donnent ce qu'ils forment ou construisent.
 UNIT_KEYS = ("unit_1", "unit_2", "unit_3", "unit_4")
-BUILD_KEYS = ("build_1", "build_2", "build_3", "build_4", "build_5", "build_6")
+BUILD_KEYS = tuple(f"build_{i}" for i in range(1, 11))
+#: Morceaux d'un mur posé en ligne d'un seul geste, au plus (en plus du premier).
+LINE_MAX = 40
+#: Un ouvrier qui finit un morceau de mur passe au chantier le plus proche à
+#: moins de ce nombre de cases de la grille de pose.
+NEXT_SITE = 12
 #: Unités en file d'un bâtiment, au plus.
 QUEUE_SIZE = 5
 #: Un ouvrier travaille à cette distance (pixels) d'un gisement ou d'un bâtiment.
@@ -197,6 +202,11 @@ class EconomyManager(Manager):
         self._message = ""
         self._message_time = 0.0
         self._barriers: dict[str, list] = {}
+        #: Portes : rectangle et camp (bloquent les autres camps seulement).
+        self.gates: dict[str, tuple[Box, int]] = {}
+        #: Pose en ligne (murs) : premier point, tant que le bouton est tenu.
+        self._line_start: Point | None = None
+        self._line_ghosts: list = []
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -450,9 +460,12 @@ class EconomyManager(Manager):
     def cancel_placing(self) -> None:
         """Renonce au bâtiment qui suit la souris."""
         self.placing = None
+        self._line_start = None
         if self._ghost is not None:
             self._ghost.delete()
             self._ghost = None
+        while self._line_ghosts:
+            self._line_ghosts.pop().delete()
 
     # --- sauvegarde --------------------------------------------------------
 
@@ -724,7 +737,13 @@ class EconomyManager(Manager):
         return True
 
     def _after_build(self, unit: Unit, site: EntityData | None) -> bool:
-        """Bâtiment fini : un dépôt fait récolter son gisement le plus proche."""
+        """Bâtiment fini : un dépôt fait récolter son gisement le plus proche ;
+        un chantier voisin de son camp (le morceau suivant d'un mur) se
+        construit ensuite."""
+        following = self._next_site(unit.entity, site)
+        if following is not None:
+            unit.task = Task("build", following)
+            return True
         if site is None or not self._alive(site) or site.uid in self.sites:
             return False
         if self.usable(site, camps.camp_of(unit.entity)):       # une ferme : on la cultive
@@ -738,6 +757,23 @@ class EconomyManager(Manager):
                     unit.task = Task("gather", deposit, resource)
                     return True
         return False
+
+    def _next_site(self, worker: EntityData, done: EntityData | None) -> EntityData | None:
+        """Chantier de son camp le plus proche de ``worker``, à moins de
+        :data:`NEXT_SITE` cases, quand ``done`` était un morceau de mur."""
+        if done is None or not _props(done, "Building").get("line"):
+            return None
+        camp = camps.camp_of(worker)
+        reach = NEXT_SITE * PLACE_GRID * self._scale()
+        best, best_d = None, reach
+        for record in self.sites.values():
+            other = record.entity
+            if other is done or camps.camp_of(other) != camp or not self._alive(other):
+                continue
+            d = math.hypot(other.x - worker.x, other.y - worker.y)
+            if d <= best_d:
+                best, best_d = other, d
+        return best
 
     # --- interne : chantiers et production --------------------------------
 
@@ -851,6 +887,74 @@ class EconomyManager(Manager):
         elif kind == "queue":
             self.cancel(button["building"], button["index"])
 
+    def line_points(self, prefab: str, start: Point, end: Point) -> list[Point]:
+        """Places d'un mur posé en ligne de ``start`` à ``end`` (déjà sur la
+        grille) : bout à bout, le long de l'axe où l'écart est le plus grand."""
+        template = self._template(prefab)
+        if template is None:
+            return [start]
+        box = self._box_at(template, 0.0, 0.0)
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        horizontal = abs(dx) >= abs(dy)
+        step = max(1.0, (box.x1 - box.x0) if horizontal else (box.y1 - box.y0))
+        count = int(round(abs(dx if horizontal else dy) / step))
+        sign = 1.0 if (dx if horizontal else dy) >= 0 else -1.0
+        return [(start[0] + sign * step * i, start[1]) if horizontal
+                else (start[0], start[1] + sign * step * i) for i in range(min(count, LINE_MAX) + 1)]
+
+    def _place_line(self, inp, x: float, y: float, template: EntityData) -> None:
+        """Pose en ligne (un mur) : enfoncer, tirer, relâcher."""
+        if inp.clicked:
+            self._line_start = (x, y)
+        points = self.line_points(self.placing, self._line_start, (x, y)) \
+            if self._line_start is not None else [(x, y)]
+        costs = costs_of(template)
+        stock = dict(self.stocks.get(camps.PLAYER_CAMP, {}))
+        marks = []
+        for px, py in points:
+            ok = self.can_place(self.placing, px, py) and all(
+                stock.get(r, 0) >= n for r, n in costs.items())
+            if ok:
+                for r, n in costs.items():
+                    stock[r] = stock.get(r, 0) - n
+            marks.append((px, py, ok))
+        self._show_line(template, marks)
+        if self._line_start is None or not inp.mouse_released:
+            return
+        self._line_start = None
+        workers = [e for e in self.engine.units.selected_units if e.has_component("Worker")]
+        sites = [self.place(camps.PLAYER_CAMP, self.placing, px, py, workers if i == 0 else ())
+                 for i, (px, py, ok) in enumerate(m for m in marks if m[2])]
+        if not sites:
+            self._say("rts.no_room")
+        if not inp.shift:
+            self.cancel_placing()
+
+    def _show_line(self, template: EntityData, marks: list[tuple[float, float, bool]]) -> None:
+        """Les fantômes d'un mur en ligne (le premier est :attr:`_ghost`)."""
+        if not marks:
+            return
+        self._show_ghost(template, *marks[0])
+        render = getattr(self.engine, "render", None)
+        sprite = _props(template, "Sprite")
+        while len(self._line_ghosts) > len(marks) - 1:
+            self._line_ghosts.pop().delete()
+        if render is None or not sprite.get("asset"):
+            return
+        for i, (x, y, ok) in enumerate(marks[1:]):
+            if i >= len(self._line_ghosts):
+                ghost = render.add_image(self, self.engine.resources.resolve(str(sprite["asset"])),
+                                         x, y, anchor="center", layer=10_000_000,
+                                         opacity=GHOST_OPACITY)
+                try:
+                    ghost.set_foot(float(sprite.get("foot", 0.0) or 0.0))
+                except (TypeError, ValueError):
+                    pass
+                self._line_ghosts.append(ghost)
+            ghost = self._line_ghosts[i]
+            ghost.move(x, y)
+            ghost.set_style(color=GHOST_OK if ok else GHOST_BAD)
+
     def _place_with_mouse(self, inp) -> None:
         if inp.right_clicked:
             self.cancel_placing()
@@ -861,6 +965,9 @@ class EconomyManager(Manager):
         x, y = camera.screen_to_world(inp.mouse[0], self.engine.view_size[1] - inp.mouse[1])
         x, y = self._snap(self.placing, x, y)
         template = self._template(self.placing)
+        if _props(template, "Building").get("line"):
+            self._place_line(inp, x, y, template)
+            return
         ok = self.can_place(self.placing, x, y) and self.can_afford(camps.PLAYER_CAMP,
                                                                      costs_of(template))
         self._show_ghost(template, x, y, ok)
@@ -1105,11 +1212,19 @@ class EconomyManager(Manager):
         if shapes and physics is not None:
             physics.remove_barrier(shapes)
             self._forget_grids()
+        if self.gates.pop(entity.uid, None) is not None:
+            self._forget_grids()
         if entity.has_component("Unit") or entity.has_component("Building"):
             self._publish(camps.camp_of(entity))
 
     def _block(self, building: EntityData) -> None:
-        """Le bâtiment bloque le passage des unités (un mur pour la recherche de chemin)."""
+        """Le bâtiment bloque le passage des unités (un mur pour la recherche de
+        chemin) ; une porte, celui des autres camps seulement (voir
+        :meth:`blockers_for`)."""
+        if _props(building, "Building").get("gate"):
+            self.gates[building.uid] = (body_box(building), camps.camp_of(building))
+            self._forget_grids()
+            return
         physics = getattr(self.engine, "physics", None)
         if physics is None or building.uid in self._barriers:
             return
@@ -1117,6 +1232,26 @@ class EconomyManager(Manager):
         self._barriers[building.uid] = physics.add_barrier(
             box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, name=building.name)
         self._forget_grids()
+
+    def blockers_for(self, camp: int) -> tuple[Box, ...]:
+        """Rectangles que les unités du camp ``camp`` ne traversent pas en plus
+        des murs : les portes des autres camps."""
+        return tuple(sorted((box for box, owner in self.gates.values() if owner != camp),
+                            key=lambda b: (b.x0, b.y0)))
+
+    def building_in(self, box: Box, camp: int) -> EntityData | None:
+        """Bâtiment (vivant) qui arrête une unité du camp ``camp`` dans ``box`` :
+        tout bâtiment, sauf les portes de son camp."""
+        scene = self.engine.scene
+        for entity in scene.all_entities() if scene is not None else ():
+            props = _props(entity, "Building")
+            if not entity.has_component("Building") or not self._alive(entity):
+                continue
+            if props.get("gate") and camps.camp_of(entity) == camp:
+                continue
+            if _overlap(body_box(entity), box):
+                return entity
+        return None
 
     def _forget_grids(self) -> None:
         ai = getattr(self.engine, "ai", None)

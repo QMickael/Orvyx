@@ -124,7 +124,7 @@ def test_modele_strategie(tmp_path):
     assert engine.fog.active and engine.minimap.active and engine.camera.free
     assert engine.economy.population(1) == 4 and engine.economy.population_cap(1) == 5
     villageois = next(e for e in engine.units.camp_units(1) if e.has_component("Worker"))
-    assert len(engine.economy.buildable(villageois)) == 6
+    assert len(engine.economy.buildable(villageois)) == len(tpl.VILLAGER_BUILDS)
     forum = next(e for e in engine.scene.all_entities() if e.name == "Town center 1")
     assert engine.economy.offers(forum) == [tpl.prefab_path(1, "villageois")]
 

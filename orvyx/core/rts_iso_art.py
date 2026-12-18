@@ -1151,6 +1151,67 @@ BUILDERS = {"forum": town_center, "maison": house, "caserne": barracks,
             "camp_de_tir": archery_range, "entrepot": storehouse, "tour": tower, "ferme": farm}
 
 
+def palisade(camp: int, size: int = 32) -> tuple[Image.Image, float]:
+    """Morceau de palissade : un bloc de pieux taillés en pointe, serrés,
+    reliés par une traverse, sur un talus de terre. Carré : il se pose bout
+    à bout dans les deux sens."""
+    b = Building(size, 40, margin=10)
+    b.yard(1, size - 1, 1, size - 1, dirt_tex(120, 120, seed=camp + 90), soft=1.5,
+           seed=camp + 90)
+    b.ground_shadow(2, size - 2, 2, size - 2, 60)
+    lo, hi, h = 1.5, size - 1.5, 22
+    wood = (128, 92, 56)
+    rng = random.Random(camp * 7 + size)
+    p, sheet = b.p, b.sheet
+    rows = max(2, round((hi - lo) / 2.6))
+    step = 2.6
+    count = max(2, round((hi - lo) / step))
+    for k in range(rows + 1):                                   # rangs serrés, de l'arrière à l'avant
+        v = lo + (hi - lo) * k / rows
+        front = k == rows
+        for i in range(count + 1):
+            u = lo + (hi - lo) * i / count
+            top = h + rng.uniform(-2.5, 2.5)
+            x0, y0 = p(u, v, 0)
+            x1, y1 = p(u, v, top)
+            color = darken(wood, (0.62 + 0.38 * k / rows) * rng.uniform(0.88, 1.08))
+            w = 1.5
+            sheet.poly([(x0 - w, y0), (x0 + w, y0), (x1 + w, y1), (x1, y1 - 4.0), (x1 - w, y1)],
+                       color)
+            sheet.poly([(x1 - w, y1), (x1, y1 - 4.0), (x1 + 0.2, y1)], darken(color, 1.35))
+            if front:
+                sheet.poly([(x0 + 0.3, y0), (x0 + w, y0), (x1 + w, y1), (x1 + 0.3, y1)],
+                           darken(color, 0.75))
+    for z in (6, 16):                                           # traverses de devant
+        sheet.line([p(lo, hi, z), p(hi, hi, z)], darken(wood, 0.45), 1.0)
+    return b.result(), b.foot
+
+
+def gate(camp: int, size: int = 32) -> tuple[Image.Image, float]:
+    """Porte de la palissade : deux poteaux, un linteau où flotte la couleur du
+    camp, deux battants de planches ferrés."""
+    b = Building(size, 52, margin=12)
+    c = CAMPS[camp]
+    b.yard(1, size - 1, 1, size - 1, dirt_tex(120, 120, seed=camp + 95), soft=1.5,
+           seed=camp + 95)
+    b.ground_shadow(2, size - 2, 2, size - 2, 60)
+    fence(b, [(2, 4), (size - 2, 4)], h=24, step=3.2, wood=(128, 92, 56), pointed=True,
+          post_w=1.7)
+    wood = planks_tex(120, 120, (120, 84, 50), seed=camp + 96)
+    for u in (3, size - 9):                                     # poteaux
+        b.box(u, u + 6, size / 2 - 3, size / 2 + 3, 0, 34, wood)
+    b.box(3, size - 3, size / 2 - 3, size / 2 + 3, 30, 36, wood,
+          top=planks_tex(120, 60, (104, 72, 44), seed=camp + 97))
+    L = b.wall("L", size / 2 + 3)
+    L.rect(9, size - 9, 0, 30, (108, 74, 42))                   # battants
+    L.beam(size / 2, 0, size / 2, 30, DARK_WOOD, 1.0)
+    for z in (6, 22):                                           # pentures
+        L.beam(9.5, z, size - 9.5, z, IRON, 0.9)
+    L.banner(size / 2, 35, 7, 11, c["flag"], c["trim"])
+    fence(b, [(2, size - 4), (size - 2, size - 4)], h=4, step=6, wood=(110, 80, 50))
+    return b.result(), b.foot
+
+
 # ── Unités ───────────────────────────────────────────────────────────────────
 
 SKIN = (234, 186, 142)

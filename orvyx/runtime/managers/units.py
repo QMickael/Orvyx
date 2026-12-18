@@ -112,6 +112,8 @@ class Unit:
         post: son poste : là où elle se tient au repos.
         route: chemin vers ``route_goal`` (points du monde), vide : tout droit.
         waiting: elle attend son tour de recherche de chemin.
+        blocked: aucun chemin n'y mène : elle va tout droit, et s'arrête contre
+            un bâtiment (l'attaque s'il est adverse et qu'elle se bat).
         reload: temps avant de pouvoir tirer à nouveau (``Shooter``).
         scan: temps avant de chercher un adversaire.
         task: travail en cours (ouvrier : voir :mod:`.economy`), ``None`` sans.
@@ -126,6 +128,7 @@ class Unit:
     route: list[Point] = field(default_factory=list)
     route_goal: Point | None = None
     waiting: bool = False
+    blocked: bool = False
     reload: float = 0.0
     scan: float = 0.0
     task: object | None = None
@@ -762,7 +765,7 @@ class UnitManager(Manager):
             return True
         if unit.route_goal is None or math.hypot(goal[0] - unit.route_goal[0],
                                                  goal[1] - unit.route_goal[1]) > UNIT_GRID * 1.5:
-            unit.route_goal, unit.route = goal, []
+            unit.route_goal, unit.route, unit.blocked = goal, [], False
             unit._best, unit._stalled = math.inf, 0.0
             if self._grid(entity) is not None and not unit.waiting:
                 unit.waiting = True
@@ -787,8 +790,34 @@ class UnitManager(Manager):
             self._walk(unit, 0.0, 0.0, dt)
             return False
         scale = min(1.0, step / (speed * dt)) if dt > 0 else 1.0
-        self._walk(unit, (tx - x) / step * speed * scale, (ty - y) / step * speed * scale, dt)
+        vx, vy = (tx - x) / step * speed * scale, (ty - y) / step * speed * scale
+        if unit.blocked and not unit.route and self._stopped_by_building(unit, vx * dt, vy * dt):
+            self._walk(unit, 0.0, 0.0, dt)
+            return False
+        self._walk(unit, vx, vy, dt)
         return False
+
+    def _stopped_by_building(self, unit: Unit, dx: float, dy: float) -> bool:
+        """Sans chemin (un rempart fermé), l'unité va tout droit : un bâtiment
+        qu'elle toucherait en faisant ce pas l'arrête. Adverse, elle l'attaque
+        si elle se bat (pas un ouvrier) et qu'on ne lui a pas seulement dit
+        d'aller quelque part."""
+        economy = getattr(self.engine, "economy", None)
+        if economy is None:
+            return False
+        entity = unit.entity
+        box = body_box(entity)
+        moved = Box(box.x0 + dx, box.y0 + dy, box.x1 + dx, box.y1 + dy)
+        camp = camps.camp_of(entity)
+        building = economy.building_in(moved, camp)
+        if building is None or building is unit.target:
+            return False
+        if economy.building_in(box, camp) is building:
+            return False                           # déjà dedans (posée là) : elle en sort
+        if camps.camp_of(building) != camp and unit.order != "move" and self._fights(entity) \
+                and not entity.has_component("Worker"):
+            unit.target, unit.auto = building, True
+        return True
 
     def _walk(self, unit: Unit, vx: float, vy: float, dt: float) -> None:
         """Vitesse ``(vx, vy)`` en pixels par seconde ; animation et direction."""
@@ -816,7 +845,10 @@ class UnitManager(Manager):
         ai = getattr(self.engine, "ai", None)
         if ai is None:
             return None
-        return ai.grid(UNIT_GRID, self._clearance(entity))
+        economy = getattr(self.engine, "economy", None)
+        gates = economy.blockers_for(camps.camp_of(entity)) if economy is not None else ()
+        return ai.grid(UNIT_GRID, self._clearance(entity),
+                       tuple((b.x0, b.y0, b.x1, b.y1) for b in gates))
 
     @staticmethod
     def _clearance(entity: EntityData) -> tuple[float, float]:
@@ -847,6 +879,7 @@ class UnitManager(Manager):
                 continue
             points = pathfinding.find_path(grid, (unit.entity.x, unit.entity.y), goal)
             unit.route = list(points) if points else []
+            unit.blocked = points is None
             done += 1
 
     def _separate(self, dt: float) -> None:

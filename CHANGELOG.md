@@ -147,6 +147,11 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie : remparts et portes. Un bâtiment « Posé en ligne » (un mur) se
+  pose en tirant la souris, les ouvriers vont de morceau en morceau ; une
+  « Porte » ne laisse passer que son camp ; une armée sans chemin attaque le
+  rempart. Le modèle Stratégie a une palissade et une porte (vue de dessus
+  et isométrique). Un ouvrier construit jusqu'à 10 bâtiments.
 - Minicarte plus petite dans une petite fenêtre (elle n'en couvre plus le
   quart).
 - Nouveau projet : le modèle Stratégie existe en vue isométrique (carte en

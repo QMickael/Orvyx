@@ -858,7 +858,7 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   disparaît ;
 - **les ouvriers** : une Unité avec le composant **Ouvrier** (`Worker` :
   **Porte au plus**, **Récolte par seconde**, **Vitesse de construction**,
-  **Construit 1** à **6** : des modèles d'entités de bâtiments). Un clic
+  **Construit 1** à **10** : des modèles d'entités de bâtiments). Un clic
   droit sur un gisement : ils récoltent, rapportent au dépôt le plus proche
   qui reçoit cette ressource, et y retournent ; le gisement vidé, ils passent
   au plus proche de la même ressource. Un clic droit sur un chantier : ils le
@@ -871,6 +871,15 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   de place ou pas de quoi le payer), un clic le pose et l'ouvrier part
   construire ; le clic droit annule. Un chantier commence avec 10 % de sa
   vie et ne loge, ne reçoit ni ne forme rien avant d'être fini ;
+- **les remparts** : un bâtiment **Posé en ligne (murs)** se pose en
+  tirant la souris : enfoncer, tirer, relâcher pose un morceau par case le
+  long de la ligne (ceux qui n'ont pas la place ou qu'on ne peut payer sont
+  en rouge et ne sont pas posés). Les ouvriers passent d'un morceau fini au
+  chantier voisin. Une **Porte (laisse passer son camp)** bloque les autres
+  camps seulement. Une unité qui n'a plus de chemin (un rempart fermé) va
+  tout droit et s'arrête au premier bâtiment ; s'il est adverse et qu'elle
+  avance en attaquant (ou se bat d'elle-même), elle l'attaque. Le modèle
+  Stratégie a une **palissade** et une **porte** ;
 - **la formation** : bâtiment choisi, le panneau montre les unités qu'il
   forme (une **Unité** a elle aussi un prix, un **Temps de formation** et une
   **Population**). Un clic les met en file (5 au plus), un clic sur la file

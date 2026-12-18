@@ -293,6 +293,27 @@ def building(color, kind: str, size: int) -> px.Canvas:
         _banner(c, 3, 0, camp)
         c.outline(0.75)
         return c
+    if kind in ("palissade", "porte"):
+        for x in range(0, s, 3):                                 # pieux pointus
+            if kind == "porte" and s * 0.25 <= x < s * 0.75:
+                continue
+            for y in range(2, s - 2):
+                level = 0.75 - (x % 3) * 0.2 - (0.25 if y < 4 else 0.0)
+                c.ramp_pixel(x, y, TIMBER, level)
+                c.ramp_pixel(x + 1, y, TIMBER, level - 0.2)
+            c.set(x, 1, TIMBER[1])
+        for x in range(0, s):                                    # traverse, à la couleur du camp
+            c.ramp_pixel(x, s // 2, camp, 0.45)
+        if kind == "porte":
+            g0, g1 = round(s * 0.25), round(s * 0.75)
+            for y in range(4, s - 2):                            # battants de planches
+                for x in range(g0, g1):
+                    c.ramp_pixel(x, y, PLANKS, 0.6 - (0.25 if x in (g0, (g0 + g1) // 2) else 0))
+            for x in range(g0, g1):
+                c.ramp_pixel(x, 6, camp, 0.7)                    # la couleur du camp
+                c.set(x, s - 5, TIMBER[1])
+        c.outline(0.75)
+        return c
     if kind == "tour":
         x0, x1 = 4, s - 4
         _wall(c, x0, x1, 7, s - 2, STONE_WALL, stone=True)
