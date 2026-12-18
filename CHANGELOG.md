@@ -147,6 +147,12 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Nouveau projet : le modèle Stratégie existe en vue isométrique (carte en
+  losanges, bâtiments, unités et gisements dessinés en isométrique, rendu
+  lissé).
+- Stratégie : les distances de l'IA (recherche des ressources, dépôt, place
+  des bâtiments) suivent la taille des cases de la carte ; sur une grande
+  carte, l'IA trouve de nouveau où bâtir.
 - Stratégie isométrique : une unité, un bâtiment ou une ressource se
   choisissent en cliquant sur leur image (la plus en avant si plusieurs se
   recouvrent), et non plus sur leur petite emprise au sol ; l'ellipse de

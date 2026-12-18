@@ -36,8 +36,8 @@ les projets récents et permet d'en créer un.
       récoltez, construisez et formez une armée contre un adversaire mené
       par l'ordinateur, avec brouillard de guerre et minicarte ;
     - **RPG** : comme Top-down, avec un personnage non joueur.
-4. Choisissez la **Vue** (Empty, Top-down et RPG ; un jeu de plateforme se
-   voit toujours de côté) :
+4. Choisissez la **Vue** (Empty, Top-down, RPG et Strategy ; un jeu de
+   plateforme se voit toujours de côté) :
     - **Orthogonale** : des tuiles carrées, vues de côté ou de dessus ;
     - **Isométrique** : des tuiles en losanges, vues de biais. Le projet reçoit
       une carte de départ (`maps/main.tmj`, 16 × 16 cases de 64 × 32), ses
@@ -46,6 +46,10 @@ les projets récents et permet d'en créer un.
       et selon le modèle le joueur, sa caméra et un
       personnage, prêts à jouer. Voir [Cartes
       isométriques](../guide/moteur.md#cartes-isometriques).
+      Le modèle **Strategy** isométrique reprend la même partie sur une
+      carte en losanges de 40 × 26 cases : bâtiments, unités, arbres et
+      mines sont dessinés en isométrique, tout compte deux fois plus
+      (tailles, vitesses, portées) et le rendu est lissé.
 5. Réglez au besoin la **Résolution** de la fenêtre du jeu, le nombre d'images
    par seconde, la gravité, les langues du jeu.
 6. Cliquez sur **Créer et ouvrir**.

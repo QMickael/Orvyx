@@ -118,7 +118,9 @@ def create_project(name: str, location: str | Path, *,
         view: ``"orthogonal"`` (vue de côté ou de dessus) ou ``"isometric"``
             (cases en losanges) : une carte isométrique de départ, ses tuiles
             et, selon le modèle, le joueur et sa caméra (voir
-            :mod:`orvyx.core.iso_template`). Le Platformer reste orthogonal.
+            :mod:`orvyx.core.iso_template` ; pour la Stratégie,
+            :mod:`orvyx.core.rts_iso_template`, en rendu lissé). Le
+            Platformer reste orthogonal.
 
     Returns:
         ``(racine du projet, données du manifeste)``
@@ -145,7 +147,13 @@ def create_project(name: str, location: str | Path, *,
     for folder in PROJECT_FOLDERS:
         (root / folder).mkdir(parents=True, exist_ok=True)
 
-    if isometric:
+    if isometric and template == "Strategy":
+        # La même partie sur une carte en losanges, images dessinées en isométrique.
+        from orvyx.core import rts_iso_template
+        rts_iso_template.write_project_files(root, "main", width, height)
+        gravity = False
+        render_mode = "linear"                       # images lissées, pas du pixel art
+    elif isometric:
         iso_template.write_project_files(root, template, "main", width, height)
         gravity = False
     elif template == "Platformer":

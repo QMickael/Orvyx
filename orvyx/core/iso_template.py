@@ -41,7 +41,7 @@ from orvyx.core.tilemap import TilemapDocument, TilesetRef
 #: Vues proposées à la création d'un projet.
 VIEWS = ("orthogonal", ISOMETRIC)
 #: Modèles qui peuvent être isométriques (un jeu de plateforme reste de côté).
-ISOMETRIC_TEMPLATES = ("Empty", "Top-down", "RPG")
+ISOMETRIC_TEMPLATES = ("Empty", "Top-down", "RPG", "Strategy")
 
 TILE_W, TILE_H = 64, 32
 DECOR_H = 96
