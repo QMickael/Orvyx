@@ -285,6 +285,7 @@ class TilemapEditorTab(BaseEditorTab):
         self._doc:         TilemapDocument | None = None
         self._current_gid: int  = 1
         self._current_tool: str = TOOL_PENCIL
+        app.project_manager.project_opened.connect(self._on_project_opened)
 
         lo = QVBoxLayout(self)
         lo.setContentsMargins(0, 0, 0, 0)
@@ -605,6 +606,24 @@ class TilemapEditorTab(BaseEditorTab):
         """Voir :meth:`maybe_save`."""
         return self.maybe_save()
 
+    def can_leave_project(self) -> bool:
+        """La carte modifiée est à enregistrer avant de changer de projet."""
+        return self.maybe_save()
+
+    def _on_project_opened(self, root: str) -> None:
+        """Un autre projet s'ouvre : la carte d'un autre projet est fermée."""
+        if self._doc is not None and not (self._doc.path and self.in_project(self._doc.path, root)):
+            self._close_doc()
+
+    def _close_doc(self) -> None:
+        """Plus aucune carte ouverte (l'éditeur revient à son état de départ)."""
+        self._doc = None
+        for panel in (self._canvas, self._layers_panel, self._tileset_panel,
+                      self._object_panel, self._terrains):
+            panel.set_document(None)
+        self._refresh_undo_redo()
+        self._canvas.update()
+
     # ── Session ───────────────────────────────────────────────────────────
 
     def session_state(self) -> dict:
@@ -614,13 +633,14 @@ class TilemapEditorTab(BaseEditorTab):
                 "docks": encode_bytes(self._window.saveState())}
 
     def restore_session_state(self, state: dict) -> None:
-        """Disposition des panneaux et carte de la session précédente (si elle existe encore)."""
+        """Disposition des panneaux et carte de la session précédente (si elle
+        existe encore et appartient au projet ouvert)."""
         super().restore_session_state(state)
         docks = decode_bytes(state.get("docks"))
         if not docks.isEmpty():
             self._window.restoreState(docks)
         path = state.get("map")
-        if isinstance(path, str) and path and Path(path).is_file():
+        if isinstance(path, str) and path and Path(path).is_file() and self.in_project(path):
             try:
                 self._load_doc(TilemapDocument.load(path))
             except Exception as e:          # carte devenue illisible : on l'ignore

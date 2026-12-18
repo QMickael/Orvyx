@@ -159,12 +159,12 @@ def test_session_complete_restauree(config, ouverts):
     coded._tabs[0].editor.setTextCursor(cur)
     coded.docs.activate(0)
 
-    carte = tmp / "niveau.tmj"
+    carte = racine / "maps" / "niveau.tmj"           # les fichiers du projet reviennent avec lui
     doc = TilemapDocument(8, 8)
     doc.save(carte)
     w.tilemap_editor_tab._load_doc(TilemapDocument.load(carte))
 
-    image = tmp / "perso.png"
+    image = racine / "assets" / "perso.png"
     SpriteDocument.blank(8, 8).composite(0).save(image)
     assert w.sprite_editor_tab._load_image(str(image))
 

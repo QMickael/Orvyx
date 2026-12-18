@@ -98,6 +98,21 @@ class BaseEditorTab(QWidget):
         pour l'empêcher (document du projet non enregistré…)."""
         return True
 
+    def in_project(self, path, root=None) -> bool:
+        """``path`` est-il dans le projet ``root`` (par défaut le projet
+        ouvert) ? Sans projet ouvert : vrai (rien à comparer)."""
+        from pathlib import Path
+
+        if root is None:
+            pm = self.app.project_manager
+            if not pm.is_open:
+                return True
+            root = pm.root
+        try:
+            return Path(path).resolve().is_relative_to(Path(root).resolve())
+        except (OSError, TypeError, ValueError):
+            return False
+
     # ── Session (fermer / rouvrir l'éditeur) ──────────────────────────────
 
     #: Nom de la section de session (``"editors.<session_key>"``).

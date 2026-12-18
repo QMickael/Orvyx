@@ -493,6 +493,16 @@ class AnimationsPanel(OrvyxDockWidget):
         self._load_sheet()
         self._refresh()
 
+    def clear(self) -> None:
+        """Plus aucune animation (ni planche, ni fichier)."""
+        self.data = AnimationSet()
+        self.path = None
+        self._saved = self.data.to_dict()
+        self.history = SnapshotUndo(self.data.copy, self._restore)
+        self.current_name, self.direction, self.selected_frame = "", ANY, -1
+        self._load_sheet()
+        self._refresh()
+
     def open(self, path: str | Path) -> bool:
         """Ouvre un fichier ``.oanim`` ; ``False`` s'il est illisible."""
         try:

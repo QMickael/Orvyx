@@ -159,6 +159,10 @@ sur TestPyPI.
   toutes entre elles ; les entités hors de la vue ne sont plus dessinées ;
   la date des images n'est plus relue sur le disque à chaque dessin (elle
   l'est en revenant sur la vue).
+- TileMapEd et SpritEd ne montrent plus les fichiers d'un autre projet :
+  en ouvrant un autre jeu, la carte, l'image et les animations qui n'en
+  font pas partie sont fermées (après proposition de les enregistrer), et
+  la session suivante ne rouvre que celles du projet ouvert.
 - Sept éditeurs : **ScenEd**, **TileMapEd**, **SpritEd**, **CodEd**, et les
   nouveaux **LangEd** (textes et dialogues), **ScreenEd** (menus et HUD) et
   **LogicEd** (graphes de nœuds pour les entrées, les zones, les dialogues
