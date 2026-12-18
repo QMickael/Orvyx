@@ -231,6 +231,9 @@ class StrategyManager(Manager):
             return
         options = economy.buildable(workers[0])
         templates = {p: economy._template(p) for p in options}
+        templates = {p: t for p, t in templates.items()          # pas de port : l'IA reste à terre
+                     if t is None or t.get_component("Building") is None
+                     or not t.get_component("Building").props.get("shore")}
         cap = economy.population_cap(mind.camp)
         maximum = economy.max_population.get(mind.camp, cap + 1)
         if economy.population(mind.camp) + HOUSING_MARGIN >= cap and cap < maximum:

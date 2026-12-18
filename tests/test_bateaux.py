@@ -1,0 +1,113 @@
+"""Bateaux : unités qui naviguent sur les tuiles d'eau, port sur la rive,
+poissons pêchés par les bateaux seuls."""
+
+from PIL import Image
+from test_degats_contact import _engine, _tick
+from test_economie import _batiment, _camp, _ouvrier
+from test_strategie import _e, _projet, _unite
+
+from orvyx.core import prefab, solid_tiles
+from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
+
+#: La carte (40 × 30 cases de 16 px) : de l'eau à partir de x = 384 (colonne 24).
+RIVE = 384
+
+
+def _carte(root):
+    Image.new("RGBA", (32, 16), (60, 160, 60, 255)).save(root / "assets" / "sol.png")
+    carte = TilemapDocument(40, 30, 16, 16)
+    jeu = TilesetRef(first_gid=1, name="sol", image="../assets/sol.png", tile_width=16,
+                     tile_height=16, image_width=32, image_height=16)
+    carte.add_tileset(jeu)
+    solid_tiles.set_solidity(jeu, 1, 1.0)                 # la tuile 2 : de l'eau
+    solid_tiles.set_water(jeu, 1, True)
+    for j in range(30):
+        for i in range(40):
+            carte.layers[0].set(i, j, 2 if i * 16 >= RIVE else 1)
+    carte.add_object_layer("Points").add_object(
+        TilemapObject(1, "Ralliement", "point", 500, 300, 0, 0))
+    carte.save(root / "maps" / "carte.tmj")
+
+
+def _bateau(nom, x, y, camp=1, *, pecheur=False):
+    bateau = _unite(nom, x, y, camp, attaque=False, vitesse=80.0, vue=120.0)
+    bateau.get_component("Unit").props.update(naval=True, cost_wood=50, time=1.0)
+    if pecheur:
+        bateau.add_component("Worker").props.update(capacity=10, gather_rate=20.0)
+    return bateau
+
+
+def _poissons(nom, x, y, quantite=100):
+    banc = _unite(nom, x, y, 0, attaque=False)
+    for composant in ("Unit", "Health"):
+        banc.remove_component(composant)
+    banc.add_component("Deposit").props.update(resource="food", amount=quantite, size=12.0,
+                                               water=True)
+    return banc
+
+
+def _port(x=RIVE, y=240, camp=1):
+    return _batiment("Port", x, y, camp, drop_food=True, shore=True,
+                     unit_1="prefabs/bateau.entity", cost_wood=100, time=2.0)
+
+
+def _partie(tmp_path, entites):
+    root = _projet(tmp_path, entites)
+    _carte(root)
+    (root / "prefabs").mkdir(exist_ok=True)
+    prefab.save(_bateau("Bateau", 0, 0, pecheur=True), root / "prefabs" / "bateau.entity")
+    prefab.save(_port(0, 0), root / "prefabs" / "port.entity")
+    return _engine(root)
+
+
+def test_l_eau_de_la_carte(tmp_path):
+    engine = _partie(tmp_path, [])
+    physics = engine.physics
+    assert physics.in_water(RIVE + 4, 100) and not physics.in_water(RIVE - 4, 100)
+    assert physics.water_in_box(RIVE + 40, 100, 6, 6)
+    assert not physics.water_in_box(RIVE + 3, 100, 6, 6)
+    grille = engine.ai.grid(8, (3, 3), water=True)
+    assert grille.free(grille.cell_of((500, 200))) and not grille.free(grille.cell_of((100, 200)))
+
+
+def test_un_bateau_reste_sur_l_eau(tmp_path):
+    engine = _partie(tmp_path, [_bateau("Barque", 600, 100)])
+    barque = _e(engine, "Barque")
+    engine.units.order_move([barque], (100, 100))                 # sur la terre : il s'arrête
+    _tick(engine, 8.0)
+    assert engine.physics.in_water(barque.x, barque.y)
+    assert barque.x < RIVE + 24
+    engine.units.order_move([barque], (580, 400))                  # sur l'eau : il y va
+    _tick(engine, 8.0)
+    assert abs(barque.x - 580) < 8 and abs(barque.y - 400) < 8
+
+
+def test_le_port_se_pose_sur_la_rive(tmp_path):
+    engine = _partie(tmp_path, [])
+    eco = engine.economy
+    assert eco.can_place("prefabs/port.entity", RIVE, 240)          # à cheval sur la rive
+    assert not eco.can_place("prefabs/port.entity", 200, 240)       # dans les terres
+    assert not eco.can_place("prefabs/port.entity", 560, 240)       # en pleine eau
+
+
+def test_les_bateaux_pechent_et_les_villageois_non(tmp_path):
+    engine = _partie(tmp_path, [_camp(), _port(), _bateau("Pêcheur", 470, 240, pecheur=True),
+                                _poissons("Banc", 520, 300), _ouvrier("Paysan", 300, 240)])
+    eco = engine.economy
+    banc, pecheur, paysan = _e(engine, "Banc", "Pêcheur", "Paysan")
+    assert eco.gather([paysan], banc) == []
+    assert eco.gather([pecheur], banc) == [pecheur]
+    _tick(engine, 6.0)
+    assert eco.stock(1, "food") > 0                                 # livré au port
+    assert engine.physics.in_water(pecheur.x, pecheur.y)
+
+
+def test_un_bateau_forme_au_port_sort_sur_l_eau(tmp_path):
+    port = _port()
+    port.get_component("Building").props["population"] = 5
+    engine = _partie(tmp_path, [_camp(bois=200), port])
+    eco = engine.economy
+    assert eco.train(_e(engine, "Port"), "prefabs/bateau.entity")
+    _tick(engine, 1.5)
+    bateau = next(e for e in engine.scene.all_entities() if e.name == "Bateau")
+    assert engine.physics.in_water(bateau.x, bateau.y)

@@ -783,6 +783,8 @@ ComponentData.register_builtin("Unit", [
      "type": "float", "default": 10.0, "min": 0.1, "step": 1.0},
     {"key": "population", "label": QT_TRANSLATE_NOOP("Components", "Population"),
      "type": "int", "default": 1, "min": 0},
+    {"key": "naval", "label": QT_TRANSLATE_NOOP("Components", "Sails (on water tiles only)"),
+     "type": "bool", "default": False},
 ])
 
 # Bâtiment d'un jeu de stratégie (EconomyManager) : camp, prix, construction, ce
@@ -814,6 +816,8 @@ ComponentData.register_builtin("Building", [
      "type": "float", "default": 32.0, "min": 1.0, "step": 4.0},
     {"key": "gate", "label": QT_TRANSLATE_NOOP("Components", "Gate (lets its camp through)"),
      "type": "bool", "default": False},
+    {"key": "shore", "label": QT_TRANSLATE_NOOP("Components", "Built on the shore (dock)"),
+     "type": "bool", "default": False},
     {"key": "line", "label": QT_TRANSLATE_NOOP("Components", "Placed in a line (walls)"),
      "type": "bool", "default": False},
 ])
@@ -838,11 +842,7 @@ ComponentData.register_builtin("Healer", [
 ComponentData.register_builtin("Technology", [
     {"key": "time", "label": QT_TRANSLATE_NOOP("Components", "Research time (s)"),
      "type": "float", "default": 30.0, "min": 0.1, "step": 1.0},
-    *({"key": f"cost_{r}", "label": label, "type": "int", "default": 0, "min": 0}
-      for r, label in (("food", QT_TRANSLATE_NOOP("Components", "Costs food")),
-                       ("wood", QT_TRANSLATE_NOOP("Components", "Costs wood")),
-                       ("gold", QT_TRANSLATE_NOOP("Components", "Costs gold")),
-                       ("stone", QT_TRANSLATE_NOOP("Components", "Costs stone")))),
+    *_COSTS,
     {"key": "only", "label": QT_TRANSLATE_NOOP("Components", "Only entities with (component)"),
      "type": "str", "default": ""},
     *({"key": f"effect_{i}", "label": label, "type": "str", "default": ""}
@@ -887,6 +887,8 @@ ComponentData.register_builtin("Deposit", [
      "type": "int", "default": 100, "min": 0},
     {"key": "size", "label": QT_TRANSLATE_NOOP("Components", "Selection size (px, without collider)"),
      "type": "float", "default": 16.0, "min": 1.0, "step": 2.0},
+    {"key": "water", "label": QT_TRANSLATE_NOOP("Components", "In the water (boats gather it)"),
+     "type": "bool", "default": False},
 ])
 
 # Réglages d'un camp (sur n'importe quelle entité) : réserves de départ, population.

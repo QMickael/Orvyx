@@ -147,6 +147,11 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie : bateaux. Tuiles d'eau (propriété « eau ») ; une Unité qui
+  navigue n'y va que là (grille de chemin à part) ; port posé sur la rive ;
+  poissons (gisement dans l'eau) pêchés par les bateaux seuls. Le modèle
+  Stratégie a un port, le bateau de pêche, la galère et des poissons dans
+  un lac agrandi.
 - Stratégie : technologies (composant Technology), recherchées par un
   bâtiment comme il forme une unité ; leurs effets (« Attack.amount+2 »)
   changent les entités du camp, présentes et à venir. Le modèle Stratégie a

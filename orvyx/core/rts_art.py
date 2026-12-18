@@ -216,6 +216,55 @@ def tech_icon(kind: str) -> px.Canvas:
     return c
 
 
+def boat(color, kind: str, width: int = 20, height: int = 14) -> px.Canvas:
+    """Bateau de trois quarts : ``pecheur`` (barque à voile, filet) ou
+    ``galere`` (rames, voile carrée aux couleurs du camp, archers)."""
+    camp = px.ramp(color, 5)
+    c = px.Canvas(width, height)
+    w, h = width, height
+    c.ellipse(w / 2, h - 2, w * 0.48, 1.6, (20, 40, 80, 110))           # remous
+    hull_top = h - 6
+    for x in range(1, w - 1):                                           # coque en pointe
+        t = abs(x - (w - 1) / 2) / ((w - 1) / 2)
+        top = hull_top + (1 if t > 0.8 else 0)
+        bottom = h - 3 - (2 if t > 0.85 else 1 if t > 0.65 else 0)
+        for y in range(top, bottom + 1):
+            c.ramp_pixel(x, y, PLANKS, 0.75 if y == top else 0.45 - (y - top) * 0.08)
+    c.line(2, hull_top, w - 3, hull_top, TIMBER[3])
+    mast = w // 2 - (1 if kind == "galere" else 2)
+    c.line(mast, 1, mast, hull_top, TIMBER[1])
+    if kind == "galere":
+        for x in range(mast - 6, mast + 7):                             # voile carrée
+            for y in range(2, hull_top - 2):
+                c.ramp_pixel(x, y, camp, 0.75 - abs(x - mast) * 0.03 - (0.2 if y in (5, 6) else 0))
+        for x in range(3, w - 3, 3):                                    # rames
+            c.line(x, h - 3, x - 2, h - 1, TIMBER[2])
+        for x in (3, w - 5):                                            # boucliers sur le bord
+            c.sphere(x + 0.5, hull_top + 0.5, 1.2, 1.2, camp, bias=0.1)
+    else:
+        for y in range(2, hull_top - 1):                                # voile latine
+            for x in range(mast + 1, mast + 1 + (y - 1) // 1 // 2 + 2):
+                c.ramp_pixel(x, y, WALL, 0.8 - (x - mast) * 0.05)
+        c.line(mast, 2, mast + 4, 2, camp[3])                           # fanion du camp
+        c.rect(3, hull_top - 2, 6, hull_top - 1, (150, 130, 100))      # filet
+    c.outline(0.72)
+    return c
+
+
+def fish() -> px.Canvas:
+    """Banc de poissons (16 × 12) : rides sur l'eau et dos argentés."""
+    c = px.Canvas(16, 12)
+    for cx, cy, r in ((8, 6, 6.5), (8, 6, 4)):                          # rides
+        for a in range(0, 360, 12):
+            x, y = cx + r * math.cos(math.radians(a)), cy + r * 0.55 * math.sin(math.radians(a))
+            c.set(round(x), round(y), (190, 220, 240, 150))
+    for fx, fy in ((5, 5), (10, 7), (8, 4)):
+        c.line(fx - 1, fy, fx + 1, fy, (210, 220, 230))
+        c.set(fx + 2, fy - 1, (150, 170, 190))
+        c.set(fx - 1, fy + 1, (90, 110, 140))
+    return c
+
+
 def stone_ball() -> px.Canvas:
     """Boulet des catapultes (5 × 5)."""
     c = px.Canvas(5, 5)
@@ -445,6 +494,21 @@ def building(color, kind: str, size: int) -> px.Canvas:
         c.rect(ax, s - 7, ax + 5, s - 6, STEEL[1])
         c.rect(ax + 1, s - 5, ax + 3, s - 4, STEEL[0])
         _banner(c, x0 + 1, round(s * 0.2) - 6, camp)
+        c.outline(0.75)
+        return c
+    if kind == "port":
+        for y in range(s // 2, s - 2):                                  # ponton sur l'eau
+            for x in range(1, s - 1):
+                c.ramp_pixel(x, y, PLANKS, 0.65 if (x // 3) % 2 else 0.45)
+        for x in (2, s - 3):
+            for y in range(s // 2, s - 1):
+                c.set(x, y, TIMBER[1])
+        _wall(c, 5, s - 5, s * 0.22, s * 0.5, PLANKS)
+        _roof(c, 5, s - 5, 2, s * 0.24, camp)
+        _door(c, s / 2, s * 0.5, max(4, s // 7), max(5, s // 6))
+        for bx in (6, s - 9):                                           # caisses et filets
+            c.rect(bx, s - 8, bx + 3, s - 5, TIMBER[3])
+        _banner(c, s - 8, 0, camp)
         c.outline(0.75)
         return c
     if kind == "atelier":

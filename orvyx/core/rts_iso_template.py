@@ -32,7 +32,7 @@ from orvyx.core import rts_template as rts
 from orvyx.core import ruins, technology
 from orvyx.core.isometric import ISOMETRIC
 from orvyx.core.scene import EntityData
-from orvyx.core.solid_tiles import set_solidity
+from orvyx.core.solid_tiles import set_solidity, set_water
 from orvyx.core.tilemap import TilemapDocument, TilesetRef
 
 #: Échelle par rapport au modèle vu de dessus (une case : 16 → 32 px).
@@ -45,13 +45,13 @@ OAK_IMAGE = "assets/sprites/chene.png"
 BUILDERS = {"forum": art.town_center, "maison": art.house, "ferme": art.farm,
             "entrepot": art.storehouse, "caserne": art.barracks,
             "camp_de_tir": art.archery_range, "tour": art.tower,
-            "forge": art.forge, "eglise": art.church, "atelier": art.workshop, "palissade": art.palisade,
+            "forge": art.forge, "eglise": art.church, "atelier": art.workshop, "port": art.dock, "palissade": art.palisade,
             "porte": art.gate}
 #: Bâtiments posés au sol (sous les personnages).
 GROUND_BUILDINGS = ("ferme",)
 #: Bâtiments qui laissent une ruine (:mod:`orvyx.core.ruins`), et combien de
 #: temps (secondes).
-RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "forge", "eglise", "atelier")
+RUINED = ("forum", "maison", "entrepot", "caserne", "camp_de_tir", "tour", "forge", "eglise", "atelier", "port")
 RUIN_TIME = 30.0
 
 
@@ -96,7 +96,8 @@ def write_images(root: Path, camp_count: int = 2) -> dict[str, float]:
     for path, (img, foot) in ((rts.TREE_IMAGE, art.pine(1)), (OAK_IMAGE, art.oak(2)),
                               (rts.BUSH_IMAGE, art.berry_bush()),
                               (rts.GOLD_IMAGE, art.mine(True)),
-                              (rts.STONE_IMAGE, art.mine(False))):
+                              (rts.STONE_IMAGE, art.mine(False)),
+                              (rts.FISH_IMAGE, art.fish())):
         _save(img, root, path)
         feet[path] = foot
     _save(art.arrow(), root, rts.ARROW_IMAGE)
@@ -177,7 +178,7 @@ def ground_cells(rows: list[str]) -> dict[tuple[int, int], int]:
     vertex: dict[tuple[int, int], bool] = {}
     for j, line in enumerate(rows):
         for i, ch in enumerate(line):
-            if ch == "~":
+            if ch in rts.WATER_CHARS:
                 for di, dj in iso.CORNER_BITS:
                     vertex[(i + di, j + dj)] = True
     cells = {}
@@ -201,10 +202,13 @@ def build_map(rows: list[str]) -> TilemapDocument:
     ground_set = doc.tilesets[0]
     ground_set.wangsets.extend(iso.terrain_sets())
     set_solidity(ground_set, iso.WATER - 1, 1.0)
+    set_water(ground_set, iso.WATER - 1, True)         # les bateaux y naviguent
     for mask in range(16):                             # la rive : l'eau là où elle couvre le milieu
         water = bin(mask).count("1")
         if water >= 3:
             set_solidity(ground_set, iso.WATER_BLOCK + mask, 1.0 if water == 4 else 0.5)
+        if water == 4:
+            set_water(ground_set, iso.WATER_BLOCK + mask, True)
     ground = doc.layers[0]
     ground.name = "Ground"
     for (i, j), gid in ground_cells(rows).items():

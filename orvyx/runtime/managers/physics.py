@@ -273,6 +273,8 @@ class PhysicsManager(Manager):
         super().__init__(engine)
         self.bodies: dict[str, PhysicsBody] = {}
         self.map_collidables: list[Collidable] = []
+        #: Cases d'eau des cartes (tuiles ``eau``) : ``(gauche, haut, droite, bas)``.
+        self.water: list[tuple[float, float, float, float]] = []
         self._shapes: dict[pymunk.Shape, Collidable] = {}
 
     # --- cycle de vie -----------------------------------------------------
@@ -318,6 +320,7 @@ class PhysicsManager(Manager):
         """
         self.bodies.clear()
         self.map_collidables.clear()
+        self.water.clear()
         self._shapes.clear()
         self.space.remove(*self.space.shapes, *self.space.constraints, *self.space.bodies)
 
@@ -548,6 +551,17 @@ class PhysicsManager(Manager):
                 if collidable.kind == KIND_WALL and not shape.sensor
                 for info in (shape.cache_bb(),)]
 
+    def in_water(self, x: float, y: float) -> bool:
+        """Le point ``(x, y)`` est-il sur une case d'eau ?"""
+        return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in self.water)
+
+    def water_in_box(self, x: float, y: float, half_width: float, half_height: float) -> bool:
+        """Le rectangle centré sur ``(x, y)`` est-il tout dans l'eau (ses coins
+        et son centre) ? Un bateau y passe."""
+        return all(self.in_water(px, py) for px, py in (
+            (x, y), (x - half_width, y - half_height), (x + half_width, y - half_height),
+            (x - half_width, y + half_height), (x + half_width, y + half_height)))
+
     def wall_in_box(self, x: float, y: float, half_width: float, half_height: float,
                     floor: int | None = None) -> bool:
         """Un mur touche-t-il le rectangle centré sur ``(x, y)``, de demi-côtés
@@ -715,6 +729,10 @@ class PhysicsManager(Manager):
                 walls = is_collision_layer(layer)
                 for obj in layer.objects:
                     self._add_map_object(obj, layer.name, walls, loaded.to_world)
+            for x, y, w, h in solid_tiles.water_rects(loaded.document):
+                corners = [loaded.to_world(px, py) for px, py in ((x, y), (x + w, y + h))]
+                (x0, y0), (x1, y1) = corners
+                self.water.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
             for n, (x, y, w, h) in enumerate(solid_tiles.solid_rects(loaded.document), 1):
                 wall = TilemapObject(-n, SOLID_TILE_NAME, "rect", x, y, w, h)
                 self._add_map_object(wall, SOLID_TILE_NAME, True, loaded.to_world)

@@ -117,7 +117,9 @@ def test_strategie():
     for nom in rts.UNITS:
         if nom in rts.MACHINES:
             taille = rts.MACHINES[nom]
-            assert _taille(rts_art.catapult(rts.CAMP_COLORS[0], *taille)) == taille
+            dessin = rts_art.boat(rts.CAMP_COLORS[0], nom, *taille) if nom in rts.BOATS \
+                else rts_art.catapult(rts.CAMP_COLORS[0], *taille)
+            assert _taille(dessin) == taille
             continue
         assert _taille(rts_art.unit(rts.CAMP_COLORS[0], nom, *rts.UNIT_SIZE)) == rts.UNIT_SIZE
 

@@ -56,7 +56,7 @@ from orvyx.core.technology import effects_of
 from orvyx.runtime import camps
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.health import Box
-from orvyx.runtime.managers.units import Unit, body_box, nearest_point, size_of
+from orvyx.runtime.managers.units import Unit, body_box, is_naval, nearest_point, size_of
 
 Point = tuple[float, float]
 
@@ -152,6 +152,17 @@ class Production:
 def _props(entity: EntityData | None, name: str) -> dict:
     component = entity.get_component(name) if entity is not None else None
     return component.props if component is not None else {}
+
+
+def in_water(deposit: EntityData) -> bool:
+    """Le gisement ``deposit`` est-il dans l'eau (des poissons : les bateaux
+    seuls le récoltent) ?"""
+    return bool(_props(deposit, "Deposit").get("water", False))
+
+
+def on_shore(building: EntityData) -> bool:
+    """Le bâtiment ``building`` est-il posé sur la rive (un port) ?"""
+    return bool(_props(building, "Building").get("shore", False))
 
 
 def _int(props: dict, key: str, default: int = 0) -> int:
@@ -300,7 +311,8 @@ class EconomyManager(Manager):
         for entity in workers:
             unit = self._worker(entity)
             if unit is None or resource not in RESOURCES \
-                    or not self.usable(deposit, camps.camp_of(entity)):
+                    or not self.usable(deposit, camps.camp_of(entity)) \
+                    or in_water(deposit) != is_naval(entity):   # les bateaux pêchent, seuls
                 continue
             self._assign(unit, Task("gather", deposit, resource))
             sent.append(entity)
@@ -330,13 +342,15 @@ class EconomyManager(Manager):
         return deposit.uid not in self.sites and (camp is None or owner == camp)
 
     def nearest_deposit(self, x: float, y: float, resource: str,
-                        reach: float = math.inf, camp: int | None = None) -> EntityData | None:
+                        reach: float = math.inf, camp: int | None = None,
+                        water: bool = False) -> EntityData | None:
         """Le gisement de ``resource`` le plus proche de ``(x, y)``, à ``reach`` au
-        plus, que le camp ``camp`` peut récolter (voir :meth:`usable`)."""
+        plus, que le camp ``camp`` peut récolter (voir :meth:`usable`) : sur la
+        terre, ou dans l'eau avec ``water`` (pour un bateau)."""
         scene = self.engine.scene
         best, best_d = None, reach
         for entity in scene.all_entities() if scene is not None else ():
-            if not self.usable(entity, camp) \
+            if not self.usable(entity, camp) or in_water(entity) != water \
                     or str(_props(entity, "Deposit").get("resource")) != resource:
                 continue
             nx, ny = nearest_point(body_box(entity), x, y)
@@ -346,13 +360,15 @@ class EconomyManager(Manager):
         return best
 
     def nearest_dropoff(self, camp: int, x: float, y: float,
-                        resource: str) -> EntityData | None:
-        """Le bâtiment fini du camp qui reçoit ``resource`` le plus proche."""
+                        resource: str, shore: bool = False) -> EntityData | None:
+        """Le bâtiment fini du camp qui reçoit ``resource`` le plus proche (sur
+        la rive seulement avec ``shore`` : pour un bateau)."""
         scene = self.engine.scene
         best, best_d = None, math.inf
         for entity in scene.all_entities() if scene is not None else ():
             if camps.camp_of(entity) != camp or entity.uid in self.sites \
-                    or not accepts(entity, resource) or not self._alive(entity):
+                    or not accepts(entity, resource) or not self._alive(entity) \
+                    or (shore and not on_shore(entity)):
                 continue
             nx, ny = nearest_point(body_box(entity), x, y)
             d = math.hypot(nx - x, ny - y)
@@ -393,7 +409,10 @@ class EconomyManager(Manager):
         physics = getattr(self.engine, "physics", None)
         cx, cy = box.center
         hw, hh = (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2
-        if physics is not None and physics.wall_in_box(cx, cy, hw - 0.5, hh - 0.5):
+        if physics is not None and on_shore(template):
+            if not self._on_shore(physics, box):
+                return False
+        elif physics is not None and physics.wall_in_box(cx, cy, hw - 0.5, hh - 0.5):
             return False
         scene = self.engine.scene
         for entity in scene.all_entities() if scene is not None else ():
@@ -402,6 +421,26 @@ class EconomyManager(Manager):
                     and _overlap(body_box(entity), box):
                 return False
         return True
+
+    @staticmethod
+    def _on_shore(physics, box: Box) -> bool:
+        """Un port tient-il dans ``box`` : sa moitié arrière sur la terre ferme
+        (sans mur), l'avant dans l'eau ? L'avant est le côté où l'eau est."""
+        cx, cy = box.center
+        hw, hh = (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2
+        for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+            front = (cx + dx * hw * 0.75, cy + dy * hh * 0.75)    # le quai, dans l'eau
+            back = (cx - dx * hw / 2, cy - dy * hh / 2)          # le bâtiment, à terre
+            if not physics.water_in_box(*front, hw * 0.2 if dx else hw * 0.6,
+                                        hh * 0.2 if dy else hh * 0.6):
+                continue
+            bw, bh = (hw / 2, hh) if dx else (hw, hh / 2)
+            if not any(physics.in_water(px, py) for px, py in (
+                    back, (back[0] - bw + 1, back[1] - bh + 1), (back[0] + bw - 1, back[1] + bh - 1),
+                    (back[0] - bw + 1, back[1] + bh - 1), (back[0] + bw - 1, back[1] - bh + 1))) \
+                    and not physics.wall_in_box(*back, bw - 0.5, bh - 0.5):
+                return True
+        return False
 
     def place(self, camp: int, prefab: str, x: float, y: float,
               workers: list[EntityData] = ()) -> EntityData | None:
@@ -722,9 +761,10 @@ class EconomyManager(Manager):
         camp = camps.camp_of(entity)
         props = _props(entity, "Worker")
         capacity = max(1, _int(props, "capacity", 10))
+        naval = is_naval(entity)
         if task.phase in ("go", "work") and (task.target is None or not self._alive(task.target)):
             task.target = self.nearest_deposit(entity.x, entity.y, task.resource, SEARCH_RADIUS * self._scale(),
-                                               camp)
+                                               camp, naval)
             task.phase = "go"
             if task.target is None:
                 if task.carried >= 1.0:
@@ -733,7 +773,7 @@ class EconomyManager(Manager):
                     return False                      # plus rien à récolter près d'ici
         if task.phase == "return":
             if task.dropoff is None or not self._alive(task.dropoff):
-                task.dropoff = self.nearest_dropoff(camp, entity.x, entity.y, task.resource)
+                task.dropoff = self.nearest_dropoff(camp, entity.x, entity.y, task.resource, naval)
                 if task.dropoff is None:
                     self.engine.units.halt(unit, dt)
                     return True                       # il attend un dépôt, chargé
@@ -747,7 +787,7 @@ class EconomyManager(Manager):
             task.phase = "go"
             if task.target is None or not self._alive(task.target):
                 task.target = self.nearest_deposit(entity.x, entity.y, task.resource,
-                                                   SEARCH_RADIUS * self._scale(), camp)
+                                                   SEARCH_RADIUS * self._scale(), camp, naval)
                 if task.target is None:
                     return False
             return True

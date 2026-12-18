@@ -151,6 +151,11 @@ def _number(props: dict, name: str, default: float) -> float:
         return default
 
 
+def is_naval(entity: EntityData) -> bool:
+    """L'unité ``entity`` navigue-t-elle (un bateau : sur l'eau seulement) ?"""
+    return bool(unit_props(entity).get("naval", False))
+
+
 def size_of(entity: EntityData) -> float:
     """Taille d'une unité ou d'un bâtiment (côté, en pixels) : son collider,
     sinon son réglage ``size``."""
@@ -888,8 +893,19 @@ class UnitManager(Manager):
         if unit.blocked and not unit.route and self._stopped_by_building(unit, vx * dt, vy * dt):
             self._walk(unit, 0.0, 0.0, dt)
             return False
+        if is_naval(entity) and not self._afloat(entity, vx * dt, vy * dt):
+            self._walk(unit, 0.0, 0.0, dt)                # un bateau ne monte pas sur la rive
+            return False
         self._walk(unit, vx, vy, dt)
         return False
+
+    def _afloat(self, entity: EntityData, dx: float, dy: float) -> bool:
+        """Le centre de ``entity`` reste-t-il dans l'eau après ce pas ?"""
+        physics = getattr(self.engine, "physics", None)
+        if physics is None or not physics.water:
+            return True
+        x, y = body_box(entity).center
+        return physics.in_water(x + dx, y + dy) or not physics.in_water(x, y)
 
     def _stopped_by_building(self, unit: Unit, dx: float, dy: float) -> bool:
         """Sans chemin (un rempart fermé), l'unité va tout droit : un bâtiment
@@ -939,6 +955,8 @@ class UnitManager(Manager):
         ai = getattr(self.engine, "ai", None)
         if ai is None:
             return None
+        if is_naval(entity):
+            return ai.grid(UNIT_GRID, self._clearance(entity), water=True)
         economy = getattr(self.engine, "economy", None)
         gates = economy.blockers_for(camps.camp_of(entity)) if economy is not None else ()
         return ai.grid(UNIT_GRID, self._clearance(entity),

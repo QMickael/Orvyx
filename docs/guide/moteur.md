@@ -882,6 +882,15 @@ Quatre ressources : **nourriture**, **bois**, **or** et **pierre**.
   tout droit et s'arrête au premier bâtiment ; s'il est adverse et qu'elle
   avance en attaquant (ou se bat d'elle-même), elle l'attaque. Le modèle
   Stratégie a une **palissade** et une **porte** ;
+- **les bateaux** : une Unité cochée **Navigue** ne va que sur les tuiles
+  d'eau (propriété `eau`) : elle a sa propre grille de chemin et s'arrête à
+  la rive. Un bâtiment coché **Construit sur la rive** (un port) se pose à
+  cheval sur la rive, l'arrière à terre, l'avant dans l'eau ; ses bateaux
+  formés sortent sur l'eau. Un gisement coché **Dans l'eau** (des poissons)
+  n'est récolté que par les ouvriers qui naviguent, et ils livrent à un
+  bâtiment de la rive ; les ouvriers à pied ne le récoltent pas. L'IA ne
+  construit pas de port. Le modèle Stratégie a un port, le bateau de pêche,
+  la galère (des archers) et des bancs de poissons (« F » sur sa carte) ;
 - **les technologies** : un modèle d'entité avec le composant
   **Technologie** (`Technology` : **Temps de recherche**, coûts, **Seulement
   les entités avec** tel composant, **Effet 1** à **3**) se met dans un
@@ -1289,6 +1298,11 @@ fermée), il s'arrête.
 propriété `solide` (`true`, ou un nombre entre 0 et 1 : le côté d'un carré
 centré dans la case) est un mur partout où elle est peinte ; les cases
 pleines voisines d'une rangée font un seul mur. Voir [l'éditeur](editeur.md#tuiles-solides).
+
+**Tuiles d'eau** : une tuile qui a la propriété `eau` (`true`) est de l'eau,
+là où les **bateaux** naviguent (voir les bateaux du jeu de stratégie). Les
+modèles Stratégie la mettent sur leurs tuiles d'eau pleine (qui sont aussi
+solides : les autres unités n'y vont pas).
 
 Un projet créé avec la vue **Isométrique** (lanceur) part d'une telle carte,
 de ses tuiles et d'un joueur prêt à jouer ; TileMapEd et ScenEd éditent les

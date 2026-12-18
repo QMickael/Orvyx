@@ -1245,6 +1245,8 @@ def unit(camp: int, kind: str) -> tuple[Image.Image, float]:
         return monk(camp)
     if kind == "catapulte":
         return catapult(camp)
+    if kind in ("pecheur", "galere"):
+        return boat(camp, kind)
     w, h = 30, 46
     s = Sheet(w, h)
     c = CAMPS[camp]
@@ -1549,6 +1551,134 @@ def catapult(camp: int) -> tuple[Image.Image, float]:
     s.poly([(x, y), (x + 7, y + 1.6), (x, y + 3.6)], c["flag"])
     s.line([(x, y + 1.8), (x + 4, y + 1.8)], c["trim"], 0.5)
     return s.result(), 6.0
+
+
+def boat(camp: int, kind: str) -> tuple[Image.Image, float]:
+    """Bateau de trois quarts, sur l'eau : ``pecheur`` (barque, voile latine,
+    filet, pêcheur) ou ``galere`` (longue coque, rames, voile carrée du camp,
+    boucliers, archer à la proue)."""
+    galley = kind == "galere"
+    w, h = (84, 70) if galley else (60, 54)
+    s = Sheet(w, h)
+    c = CAMPS[camp]
+    cx, f = w / 2, h - 10
+    L = 34 if galley else 22                                    # demi-longueur de la coque
+    B = 9 if galley else 7                                      # demi-largeur
+
+    def P(u, v, z=0.0):                                         # u : long de la coque (vers la droite, en bas)
+        return cx + (u - v) * 0.9, f + (u + v) * 0.45 - z
+
+    s.ellipse(cx, f + 2, L * 1.25, L * 0.42, (20, 60, 110, 90))  # ombre et remous
+    wood, dark = (142, 98, 58), (92, 60, 34)
+    # coque : flanc avant (vers nous), puis le pont
+    deck = [P(-L, 0, 6), P(-L * 0.6, B, 6), P(L * 0.7, B, 6), P(L, 0, 7), P(L * 0.7, -B, 6),
+            P(-L * 0.6, -B, 6)]
+    side = [P(-L, 0, 6), P(-L * 0.6, B, 6), P(L * 0.7, B, 6), P(L, 0, 7), P(L * 0.8, 0, 0),
+            P(L * 0.6, B * 0.8, 0), P(-L * 0.5, B * 0.8, 0), P(-L * 0.85, 0, 1)]
+    s.poly(side, darken(wood, 0.72))
+    for z in (2.0, 4.0):                                        # bordages
+        s.line([P(-L * 0.8, B * 0.85, z), P(L * 0.65, B * 0.9, z)], darken(wood, 0.5), 0.6)
+    s.poly(deck, wood)
+    for t in range(-int(L * 0.5), int(L * 0.65), 4):            # planches du pont
+        s.line([P(t, -B * 0.85, 6.2), P(t, B * 0.85, 6.2)], darken(wood, 0.82), 0.5)
+    s.line([deck[0], deck[1], deck[2], deck[3]], shade_rgb(wood, 1.25), 0.9)      # plat-bord
+    s.line([deck[3], deck[4], deck[5], deck[0]], darken(wood, 0.6), 0.8)
+    if galley:
+        for t in range(-int(L * 0.45), int(L * 0.6), 7):        # rames
+            s.line([P(t, B, 6), P(t - 3, B + 10, -1)], dark, 1.1)
+            s.line([P(t, -B, 6), P(t - 3, -B - 8, -1)], darken(dark, 0.8), 1.0)
+        for t in range(-int(L * 0.4), int(L * 0.6), 9):         # boucliers du camp
+            x, y = P(t, B, 7)
+            s.ellipse(x, y, 2.4, 2.0, c["flag"])
+            s.ellipse(x - 0.4, y - 0.4, 0.8, 0.7, c["trim"])
+        mx, my = P(0, 0, 6)
+        s.line([(mx, my), (mx, my - 46)], dark, 1.6)
+        s.poly([(mx - 16, my - 42), (mx + 14, my - 44), (mx + 15, my - 20), (mx - 15, my - 18)],
+               c["flag"])
+        s.poly([(mx, my - 43), (mx + 14, my - 44), (mx + 15, my - 20), (mx, my - 19)],
+               darken(c["flag"], 0.78))
+        s.line([(mx - 15, my - 31), (mx + 14.5, my - 32)], c["trim"], 1.0)
+        s.line([(mx - 17, my - 42.5), (mx + 15, my - 44.5)], dark, 1.0)            # vergue
+        x, y = P(L * 0.85, 0, 9)                                # proue relevée
+        s.line([P(L, 0, 7), (x + 4, y - 6)], dark, 1.6)
+        x, y = P(L * 0.55, 0, 6)                                # l'archer
+        s.poly([(x - 2, y), (x + 2, y), (x + 1.6, y - 8), (x - 1.6, y - 8)], (110, 96, 64))
+        s.ellipse(x, y - 10, 2.0, 2.2, SKIN)
+        s.line([(x + 3, y - 14), (x + 4, y - 4)], (124, 84, 44), 0.9)
+    else:
+        mx, my = P(-2, 0, 6)
+        s.line([(mx, my), (mx, my - 32)], dark, 1.3)
+        s.poly([(mx + 1, my - 31), (mx + 16, my - 6), (mx + 1, my - 6)], (232, 222, 196))   # voile
+        s.poly([(mx + 1, my - 31), (mx + 6, my - 22), (mx + 1, my - 20)], (200, 190, 166))
+        s.poly([(mx, my - 33), (mx - 7, my - 31.5), (mx, my - 30)], c["flag"])            # fanion
+        x, y = P(-L * 0.55, 0, 6)                               # filet et paniers
+        s.ellipse(x, y - 1, 4.2, 2.0, (150, 132, 100))
+        for k in range(-3, 4, 2):
+            s.line([(x + k, y - 2.5), (x + k * 0.6, y + 0.6)], (110, 96, 70), 0.4)
+        x, y = P(L * 0.45, 0, 6)                                # le pêcheur
+        s.poly([(x - 2, y), (x + 2, y), (x + 1.6, y - 7), (x - 1.6, y - 7)], darken(c["flag"], 0.85))
+        s.ellipse(x, y - 9, 2.0, 2.2, SKIN)
+        s.ellipse(x, y - 10.6, 2.8, 0.9, (196, 164, 90))
+    return s.result(), 10.0
+
+
+def fish() -> tuple[Image.Image, float]:
+    """Banc de poissons : rides claires sur l'eau, dos argentés, une nageoire."""
+    w, h = 40, 22
+    s = Sheet(w, h)
+    cx, cy = w / 2, h / 2 + 1
+    for rx in (17, 12, 7):
+        pts = [(cx + rx * math.cos(a / 20 * math.tau), cy + rx * 0.45 * math.sin(a / 20 * math.tau))
+               for a in range(21)]
+        s.line(pts, (200, 230, 245, 130), 0.7)
+    for fx, fy, d in ((-6, -1, 1), (5, 2, -1), (1, -3, 1)):
+        x, y = cx + fx, cy + fy
+        s.poly([(x - 3.6 * d, y), (x + 3 * d, y - 1.2), (x + 3.6 * d, y), (x + 3 * d, y + 1.0)],
+               (178, 194, 210))
+        s.line([(x - 2.6 * d, y - 0.4), (x + 2.6 * d, y - 0.8)], (236, 242, 248), 0.5)
+        s.poly([(x - 3.6 * d, y), (x - 5.4 * d, y - 1.6), (x - 5.0 * d, y + 1.4)], (120, 140, 164))
+    return s.result(outline=False), h / 2
+
+
+def dock(camp: int, size: int = 80) -> tuple[Image.Image, float]:
+    """Port : ponton de planches sur pilotis, petite halle de bois au toit
+    du camp, cordages, caisses, filets qui sèchent, une barque amarrée."""
+    b = Building(size, 100)
+    c = CAMPS[camp]
+    W = 300
+    deck = planks_tex(W, W, (150, 108, 66), seed=camp + 101)
+    for u in range(6, size - 4, 12):                            # pilotis
+        for v in (size - 6,):
+            x, y = b.p(u, v, 0)
+            b.sheet.poly([(x - 1.2, y + 5), (x + 1.2, y + 5), (x + 1.2, y), (x - 1.2, y)], DARK_WOOD)
+    for v in range(6, size - 4, 12):
+        x, y = b.p(size - 6, v, 0)
+        b.sheet.poly([(x - 1.2, y + 5), (x + 1.2, y + 5), (x + 1.2, y), (x - 1.2, y)], DARK_WOOD)
+    b.box(4, size - 4, 4, size - 4, 0, 3, planks_tex(W, 40, (120, 84, 50), seed=camp + 102),
+          planks_tex(W, 40, (120, 84, 50), seed=camp + 103), top=deck)
+    u0, u1, v0, v1 = 8, size * 0.55, 8, size * 0.55              # halle, à l'arrière
+    b.box(u0, u1, v0, v1, 3, 22, planks_tex(W, 160, (132, 92, 56), seed=camp + 104),
+          planks_tex(W, 160, (132, 92, 56), seed=camp + 105), eave=True)
+    L, R = b.wall("L", v1), b.wall("R", u1)
+    L.door((u0 + u1) / 2, 3, 9, 13, double=True)
+    R.window((v0 + v1) / 2, 11, 5, 5, shutters=c["roof"])
+    R.banner(v1 - 4, 22, 5, 8, c["flag"], c["trim"])
+    b.roof_u(u0, u1, v0, v1, 22, 16, tiles_tex(W, 200, c["roof"], seed=camp + 106),
+             planks_tex(W, 120, (120, 84, 50), seed=camp + 107), overhang=2.5)
+    crate(b, size - 18, 12)
+    crate(b, size - 12, 18, side=5, h=5, seed=9)
+    barrel(b, 14, size - 14)
+    for u in (size * 0.65, size * 0.85):                        # bittes d'amarrage, cordage
+        x, y = b.p(u, size - 7, 3)
+        b.sheet.poly([(x - 1.4, y), (x + 1.4, y), (x + 1.4, y - 4), (x - 1.4, y - 4)], DARK_WOOD)
+        b.sheet.ellipse(x, y - 4, 1.6, 0.8, (120, 90, 60))
+    x0, y0 = b.p(size * 0.3, size - 5, 12)                     # filet tendu
+    x1, y1 = b.p(size * 0.3, size * 0.62, 12)
+    b.sheet.line([(x0, y0 + 9), (x0, y0)], DARK_WOOD, 1.0)
+    b.sheet.line([(x1, y1 + 9), (x1, y1)], DARK_WOOD, 1.0)
+    for k in range(5):
+        b.sheet.line([(x0, y0 + k * 2), (x1, y1 + k * 2)], (170, 150, 116, 200), 0.5)
+    return b.result(), b.foot
 
 
 def stone_ball() -> Image.Image:

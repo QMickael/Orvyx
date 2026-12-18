@@ -220,13 +220,14 @@ class AIManager(Manager):
         self._listening: set[str] = set()
         self._labels: dict[str, Any] = {}
         self._grids: dict[tuple, pathfinding.Grid] = {}
+        self._water_grids: dict[tuple, pathfinding.Grid] = {}
         self._routes_owner = object()
         self._routes_drawn: tuple | None = None
 
     def setup(self) -> None:
         """Écoute les scènes (après le WorldManager : les cartes sont chargées) ;
         ajoute les tests ``sees_player``, ``timer`` et ``event`` aux conditions."""
-        self.engine.events.subscribe("world.loaded", lambda _bounds: self._grids.clear())
+        self.engine.events.subscribe("world.loaded", lambda _bounds: self._clear_grids())
         self.engine.events.subscribe("scene.loaded", self._on_scene_loaded)
         self.engine.events.subscribe("entity.removed", lambda e: self.brains.pop(e.uid, None))
         self.engine.events.subscribe("entity.added", self._add)
@@ -238,7 +239,7 @@ class AIManager(Manager):
     def shutdown(self) -> None:
         """Oublie les entités."""
         self.brains.clear()
-        self._grids.clear()
+        self._clear_grids()
         self._clear_labels()
 
     @property
@@ -281,13 +282,14 @@ class AIManager(Manager):
         return True
 
     def grid(self, cell: float = GRID_CELL, clearance: tuple[float, float] = (0.5, 0.5),
-             blockers: tuple = ()) -> pathfinding.Grid | None:
+             blockers: tuple = (), *, water: bool = False) -> pathfinding.Grid | None:
         """Grille de recherche de chemin du monde : cases de ``cell`` pixels,
         bloquées quand une boîte de demi-côtés ``clearance`` posée sur leur
         centre touche un mur (sur une carte à estrades, un mur de l'étage de
         la case), ou un des rectangles ``blockers`` (``x0, y0, x1, y1`` : les
-        portes d'un autre camp). Gardée en cache ; ``None`` sans physique ni
-        carte."""
+        portes d'un autre camp). Avec ``water`` (un bateau), libres seulement
+        quand la boîte est toute dans l'eau. Gardée en cache ; ``None`` sans
+        physique ni carte."""
         physics = getattr(self.engine, "physics", None)
         world = getattr(self.engine, "world", None)
         bounds = world.bounds if world is not None else None
@@ -296,7 +298,13 @@ class AIManager(Manager):
         hw, hh = (float(v) for v in clearance)
         extra = tuple((float(b[0]), float(b[1]), float(b[2]), float(b[3])) for b in blockers)
         key = (round(float(cell), 2), round(hw, 1), round(hh, 1), tuple(bounds),
-               len(physics.map_collidables), extra)
+               len(physics.map_collidables), extra, water)
+        if water:                                       # l'eau ne change pas : gardée à part
+            grid = self._water_grids.get(key)
+            if grid is None:
+                grid = self._water_grids[key] = pathfinding.Grid.build(
+                    bounds, cell, lambda x, y: not physics.water_in_box(x, y, hw, hh), None)
+            return grid
         grid = self._grids.get(key)
         if grid is None:
             near = [(x0 - hw, y0 - hh, x1 + hw, y1 + hh) for x0, y0, x1, y1 in physics.wall_bounds()]
@@ -313,6 +321,10 @@ class AIManager(Manager):
 
             grid = self._grids[key] = pathfinding.Grid.build(bounds, cell, blocked, floor_of)
         return grid
+
+    def _clear_grids(self) -> None:
+        self._grids.clear()
+        self._water_grids.clear()
 
     def forget_grids(self) -> None:
         """Oublie les grilles de recherche de chemin : un obstacle a été ajouté

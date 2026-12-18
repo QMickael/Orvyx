@@ -24,6 +24,9 @@ from orvyx.core.isometric import MapGeometry
 
 #: Noms reconnus de la propriété (le premier est celui qu'écrit l'éditeur).
 SOLID_KEYS = ("solide", "solid")
+#: Propriété des tuiles d'**eau** : les unités qui naviguent (bateaux) n'y
+#: vont que là (voir :func:`water_rects`).
+WATER_KEYS = ("eau", "water")
 
 Rect = tuple[float, float, float, float]
 
@@ -159,4 +162,54 @@ def solid_rects(document) -> list[Rect]:
         rect = solid_rect(document, obj)
         if rect is not None:
             rects.append(rect)
+    return rects
+
+
+def is_water(tileset, local: int) -> bool:
+    """La tuile ``local`` du jeu ``tileset`` est-elle de l'eau (propriété ``eau``) ?"""
+    props = _properties(_tile_entry(tileset, local))
+    return any(_fraction(props[name]) > 0.0 for name in WATER_KEYS if name in props)
+
+
+def set_water(tileset, local: int, value: bool) -> None:
+    """Marque la tuile ``local`` comme de l'eau (ou plus)."""
+    set_tile_property(tileset, local, WATER_KEYS,
+                      {"name": WATER_KEYS[0], "type": "bool", "value": True} if value else None)
+
+
+def water_rects(document) -> list[Rect]:
+    """Cases d'eau de la carte, dans l'espace de la carte : ``(x, y, largeur,
+    hauteur)``, les cases voisines d'une rangée réunies (calques de tuiles
+    visibles : une case est de l'eau si une de ses tuiles l'est)."""
+    from orvyx.core.tilemap import TileLayer
+    geometry = MapGeometry.of(document)
+    cw, ch = geometry.cell_size
+    cache: dict[tuple[int, int], bool] = {}
+    cells: set[tuple[int, int]] = set()
+    for layer in document.layers:
+        if not isinstance(layer, TileLayer) or not layer.visible:
+            continue
+        for j in range(layer.height):
+            for i in range(layer.width):
+                gid = layer.get(i, j)
+                tileset = document.tileset_for_gid(gid) if gid else None
+                if tileset is None:
+                    continue
+                local = tileset.gid_to_local(gid)
+                key = (id(tileset), local)
+                if key not in cache:
+                    cache[key] = is_water(tileset, local)
+                if cache[key]:
+                    cells.add((i, j))
+    rects: list[Rect] = []
+    for j in sorted({j for _, j in cells}):
+        row = sorted(i for i, jj in cells if jj == j)
+        start = prev = row[0]
+        for i in row[1:] + [None]:
+            if i is not None and i == prev + 1:
+                prev = i
+                continue
+            rects.append((start * cw, j * ch, (prev - start + 1) * cw, ch))
+            if i is not None:
+                start = prev = i
     return rects

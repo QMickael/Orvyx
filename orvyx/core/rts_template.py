@@ -6,8 +6,10 @@ récoltent (arbres, buissons de baies, or, pierre, fermes) et construisent
 maisons, fermes, entrepôt, caserne, camp de tir, tour de guet, église, atelier de
 siège, forge, palissade et porte ; la caserne forme des miliciens, le camp de tir
 des archers, l'église des moines (ils soignent), l'atelier des catapultes (dégâts
-de zone, quatre fois plus aux bâtiments) ; la forge, l'église et le forum
-recherchent des technologies (attaque, portée, armure, soins, brouette). Le camp 2 est mené par l'IA. Le
+de zone, quatre fois plus aux bâtiments), le port (sur la rive) des bateaux de
+pêche et des galères ; la forge, l'église et le forum recherchent des
+technologies (attaque, portée, armure, soins, brouette). « F » sur la carte :
+des poissons, dans l'eau. Le camp 2 est mené par l'IA. Le
 camp qui n'a plus ni unité ni bâtiment a perdu.
 
 Pur Python (ni Qt ni pyglet) : les images sont dessinées par le code
@@ -36,6 +38,7 @@ from pathlib import Path
 
 from orvyx.core import prefab as prefab_format
 from orvyx.core import rts_art as art
+from orvyx.core import solid_tiles
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 
@@ -58,13 +61,16 @@ GOLD_IMAGE = "assets/sprites/or.png"
 STONE_IMAGE = "assets/sprites/pierre.png"
 ARROW_IMAGE = "assets/sprites/fleche.png"
 BALL_IMAGE = "assets/sprites/boulet.png"
+FISH_IMAGE = "assets/sprites/poissons.png"
 
 #: Unités et bâtiments : nom du fichier (image et modèle d'entité).
-UNITS = ("villageois", "milicien", "archer", "moine", "catapulte")
+UNITS = ("villageois", "milicien", "archer", "moine", "catapulte", "pecheur", "galere")
 #: Unités qui ne sont pas des personnages (dessin et taille à part).
-MACHINES = {"catapulte": (16, 14)}
+MACHINES = {"catapulte": (16, 14), "pecheur": (20, 14), "galere": (24, 18)}
+#: Unités qui naviguent (sur l'eau seulement).
+BOATS = ("pecheur", "galere")
 BUILDINGS = ("forum", "maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
-             "forge", "eglise", "atelier", "palissade", "porte")
+             "forge", "eglise", "atelier", "port", "palissade", "porte")
 #: Technologies : libellé, coût, temps, entités touchées (composant), effets.
 TECHS = {
     "forgeage": dict(label="Forging: +2 melee attack", cost={"cost_food": 100, "cost_gold": 50},
@@ -84,7 +90,7 @@ TECHS = {
 }
 #: Ce que construisent les villageois (``build_1`` à ``build_6``).
 VILLAGER_BUILDS = ("maison", "ferme", "entrepot", "caserne", "camp_de_tir", "tour",
-                   "forge", "eglise", "atelier", "palissade", "porte")
+                   "forge", "eglise", "atelier", "port", "palissade", "porte")
 
 #: Tuiles du tileset (indice local ; GID = indice + 1).
 GRASS, GRASS2, WATER = range(3)
@@ -98,13 +104,13 @@ STARTER_MAP = (
     "........................................",
     ".TTTT..............................TTTT.",
     ".TTT......B.................B.......TTT.",
-    ".TT..........................P.......TT.",
-    ".T.....1..........~~~~~.........G.....T.",
-    "..................~~~~~.................",
-    "......B.....P.....~~~~~.......B.........",
-    "..G...............~~~~~.................",
-    "....TT.............~~~..........TT......",
-    "....TTT........................TTT......",
+    ".TT..............~~~~~~......P.......TT.",
+    ".T.....1........~~~~~~~~........G.....T.",
+    "................~~~F~~~~~...............",
+    "......B.....P...~~~~~~~~~.....B.........",
+    "..G.............~~~~~~F~................",
+    "....TT...........~~~~~~.........TT......",
+    "....TTT...........~~~~.........TTT......",
     "...............TTT......................",
     "........................................",
     "........G.............TT......P.........",
@@ -113,8 +119,8 @@ STARTER_MAP = (
     "..........TTT................G..........",
     "........................................",
     "......TTT................~~~~~....TT....",
-    "..B......................~~~~~..........",
-    ".........G...............~~~~~......B...",
+    "..B......................~~F~~..........",
+    ".........G...............~~~F~......B...",
     ".T.......................~~~~~.....2...T",
     ".TT...........P.....................TT..",
     ".TTT.........................B.....TTT..",
@@ -122,6 +128,8 @@ STARTER_MAP = (
     "........................................",
     "........................................",
 )
+#: Cases d'eau de la carte : « ~ », et « F » (des poissons dans l'eau).
+WATER_CHARS = "~F"
 
 
 def prefab_path(camp: int, name: str) -> str:
@@ -144,7 +152,7 @@ def tech_icon_path(name: str) -> str:
 #: Taille des bâtiments (côté, en pixels).
 BUILDING_SIZES = {"forum": 48, "maison": 32, "ferme": 32, "entrepot": 32,
                   "caserne": 40, "camp_de_tir": 40, "tour": 24, "forge": 40, "eglise": 40,
-                  "atelier": 40,
+                  "atelier": 40, "port": 40,
                   "palissade": 16,
                   "porte": 16}
 #: Bâtiments posés en ligne (murs), et les portes parmi eux.
@@ -166,11 +174,16 @@ def write_images(root: Path, camp_count: int = 2) -> None:
     art.rocks(False).save(root / STONE_IMAGE)
     art.arrow().save(root / ARROW_IMAGE)
     art.stone_ball().save(root / BALL_IMAGE)
+    art.fish().save(root / FISH_IMAGE)
     for camp in range(1, camp_count + 1):
         color = CAMP_COLORS[(camp - 1) % len(CAMP_COLORS)]
         for name in UNITS:
-            drawing = art.catapult(color, *MACHINES[name]) if name in MACHINES \
-                else art.unit(color, name, *UNIT_SIZE)
+            if name in BOATS:
+                drawing = art.boat(color, name, *MACHINES[name])
+            elif name in MACHINES:
+                drawing = art.catapult(color, *MACHINES[name])
+            else:
+                drawing = art.unit(color, name, *UNIT_SIZE)
             drawing.save(root / image_path(camp, name))
         for name, size in BUILDING_SIZES.items():
             art.building(color, name, size).save(root / image_path(camp, name))
@@ -189,10 +202,12 @@ def _health(entity: EntityData, life: int, *, points: int = 0) -> None:
 def make_unit(camp: int, name: str) -> EntityData:
     """Une unité du camp ``camp`` : villageois, milicien ou archer."""
     label = {"villageois": "Villager", "milicien": "Militia", "archer": "Archer",
-             "moine": "Monk", "catapulte": "Catapult"}[name]
+             "moine": "Monk", "catapulte": "Catapult", "pecheur": "Fishing boat",
+             "galere": "War galley"}[name]
     unit = EntityData.create(label, 0, 0)
     unit.add_component("Sprite").props["asset"] = image_path(camp, name)
-    width, height = (14.0, 12.0) if name in MACHINES else (10.0, 12.0)
+    width, height = {"pecheur": (16.0, 10.0), "galere": (20.0, 12.0)}.get(
+        name, (14.0, 12.0) if name in MACHINES else (10.0, 12.0))
     unit.add_component("BoxCollider").props.update(width=width, height=height, is_sensor=True)
     stats = {
         "villageois": dict(life=25, speed=45.0, sight=100.0, cost={"cost_food": 50}, time=8.0),
@@ -203,9 +218,13 @@ def make_unit(camp: int, name: str) -> EntityData:
         "moine": dict(life=30, speed=34.0, sight=120.0, cost={"cost_gold": 100}, time=15.0),
         "catapulte": dict(life=60, speed=22.0, sight=150.0,
                           cost={"cost_wood": 160, "cost_gold": 120}, time=20.0),
+        "pecheur": dict(life=40, speed=40.0, sight=120.0, cost={"cost_wood": 75}, time=12.0),
+        "galere": dict(life=120, speed=36.0, sight=170.0,
+                       cost={"cost_wood": 90, "cost_gold": 40}, time=18.0),
     }[name]
     unit.add_component("Unit").props.update(camp=camp, speed=stats["speed"], sight=stats["sight"],
                                             size=14.0 if name in MACHINES else 12.0,
+                                            naval=name in BOATS,
                                             time=stats["time"], population=1,
                                             **stats["cost"])
     _health(unit, stats["life"], points=0 if camp == 1 else 10)
@@ -216,6 +235,13 @@ def make_unit(camp: int, name: str) -> EntityData:
         unit.add_component("Worker").props.update(
             capacity=10, gather_rate=0.8, build_rate=1.0,
             **{f"build_{i}": prefab_path(camp, b) for i, b in enumerate(VILLAGER_BUILDS, 1)})
+    elif name == "pecheur":                               # pêche, livre au port
+        unit.add_component("Worker").props.update(capacity=15, gather_rate=1.0, build_rate=0.0)
+    elif name == "galere":                                # archers à bord
+        unit.add_component("Shooter").props.update(
+            fire="actions", target="foes", aim=True, range=150.0, amount=5, bullet=ARROW_IMAGE,
+            size=3.0, speed=220.0, cooldown=1.6, delay=0.0, life=1.0, walls=False,
+            effect="sparkles")
     elif name == "catapulte":                             # boulets : zone, bâtiments ×4
         unit.add_component("Shooter").props.update(
             fire="actions", target="foes", aim=True, range=170.0, amount=6, bullet=BALL_IMAGE,
@@ -241,7 +267,7 @@ def make_building(camp: int, name: str) -> EntityData:
     label = {"forum": "Town center", "maison": "House", "entrepot": "Storehouse",
              "ferme": "Farm", "caserne": "Barracks", "camp_de_tir": "Archery range",
              "tour": "Watch tower", "forge": "Blacksmith", "eglise": "Church",
-             "atelier": "Siege workshop",
+             "atelier": "Siege workshop", "port": "Dock",
              "palissade": "Palisade",
              "porte": "Gate"}[name]
     size = BUILDING_SIZES[name]
@@ -266,6 +292,8 @@ def make_building(camp: int, name: str) -> EntityData:
         "eglise": dict(life=400, cost={"cost_wood": 150, "cost_stone": 50}, time=35.0,
                        units=("moine", "herbes")),
         "atelier": dict(life=350, cost={"cost_wood": 200}, time=30.0, units=("catapulte",)),
+        "port": dict(life=300, cost={"cost_wood": 150}, time=25.0, drops=("food",),
+                     units=("pecheur", "galere")),
         "palissade": dict(life=200, cost={"cost_wood": 4}, time=4.0, sight=48.0),
         "porte": dict(life=300, cost={"cost_wood": 20}, time=8.0, sight=48.0),
     }[name]
@@ -274,6 +302,8 @@ def make_building(camp: int, name: str) -> EntityData:
                  sight=stats.get("sight", 128.0), **stats["cost"])
     if name in WALLS:
         props.update(line=True, gate=name == "porte")
+    if name == "port":
+        props["shore"] = True
     for resource in stats.get("drops", ()):
         props[f"drop_{resource}"] = True
     for i, unit in enumerate(stats.get("units", ()), 1):
@@ -354,9 +384,9 @@ def _water_runs(rows: list[str]) -> list[tuple[int, int, int]]:
     for r, line in enumerate(rows):
         c = 0
         while c < len(line):
-            if line[c] == "~":
+            if line[c] in WATER_CHARS:
                 start = c
-                while c < len(line) and line[c] == "~":
+                while c < len(line) and line[c] in WATER_CHARS:
                     c += 1
                 runs.append((start, r, c - start))
             else:
@@ -384,16 +414,17 @@ def build_level(rows, *, ais: dict[int, str] | None = None, zoom: float = 2.0,
     doc.add_tileset(TilesetRef(1, "terres", f"../{TILESET_IMAGE}", TILE, TILE,
                                image_width=TILE * TILESET_COLUMNS,
                                image_height=TILE * TILESET_ROWS))
+    solid_tiles.set_water(doc.tilesets[0], WATER, True)  # les bateaux y naviguent
     ground = doc.layers[0]
     ground.name = "Ground"
     for r, line in enumerate(rows):
         for c, ch in enumerate(line):
-            tile = WATER if ch == "~" else (GRASS2 if (c * 7 + r * 3) % 5 == 0 else GRASS)
+            tile = WATER if ch in WATER_CHARS else (GRASS2 if (c * 7 + r * 3) % 5 == 0 else GRASS)
             if tile != WATER:
                 mask = 0
                 for bit, (dc, dr) in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))):
                     rr, cc = r + dr, c + dc
-                    if 0 <= rr < height and 0 <= cc < width and rows[rr][cc] == "~":
+                    if 0 <= rr < height and 0 <= cc < width and rows[rr][cc] in WATER_CHARS:
                         mask |= bit
                 if mask:
                     tile = SHORES + mask
@@ -412,7 +443,8 @@ def build_level(rows, *, ais: dict[int, str] | None = None, zoom: float = 2.0,
     deposits = {"T": ("Tree", TREE_IMAGE, "wood", 100, 14.0),
                 "B": ("Berry bush", BUSH_IMAGE, "food", 150, 12.0),
                 "G": ("Gold", GOLD_IMAGE, "gold", 800, 16.0),
-                "P": ("Stone", STONE_IMAGE, "stone", 400, 16.0)}
+                "P": ("Stone", STONE_IMAGE, "stone", 400, 16.0),
+                "F": ("Fish", FISH_IMAGE, "food", 250, 14.0)}
     starts: dict[int, tuple[float, float]] = {}
     for r, line in enumerate(rows):
         for c, ch in enumerate(line):
@@ -420,6 +452,9 @@ def build_level(rows, *, ais: dict[int, str] | None = None, zoom: float = 2.0,
             if ch in deposits:
                 name, image, resource, amount, size = deposits[ch]
                 deposit = make_deposit(named(name), image, resource, amount, size)
+                if ch in WATER_CHARS:                   # dans l'eau : pour les bateaux
+                    deposit.get_component("Deposit").props["water"] = True
+                    deposit.get_component("Sprite").props["ground"] = True
                 deposit.x, deposit.y = x, y
                 deposit.get_component("Transform").props.update(x=x, y=y)
                 entities.append(deposit)
