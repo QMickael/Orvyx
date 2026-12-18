@@ -26,7 +26,7 @@ class ResourceManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self._images: dict[Path, ImageData | None] = {}
-        self._opaque: dict[tuple, float | None] = {}
+        self._opaque: dict[tuple, tuple[float, float, float, float] | None] = {}
 
     def resolve(self, path: str | Path, relative_to: Path | None = None) -> Path:
         """Chemin réel d'un asset.
@@ -63,9 +63,18 @@ class ResourceManager(Manager):
         des pixels visibles : un personnage dans une case élargie pour son
         arme ne fait pas une ombre de la largeur de la case. ``None`` si
         l'image est illisible ou la région vide. Gardée en cache."""
+        box = self.opaque_box(path, region)
+        return None if box is None else box[2] - box[0]
+
+    def opaque_box(self, path: str | Path, region: tuple[int, int, int, int] | None = None
+                   ) -> tuple[float, float, float, float] | None:
+        """Rectangle des pixels visibles de ``region`` (voir :meth:`opaque_width`),
+        en parts de sa largeur et de sa hauteur : ``(gauche, haut, droite,
+        bas)``, de 0 à 1, y depuis le haut. ``None`` si l'image est illisible.
+        Gardé en cache."""
         key = (str(path), tuple(region) if region else None)
         if key not in self._opaque:
-            self._opaque[key] = _opaque_width(self.image(path), region)
+            self._opaque[key] = _opaque_box(self.image(path), region)
         return self._opaque[key]
 
     def shutdown(self) -> None:
@@ -81,8 +90,8 @@ BLEED_PASSES = 2
 OPAQUE_ALPHA = 64
 
 
-def _opaque_width(data: ImageData | None, region) -> float | None:
-    """Voir :meth:`ResourceManager.opaque_width`."""
+def _opaque_box(data: ImageData | None, region) -> tuple[float, float, float, float] | None:
+    """Voir :meth:`ResourceManager.opaque_box`."""
     if data is None:
         return None
     from PIL import Image
@@ -95,7 +104,15 @@ def _opaque_width(data: ImageData | None, region) -> float | None:
     if img.width <= 0 or img.height <= 0:
         return None
     box = img.getchannel("A").point(lambda a: 255 if a > OPAQUE_ALPHA else 0).getbbox()
-    return 0.0 if box is None else (box[2] - box[0]) / img.width
+    if box is None:
+        return (0.5, 0.5, 0.5, 0.5)
+    return box[0] / img.width, box[1] / img.height, box[2] / img.width, box[3] / img.height
+
+
+def _opaque_width(data: ImageData | None, region) -> float | None:
+    """Voir :meth:`ResourceManager.opaque_width`."""
+    box = _opaque_box(data, region)
+    return None if box is None else box[2] - box[0]
 
 
 def bleed_edges(data: ImageData) -> ImageData:

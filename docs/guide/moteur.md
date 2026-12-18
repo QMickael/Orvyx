@@ -813,7 +813,11 @@ Les briques d'un jeu de stratégie à la Age of Empires, sans script :
   rectangle tiré à la souris choisit toutes celles qu'il couvre, Maj ajoute
   à la sélection (ou retire l'unité cliquée), un clic sur le sol vide la
   sélection. Une ellipse de la couleur du camp marque les unités choisies ;
-  une barre de vie apparaît au-dessus des unités choisies ou blessées ;
+  une barre de vie apparaît au-dessus des unités choisies ou blessées. Sur
+  une carte isométrique, on clique sur l'**image** d'une unité, d'un
+  bâtiment ou d'une ressource (sa partie visible ; celle de devant si deux
+  se recouvrent), l'ellipse est sous ses pieds, et le rectangle choisit les
+  unités dont le milieu du corps est dedans ;
 - **les ordres** : un clic droit sur le sol y envoie les unités choisies,
   rangées en carré autour du point, en contournant les murs ; un clic droit
   sur un adversaire le fait attaquer. Une unité au corps à corps va au

@@ -147,6 +147,10 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- Stratégie isométrique : une unité, un bâtiment ou une ressource se
+  choisissent en cliquant sur leur image (la plus en avant si plusieurs se
+  recouvrent), et non plus sur leur petite emprise au sol ; l'ellipse de
+  sélection est sous les pieds, comme l'ombre.
 - Au lancement, le jeu écrit le nombre d'entités de la scène, et non plus
   leur liste (plus de 500 noms sur une grande carte).
 - Ombre des personnages à la largeur de leur silhouette, et non de la case

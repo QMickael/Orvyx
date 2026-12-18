@@ -205,6 +205,9 @@ class UnitManager(Manager):
         super().__init__(engine)
         self.units: dict[str, Unit] = {}
         self.selection: list[EntityData] = []
+        #: Souris du clic droit en cours de traitement (``units.right_click`` : la
+        #: silhouette cliquée), ``None`` hors de ce moment.
+        self.click_mouse: Point | None = None
         self.groups: dict[int, list[str]] = {}
         self._queue: deque[str] = deque()
         self._press: Point | None = None
@@ -325,6 +328,76 @@ class UnitManager(Manager):
                     best, best_d = entity, d
         return best
 
+    def drawn_box(self, entity: EntityData) -> tuple[float, float, float, float] | None:
+        """Rectangle à l'écran (pixels de l'interface, y vers le bas) de la
+        partie visible de l'image de ``entity`` : ``(x0, y0, x1, y1)``. En
+        isométrique seulement (une unité y est dessinée debout au-dessus de
+        son emprise au sol) ; ``None`` sinon, ou sans image affichée."""
+        camera = getattr(self.engine, "camera", None)
+        if camera is None or camera.projection is None:
+            return None
+        drawable = None
+        for name in ("entities", "objects"):
+            manager = getattr(self.engine, name, None)
+            found = manager.find(entity.uid) if manager is not None else None
+            drawable = getattr(found, "drawable", None)
+            if drawable is not None:
+                break
+        if drawable is None or not drawable.visible:
+            return None
+        resources = getattr(self.engine, "resources", None)
+        part = resources.opaque_box(drawable.image, drawable.region) \
+            if resources is not None and drawable.image else None
+        u0, v0, u1, v1 = part or (0.0, 0.0, 1.0, 1.0)
+        if drawable.flip_x:
+            u0, u1 = 1.0 - u1, 1.0 - u0
+        zoom = camera.zoom
+        w, h = abs(drawable.width) * zoom, abs(drawable.height) * zoom
+        fx, fy = camera.world_to_screen(entity.x, entity.y, lift=drawable.lift)
+        left, bottom = fx - w / 2, fy + drawable.foot * zoom      # les pieds : au-dessus du bas
+        top = bottom - h
+        return left + u0 * w, top + v0 * h, left + u1 * w, top + v1 * h
+
+    def pick(self, mouse: Point, accept) -> EntityData | None:
+        """Entité acceptée par ``accept`` sous la souris ``mouse`` (pixels de
+        l'interface). En isométrique : celle dont la silhouette dessinée est
+        sous la souris (la plus en avant si plusieurs se recouvrent), sinon
+        celle dont l'emprise au sol l'est (le plus proche de son centre)."""
+        scene = self.engine.scene
+        if scene is None:
+            return None
+        best, best_depth = None, -math.inf
+        candidates = [e for e in scene.all_entities() if accept(e)]
+        for entity in candidates:
+            box = self.drawn_box(entity)
+            if box is not None and box[0] <= mouse[0] <= box[2] and box[1] <= mouse[1] <= box[3]:
+                camera = self.engine.camera
+                depth = camera.world_to_screen(entity.x, entity.y)[1]      # plus bas : devant
+                if depth > best_depth:
+                    best, best_depth = entity, depth
+        if best is not None:
+            return best
+        point = self._world_point(mouse)
+        if point is None:
+            return None
+        best_d = math.inf
+        for entity in candidates:
+            box = body_box(entity)
+            if box.x0 <= point[0] <= box.x1 and box.y0 <= point[1] <= box.y1:
+                d = math.hypot(box.center[0] - point[0], box.center[1] - point[1])
+                if d < best_d:
+                    best, best_d = entity, d
+        return best
+
+    def entity_under_mouse(self, mouse: Point, *, camp: int | None = None,
+                           foe_of: int | None = None) -> EntityData | None:
+        """Comme :meth:`entity_at`, mais sous la souris : voir :meth:`pick`."""
+        def accept(entity: EntityData) -> bool:
+            other = camps.camp_of(entity)
+            return bool(other) and (camp is None or other == camp) \
+                and (foe_of is None or other != foe_of) and self._alive(entity)
+        return self.pick(mouse, accept)
+
     # --- ordres -----------------------------------------------------------
 
     def order_move(self, entities: list[EntityData], point: Point, *,
@@ -423,7 +496,7 @@ class UnitManager(Manager):
         if inp.right_clicked and inp.mouse is not None and self.selection:
             point = self._world_point(inp.mouse)
             if point is not None:
-                self._right_click(point)
+                self._right_click(point, inp.mouse)
 
     def _ui_captures(self, mouse: Point | None) -> bool:
         """La souris sert-elle à l'interface (panneau de commandes, bâtiment à
@@ -440,7 +513,7 @@ class UnitManager(Manager):
         point = self._world_point(mouse)
         if point is None:
             return
-        entity = self.entity_at(*point, camp=camps.PLAYER_CAMP)
+        entity = self.entity_under_mouse(mouse, camp=camps.PLAYER_CAMP)
         if entity is not None:
             if add and any(e is entity for e in self.selection):
                 self.deselect(entity)
@@ -465,22 +538,29 @@ class UnitManager(Manager):
             entity = unit.entity
             if camps.camp_of(entity) != camps.PLAYER_CAMP:
                 continue
-            sx, sy = camera.world_to_screen(*body_box(entity).center)
+            drawn = self.drawn_box(entity)              # isométrique : le milieu du corps
+            sx, sy = ((drawn[0] + drawn[2]) / 2, (drawn[1] + drawn[3]) / 2) if drawn is not None \
+                else camera.world_to_screen(*body_box(entity).center)
             if x0 <= sx <= x1 and y0 <= sy <= y1:
                 inside.append(entity)
         if inside or not add:
             self.select(inside, add=add)
 
-    def _right_click(self, point: Point) -> None:
+    def _right_click(self, point: Point, mouse: Point | None = None) -> None:
         """Ordre du clic droit : attaquer l'adversaire cliqué, sinon aller là
         (l'économie peut s'en charger avant : récolter, construire, rallier)."""
         units = self.selected_units
-        target = self.entity_at(*point, foe_of=camps.PLAYER_CAMP)
+        target = self.entity_under_mouse(mouse, foe_of=camps.PLAYER_CAMP) if mouse is not None \
+            else self.entity_at(*point, foe_of=camps.PLAYER_CAMP)
         if units and target is not None and target.has_component("Health"):
             self.order_attack(units, target)
             return
         handled: list = []
-        self.engine.events.emit("units.right_click", units, point, handled)
+        self.click_mouse = mouse
+        try:
+            self.engine.events.emit("units.right_click", units, point, handled)
+        finally:
+            self.click_mouse = None
         if handled or not units:                 # récolte, chantier, ralliement…
             return
         self.order_move(units, point)
@@ -829,9 +909,18 @@ class UnitManager(Manager):
                 if entity.uid not in self._rings:
                     r, g, b = camps.color(camps.camp_of(entity))
                     self._rings[entity.uid] = render.add_shadow(
-                        self, entity.x, entity.y, size_of(entity) * 1.3, (r, g, b, 150),
+                        self, *self._ring_point(entity), size_of(entity) * 1.3, (r, g, b, 150),
                         layer=SPRITE_LAYER_BASE - 2)
         self.engine.events.emit("units.selected", list(entities))
+
+    def _ring_point(self, entity: EntityData) -> Point:
+        """Centre de l'anneau de sélection : les pieds en isométrique (comme
+        l'ombre), le bas du corps vu de dessus."""
+        camera = getattr(self.engine, "camera", None)
+        if camera is not None and camera.projection is not None:
+            return entity.x, entity.y
+        box = body_box(entity)
+        return (box.x0 + box.x1) / 2, box.y1
 
     def _mark(self, point: Point) -> None:
         render = getattr(self.engine, "render", None)
@@ -848,8 +937,7 @@ class UnitManager(Manager):
         for entity in self.selection:
             ring = self._rings.get(entity.uid)
             if ring is not None:
-                box = body_box(entity)
-                ring.place((box.x0 + box.x1) / 2, box.y1)
+                ring.place(*self._ring_point(entity))
         for mark in list(self._marks):
             mark[1] -= dt
             if mark[1] <= 0.0:

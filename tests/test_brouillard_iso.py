@@ -135,3 +135,75 @@ def test_la_barre_de_vie_au_dessus_de_l_image(tmp_path):
     hauteur = 12 * engine.camera.zoom                       # l'image fait 8 × 12
     assert fond.x + fond.width / 2 == pytest.approx(x)
     assert fond.y < pieds - hauteur + 1
+
+
+def _clic_ecran(engine, sx, sy, bouton=1):
+    """Clic au point (sx, sy) de l'écran (pixels de l'interface, y vers le bas)."""
+    px, py = sx, engine.view_size[1] - sy
+    engine.input.on_mouse_motion(px, py, 0, 0)
+    engine.input.on_mouse_press(px, py, bouton, 0)
+    engine.update(1 / 60)
+    engine.input.on_mouse_release(px, py, bouton, 0)
+    engine.update(1 / 60)
+
+
+def _grand(root):
+    """Une unité haute de 40 px, plus étroite que son image (marges
+    transparentes) ; sans minicarte (dans la petite vue des tests, elle
+    couvrirait les clics)."""
+    from PIL import Image
+
+    from orvyx.core.scene import SceneDocument
+    img = Image.new("RGBA", (20, 40), (0, 0, 0, 0))
+    img.paste((40, 60, 200, 255), (6, 0, 14, 40))
+    img.save(root / "assets" / "u.png")
+    chemin = root / "scenes" / "plaine.scene"
+    scene = SceneDocument.load(chemin)
+    for e in scene.all_entities():
+        if e.has_component("Camera"):
+            e.get_component("Camera").props["minimap"] = False
+    scene.save(chemin)
+
+
+def test_on_choisit_une_unite_en_cliquant_sur_son_corps(tmp_path):
+    from aide_iso_strategie import ecrire
+
+    from orvyx.runtime.engine import Engine
+    from orvyx.runtime.project import Project
+    root = ecrire(tmp_path, [unite("Moi", 200, 200, attaque=False),
+                             unite("Voisin", 240, 200, attaque=False)])
+    _grand(root)
+    engine = Engine(Project.load(str(root)))
+    engine.start()
+    engine.update(1 / 60)
+    moi, voisin = _e(engine, "Moi", "Voisin")
+    x0, y0, x1, y1 = engine.units.drawn_box(moi)
+    fx, fy = engine.camera.world_to_screen(moi.x, moi.y)
+    assert (x1 - x0) == pytest.approx(8, abs=0.6) and y1 == pytest.approx(fy, abs=0.6)
+    _clic_ecran(engine, fx, fy - 32)                               # la tête, loin de l'emprise
+    assert engine.units.selection == [moi]
+    ring = engine.units._rings[moi.uid]
+    assert (ring.x, ring.y) == (moi.x, moi.y)                       # l'anneau sous les pieds
+    _clic_ecran(engine, fx + 7, fy - 20)                           # à côté du corps : rien
+    assert engine.units.selection == []
+
+
+def test_la_silhouette_devant_l_emporte(tmp_path):
+    from aide_iso_strategie import ecrire
+
+    from orvyx.runtime.engine import Engine
+    from orvyx.runtime.project import Project
+    # Même colonne à l'écran : « Devant » est plus bas, donc devant « Derriere ».
+    root = ecrire(tmp_path, [unite("Derriere", 200, 200, attaque=False),
+                             unite("Devant", 212, 212, attaque=False)])
+    _grand(root)
+    engine = Engine(Project.load(str(root)))
+    engine.start()
+    engine.update(1 / 60)
+    derriere, devant = _e(engine, "Derriere", "Devant")
+    a, b = engine.units.drawn_box(derriere), engine.units.drawn_box(devant)
+    assert a[0] == pytest.approx(b[0]) and b[1] > a[1]
+    _clic_ecran(engine, (b[0] + b[2]) / 2, b[1] + 2)                # là où les deux se recouvrent
+    assert engine.units.selection == [devant]
+    _clic_ecran(engine, (a[0] + a[2]) / 2, a[1] + 2)                # au-dessus : seul celui de derrière
+    assert engine.units.selection == [derriere]
