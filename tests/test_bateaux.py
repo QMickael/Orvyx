@@ -13,7 +13,11 @@ from orvyx.core.tilemap import TilemapDocument, TilemapObject, TilesetRef
 RIVE = 384
 
 
-def _carte(root):
+#: Avec ``nord`` : de l'eau au-dessus de y = 160 (lignes 0 à 9), la terre dessous.
+NORD = 160
+
+
+def _carte(root, nord=False):
     Image.new("RGBA", (32, 16), (60, 160, 60, 255)).save(root / "assets" / "sol.png")
     carte = TilemapDocument(40, 30, 16, 16)
     jeu = TilesetRef(first_gid=1, name="sol", image="../assets/sol.png", tile_width=16,
@@ -23,7 +27,8 @@ def _carte(root):
     solid_tiles.set_water(jeu, 1, True)
     for j in range(30):
         for i in range(40):
-            carte.layers[0].set(i, j, 2 if i * 16 >= RIVE else 1)
+            eau = j * 16 < NORD if nord else i * 16 >= RIVE
+            carte.layers[0].set(i, j, 2 if eau else 1)
     carte.add_object_layer("Points").add_object(
         TilemapObject(1, "Ralliement", "point", 500, 300, 0, 0))
     carte.save(root / "maps" / "carte.tmj")
@@ -51,9 +56,9 @@ def _port(x=RIVE, y=240, camp=1):
                      unit_1="prefabs/bateau.entity", cost_wood=100, time=2.0)
 
 
-def _partie(tmp_path, entites):
+def _partie(tmp_path, entites, nord=False):
     root = _projet(tmp_path, entites)
-    _carte(root)
+    _carte(root, nord)
     (root / "prefabs").mkdir(exist_ok=True)
     prefab.save(_bateau("Bateau", 0, 0, pecheur=True), root / "prefabs" / "bateau.entity")
     prefab.save(_port(0, 0), root / "prefabs" / "port.entity")
@@ -111,3 +116,14 @@ def test_un_bateau_forme_au_port_sort_sur_l_eau(tmp_path):
     _tick(engine, 1.5)
     bateau = next(e for e in engine.scene.all_entities() if e.name == "Bateau")
     assert engine.physics.in_water(bateau.x, bateau.y)
+
+
+def test_un_bateau_sort_du_cote_de_l_eau(tmp_path):
+    port = _port(300, NORD)                                    # l'eau au nord du port
+    port.get_component("Building").props["population"] = 5
+    port.get_component("BoxCollider").props.update(width=96, height=96)   # loin du sud
+    engine = _partie(tmp_path, [_camp(bois=200), port], nord=True)
+    assert engine.economy.train(_e(engine, "Port"), "prefabs/bateau.entity")
+    _tick(engine, 1.5)
+    bateau = next(e for e in engine.scene.all_entities() if e.name == "Bateau")
+    assert engine.physics.in_water(bateau.x, bateau.y) and bateau.y < NORD

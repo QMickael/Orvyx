@@ -1156,6 +1156,12 @@ class EconomyManager(Manager):
         template = self._template(prefab)
         half = size_of(template) / 2 if template is not None else 8.0
         x, y = (box.x0 + box.x1) / 2, box.y1 + half + 2.0
+        physics = getattr(self.engine, "physics", None)
+        if template is not None and _props(template, "Unit").get("naval") and physics is not None:
+            cx, cy = box.center                            # un bateau : du côté de l'eau
+            sides = ((cx, box.y1 + half + 2.0), (box.x1 + half + 2.0, cy),
+                     (cx, box.y0 - half - 2.0), (box.x0 - half - 2.0, cy))
+            x, y = next((p for p in sides if physics.in_water(*p)), (x, y))
         units = self.engine.units
         grid = units._grid(template) if template is not None else None
         if grid is not None:
