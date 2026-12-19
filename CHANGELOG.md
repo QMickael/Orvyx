@@ -154,6 +154,12 @@ sur TestPyPI.
 - Barre de gauche : bouton **Compiler le jeu** sous **Lancer le jeu**.
 - Action `difficulty` : le niveau de l'ordinateur choisi dans un menu
   (avant `new_game`), pour la partie et les suivantes.
+- IA de stratégie : son port reste de son côté de l'eau même quand les
+  poissons touchent l'autre rive (le chemin droit de sa base au port ne
+  passe pas l'eau ; sinon, les bancs suivants) : sur la démo, il était chez
+  le joueur, et ses ouvriers s'y faisaient tuer.
+- Économie : `deposits_around`, les gisements autour d'un point, du plus
+  proche au plus loin.
 - IA de stratégie : elle pose un port de son côté de l'eau face aux
   poissons et forme deux bateaux de pêche ; ses récolteurs suivent ce
   qu'elle veut acheter (l'or d'une technologie) et se rééquilibrent ; son

@@ -421,6 +421,22 @@ class EconomyManager(Manager):
                 best, best_d = entity, d
         return best
 
+    def deposits_around(self, x: float, y: float, resource: str, reach: float,
+                        camp: int | None = None, water: bool = False) -> list[EntityData]:
+        """Les gisements de ``resource`` à ``reach`` au plus de ``(x, y)``, du plus
+        proche au plus loin (mêmes règles que :meth:`nearest_deposit`)."""
+        scene = self.engine.scene
+        found = []
+        for entity in scene.all_entities() if scene is not None else ():
+            if not self.usable(entity, camp) or in_water(entity) != water \
+                    or str(_props(entity, "Deposit").get("resource")) != resource:
+                continue
+            nx, ny = nearest_point(body_box(entity), x, y)
+            d = math.hypot(nx - x, ny - y)
+            if d <= reach:
+                found.append((d, entity))
+        return [entity for _, entity in sorted(found, key=lambda f: f[0])]
+
     def nearest_dropoff(self, camp: int, x: float, y: float,
                         resource: str, shore: bool = False) -> EntityData | None:
         """Le bâtiment fini du camp qui reçoit ``resource`` le plus proche (sur

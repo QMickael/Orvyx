@@ -81,6 +81,13 @@ GOAL_PULL = 0.35
 #: moins de PORT_DISTANCE (pixels, ×échelle) de sa base.
 PORT_WORKERS = 8
 PORT_DISTANCE = 400.0
+#: Le port reste de son côté de l'eau : le chemin droit de sa base au port est
+#: essayé tous les DRY_STEP pixels (sauf sous le port, qui mord sur l'eau). Les
+#: DOCK_BANKS bancs de poissons les plus proches sont essayés ; sans place,
+#: nouvel essai DOCK_RETRY secondes plus tard.
+DRY_STEP = 12.0
+DOCK_BANKS = 4
+DOCK_RETRY = 20.0
 #: Rééquilibrage des récolteurs : au plus un ouvrier déplacé toutes les…
 #: (secondes), quand la ressource la plus voulue a moins que sa part (voir
 #: :meth:`StrategyManager.shares`).
@@ -112,6 +119,7 @@ class Mind:
     alarm: EntityData | None = None
     last_attack: float = 0.0
     last_rebalance: float = 0.0
+    dock_retry: float = 0.0
 
 
 def _int(props: dict, key: str, default: int) -> int:
@@ -425,30 +433,52 @@ class StrategyManager(Manager):
                 return
 
     def _build_dock(self, mind: Mind, docks: list[str], workers: list[EntityData]) -> bool:
-        """Un port face aux poissons proches de sa base, s'il n'en a pas et
-        qu'elle a assez d'ouvriers."""
+        """Un port face aux poissons proches de sa base, de son côté de l'eau
+        (voir :meth:`_dry_way`), s'il n'en a pas et qu'elle a assez d'ouvriers.
+        Les DOCK_BANKS bancs les plus proches sont essayés ; sans place, elle
+        réessaie DOCK_RETRY secondes plus tard."""
         economy = self.engine.economy
-        if len(workers) < PORT_WORKERS or any(
+        if len(workers) < PORT_WORKERS or mind.clock < mind.dock_retry or any(
                 _int(b.get_component("Building").props, "shore", 0)
                 for b in self._buildings(mind.camp)):
             return False
         home = self._home(mind)
-        fish = economy.nearest_deposit(*home, "food", PORT_DISTANCE * self._scale(), mind.camp,
-                                       water=True)
-        if fish is None:
-            return False
+        banks = economy.deposits_around(*home, "food", PORT_DISTANCE * self._scale(), mind.camp,
+                                        water=True)
         affordable = [p for p in docks if economy.can_afford(mind.camp,
                                                              costs_of(economy._template(p)))]
-        if not affordable:
+        if not banks or not affordable:
             return False
         prefab = affordable[0]
-        spots = self.places(prefab, (fish.x, fish.y))   # de son côté de l'eau, près des poissons
-        if not spots:
-            return False
-        place = min(spots, key=lambda p: math.hypot(p[0] - home[0], p[1] - home[1])
-                    + 2.0 * math.hypot(p[0] - fish.x, p[1] - fish.y))
-        builder = min(workers, key=lambda w: math.hypot(w.x - place[0], w.y - place[1]))
-        return economy.place(mind.camp, prefab, *place, [builder]) is not None
+        box = body_box(economy._template(prefab))
+        reach = max(box.x1 - box.x0, box.y1 - box.y0) / 2 + DRY_STEP * self._scale()
+        for fish in banks[:DOCK_BANKS]:
+            spots = [p for p in self.places(prefab, (fish.x, fish.y))
+                     if self._dry_way(home, p, reach)]
+            if spots:
+                place = min(spots, key=lambda p, f=fish: math.hypot(p[0] - home[0], p[1] - home[1])
+                            + 2.0 * math.hypot(p[0] - f.x, p[1] - f.y))
+                builder = min(workers, key=lambda w: math.hypot(w.x - place[0], w.y - place[1]))
+                return economy.place(mind.camp, prefab, *place, [builder]) is not None
+        mind.dock_retry = mind.clock + DOCK_RETRY
+        return False
+
+    def _dry_way(self, home: tuple[float, float], spot: tuple[float, float],
+                 reach: float) -> bool:
+        """Le chemin droit de ``home`` à un port posé en ``spot`` reste-t-il sur
+        la terre ? Ses ``reach`` derniers pixels ne comptent pas : le port est à
+        cheval sur la rive. Sinon il serait sur l'autre rive, loin de ses ouvriers."""
+        physics = self.engine.physics
+        dx, dy = spot[0] - home[0], spot[1] - home[1]
+        length = math.hypot(dx, dy)
+        step = DRY_STEP * self._scale()
+        k = 1
+        while k * step < length - reach:
+            t = k * step / length
+            if physics.in_water(home[0] + dx * t, home[1] + dy * t):
+                return False
+            k += 1
+        return True
 
     def _trains(self, building: EntityData) -> tuple[str, ...]:
         """Les unités que forme un bâtiment (ou son modèle) : sa sorte."""

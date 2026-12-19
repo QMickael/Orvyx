@@ -954,8 +954,10 @@ camp. À intervalle régulier (plus souvent en difficile), elle :
   bâtiments qui forment des combattants (de sortes différentes : un en
   facile, deux en normal, trois en difficile), un dépôt près des gisements
   trop loin des siens ; elle laisse un passage autour ; un **port** de son
-  côté de l'eau, face aux poissons proches de sa base, une fois 8 ouvriers
-  formés (puis deux bateaux de pêche) ; jamais de bateau de guerre ;
+  côté de l'eau (le chemin droit de sa base au port ne passe pas l'eau ;
+  sans place, elle essaie les bancs suivants, puis réessaie 20 s plus tard),
+  face aux poissons proches de sa base, une fois 8 ouvriers formés (puis deux
+  bateaux de pêche) ; jamais de bateau de guerre ;
 - forme des combattants jusqu'à la taille de sa prochaine attaque (et deux
   de plus) ; passé la moitié, elle ne touche plus à ce qu'elle épargne pour
   sa prochaine technologie ;

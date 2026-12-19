@@ -15,9 +15,11 @@ RIVE = 384
 
 #: Avec ``nord`` : de l'eau au-dessus de y = 160 (lignes 0 à 9), la terre dessous.
 NORD = 160
+#: Avec ``riviere`` : l'eau s'arrête à x = 576 (colonne 36) ; l'autre rive au-delà.
+AUTRE_RIVE = 576
 
 
-def _carte(root, nord=False):
+def _carte(root, nord=False, riviere=False):
     Image.new("RGBA", (32, 16), (60, 160, 60, 255)).save(root / "assets" / "sol.png")
     carte = TilemapDocument(40, 30, 16, 16)
     jeu = TilesetRef(first_gid=1, name="sol", image="../assets/sol.png", tile_width=16,
@@ -27,7 +29,7 @@ def _carte(root, nord=False):
     solid_tiles.set_water(jeu, 1, True)
     for j in range(30):
         for i in range(40):
-            eau = j * 16 < NORD if nord else i * 16 >= RIVE
+            eau = j * 16 < NORD if nord else RIVE <= i * 16 < (AUTRE_RIVE if riviere else 1e9)
             carte.layers[0].set(i, j, 2 if eau else 1)
     carte.add_object_layer("Points").add_object(
         TilemapObject(1, "Ralliement", "point", 500, 300, 0, 0))
@@ -56,9 +58,9 @@ def _port(x=RIVE, y=240, camp=1):
                      unit_1="prefabs/bateau.entity", cost_wood=100, time=2.0)
 
 
-def _partie(tmp_path, entites, nord=False):
+def _partie(tmp_path, entites, nord=False, riviere=False):
     root = _projet(tmp_path, entites)
-    _carte(root, nord)
+    _carte(root, nord, riviere)
     (root / "prefabs").mkdir(exist_ok=True)
     prefab.save(_bateau("Bateau", 0, 0, pecheur=True), root / "prefabs" / "bateau.entity")
     prefab.save(_port(0, 0), root / "prefabs" / "port.entity")
@@ -149,6 +151,27 @@ def test_l_ia_pose_un_port_face_aux_poissons(tmp_path, monkeypatch):
     centre = _batiment("Centre IA", 250, 240, 2, drop_food=True, population=10)
     engine = _partie(tmp_path, [_joueur(), _camp_ia(ouvriers=1, bois=500), centre, ouvrier,
                                 _poissons("Banc", 460, 240), _unite("Moi", 60, 60)])
+    root = next(tmp_path.glob("*/prefabs")).parent
+    prefab.save(_port(0, 0, camp=2), root / "prefabs" / "port2.entity")
+    _tick(engine, 3.0)
+    ports = [e for e in engine.scene.all_entities() if e.name == "Port"]
+    assert ports and abs(ports[0].x - RIVE) < 48
+
+
+def test_le_port_de_l_ia_reste_de_son_cote_de_l_eau(tmp_path, monkeypatch):
+    """Les poissons touchent l'autre rive : le port reste sur la sienne (ses
+    ouvriers n'ont pas à passer l'eau)."""
+    from test_ia_strategie import _camp_ia, _joueur
+
+    from orvyx.runtime.managers import strategy
+
+    monkeypatch.setattr(strategy, "PORT_WORKERS", 1)
+    ouvrier = _ouvrier("Ouvrier IA", 300, 200, camp=2)
+    ouvrier.get_component("Worker").props["build_1"] = "prefabs/port2.entity"
+    centre = _batiment("Centre IA", 250, 240, 2, drop_food=True, population=10)
+    engine = _partie(tmp_path, [_joueur(), _camp_ia(ouvriers=1, bois=500), centre, ouvrier,
+                                _poissons("Banc", AUTRE_RIVE - 14, 240), _unite("Moi", 60, 60)],
+                     riviere=True)
     root = next(tmp_path.glob("*/prefabs")).parent
     prefab.save(_port(0, 0, camp=2), root / "prefabs" / "port2.entity")
     _tick(engine, 3.0)
