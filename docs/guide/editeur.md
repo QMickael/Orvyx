@@ -289,6 +289,15 @@ dans le jeu de tuiles ; sur la carte, leurs murs sont tracés en pointillés
 (des losanges en isométrique). Annulable ; c'est la propriété de tuile
 `solide` de Tiled, qui se règle aussi dans Tiled.
 
+**Dessus** règle les **falaises et murs hauts** : de combien de pixels le
+dessus de la tuile est dessiné au-dessus de sa case (un bloc de falaise de
+44 px : 44). À l'écran, ce dessus cache le sol de derrière ; le moteur y
+prolonge le mur, pour qu'aucune unité ne s'y tienne en ayant l'air de marcher
+sur le plateau. Le prolongement va vers le haut de l'écran (le nord et l'ouest
+en isométrique) et s'arrête contre une case voisine aussi haute : un plateau
+fait de ces tuiles n'est prolongé que sur ses bords de derrière. La tuile
+devient aussi solide. C'est la propriété de tuile `falaise` de Tiled.
+
 ### Surfaces
 
 À côté, la liste **Surface** dit ce que la tuile choisie fait aux

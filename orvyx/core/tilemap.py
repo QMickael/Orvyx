@@ -1054,6 +1054,23 @@ class TilemapDocument:
         put(new)
         self._undo.push(UndoCommand(f"Stairs tile {local}", lambda: put(old), lambda: put(new)))
 
+    def set_tile_cliff(self, tileset: TilesetRef, local: int, height: int) -> None:
+        """Règle la hauteur (pixels) du dessus de la tuile ``local`` de
+        ``tileset`` : le mur se prolonge dessous (voir :mod:`orvyx.core.solid_tiles`) ;
+        annulable."""
+        from orvyx.core import solid_tiles
+        old = solid_tiles.cliff_height(tileset, local)
+        new = max(0, min(solid_tiles.MAX_CLIFF, int(height)))
+        if old == new:
+            return
+
+        def put(v):
+            solid_tiles.set_cliff_height(tileset, local, v)
+            self._mark_modified()
+
+        put(new)
+        self._undo.push(UndoCommand(f"Cliff tile {local}", lambda: put(old), lambda: put(new)))
+
     def set_tile_water(self, tileset: TilesetRef, local: int, water: bool) -> None:
         """Fait de la tuile ``local`` de ``tileset`` de l'eau ou non : les
         bateaux y naviguent (voir :mod:`orvyx.core.solid_tiles`) ; annulable."""

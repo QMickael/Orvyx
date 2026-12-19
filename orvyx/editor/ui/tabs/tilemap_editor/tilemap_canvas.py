@@ -701,7 +701,10 @@ class TilemapCanvas(QWidget):
         if not self._doc:
             return
         relief = self.relief()
-        view = QRectF(self.rect())
+        # Ce qui est hors de la vue n'est pas dessiné ; dans une autre image
+        # (export PNG), la zone découpée par le peintre.
+        view = (QRectF(self.rect()) if painter.device() is self or not painter.hasClipping()
+                else painter.clipBoundingRect())
         for tx, ty in self.geometry_of_map.draw_order():
             if tx < layer.width and ty < layer.height:
                 gid = layer.get(tx, ty)

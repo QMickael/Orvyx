@@ -159,6 +159,11 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- Falaises et murs hauts gérés par le moteur : la propriété de tuile `falaise`
+  (réglage **Dessus** de TileMapEd, en pixels) prolonge le mur d'une tuile
+  solide sous son dessus dessiné plus haut (vers le nord et l'ouest en
+  isométrique, le nord en orthogonal), jusqu'à une case voisine aussi haute.
+  Plus besoin de murs dessinés à la main derrière les plateaux.
 - TileMapEd : affichage d'une grande carte isométrique environ 5 fois plus
   rapide (géométrie, chemins d'images et relief gardés d'une image à l'autre).
 - Unités : un ordre donné sur un mur plus large que la recherche de base (le

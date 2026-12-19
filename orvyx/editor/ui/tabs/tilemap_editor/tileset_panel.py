@@ -354,6 +354,14 @@ class TilesetPanel(OrvyxDockWidget):
         self.solid_size.valueChanged.connect(self._on_solid_edited)
         solid_row.addWidget(self.solid_check)
         solid_row.addWidget(self.solid_size)
+        self.cliff_label = QLabel()
+        self.cliff_size = QSpinBox()
+        self.cliff_size.setRange(0, solid_tiles.MAX_CLIFF)
+        self.cliff_size.setSingleStep(4)
+        self.cliff_size.setSuffix(" px")
+        self.cliff_size.valueChanged.connect(self._on_cliff_edited)
+        solid_row.addWidget(self.cliff_label)
+        solid_row.addWidget(self.cliff_size)
         self.stairs_check = QCheckBox()
         self.stairs_check.toggled.connect(self._on_stairs_edited)
         solid_row.addWidget(self.stairs_check)
@@ -411,6 +419,13 @@ class TilesetPanel(OrvyxDockWidget):
             self.solid_size.setToolTip(translate(
                 "TileMapEd", "Footprint: the side of the wall, centred in the cell "
                 "(100 %: the whole cell; less: a tree trunk)."))
+            self.cliff_label.setText(translate("TileMapEd", "Top"))
+            tip = translate(
+                "TileMapEd", "Cliff or tall wall: how many pixels above its cell the top "
+                "of the chosen tile is drawn. The wall goes on under that top, so nobody "
+                "stands behind it looking as if walking on it (0: a flat tile).")
+            self.cliff_label.setToolTip(tip)
+            self.cliff_size.setToolTip(tip)
             self.surface_label.setText(translate("TileMapEd", "Surface"))
             self.surface_combo.setToolTip(translate(
                 "TileMapEd", "What the chosen tile does to vehicles: grass and mud slow "
@@ -451,6 +466,9 @@ class TilesetPanel(OrvyxDockWidget):
         self.solid_check.setChecked(value > 0.0)
         self.solid_size.setValue(round(value * 100) if value > 0.0 else 100)
         self.solid_size.setEnabled(value > 0.0)
+        self.cliff_size.setEnabled(local is not None)
+        self.cliff_size.setValue(solid_tiles.cliff_height(ts, local)
+                                 if ts is not None and local is not None else 0)
         found = surfaces.surface(ts, local) if ts is not None and local is not None else None
         self.surface_combo.setEnabled(local is not None)
         self.surface_combo.setCurrentIndex(surface_index(found))
@@ -479,6 +497,23 @@ class TilesetPanel(OrvyxDockWidget):
         if self._solid_busy:
             return
         self.set_solid(self.solid_size.value() / 100 if self.solid_check.isChecked() else 0.0)
+
+    def set_cliff(self, height: int) -> bool:
+        """Règle la hauteur du dessus de la tuile choisie (une falaise : elle
+        devient aussi solide) ; annulable. ``False`` sans tuile choisie."""
+        ts, local = self.current_tileset(), self.selected_local()
+        if ts is None or local is None:
+            return False
+        if height > 0 and solid_tiles.solidity(ts, local) < 1.0:
+            self._doc.set_tile_solidity(ts, local, 1.0)      # le prolongement suit un mur plein
+        self._doc.set_tile_cliff(ts, local, height)
+        self.refresh_solid()
+        self.edited.emit()
+        return True
+
+    def _on_cliff_edited(self, value: int) -> None:
+        if not self._solid_busy:
+            self.set_cliff(value)
 
     def set_surface(self, key: str) -> bool:
         """Donne à la tuile choisie la surface ``key`` de :data:`SURFACE_PRESETS`

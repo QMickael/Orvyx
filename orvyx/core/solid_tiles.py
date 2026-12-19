@@ -14,6 +14,20 @@ l'espace de la carte, celui de la physique : un rectangle de
 de côté en isométrique (un losange à l'écran). Les cases pleines voisines
 d'une même rangée font un seul mur.
 
+Falaises et murs hauts
+----------------------
+
+Une tuile solide qui a aussi la propriété ``falaise`` (ou ``cliff``) est
+dessinée plus haute que sa case : son dessus est ``falaise`` pixels au-dessus
+du sol (un bloc de falaise, le haut d'un mur vu de face). À l'écran, ce dessus
+couvre le sol de derrière ; le mur s'y prolonge, pour que personne ne se tienne
+dessous en ayant l'air de marcher dessus. Le prolongement va vers le haut de
+l'écran : vers le nord et l'ouest de la carte en isométrique (``falaise``
+pixels d'écran y font ``falaise`` pixels de la carte sur chaque axe), vers le
+nord en orthogonal. Il s'arrête contre une case voisine aussi haute (le dessus
+d'un plateau n'a besoin de prolongement que sur ses bords de derrière) ; il
+n'y en a pas sur les cartes décalées.
+
 La propriété est rangée dans la liste ``tiles`` du jeu de tuiles, comme Tiled
 le fait : la carte rouverte dans Tiled garde ses tuiles solides.
 """
@@ -27,6 +41,11 @@ SOLID_KEYS = ("solide", "solid")
 #: Propriété des tuiles d'**eau** : les unités qui naviguent (bateaux) n'y
 #: vont que là (voir :func:`water_rects`).
 WATER_KEYS = ("eau", "water")
+#: Propriété des tuiles hautes : de combien de pixels (à l'écran) leur dessus
+#: est dessiné au-dessus de leur case (voir « Falaises et murs hauts »).
+CLIFF_KEYS = ("falaise", "cliff")
+#: Plus haut dessus réglable (pixels).
+MAX_CLIFF = 1024
 
 Rect = tuple[float, float, float, float]
 
@@ -114,6 +133,90 @@ def set_tile_property(tileset, local: int, keys: tuple[str, ...], prop: dict | N
         tileset.extra.pop("tiles", None)
 
 
+def cliff_height(tileset, local: int) -> int:
+    """Hauteur (pixels d'écran) du dessus de la tuile ``local`` du jeu
+    ``tileset`` au-dessus de sa case (0 : une tuile à plat)."""
+    props = _properties(_tile_entry(tileset, local))
+    for name in CLIFF_KEYS:
+        if name in props:
+            value = props[name]
+            if isinstance(value, bool):
+                return 0
+            try:
+                return max(0, min(MAX_CLIFF, round(float(str(value).replace(",", ".")))))
+            except ValueError:
+                return 0
+    return 0
+
+
+def set_cliff_height(tileset, local: int, height: int) -> None:
+    """Règle la hauteur du dessus de la tuile ``local`` (0 : retirée)."""
+    height = max(0, min(MAX_CLIFF, int(height)))
+    set_tile_property(tileset, local, CLIFF_KEYS,
+                      {"name": CLIFF_KEYS[0], "type": "int", "value": height} if height else None)
+
+
+def cliff_cells(document) -> dict[tuple[int, int], int]:
+    """Cases de la carte couvertes par une tuile solide (toute la case) et
+    haute : ``{(i, j): hauteur}`` (la plus haute l'emporte)."""
+    from orvyx.core.tilemap import TileLayer
+    cache: dict[tuple[int, int], int] = {}
+    cells: dict[tuple[int, int], int] = {}
+    for layer in document.layers:
+        if not isinstance(layer, TileLayer) or not layer.visible:
+            continue
+        for j in range(layer.height):
+            for i in range(layer.width):
+                gid = layer.get(i, j)
+                tileset = document.tileset_for_gid(gid) if gid else None
+                if tileset is None:
+                    continue
+                local = tileset.gid_to_local(gid)
+                key = (id(tileset), local)
+                if key not in cache:
+                    cache[key] = (cliff_height(tileset, local)
+                                  if solidity(tileset, local) >= 1.0 else 0)
+                if cache[key] > cells.get((i, j), 0):
+                    cells[(i, j)] = cache[key]
+    return cells
+
+
+def cliff_rects(document) -> list[Rect]:
+    """Prolongements des murs des tuiles hautes sous leur dessus (voir
+    « Falaises et murs hauts »), dans l'espace de la carte, ceux d'une même
+    rangée réunis."""
+    geometry = MapGeometry.of(document)
+    if geometry.stagger is not None:
+        return []
+    cells = cliff_cells(document)
+    if not cells:
+        return []
+    cw, ch = geometry.cell_size
+    iso = geometry.isometric
+    strips: list[Rect] = []
+    for (i, j), top in sorted(cells.items(), key=lambda c: (c[0][1], c[0][0])):
+        back = cells.get((i, j - 1), 0) < top                 # rien d'aussi haut derrière
+        if back:
+            strips.append((i * cw, j * ch - top, cw, top))
+        if iso and cells.get((i - 1, j), 0) < top:
+            up = top if back else 0
+            strips.append((i * cw - top, j * ch - up, top, ch + up))
+    return _merge_rows(strips)
+
+
+def _merge_rows(rects: list[Rect]) -> list[Rect]:
+    """Réunit les rectangles bout à bout d'une même rangée (même haut, même hauteur)."""
+    merged: list[Rect] = []
+    for x, y, w, h in sorted(rects, key=lambda r: (r[1], r[3], r[0])):
+        if merged:
+            mx, my, mw, mh = merged[-1]
+            if my == y and mh == h and abs(mx + mw - x) < 1e-6:
+                merged[-1] = (mx, my, mw + w, mh)
+                continue
+        merged.append((x, y, w, h))
+    return merged
+
+
 def solid_cells(document) -> list[tuple[int, int, float]]:
     """Cases ``(i, j, côté)`` de la carte qui portent une tuile solide (calques
     de tuiles visibles ; la plus grande emprise l'emporte)."""
@@ -143,7 +246,8 @@ def solid_cells(document) -> list[tuple[int, int, float]]:
 def solid_rects(document) -> list[Rect]:
     """Murs des tuiles solides, dans l'espace de la carte : ``(x, y, largeur,
     hauteur)`` ; les cases pleines voisines d'une rangée sont réunies. Les
-    objets tuiles solides y sont aussi (voir :mod:`orvyx.core.tile_objects`)."""
+    prolongements des tuiles hautes (:func:`cliff_rects`) et les objets
+    tuiles solides (voir :mod:`orvyx.core.tile_objects`) y sont aussi."""
     geometry = MapGeometry.of(document)
     cw, ch = geometry.cell_size
     rects: list[Rect] = []
@@ -157,6 +261,7 @@ def solid_rects(document) -> list[Rect]:
         elif f > 0.0:
             w, h = cw * f, ch * f
             rects.append((i * cw + (cw - w) / 2, j * ch + (ch - h) / 2, w, h))
+    rects.extend(cliff_rects(document))
     from orvyx.core.tile_objects import solid_rect, tile_objects
     for _, obj in tile_objects(document):
         rect = solid_rect(document, obj)

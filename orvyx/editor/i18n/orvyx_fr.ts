@@ -91,14 +91,14 @@
         <translation>Fermer le dossier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="24"/>
         <location filename="../ui/tabs/code_editor/documents.py" line="200"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="24"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="39"/>
         <location filename="../ui/tabs/code_editor/widgets/terminal_panel.py" line="50"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="39"/>
         <source>Terminal</source>
         <extracomment>Programme lancé par un nouveau terminal (``None`` : le shell habituel). Taille du texte des terminaux (pt ; 0 : celle du code).</extracomment>
         <translation>Terminal</translation>
@@ -109,8 +109,8 @@
         <translation>Enregistrer sous…</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="64"/>
         <location filename="../ui/tabs/code_editor/widgets/file_tabs.py" line="126"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="64"/>
         <source>Close tab</source>
         <translation>Fermer l&apos;onglet</translation>
     </message>
@@ -199,6 +199,8 @@
         <translation>Nom du fichier :</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/code_editor/documents.py" line="271"/>
+        <location filename="../ui/tabs/code_editor/documents.py" line="281"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="127"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="135"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="156"/>
@@ -206,8 +208,6 @@
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="186"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="198"/>
         <location filename="../ui/tabs/code_editor/commands/file_tree.py" line="232"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="271"/>
-        <location filename="../ui/tabs/code_editor/documents.py" line="281"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -277,8 +277,8 @@
         <translation>Aucun projet ni dossier ouvert.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="58"/>
         <location filename="../ui/tabs/code_editor/widgets/explorer.py" line="186"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="58"/>
         <source>Open folder…</source>
         <translation>Ouvrir un dossier…</translation>
     </message>
@@ -395,8 +395,8 @@
         <translation>Aucun résultat</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/code_editor/commands/actions.py" line="37"/>
         <location filename="../ui/tabs/code_editor/outline_panel.py" line="231"/>
+        <location filename="../ui/tabs/code_editor/commands/actions.py" line="37"/>
         <source>File structure</source>
         <extracomment>Type d&apos;élément → (icône, rôle de couleur)</extracomment>
         <translation>Structure du fichier</translation>
@@ -2626,8 +2626,8 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>Retirer la clé</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="798"/>
         <location filename="../ui/tabs/language_editor/language_editor_tab.py" line="150"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="798"/>
         <source>Add a line</source>
         <extracomment>Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).</extracomment>
         <translation>Ajouter une réplique</translation>
@@ -3208,26 +3208,26 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>Si {condition}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="375"/>
         <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="30"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="375"/>
         <source>Choices</source>
         <translation>Choix</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="383"/>
         <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="143"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="383"/>
         <source>if {condition}</source>
         <translation>si {condition}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="388"/>
         <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="148"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="388"/>
         <source>then « {key} »</source>
         <translation>puis « {key} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="390"/>
         <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="150"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="390"/>
         <source>end</source>
         <translation>fin</translation>
     </message>
@@ -3338,8 +3338,8 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>Nom affiché</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="887"/>
         <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="32"/>
+        <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="887"/>
         <source>Condition</source>
         <translation>Condition</translation>
     </message>
@@ -3424,9 +3424,9 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>  action {action}</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="33"/>
         <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="378"/>
         <location filename="../ui/tabs/language_editor/dialogue_editor.py" line="888"/>
-        <location filename="../ui/tabs/language_editor/dialogue_graph_view.py" line="33"/>
         <source>Actions</source>
         <translation>Actions</translation>
     </message>
@@ -3709,8 +3709,8 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <translation>{name} (nouveau)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/logic_editor/logic_editor_tab.py" line="453"/>
         <location filename="../ui/tabs/logic_editor/node_inspector.py" line="232"/>
+        <location filename="../ui/tabs/logic_editor/logic_editor_tab.py" line="453"/>
         <source>No problem</source>
         <translation>Aucun problème</translation>
     </message>
@@ -4296,9 +4296,9 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
         <translation>Endroit</translation>
     </message>
     <message>
-        <location filename="../ui/dialogs/game_settings_dialog.py" line="61"/>
         <location filename="../ui/dialogs/items_dialog.py" line="275"/>
         <location filename="../ui/dialogs/quests_dialog.py" line="310"/>
+        <location filename="../ui/dialogs/game_settings_dialog.py" line="61"/>
         <source>Saved: {file}</source>
         <translation>Enregistré : {file}</translation>
     </message>
@@ -5016,9 +5016,9 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Rechercher une entité…</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="217"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="227"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="634"/>
-        <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="217"/>
         <source>Add entity</source>
         <translation>Ajouter une entité</translation>
     </message>
@@ -5094,21 +5094,21 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Verrouiller (non sélectionnable dans la vue)</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="821"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="548"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="566"/>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="821"/>
         <source>Show / hide {name}</source>
         <translation>Afficher / masquer {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="549"/>
         <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="827"/>
+        <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="549"/>
         <source>Lock / unlock {name}</source>
         <translation>Verrouiller / déverrouiller {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="601"/>
         <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="815"/>
+        <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="601"/>
         <source>Rename entity</source>
         <translation>Renommer l&apos;entité</translation>
     </message>
@@ -5118,8 +5118,8 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Choisir tout le groupe</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="637"/>
         <location filename="../ui/tabs/scene_editor/scene_editor_tab.py" line="273"/>
+        <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="637"/>
         <source>Add child entity</source>
         <translation>Ajouter une entité enfant</translation>
     </message>
@@ -5197,8 +5197,8 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Modifier « {field} »</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="506"/>
         <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="634"/>
+        <location filename="../ui/tabs/scene_editor/brain_panel.py" line="506"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -7359,8 +7359,8 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Dupliquer la frame</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="68"/>
         <location filename="../ui/tabs/sprite_editor/timeline_widget.py" line="157"/>
+        <location filename="../ui/tabs/sprite_editor/new_sprite_dialog.py" line="68"/>
         <source>Frames</source>
         <translation>Images</translation>
     </message>
@@ -7886,7 +7886,7 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Niveau (0 : le sol ; 1 et plus : une estrade) :</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="653"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="678"/>
         <source>No map open
 File → New map</source>
         <extracomment>Rayon (en cases) du pinceau de relief : les coins à cette distance du coin visé. Opacité des calques autres que l&apos;actif (réglage « Opacité des autres calques »). Facteur de zoom par cran de molette (réglage « Zoom à la molette »). Rayon du pinceau de relief (cases ; 0 : un seul coin).</extracomment>
@@ -7894,7 +7894,7 @@ File → New map</source>
 Fichier → Nouvelle carte</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="1184"/>
+        <location filename="../ui/tabs/tilemap_editor/tilemap_canvas.py" line="1227"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="66"/>
         <source>Elevation</source>
         <translation>Relief</translation>
@@ -7916,14 +7916,14 @@ Fichier → Nouvelle carte</translation>
         <translation>Hauteur (tuiles) :</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="647"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="130"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="612"/>
         <source>Tile width (px):</source>
         <translation>Largeur d&apos;une tuile (px) :</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="654"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="131"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="619"/>
         <source>Tile height (px):</source>
         <translation>Hauteur d&apos;une tuile (px) :</translation>
     </message>
@@ -8187,13 +8187,13 @@ Fichier → Nouvelle carte</translation>
         <translation>Cartes Tiled (*.tmj *.json);;Tous les fichiers (*)</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="640"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="589"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="803"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="816"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="833"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="908"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="930"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="605"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -8328,9 +8328,9 @@ Fichier → Nouvelle carte</translation>
         <translation>Supprimer l&apos;objet</translation>
     </message>
     <message>
+        <location filename="../ui/tabs/tilemap_editor/terrains_panel.py" line="59"/>
         <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="202"/>
         <location filename="../ui/tabs/tilemap_editor/object_panel.py" line="275"/>
-        <location filename="../ui/tabs/tilemap_editor/terrains_panel.py" line="59"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
@@ -8516,83 +8516,93 @@ chargé</translation>
         <translation>Supprimer le tileset actif</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="407"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="415"/>
         <source>Solid</source>
         <translation>Solide</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="408"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="416"/>
         <source>The chosen tile blocks the way: painting it is enough, no wall to draw under it.</source>
         <translation>La tuile choisie bloque le passage : il suffit de la peindre, sans mur à dessiner dessous.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="411"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="419"/>
         <source>Footprint: the side of the wall, centred in the cell (100 %: the whole cell; less: a tree trunk).</source>
         <translation>Emprise au sol : le côté du mur, centré dans la case (100 % : toute la case ; moins : un tronc d&apos;arbre).</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="414"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="422"/>
+        <source>Top</source>
+        <translation>Dessus</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="423"/>
+        <source>Cliff or tall wall: how many pixels above its cell the top of the chosen tile is drawn. The wall goes on under that top, so nobody stands behind it looking as if walking on it (0: a flat tile).</source>
+        <translation>Falaise ou mur haut : de combien de pixels le dessus de la tuile choisie est dessiné au-dessus de sa case. Le mur se prolonge sous ce dessus, pour que personne ne se tienne derrière en ayant l'air de marcher dessus (0 : une tuile à plat).</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="429"/>
         <source>Surface</source>
         <translation>Surface</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="415"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="430"/>
         <source>What the chosen tile does to vehicles: grass and mud slow them down, ice makes them slide.</source>
         <translation>Ce que la tuile choisie fait aux véhicules : l&apos;herbe et la boue les ralentissent, la glace les fait glisser.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="420"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="435"/>
         <source>Stairs</source>
         <translation>Escalier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="421"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="436"/>
         <source>The chosen tile is a staircase: it links the level of its layer to the one above (layer menu: Level).</source>
         <translation>La tuile choisie est un escalier : elle relie le niveau de son calque à celui du dessus (menu du calque : Niveau).</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="424"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="439"/>
         <source>Water</source>
         <translation>Eau</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="425"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="440"/>
         <source>The chosen tile is water: boats sail on it, fish and docks need it (strategy). Make it solid too, so walkers stay out.</source>
         <translation>La tuile choisie est de l&apos;eau : les bateaux y naviguent, les poissons et les ports en ont besoin (stratégie). Rendez-la aussi solide pour que les marcheurs n&apos;y aillent pas.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="564"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="599"/>
         <source>Tileset</source>
         <translation>Tileset</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="597"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="632"/>
         <source>Import a PNG tileset</source>
         <translation>Importer un tileset PNG</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="598"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="633"/>
         <source>Images (*.png *.jpg *.bmp *.gif)</source>
         <translation>Images (*.png *.jpg *.bmp *.gif)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="606"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="641"/>
         <source>Could not load the image.</source>
         <translation>Impossible de charger l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="611"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="618"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="646"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="653"/>
         <source>Tile size</source>
         <translation>Taille des tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="652"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="687"/>
         <source>Delete tileset</source>
         <translation>Supprimer le tileset</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="653"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="688"/>
         <source>Delete « {name} »? Tiles from this source will be lost.</source>
         <translation>Supprimer « {name} » ? Les tuiles de cette source seront perdues.</translation>
     </message>
