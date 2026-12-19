@@ -1054,6 +1054,21 @@ class TilemapDocument:
         put(new)
         self._undo.push(UndoCommand(f"Stairs tile {local}", lambda: put(old), lambda: put(new)))
 
+    def set_tile_water(self, tileset: TilesetRef, local: int, water: bool) -> None:
+        """Fait de la tuile ``local`` de ``tileset`` de l'eau ou non : les
+        bateaux y naviguent (voir :mod:`orvyx.core.solid_tiles`) ; annulable."""
+        from orvyx.core import solid_tiles
+        old, new = solid_tiles.is_water(tileset, local), bool(water)
+        if old == new:
+            return
+
+        def put(v):
+            solid_tiles.set_water(tileset, local, v)
+            self._mark_modified()
+
+        put(new)
+        self._undo.push(UndoCommand(f"Water tile {local}", lambda: put(old), lambda: put(new)))
+
     def set_layer_level(self, layer, level: int) -> None:
         """Donne au calque de tuiles ``layer`` le niveau ``level`` (estrades,
         voir :mod:`orvyx.core.levels`) ; annulable."""

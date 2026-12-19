@@ -7838,13 +7838,13 @@ Fichier → Nouvelle carte</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="128"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="577"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="612"/>
         <source>Tile width (px):</source>
         <translation>Largeur d&apos;une tuile (px) :</translation>
     </message>
     <message>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="129"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="584"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="619"/>
         <source>Tile height (px):</source>
         <translation>Hauteur d&apos;une tuile (px) :</translation>
     </message>
@@ -8109,7 +8109,7 @@ Fichier → Nouvelle carte</translation>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="827"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="902"/>
         <location filename="../ui/tabs/tilemap_editor/tilemap_editor_tab.py" line="924"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="570"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="605"/>
         <source>Error</source>
         <translation>Erreur</translation>
     </message>
@@ -8385,7 +8385,7 @@ chargé</translation>
     </message>
     <message>
         <location filename="../ui/common/demo.py" line="135"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="314"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="324"/>
         <source>Tilesets</source>
         <extracomment>Le jeu de tuiles affiché a changé (onglet, document). Une tuile a été rendue solide ou ne l&apos;est plus (annulable).</extracomment>
         <translation>Tilesets</translation>
@@ -8422,83 +8422,93 @@ chargé</translation>
         <translation>Personnalisée (propriétés de Tiled)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="317"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="327"/>
         <source>Add a tileset (PNG)</source>
         <translation>Ajouter un tileset (PNG)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="320"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="330"/>
         <source>Delete active tileset</source>
         <translation>Supprimer le tileset actif</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="394"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="407"/>
         <source>Solid</source>
         <translation>Solide</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="395"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="408"/>
         <source>The chosen tile blocks the way: painting it is enough, no wall to draw under it.</source>
         <translation>La tuile choisie bloque le passage : il suffit de la peindre, sans mur à dessiner dessous.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="398"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="411"/>
         <source>Footprint: the side of the wall, centred in the cell (100 %: the whole cell; less: a tree trunk).</source>
         <translation>Emprise au sol : le côté du mur, centré dans la case (100 % : toute la case ; moins : un tronc d&apos;arbre).</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="401"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="414"/>
         <source>Surface</source>
         <translation>Surface</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="402"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="415"/>
         <source>What the chosen tile does to vehicles: grass and mud slow them down, ice makes them slide.</source>
         <translation>Ce que la tuile choisie fait aux véhicules : l&apos;herbe et la boue les ralentissent, la glace les fait glisser.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="407"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="420"/>
         <source>Stairs</source>
         <translation>Escalier</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="408"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="421"/>
         <source>The chosen tile is a staircase: it links the level of its layer to the one above (layer menu: Level).</source>
         <translation>La tuile choisie est un escalier : elle relie le niveau de son calque à celui du dessus (menu du calque : Niveau).</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="529"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="424"/>
+        <source>Water</source>
+        <translation>Eau</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="425"/>
+        <source>The chosen tile is water: boats sail on it, fish and docks need it (strategy). Make it solid too, so walkers stay out.</source>
+        <translation>La tuile choisie est de l&apos;eau : les bateaux y naviguent, les poissons et les ports en ont besoin (stratégie). Rendez-la aussi solide pour que les marcheurs n&apos;y aillent pas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="564"/>
         <source>Tileset</source>
         <translation>Tileset</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="562"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="597"/>
         <source>Import a PNG tileset</source>
         <translation>Importer un tileset PNG</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="563"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="598"/>
         <source>Images (*.png *.jpg *.bmp *.gif)</source>
         <translation>Images (*.png *.jpg *.bmp *.gif)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="571"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="606"/>
         <source>Could not load the image.</source>
         <translation>Impossible de charger l&apos;image.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="576"/>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="583"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="611"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="618"/>
         <source>Tile size</source>
         <translation>Taille des tuiles</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="617"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="652"/>
         <source>Delete tileset</source>
         <translation>Supprimer le tileset</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="618"/>
+        <location filename="../ui/tabs/tilemap_editor/tileset_panel.py" line="653"/>
         <source>Delete « {name} »? Tiles from this source will be lost.</source>
         <translation>Supprimer « {name} » ? Les tuiles de cette source seront perdues.</translation>
     </message>

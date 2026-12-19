@@ -1336,7 +1336,11 @@ pleines voisines d'une rangée font un seul mur. Voir [l'éditeur](editeur.md#tu
 **Tuiles d'eau** : une tuile qui a la propriété `eau` (`true`) est de l'eau,
 là où les **bateaux** naviguent (voir les bateaux du jeu de stratégie). Les
 modèles Stratégie la mettent sur leurs tuiles d'eau pleine (qui sont aussi
-solides : les autres unités n'y vont pas).
+solides : les autres unités n'y vont pas). Dans TileMapEd, la case **Eau**
+sous le jeu de tuiles la pose sur la tuile choisie (un coin bleu la marque
+dans le jeu de tuiles). Un port doit avoir l'avant sur une tuile d'eau et
+l'arrière sur la terre ferme : sur une rive en pente douce, marquer aussi
+d'eau les tuiles de rive à moitié dans l'eau.
 
 Un projet créé avec la vue **Isométrique** (lanceur) part d'une telle carte,
 de ses tuiles et d'un joueur prêt à jouer ; TileMapEd et ScenEd éditent les

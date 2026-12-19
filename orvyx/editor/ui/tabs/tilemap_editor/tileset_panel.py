@@ -193,6 +193,16 @@ class TilesetView(QWidget):
             painter.fillRect(QRect(int(col * tw) + 1, int((row + 1) * th) - size - 1, size, size),
                              ground)
 
+        # Tuiles d'eau : un coin bas-droit bleu
+        water = t.get_color("info")
+        for local in range(self._ts.tile_count):
+            if not solid_tiles.is_water(self._ts, local):
+                continue
+            col, row = local % max(1, cols), local // max(1, cols)
+            size = max(6, int(min(tw, th) / 4))
+            painter.fillRect(QRect(int((col + 1) * tw) - size - 1, int((row + 1) * th) - size - 1,
+                                   size, size), water)
+
         # Hover
         if self._hover_tx >= 0:
             rx = int(self._hover_tx * tw)
@@ -347,6 +357,9 @@ class TilesetPanel(OrvyxDockWidget):
         self.stairs_check = QCheckBox()
         self.stairs_check.toggled.connect(self._on_stairs_edited)
         solid_row.addWidget(self.stairs_check)
+        self.water_check = QCheckBox()
+        self.water_check.toggled.connect(self._on_water_edited)
+        solid_row.addWidget(self.water_check)
         self.surface_label = QLabel()
         self.surface_combo = QComboBox()
         for key, _label in SURFACE_PRESETS:
@@ -408,6 +421,10 @@ class TilesetPanel(OrvyxDockWidget):
             self.stairs_check.setToolTip(translate(
                 "TileMapEd", "The chosen tile is a staircase: it links the level of its "
                 "layer to the one above (layer menu: Level)."))
+            self.water_check.setText(translate("TileMapEd", "Water"))
+            self.water_check.setToolTip(translate(
+                "TileMapEd", "The chosen tile is water: boats sail on it, fish and "
+                "docks need it (strategy). Make it solid too, so walkers stay out."))
         for view in self._views:
             view.update()  # redessine « Aucun tileset chargé » si pertinent
 
@@ -440,6 +457,9 @@ class TilesetPanel(OrvyxDockWidget):
         self.stairs_check.setEnabled(local is not None)
         self.stairs_check.setChecked(ts is not None and local is not None
                                      and levels.is_stairs(ts, local))
+        self.water_check.setEnabled(local is not None)
+        self.water_check.setChecked(ts is not None and local is not None
+                                    and solid_tiles.is_water(ts, local))
         self._solid_busy = False
         for view in self._views:
             view.update()
@@ -491,6 +511,21 @@ class TilesetPanel(OrvyxDockWidget):
     def _on_stairs_edited(self, checked: bool) -> None:
         if not self._solid_busy:
             self.set_stairs(checked)
+
+    def set_water(self, water: bool) -> bool:
+        """Fait de la tuile choisie de l'eau ou non (les bateaux y naviguent) ;
+        annulable. ``False`` sans tuile choisie."""
+        ts, local = self.current_tileset(), self.selected_local()
+        if ts is None or local is None:
+            return False
+        self._doc.set_tile_water(ts, local, water)
+        self.refresh_solid()
+        self.edited.emit()
+        return True
+
+    def _on_water_edited(self, checked: bool) -> None:
+        if not self._solid_busy:
+            self.set_water(checked)
 
     # ── document ──────────────────────────────────────────────────────────
 

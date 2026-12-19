@@ -157,3 +157,20 @@ def test_escalier_et_niveau_dans_tilemaped(app, cartes, tmp_path):  # noqa: F811
     doc.save(root / iso_template.MAP_FILE)
     relue = TilemapDocument.load_file(root / iso_template.MAP_FILE)
     assert [layer_level(c) for c in relue.layers if isinstance(c, TileLayer)] == [0, 1, 0]
+
+
+def test_case_eau_dans_tilemaped(app, cartes, tmp_path):  # noqa: F811
+    from orvyx.core.solid_tiles import is_water
+
+    root, _ = core_project.create_project("Iso", tmp_path, view="isometric")
+    doc = _ouvrir(cartes, root / iso_template.MAP_FILE)
+    tuiles = cartes._tileset_panel
+    tuiles.select_gid(iso_template.GRASS)
+    cartes._on_tileset_tile_selected(iso_template.GRASS)
+    tuiles.refresh_solid()
+    sol = doc.tilesets[0]
+    assert not tuiles.water_check.isChecked()
+    tuiles.water_check.setChecked(True)                       # « Eau » : les bateaux y vont
+    assert is_water(sol, iso_template.GRASS - 1)
+    cartes._on_undo()
+    assert not is_water(sol, iso_template.GRASS - 1) and not tuiles.water_check.isChecked()

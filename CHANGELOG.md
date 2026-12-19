@@ -147,6 +147,10 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- TileMapEd : case « Eau » pour la tuile choisie (les bateaux y naviguent),
+  annulable, marquée d'un coin bleu dans le jeu de tuiles.
+- Bateaux : un bateau formé sort du côté de l'eau du port (il restait à
+  terre quand l'eau était au nord).
 - Bruitages synthétisés par le code (`orvyx.core.sfx` : hache, pioche,
   cueillette, éclaboussure, marteau, épées, arc, catapulte, cor, soin), en
   WAV. Sons de l'Attaque (quand elle touche), du Gisement (récolte), de
