@@ -175,6 +175,9 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("send_units", ("to",), ("camp",),
                "Send the fighting units of a camp (2 by default) to a point of the map, "
                "attacking what they meet on the way (strategy game)"),
+    ActionSpec("difficulty", ("level",), (),
+               "Set the computer's level for this game and the next ones: easy, normal "
+               "or hard (strategy game; before new_game, in a title menu)"),
     ActionSpec("spawner", (), ("entity", "run"),
                "Start (run true), stop (false) or restart (\"restart\") the entity's "
                "Spawner component (self by default)"),

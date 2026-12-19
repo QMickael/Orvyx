@@ -1931,6 +1931,7 @@ Plusieurs actions s'écrivent en liste ; elles se font dans l'ordre.
 | `score` | `points` | ajoute des points au [score](#score-et-meilleurs-scores) (négatif : en retire) |
 | `record_score` | `board` (`main` par défaut) | fait entrer le score dans la table des meilleurs scores |
 | `rumble` | `strength` (0 à 1, 1 par défaut), `duration` (secondes, 0,5 par défaut) | fait vibrer la [manette](#manette), sauf si le joueur a coupé les vibrations |
+| `difficulty` | `level` (`easy`, `normal`, `hard`) | niveau de l'ordinateur pour cette partie et les suivantes (à la place de celui des Camps) ; dans un menu titre, avant `new_game` : `[{"action": "difficulty", "level": "hard"}, {"action": "new_game"}]` ; la variable `difficulty` le donne |
 | `send_units` | `to` (objet de carte), `camp` (2 par défaut) | envoie les unités de combat d'un camp vers ce point, en attaquant en chemin (voir [Stratégie en temps réel](#strategie-en-temps-reel)) |
 
 Les variables sont celles des scripts : la mémoire de la partie

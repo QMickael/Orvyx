@@ -101,6 +101,7 @@ ACTION_LABELS = {
     "upgrade_tower": QT_TRANSLATE_NOOP("LangEd", "Upgrade a tower"),
     "sell_tower": QT_TRANSLATE_NOOP("LangEd", "Sell a tower"),
     "send_units": QT_TRANSLATE_NOOP("LangEd", "Send a camp's units to a point"),
+    "difficulty": QT_TRANSLATE_NOOP("LangEd", "Set the computer's level"),
 }
 
 # Réglage d'une action → sorte de valeur du catalogue du projet (listes de choix).

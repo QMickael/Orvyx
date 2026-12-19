@@ -91,8 +91,8 @@ class MainWindow(QMainWindow):
 
         self.sidebar = EditorSidebar()
         self.tab_bar = self.sidebar.tab_bar
-        self.save_btn = self.sidebar.add_button(self.actions["app.save_all"])
-        self.run_btn = self.sidebar.add_button(self.actions["game.play"])
+        self.save_btn, self.run_btn, self.build_btn = (    # enregistrer, lancer, compiler
+            self.sidebar.add_button(self.actions[a]) for a in ("app.save_all", "game.play", "game.build"))
 
         self.stack = QStackedWidget()
         # (ordre de création d'origine : il fixe l'ordre des abonnements aux signaux)

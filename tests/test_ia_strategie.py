@@ -239,3 +239,14 @@ def test_ses_recolteurs_suivent_ce_qu_elle_veut_acheter(tmp_path):
     _tick(engine, ia.REBALANCE_TIME + 3.0)
     assert any(getattr(engine.units.unit(e).task, "resource", "") == "gold"
                for e in engine.units.camp_units(2))
+
+
+def test_le_menu_choisit_la_difficulte(tmp_path):
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(niveau="normal"), _centre_ia(),
+                            _unite("Moi", 60, 60)])
+    assert engine.actions.run({"action": "difficulty", "level": "hard"})
+    assert engine.strategy.minds[2].level == "hard"
+    assert not engine.actions.run({"action": "difficulty", "level": "impossible"})
+    engine.screens.new_game()                                 # la partie suivante aussi
+    _tick(engine, 0.2)
+    assert engine.strategy.minds[2].level == "hard"

@@ -134,6 +134,8 @@ class StrategyManager(Manager):
     def __init__(self, engine) -> None:
         super().__init__(engine)
         self.minds: dict[int, Mind] = {}
+        #: Niveau choisi (action ``difficulty``) ; ``""`` : celui des Camps.
+        self.difficulty = ""
 
     def setup(self) -> None:
         """Suit les scènes et les coups reçus."""
@@ -156,6 +158,26 @@ class StrategyManager(Manager):
                 self.think(mind)
 
     # --- API --------------------------------------------------------------
+
+    def set_difficulty(self, level: str) -> bool:
+        """Niveau de l'IA de tous les camps qu'elle mène (``easy``, ``normal``,
+        ``hard``), pour la partie en cours et les suivantes : il remplace celui
+        des composants Camp (un menu titre le choisit avant ``new_game``).
+        Publie la variable de jeu ``difficulty``.
+
+        Returns:
+            ``False`` si le niveau est inconnu.
+        """
+        if level not in DIFFICULTIES:
+            return False
+        self.difficulty = level
+        for mind in self.minds.values():
+            mind.level = level
+        scripts = getattr(self.engine, "scripts", None)
+        game = getattr(scripts, "game", None)
+        if game is not None:
+            game["difficulty"] = level
+        return True
 
     def gather_factor(self, camp: int) -> float:
         """Vitesse de récolte des ouvriers du camp (selon la difficulté de son IA)."""
@@ -626,6 +648,7 @@ class StrategyManager(Manager):
             camp = max(1, min(camps.MAX_CAMP, _int(props, "camp", 1)))
             if level not in DIFFICULTIES or camp == camps.PLAYER_CAMP:
                 continue
+            level = self.difficulty or level              # choisi au menu titre
             self.minds[camp] = Mind(camp, level, workers=max(0, _int(props, "workers", 12)),
                                     army=max(1, _int(props, "army", 6)),
                                     first_attack=max(0.0, float(props.get("first_attack", 180.0)

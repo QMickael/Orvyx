@@ -147,6 +147,13 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- ScenEd : la Hiérarchie groupe les entités par sorte (monde, bâtiments,
+  unités, ressources, personnages, objets), par camp, et réunit les séries
+  numérotées (« Arbre ×120 ») ; l'œil d'un groupe le montre ou le cache ;
+  un bouton de l'en-tête rend l'ordre de la scène (glisser-déposer).
+- Barre de gauche : bouton **Compiler le jeu** sous **Lancer le jeu**.
+- Action `difficulty` : le niveau de l'ordinateur choisi dans un menu
+  (avant `new_game`), pour la partie et les suivantes.
 - IA de stratégie : elle pose un port de son côté de l'eau face aux
   poissons et forme deux bateaux de pêche ; ses récolteurs suivent ce
   qu'elle veut acheter (l'or d'une technologie) et se rééquilibrent ; son

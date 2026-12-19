@@ -8,8 +8,9 @@
 - **Menu Jeu** : projets (lanceur, nouveau, importer, fermer), tout enregistrer,
   lancer, vérifier, objets du jeu, quêtes du jeu, compiler et exporter le jeu, quitter.
 - **Menu Paramètres → Préférences** : voir [Préférences](#preferences).
-- **Barre de gauche** : les sept éditeurs ; dessous, **Tout enregistrer** et
-  **Lancer le jeu** / **Arrêter le jeu**.
+- **Barre de gauche** : les sept éditeurs ; dessous, **Tout enregistrer**,
+  **Lancer le jeu** / **Arrêter le jeu** et **Compiler le jeu** (le marteau :
+  un exécutable, voir [la ligne de commande](ligne-de-commande.md)).
 
 Chaque éditeur a ses propres menus, sa barre d'outils et sa barre d'état. Ses
 **panneaux** (hiérarchie, calques, explorateur…) se déplacent, se détachent en
@@ -126,10 +127,17 @@ correction. La même vérification existe en ligne de commande : `orvyx check`.
 
 Compose les scènes du jeu.
 
-- **Hiérarchie** : l'arbre des entités. Glisser-déposer pour changer le parent
-  ou l'ordre ; un clic sur l'œil ou le cadenas masque ou verrouille une entité ;
-  double-clic ou ++f2++ pour renommer ; clic droit pour ajouter un enfant,
-  dupliquer, supprimer.
+- **Hiérarchie** : l'arbre des entités. Par défaut, il les **groupe par
+  sorte** : Monde (caméra, carte, camps, ambiance), Bâtiments, Unités,
+  Ressources, Personnages, Objets, Autres ; bâtiments et unités par camp
+  quand la scène en a plusieurs ; trois entités ou plus de même nom suivi
+  d'un numéro (« Arbre 1 », « Arbre 2 »…) sont réunies, fermées
+  (« Arbre ×120 »). L'œil d'un groupe montre ou cache tout le groupe ; clic
+  droit sur un groupe : **Choisir tout le groupe**. Le bouton des calques
+  de l'en-tête repasse à l'**ordre de la scène**, où l'on glisse-dépose
+  pour changer le parent ou l'ordre. Un clic sur l'œil ou le cadenas masque
+  ou verrouille une entité ; double-clic ou ++f2++ pour renommer ; clic
+  droit pour ajouter un enfant, dupliquer, supprimer.
 - **Vue** : la scène et ses entités (cartes, sprites, colliders, caméras). Outils
   Sélection, Déplacement, Défilement, Zoom ; grille, aimant, affichage des
   colliders, des caméras et des noms. Une entité animée (composant

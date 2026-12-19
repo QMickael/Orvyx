@@ -78,6 +78,7 @@ def test_chaque_action_du_menu_est_une_commande(window):
         assert action is window.commands.action(action.data())
     assert window.run_btn.defaultAction() is window.commands.action("game.play")
     assert window.save_btn.defaultAction() is window.commands.action("app.save_all")
+    assert window.build_btn.defaultAction() is window.commands.action("game.build")   # sous « Lancer »
 
 
 def test_disponibilite_selon_le_projet(app, window, tmp_path):

@@ -9,11 +9,19 @@ Panneau Hiérarchie de ScenEd (panneau ancrable commun) : l'arbre des entités.
   - Glisser-déposer pour changer le parent ou l'ordre (``reparent_requested`` :
     l'onglet modifie la scène, puis l'arbre est reconstruit depuis la scène)
   - Filtrage par nom ; sélection multiple (Ctrl, Maj)
+  - Vue groupée (bouton de l'en-tête, par défaut) : les entités par sorte
+    (monde, bâtiments, unités, ressources, personnages, objets, autres), par
+    camp quand il y en a plusieurs, et les séries de même nom (« Arbre 1 »,
+    « Arbre 2 »…) réunies ; l'œil d'un groupe montre ou cache tout le groupe.
+    Le glisser-déposer se fait dans la vue « ordre de la scène ».
 
 Couleurs : rôles du ThemeManager ; textes : contexte « SceneEd ».
 """
 
 from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
 
 from PySide6.QtCore import QItemSelectionModel, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -34,6 +42,122 @@ COL_LOCK = 2
 ICON_COL_WIDTH = 24
 
 UID_ROLE = Qt.ItemDataRole.UserRole
+#: Clé d'un groupe (vue groupée), sur ses éléments.
+GROUP_ROLE = Qt.ItemDataRole.UserRole + 1
+
+# ── Vue groupée ───────────────────────────────────────────────────────────────
+#: Sortes d'entités, dans l'ordre de l'arbre : clé, nom, icône, composants
+#: (la première sorte dont l'entité a un composant l'emporte).
+CATEGORIES: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
+    ("buildings", QT_TRANSLATE_NOOP("SceneEd", "Buildings"), "group.buildings",
+     ("Building", "Tower", "BuildSpot")),
+    ("units", QT_TRANSLATE_NOOP("SceneEd", "Units"), "group.units", ("Unit",)),
+    ("resources", QT_TRANSLATE_NOOP("SceneEd", "Resources"), "group.resources", ("Deposit",)),
+    ("characters", QT_TRANSLATE_NOOP("SceneEd", "Characters"), "group.characters",
+     ("PlayerController", "Brain", "Dialogue", "RaceDriver", "Health")),
+    ("objects", QT_TRANSLATE_NOOP("SceneEd", "Objects"), "group.objects",
+     ("Pickup", "Chest", "Lock", "Switch", "Pushable", "Spawner", "Mover", "RaceGate")),
+    ("world", QT_TRANSLATE_NOOP("SceneEd", "World"), "group.world",
+     ("Camera", "Ambience", "TilemapRenderer", "Camp", "AudioSource", "Parallax", "Light",
+      "ParticleEmitter", "Wave", "Race")),
+)
+OTHER = ("other", QT_TRANSLATE_NOOP("SceneEd", "Others"), "group.other", ())
+#: Le monde d'abord (caméra, carte, camps), puis les sortes, puis le reste.
+CATEGORY_ORDER = ("world", "buildings", "units", "resources", "characters", "objects", "other")
+#: Sortes partagées par camp quand la scène en a plusieurs.
+BY_CAMP = ("buildings", "units")
+#: Des entités de même nom suivi d'un numéro sont réunies à partir de tant.
+RUN_MIN = 3
+_NUMBERED = re.compile(r"^(.*?)[\s_#-]*\d+$")
+
+
+def category_of(entity: EntityData) -> str:
+    """Sorte de ``entity`` pour la vue groupée (clé de :data:`CATEGORIES`)."""
+    for key, _label, _icon, components in CATEGORIES:
+        if any(entity.has_component(c) for c in components):
+            return key
+    return OTHER[0]
+
+
+def camp_of(entity: EntityData) -> int:
+    """Camp d'une unité ou d'un bâtiment (0 : aucun)."""
+    for name in ("Unit", "Building"):
+        component = entity.get_component(name)
+        if component is not None:
+            try:
+                return int(component.props.get("camp", 1))
+            except (TypeError, ValueError):
+                return 1
+    return 0
+
+
+def base_name(name: str) -> str:
+    """« Arbre 12 » → « Arbre » (le nom sans son numéro ; inchangé sans numéro)."""
+    match = _NUMBERED.match(name.strip())
+    return match.group(1).strip() if match and match.group(1).strip() else name.strip()
+
+
+@dataclass
+class Group:
+    """Un nœud de la vue groupée : ses entités et ses sous-groupes."""
+
+    key: str
+    label: str
+    icon: str
+    entities: list[EntityData] = field(default_factory=list)
+    groups: list[Group] = field(default_factory=list)
+    expanded: bool = True
+
+    def all_entities(self) -> list[EntityData]:
+        """Les entités du groupe et de ses sous-groupes."""
+        return [*self.entities, *(e for g in self.groups for e in g.all_entities())]
+
+
+def _runs(parent_key: str, entities: list[EntityData]) -> tuple[list[EntityData], list[Group]]:
+    """Sépare les séries de même nom (au moins :data:`RUN_MIN`) du reste."""
+    by_name: dict[str, list[EntityData]] = {}
+    for entity in entities:
+        by_name.setdefault(base_name(entity.name), []).append(entity)
+    loose, runs = [], []
+    for entity in entities:
+        name = base_name(entity.name)
+        members = by_name.get(name)
+        if members is None:
+            continue
+        if len(members) >= RUN_MIN and name != entity.name.strip():
+            runs.append(Group(f"{parent_key}/{name}", f"{name} ×{len(members)}", "group.run",
+                              members, expanded=False))
+        else:
+            loose.extend(members)
+        del by_name[name]
+    return loose, runs
+
+
+def group_entities(entities: list[EntityData]) -> list[Group]:
+    """Les entités du premier niveau de la scène rangées pour la vue groupée
+    (leurs enfants restent sous elles) ; les groupes vides sont omis."""
+    found: dict[str, list[EntityData]] = {}
+    for entity in entities:
+        found.setdefault(category_of(entity), []).append(entity)
+    labels = {key: (label, icon) for key, label, icon, _ in (*CATEGORIES, OTHER)}
+    camps_seen = {camp_of(e) for e in entities if category_of(e) in BY_CAMP} - {0}
+    groups = []
+    for key in CATEGORY_ORDER:
+        members = found.get(key)
+        if not members:
+            continue
+        label, icon = labels[key]
+        group = Group(key, label, icon)
+        if key in BY_CAMP and len(camps_seen) > 1:
+            for camp in sorted({camp_of(e) for e in members}):
+                sub = Group(f"{key}/camp{camp}", str(camp), "group.camp")
+                sub.entities, sub.groups = _runs(sub.key, [e for e in members
+                                                           if camp_of(e) == camp])
+                group.groups.append(sub)
+        else:
+            group.entities, group.groups = _runs(key, members)
+        groups.append(group)
+    return groups
 
 
 class _EntityTree(QTreeWidget):
@@ -96,10 +220,20 @@ class HierarchyPanel(OrvyxDockWidget):
         self._selected_uids: list[str] = []
         self._filter = ""
         self._block_signals = False             # évite les boucles de synchronisation
+        self._grouped = True                    # vue groupée (sinon : ordre de la scène)
+        self._expanded: dict[str, bool] = {}    # groupes ouverts ou fermés à la main
         super().__init__("scene.hierarchy", QT_TRANSLATE_NOOP("SceneEd", "Hierarchy"), parent,
                          tr_context="SceneEd", floatable=True, movable=True)
         self.add_title_action("entity.add", QT_TRANSLATE_NOOP("SceneEd", "Add entity"),
                               "list.add", self.add_entity_requested.emit)
+        group_action = self.add_title_action(
+            "hierarchy.group", QT_TRANSLATE_NOOP("SceneEd", "Group by type"), "hierarchy.group",
+            tooltip=QT_TRANSLATE_NOOP(
+                "SceneEd", "Group the entities by type (buildings, units, resources…) and "
+                "gather numbered series; off: the scene order, where entities can be dragged."))
+        group_action.setCheckable(True)
+        group_action.setChecked(True)
+        group_action.toggled.connect(self.set_grouped)
         self._build_ui()
         self._setup_shortcuts()
 
@@ -148,6 +282,8 @@ class HierarchyPanel(OrvyxDockWidget):
         tree.itemChanged.connect(self._on_item_changed)
         tree.customContextMenuRequested.connect(self._on_context_menu)
         tree.entity_dropped.connect(self._on_entity_dropped)
+        tree.itemExpanded.connect(lambda item: self._remember(item, True))
+        tree.itemCollapsed.connect(lambda item: self._remember(item, False))
         root.addWidget(tree, 1)
 
         self.setWidget(self._content)
@@ -213,9 +349,26 @@ class HierarchyPanel(OrvyxDockWidget):
                 if uid == uids[-1]:
                     current = item
         if current is not None:
+            parent = current.parent()
+            while parent is not None:                  # ouvrir les groupes qui la cachent
+                parent.setExpanded(True)
+                parent = parent.parent()
             self._tree.setCurrentItem(current, COL_NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
             self._tree.scrollToItem(current)
         self._block_signals = False
+
+    def set_grouped(self, grouped: bool) -> None:
+        """Vue groupée par sorte (``True``) ou ordre de la scène (le glisser-déposer)."""
+        self._grouped = bool(grouped)
+        action = self.title_action("hierarchy.group")
+        if action.isChecked() != self._grouped:
+            action.setChecked(self._grouped)
+        self._update_drag()
+        self._rebuild_tree()
+
+    def is_grouped(self) -> bool:
+        """La vue groupée est-elle montrée ?"""
+        return self._grouped
 
     def set_selected(self, uid: str | None) -> None:
         """Compatibilité : sélection d'une seule entité."""
@@ -241,7 +394,10 @@ class HierarchyPanel(OrvyxDockWidget):
     def _rebuild_tree(self) -> None:
         self._block_signals = True
         self._tree.clear()
-        if self._doc is not None:
+        if self._doc is not None and self._grouped:
+            for group in group_entities(self._doc.entities):
+                self._add_group_item(self._tree.invisibleRootItem(), group)
+        elif self._doc is not None:
             for entity in self._doc.entities:
                 self._add_entity_item(self._tree.invisibleRootItem(), entity)
         self._block_signals = False
@@ -262,6 +418,67 @@ class HierarchyPanel(OrvyxDockWidget):
             self._add_entity_item(item, child)
         item.setExpanded(True)
 
+    def _add_group_item(self, parent_item: QTreeWidgetItem, group: Group) -> None:
+        """Un groupe de la vue groupée (rien s'il n'a aucune entité qui passe le filtre)."""
+        entities = group.all_entities()
+        if not any(self._matches_filter(e) for e in entities):
+            return
+        item = QTreeWidgetItem()
+        item.setData(COL_NAME, GROUP_ROLE, group.key)
+        item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        font = item.font(COL_NAME)
+        font.setBold(group.icon != "group.run")
+        item.setFont(COL_NAME, font)
+        parent_item.addChild(item)
+        for sub in group.groups:
+            self._add_group_item(item, sub)
+        for entity in group.entities:
+            self._add_entity_item(item, entity)
+        self._style_group(item, group.label, group.icon, entities)
+        item.setExpanded(bool(self._filter) or self._expanded.get(group.key, group.expanded))
+
+    def _style_group(self, item: QTreeWidgetItem, label: str, icon: str,
+                     entities: list[EntityData]) -> None:
+        t = self.theme
+        if icon == "group.camp":
+            text = translate("SceneEd", "Camp {camp}").format(camp=label)
+            if label == "1":
+                text = translate("SceneEd", "Camp 1 (player)")
+        elif icon == "group.run":
+            text = label
+        else:
+            text = translate("SceneEd", label)
+        item.setText(COL_NAME, f"{text}  ({len(entities)})" if icon != "group.run" else text)
+        item.setData(COL_NAME, Qt.ItemDataRole.UserRole + 2, (label, icon))
+        item.setIcon(COL_NAME, t.get_icon(icon, "text.secondary"))
+        shown = all(e.visible for e in entities)
+        item.setIcon(COL_VIS, t.get_icon("item.visible" if shown else "item.hidden",
+                                         "text" if shown else "text.dim"))
+        item.setToolTip(COL_VIS, translate("SceneEd", "Show / hide the whole group"))
+        item.setForeground(COL_NAME, t.get_color("text.secondary"))
+
+    def _group_entities(self, item: QTreeWidgetItem) -> list[EntityData]:
+        """Entités d'un élément de groupe (ses descendants)."""
+        found = []
+        for child in _walk(item):
+            uid = child.data(COL_NAME, UID_ROLE)
+            entity = self._doc.find_entity(uid) if uid and self._doc is not None else None
+            if entity is not None and child.parent() is not None \
+                    and child.parent().data(COL_NAME, UID_ROLE) is None:
+                found.append(entity)                    # (pas les enfants des entités)
+        return found
+
+    def _remember(self, item: QTreeWidgetItem, expanded: bool) -> None:
+        key = item.data(COL_NAME, GROUP_ROLE)
+        if key and not self._block_signals and not self._filter:
+            self._expanded[key] = expanded
+
+    def _update_drag(self) -> None:
+        # Arbre filtré ou groupé : l'ordre affiché n'est pas celui de la scène
+        self._tree.setDragDropMode(QAbstractItemView.DragDropMode.NoDragDrop
+                                   if self._filter or self._grouped
+                                   else QAbstractItemView.DragDropMode.InternalMove)
+
     def _style_item(self, item: QTreeWidgetItem, entity: EntityData) -> None:
         """Icônes visibilité / verrou et couleur du nom (estompé si masqué)."""
         t = self.theme
@@ -280,9 +497,13 @@ class HierarchyPanel(OrvyxDockWidget):
         if self._doc is None:
             return
         for item in self._items():
-            entity = self._doc.find_entity(item.data(COL_NAME, UID_ROLE))
+            uid = item.data(COL_NAME, UID_ROLE)
+            entity = self._doc.find_entity(uid) if uid else None
             if entity is not None:
                 self._style_item(item, entity)
+            elif item.data(COL_NAME, GROUP_ROLE):
+                label, icon = item.data(COL_NAME, Qt.ItemDataRole.UserRole + 2)
+                self._style_group(item, label, icon, self._group_entities(item))
 
     # ──────────────────────────────────────────────────────────────────────────
     #  Filtrage
@@ -290,9 +511,7 @@ class HierarchyPanel(OrvyxDockWidget):
 
     def _on_filter_changed(self, text: str) -> None:
         self._filter = text.lower().strip()
-        # Arbre filtré : l'ordre affiché n'est pas celui de la scène, pas de déplacement
-        self._tree.setDragDropMode(QAbstractItemView.DragDropMode.NoDragDrop if self._filter
-                                   else QAbstractItemView.DragDropMode.InternalMove)
+        self._update_drag()
         self._rebuild_tree()
 
     def _matches_filter(self, entity: EntityData) -> bool:
@@ -307,7 +526,7 @@ class HierarchyPanel(OrvyxDockWidget):
     def _on_selection_changed(self) -> None:
         if self._block_signals:
             return
-        uids = [i.data(COL_NAME, UID_ROLE) for i in self._tree.selectedItems()]
+        uids = [u for i in self._tree.selectedItems() if (u := i.data(COL_NAME, UID_ROLE))]
         current = self._tree.currentItem()
         if current is not None and current.isSelected():
             cur = current.data(COL_NAME, UID_ROLE)
@@ -317,6 +536,10 @@ class HierarchyPanel(OrvyxDockWidget):
 
     def _on_item_clicked(self, item: QTreeWidgetItem, column: int) -> None:
         if column not in (COL_VIS, COL_LOCK) or self._doc is None:
+            return
+        if item.data(COL_NAME, GROUP_ROLE):
+            if column == COL_VIS:
+                self._toggle_group(item)
             return
         uid = item.data(COL_NAME, UID_ROLE)
         entity = self._doc.find_entity(uid)
@@ -334,7 +557,31 @@ class HierarchyPanel(OrvyxDockWidget):
             self._style_item(item, entity)
             self.entity_lock_toggled.emit(uid)
 
+    def _toggle_group(self, item: QTreeWidgetItem) -> None:
+        """Montre (ou cache) toutes les entités d'un groupe, en une annulation."""
+        entities = self._group_entities(item)
+        if not entities:
+            return
+        show = not all(e.visible for e in entities)
+        self._doc.push_undo(translate("SceneEd", "Show / hide {name}").format(
+            name=item.text(COL_NAME)))
+        for entity in entities:
+            if entity.visible != show:
+                entity.visible = show
+                self.entity_visibility_toggled.emit(entity.uid)
+        self._refresh_items()
+
+    def select_group(self, item: QTreeWidgetItem) -> None:
+        """Choisit toutes les entités d'un groupe."""
+        uids = [e.uid for e in self._group_entities(item)]
+        if uids:
+            self.set_selection(uids)
+            self.selection_changed.emit(uids)
+
     def _on_double_click(self, item: QTreeWidgetItem, column: int) -> None:
+        if item.data(COL_NAME, GROUP_ROLE):
+            item.setExpanded(not item.isExpanded())
+            return
         if column == COL_NAME:
             self._tree.editItem(item, COL_NAME)
 
@@ -380,6 +627,10 @@ class HierarchyPanel(OrvyxDockWidget):
             QMenu::item:selected {{ background: {t.get_css("accent.soft")}; }}
             QMenu::separator {{ background: {t.get_css("border")}; height: 1px; }}
         """)
+        if item is not None and item.data(COL_NAME, GROUP_ROLE):
+            menu.addAction(t.get_icon("hierarchy.group"), translate("SceneEd", "Select the group"),
+                           lambda: self.select_group(item))
+            menu.addSeparator()
         menu.addAction(t.get_icon("list.add"), translate("SceneEd", "Add entity"),
                        self.add_entity_requested.emit)
         if uid:

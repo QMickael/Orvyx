@@ -229,6 +229,7 @@ def test_nouvelle_entite_au_centre(tab):
 def test_glisser_deposer_modifie_la_scene(tab):
     """Le glisser-déposer changeait l'arbre affiché mais pas la scène."""
     joueur, camera = _entite(tab, "Player"), _entite(tab, "Camera")
+    tab._hierarchy.set_grouped(False)                # le glisser-déposer : ordre de la scène
     tree = tab._hierarchy._tree
     item = tab._hierarchy.item_for(camera.uid)
     tree.takeTopLevelItem(tree.indexOfTopLevelItem(item))    # ce que fait le dépôt de Qt
@@ -801,3 +802,45 @@ def test_la_zone_morte_de_la_camera_est_dessinee(tab):
     differences = sum(sans.pixel(gauche, y) != avec.pixel(gauche, y)
                       for y in range(round(centre.y() - 30 * c._zoom), round(centre.y() + 30 * c._zoom)))
     assert differences > 5
+
+
+def test_vue_groupee_par_sorte(tab):
+    from orvyx.core.scene import EntityData
+    from orvyx.editor.ui.tabs.scene_editor.hierarchy_panel import (
+        GROUP_ROLE, base_name, group_entities,
+    )
+
+    assert base_name("Arbre 12") == "Arbre" and base_name("Forum") == "Forum"
+    entites = []
+    for i in range(5):
+        arbre = EntityData.create(f"Arbre {i + 1}")
+        arbre.add_component("Deposit")
+        entites.append(arbre)
+    for camp in (1, 2):
+        maison = EntityData.create(f"Maison {camp}")
+        maison.add_component("Building").props["camp"] = camp
+        entites.append(maison)
+    camera = EntityData.create("Caméra")
+    camera.add_component("Camera")
+    entites.append(camera)
+    groupes = group_entities(entites)
+    assert [g.key for g in groupes] == ["world", "buildings", "resources"]
+    assert [g.key for g in groupes[1].groups] == ["buildings/camp1", "buildings/camp2"]
+    assert groupes[2].groups[0].label == "Arbre ×5" and not groupes[2].groups[0].expanded
+    # Dans le panneau : un groupe par sorte, l'œil d'un groupe cache tout le groupe.
+    panneau = tab._hierarchy
+    assert panneau.is_grouped()
+    tab._doc.entities.extend(entites)
+    panneau.refresh()
+    tree = panneau._tree
+    cles = [tree.topLevelItem(i).data(0, GROUP_ROLE) for i in range(tree.topLevelItemCount())]
+    assert cles[:3] == ["world", "buildings", "resources"]
+    ressources = tree.topLevelItem(cles.index("resources"))
+    panneau._on_item_clicked(ressources, 1)
+    assert not any(e.visible for e in entites[:5])
+    tab._on_undo()
+    assert all(e.visible for e in tab._doc.entities if e.name.startswith("Arbre"))
+    panneau.set_selection([entites[2].uid])                     # dans un groupe fermé : ouvert
+    assert panneau.item_for(entites[2].uid).parent().isExpanded()
+    panneau.set_grouped(False)
+    assert tree.topLevelItemCount() == len(tab._doc.entities)

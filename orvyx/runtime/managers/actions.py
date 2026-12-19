@@ -690,6 +690,11 @@ def _send_units(runner: ActionRunner, a: dict, c: Context) -> bool:
     return runner.engine.units.send_units(str(a["to"]), int(a.get("camp", 2)))
 
 
+def _difficulty(runner: ActionRunner, a: dict, c: Context) -> bool:
+    strategy = getattr(runner.engine, "strategy", None)
+    return strategy is not None and strategy.set_difficulty(str(a["level"]))
+
+
 def _rumble(runner: ActionRunner, a: dict, c: Context) -> bool:
     runner.engine.input.rumble(float(a.get("strength", 1.0)), float(a.get("duration", 0.5)))
     return True                    # sans manette : rien, mais ce n'est pas une erreur
@@ -752,7 +757,7 @@ _BUILTIN_ACTIONS: dict[str, ActionHandler] = {
     "effect": _effect, "cure": _cure,
     "score": _score, "record_score": _record_score,
     "build": _build, "upgrade_tower": _upgrade_tower, "sell_tower": _sell_tower,
-    "send_units": _send_units,
+    "send_units": _send_units, "difficulty": _difficulty,
     "give": _give, "take": _take, "use_item": _use_item,
     "buy": _buy, "sell": _sell, "shop": _shop,
     "quest_start": _quest_start, "quest_step": _quest_step, "quest_done": _quest_done,
