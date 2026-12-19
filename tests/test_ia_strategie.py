@@ -201,3 +201,41 @@ def test_recherche_une_technologie(tmp_path):
     prefab.save(techno, root / "prefabs" / "forgeage.entity")
     _tick(engine, 3.0)
     assert engine.economy.has_researched(2, "prefabs/forgeage.entity")
+
+
+def test_l_armee_s_arrete_a_la_taille_de_la_vague(tmp_path):
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(ouvriers=0, armee=2, attaque=9999.0,
+                                                nourriture=2000),
+                            _centre_ia(population=50),
+                            _batiment("Caserne IA", 460, 320, camp=2,
+                                      unit_1="prefabs/soldat.entity"),
+                            _unite("Moi", 60, 60)])
+    _tick(engine, 25.0)
+    soldats = [e for e in engine.units.camp_units(2) if e.name == "Soldat"]
+    assert len(soldats) <= 2 + ia.ARMY_SPARE                     # puis elle épargne
+
+
+def test_ses_recolteurs_suivent_ce_qu_elle_veut_acheter(tmp_path):
+    techno = EntityData.create("Orfèvrerie")
+    techno.add_component("Technology").props.update(time=1.0, cost_gold=100,
+                                                    effect_1="Attack.amount+1")
+    or_ = EntityData.create("Or", 470, 200)
+    or_.add_component("Deposit").props.update(resource="gold", amount=500, size=12.0)
+    centre = _centre_ia()
+    centre.get_component("Building").props["drop_gold"] = True
+    engine = _ia(tmp_path, [_joueur(), _camp_ia(ouvriers=0), centre, or_,
+                            _batiment("Forge IA", 340, 320, camp=2,
+                                      unit_1="prefabs/orfevrerie.entity"),
+                            *(_arbre(f"Arbre {i}", 330 + 12 * i, 160, 500) for i in range(4)),
+                            *(_ouvrier(f"Ouvrier {i}", 380 + 10 * i, 200, camp=2)
+                              for i in range(5)),
+                            _unite("Moi", 60, 60)])
+    root = next(tmp_path.glob("*/prefabs")).parent
+    prefab.save(techno, root / "prefabs" / "orfevrerie.entity")
+    mind = engine.strategy.minds[2]
+    assert engine.strategy.shares(mind)["gold"] > ia.WANTED["gold"]   # il lui faut de l'or
+    for e in engine.units.camp_units(2):                          # tous au bois
+        engine.economy.gather([e], _e(engine, "Arbre 0"))
+    _tick(engine, ia.REBALANCE_TIME + 3.0)
+    assert any(getattr(engine.units.unit(e).task, "resource", "") == "gold"
+               for e in engine.units.camp_units(2))

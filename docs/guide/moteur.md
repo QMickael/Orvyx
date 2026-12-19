@@ -945,13 +945,20 @@ que le joueur, avec les ouvriers, bâtiments et modèles d'entités de son
 camp. À intervalle régulier (plus souvent en difficile), elle :
 
 - envoie ses ouvriers au repos récolter la ressource dont elle manque le
-  plus ;
+  plus : une part fixe de chaque ressource (surtout nourriture et bois),
+  plus ce qui lui manque pour sa prochaine technologie (l'or d'une
+  recherche, par exemple) ; toutes les 10 s au plus, elle déplace un
+  récolteur de la ressource la plus servie vers celle qui manque ;
 - forme des ouvriers jusqu'à en avoir **Ordinateur : ouvriers voulus** ;
 - construit une maison quand la population approche du maximum, des
   bâtiments qui forment des combattants (de sortes différentes : un en
   facile, deux en normal, trois en difficile), un dépôt près des gisements
-  trop loin des siens ; elle laisse un passage autour ; jamais de port ;
-- forme des combattants sans arrêt ;
+  trop loin des siens ; elle laisse un passage autour ; un **port** de son
+  côté de l'eau, face aux poissons proches de sa base, une fois 8 ouvriers
+  formés (puis deux bateaux de pêche) ; jamais de bateau de guerre ;
+- forme des combattants jusqu'à la taille de sa prochaine attaque (et deux
+  de plus) ; passé la moitié, elle ne touche plus à ce qu'elle épargne pour
+  sa prochaine technologie ;
 - **recherche** (normal et difficile) les technologies qu'elle peut payer
   deux fois ;
 - **défend** : un de ses bâtiments ou une de ses unités touché, ou un

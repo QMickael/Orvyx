@@ -459,7 +459,7 @@ class EconomyManager(Manager):
         template = self._template(prefab)
         if template is None:
             return False
-        box = self._box_at(template, x, y)
+        box = footprint = self._box_at(template, x, y)
         if margin > 0.0:
             box = Box(box.x0 - margin, box.y0 - margin, box.x1 + margin, box.y1 + margin)
         world = getattr(self.engine, "world", None)
@@ -471,8 +471,8 @@ class EconomyManager(Manager):
         physics = getattr(self.engine, "physics", None)
         cx, cy = box.center
         hw, hh = (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2
-        if physics is not None and on_shore(template):
-            if not self._on_shore(physics, box):
+        if physics is not None and on_shore(template):    # (l'emprise même, sans l'écart)
+            if not self._on_shore(physics, footprint):
                 return False
         elif physics is not None and physics.wall_in_box(cx, cy, hw - 0.5, hh - 0.5):
             return False

@@ -147,6 +147,12 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- IA de stratégie : elle pose un port de son côté de l'eau face aux
+  poissons et forme deux bateaux de pêche ; ses récolteurs suivent ce
+  qu'elle veut acheter (l'or d'une technologie) et se rééquilibrent ; son
+  armée s'arrête à la taille de la prochaine attaque, au-delà elle épargne.
+- Port : la rive se vérifie sur l'emprise même du bâtiment (avec un écart
+  autour, une place était acceptée puis refusée à la pose).
 - TileMapEd : case « Eau » pour la tuile choisie (les bateaux y naviguent),
   annulable, marquée d'un coin bleu dans le jeu de tuiles.
 - Bateaux : un bateau formé sort du côté de l'eau du port (il restait à

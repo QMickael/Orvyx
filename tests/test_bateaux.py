@@ -127,3 +127,30 @@ def test_un_bateau_sort_du_cote_de_l_eau(tmp_path):
     _tick(engine, 1.5)
     bateau = next(e for e in engine.scene.all_entities() if e.name == "Bateau")
     assert engine.physics.in_water(bateau.x, bateau.y) and bateau.y < NORD
+
+
+def test_la_rive_ne_depend_pas_de_l_ecart(tmp_path):
+    engine = _partie(tmp_path, [])
+    eco = engine.economy
+    for y in range(120, 360, 8):                                   # le long de la rive
+        for x in range(RIVE - 24, RIVE + 25, 4):
+            if eco.can_place("prefabs/port.entity", x, y, margin=8.0):
+                assert eco.can_place("prefabs/port.entity", x, y)
+
+
+def test_l_ia_pose_un_port_face_aux_poissons(tmp_path, monkeypatch):
+    from test_ia_strategie import _camp_ia, _joueur
+
+    from orvyx.runtime.managers import strategy
+
+    monkeypatch.setattr(strategy, "PORT_WORKERS", 1)
+    ouvrier = _ouvrier("Ouvrier IA", 300, 200, camp=2)
+    ouvrier.get_component("Worker").props["build_1"] = "prefabs/port2.entity"
+    centre = _batiment("Centre IA", 250, 240, 2, drop_food=True, population=10)
+    engine = _partie(tmp_path, [_joueur(), _camp_ia(ouvriers=1, bois=500), centre, ouvrier,
+                                _poissons("Banc", 460, 240), _unite("Moi", 60, 60)])
+    root = next(tmp_path.glob("*/prefabs")).parent
+    prefab.save(_port(0, 0, camp=2), root / "prefabs" / "port2.entity")
+    _tick(engine, 3.0)
+    ports = [e for e in engine.scene.all_entities() if e.name == "Port"]
+    assert ports and abs(ports[0].x - RIVE) < 48

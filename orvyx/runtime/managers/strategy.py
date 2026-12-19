@@ -74,6 +74,21 @@ BASE_RADIUS = 160.0
 THREAT = 3
 #: Elle recherche une technologie quand ses réserves valent ce multiple du prix.
 RESEARCH_MARGIN = 2.0
+#: Ce qu'elle veut acheter (une technologie) tire ses ouvriers vers ce qui lui
+#: manque : poids de ce manque dans le choix d'une ressource.
+GOAL_PULL = 0.35
+#: Un port : quand elle a au moins tant d'ouvriers, s'il y a des poissons à
+#: moins de PORT_DISTANCE (pixels, ×échelle) de sa base.
+PORT_WORKERS = 8
+PORT_DISTANCE = 400.0
+#: Rééquilibrage des récolteurs : au plus un ouvrier déplacé toutes les…
+#: (secondes), quand la ressource la plus voulue a moins que sa part (voir
+#: :meth:`StrategyManager.shares`).
+REBALANCE_TIME = 10.0
+#: Combattants formés en plus de la prochaine vague (au-delà : elle épargne).
+ARMY_SPARE = 2
+#: Bateaux de pêche voulus quand elle a un port.
+FISHING_BOATS = 2
 #: Recherche d'une place pour bâtir : pas (pixels), anneaux essayés, écart gardé.
 #: Les distances de ce module sont multipliées par l'échelle du monde
 #: (:attr:`~orvyx.runtime.managers.world.WorldManager.distance_scale`).
@@ -96,6 +111,7 @@ class Mind:
     attacks: int = 0
     alarm: EntityData | None = None
     last_attack: float = 0.0
+    last_rebalance: float = 0.0
 
 
 def _int(props: dict, key: str, default: int) -> int:
@@ -151,6 +167,7 @@ class StrategyManager(Manager):
         self._watch(mind)
         self._defend(mind)
         self._gather(mind)
+        self._rebalance(mind)
         self._train_workers(mind)
         self._build(mind)
         self._train_army(mind)
@@ -188,6 +205,35 @@ class StrategyManager(Manager):
                     economy.gather([worker], deposit)
                     break
 
+    def _rebalance(self, mind: Mind) -> None:
+        """Déplace un récolteur de la ressource la plus servie vers la plus
+        voulue, quand l'écart est grand (un ouvrier garde sinon sa ressource
+        toute la partie)."""
+        if mind.clock - mind.last_rebalance < REBALANCE_TIME:
+            return
+        units, economy = self.engine.units, self.engine.economy
+        by_resource: dict[str, list[EntityData]] = {r: [] for r in RESOURCES}
+        for entity in units.camp_units(mind.camp):
+            task = units.unit(entity).task
+            resource = getattr(task, "resource", "")
+            if resource in by_resource and getattr(task, "kind", "") == "gather" \
+                    and not entity.get_component("Unit").props.get("naval"):
+                by_resource[resource].append(entity)
+        total = sum(len(v) for v in by_resource.values())
+        if total < 4:
+            return
+        shares = self.shares(mind)
+        wanted = self._needs(mind)[0]
+        if len(by_resource[wanted]) / total >= shares[wanted]:
+            return
+        richest = max(RESOURCES, key=lambda r: len(by_resource[r]) / total - shares[r])
+        if richest == wanted or not by_resource[richest]:
+            return
+        worker = by_resource[richest][-1]
+        deposit = self._deposit_for(mind, wanted, worker)
+        if deposit is not None and economy.gather([worker], deposit):
+            mind.last_rebalance = mind.clock
+
     def _needs(self, mind: Mind) -> list[str]:
         """Ressources de la plus manquante à la moins manquante (récolteurs comptés)."""
         units = self.engine.units
@@ -200,14 +246,49 @@ class StrategyManager(Manager):
         total = max(1, sum(busy.values()) + 1)
         stocks = {r: self.engine.economy.stock(mind.camp, r) for r in RESOURCES}
         richest = max(1, max(stocks.values()))
-        return sorted(RESOURCES, key=lambda r: busy[r] / total - WANTED[r]
+        shares = self.shares(mind)
+        return sorted(RESOURCES, key=lambda r: busy[r] / total - shares[r]
                       + 0.2 * stocks[r] / richest)
+
+    def shares(self, mind: Mind) -> dict[str, float]:
+        """Part des récolteurs voulue pour chaque ressource : :data:`WANTED`,
+        plus ce qui manque pour sa prochaine technologie (:data:`GOAL_PULL`),
+        ramenée à un total de 1."""
+        economy = self.engine.economy
+        goal = self._goal(mind)
+        raw = {}
+        for r in RESOURCES:
+            need = goal.get(r, 0) * RESEARCH_MARGIN
+            short = max(0.0, 1.0 - economy.stock(mind.camp, r) / need) if need > 0 else 0.0
+            raw[r] = WANTED[r] + GOAL_PULL * short
+        total = sum(raw.values())
+        return {r: v / total for r, v in raw.items()}
+
+    def _goal(self, mind: Mind) -> dict[str, int]:
+        """Coût de ce qu'elle veut acheter ensuite : la moins chère des
+        technologies qu'elle peut rechercher (rien si elle ne cherche pas)."""
+        if not DIFFICULTIES[mind.level]["research"]:
+            return {}
+        economy = self.engine.economy
+        best: dict[str, int] = {}
+        for building in self._buildings(mind.camp):
+            if economy.under_construction(building):
+                continue
+            for prefab in economy.offers(building):
+                template = economy._template(prefab)
+                if template is None or not template.has_component("Technology"):
+                    continue
+                costs = costs_of(template)
+                if not best or sum(costs.values()) < sum(best.values()):
+                    best = costs
+        return best
 
     def _deposit_for(self, mind: Mind, resource: str, worker: EntityData) -> EntityData | None:
         economy = self.engine.economy
         dropoff = economy.nearest_dropoff(mind.camp, worker.x, worker.y, resource)
         x, y = (dropoff.x, dropoff.y) if dropoff is not None else (worker.x, worker.y)
-        return economy.nearest_deposit(x, y, resource, camp=mind.camp)
+        naval = bool(worker.get_component("Unit").props.get("naval"))   # un bateau : l'eau
+        return economy.nearest_deposit(x, y, resource, camp=mind.camp, water=naval)
 
     def _producers(self, mind: Mind, *, workers: bool) -> list[tuple[EntityData, str]]:
         """(bâtiment fini, modèle) qui forment des ouvriers (ou des combattants)."""
@@ -218,9 +299,11 @@ class StrategyManager(Manager):
                 continue
             for prefab in economy.offers(building):
                 template = economy._template(prefab)
-                if template is not None and template.has_component("Unit") \
-                        and template.has_component("Worker") == workers:
-                    found.append((building, prefab))
+                if template is None or not template.has_component("Unit"):
+                    continue
+                naval = bool(template.get_component("Unit").props.get("naval"))
+                if template.has_component("Worker") == workers and not (naval and not workers):
+                    found.append((building, prefab))            # (pas de guerre sur l'eau)
         return found
 
     def _train_workers(self, mind: Mind) -> None:
@@ -232,16 +315,41 @@ class StrategyManager(Manager):
                      and economy._template(p).has_component("Worker"))
         if have + queued >= mind.workers:
             return
-        for building, prefab in self._producers(mind, workers=True):
+        producers = self._producers(mind, workers=True)
+        boats = sum(1 for e in units.camp_units(mind.camp) if e.has_component("Worker")
+                    and e.get_component("Unit").props.get("naval"))
+        if boats < FISHING_BOATS:                       # le port d'abord, s'il y en a un
+            producers.sort(key=lambda bp: not economy._template(bp[1]).get_component(
+                "Unit").props.get("naval"))
+        for building, prefab in producers:
             if len(economy.queue(building)) < 2:
                 economy.train(building, prefab)
                 return
 
     def _train_army(self, mind: Mind) -> None:
+        """Forme des combattants jusqu'à la taille de la prochaine vague (et
+        :data:`ARMY_SPARE`) ; passé la moitié, sans entamer ce qu'elle
+        épargne pour sa prochaine technologie."""
         economy = self.engine.economy
-        for building, prefab in self._producers(mind, workers=False):
-            if len(economy.queue(building)) < ARMY_QUEUE:
-                economy.train(building, prefab)
+        producers = self._producers(mind, workers=False)
+        have = len(self._army(mind, idle=False)) + sum(
+            len(economy.queue(b)) for b, _ in producers)
+        size = self._wave_size(mind)
+        if have >= size + ARMY_SPARE:
+            return
+        goal = self._goal(mind) if have >= size / 2 else {}
+        for building, prefab in producers:
+            if len(economy.queue(building)) >= ARMY_QUEUE:
+                continue
+            costs = costs_of(economy._template(prefab))
+            if any(economy.stock(mind.camp, r) - n < goal.get(r, 0) for r, n in costs.items()):
+                continue                                # elle épargne
+            economy.train(building, prefab)
+
+    def _wave_size(self, mind: Mind) -> int:
+        """Combattants de sa prochaine attaque."""
+        return max(1, round((mind.army + mind.attacks * ARMY_GROWTH)
+                            * DIFFICULTIES[mind.level]["army"]))
 
     def _build(self, mind: Mind) -> None:
         economy = self.engine.economy
@@ -253,9 +361,10 @@ class StrategyManager(Manager):
             return
         options = economy.buildable(workers[0])
         templates = {p: economy._template(p) for p in options}
-        templates = {p: t for p, t in templates.items()          # pas de port : l'IA reste à terre
-                     if t is None or t.get_component("Building") is None
-                     or not t.get_component("Building").props.get("shore")}
+        docks = [p for p, t in templates.items() if t is not None
+                 and t.get_component("Building") is not None
+                 and t.get_component("Building").props.get("shore")]
+        templates = {p: t for p, t in templates.items() if p not in docks}   # le port : à part
         cap = economy.population_cap(mind.camp)
         maximum = economy.max_population.get(mind.camp, cap + 1)
         if economy.population(mind.camp) + HOUSING_MARGIN >= cap and cap < maximum:
@@ -283,6 +392,8 @@ class StrategyManager(Manager):
                      and str(t.get_component("Deposit").props.get("resource")) == "food"]
             if self._try_build(mind, farms, workers, home):
                 return
+        if docks and self._build_dock(mind, docks, workers):
+            return
         for resource in RESOURCES:                      # un dépôt près des gisements lointains
             deposit = self._far_deposit(mind, resource)
             if deposit is None:
@@ -290,6 +401,32 @@ class StrategyManager(Manager):
             dropoffs = [p for p, t in templates.items() if t is not None and accepts(t, resource)]
             if self._try_build(mind, dropoffs, workers, (deposit.x, deposit.y)):
                 return
+
+    def _build_dock(self, mind: Mind, docks: list[str], workers: list[EntityData]) -> bool:
+        """Un port face aux poissons proches de sa base, s'il n'en a pas et
+        qu'elle a assez d'ouvriers."""
+        economy = self.engine.economy
+        if len(workers) < PORT_WORKERS or any(
+                _int(b.get_component("Building").props, "shore", 0)
+                for b in self._buildings(mind.camp)):
+            return False
+        home = self._home(mind)
+        fish = economy.nearest_deposit(*home, "food", PORT_DISTANCE * self._scale(), mind.camp,
+                                       water=True)
+        if fish is None:
+            return False
+        affordable = [p for p in docks if economy.can_afford(mind.camp,
+                                                             costs_of(economy._template(p)))]
+        if not affordable:
+            return False
+        prefab = affordable[0]
+        spots = self.places(prefab, (fish.x, fish.y))   # de son côté de l'eau, près des poissons
+        if not spots:
+            return False
+        place = min(spots, key=lambda p: math.hypot(p[0] - home[0], p[1] - home[1])
+                    + 2.0 * math.hypot(p[0] - fish.x, p[1] - fish.y))
+        builder = min(workers, key=lambda w: math.hypot(w.x - place[0], w.y - place[1]))
+        return economy.place(mind.camp, prefab, *place, [builder]) is not None
 
     def _trains(self, building: EntityData) -> tuple[str, ...]:
         """Les unités que forme un bâtiment (ou son modèle) : sa sorte."""
@@ -347,10 +484,18 @@ class StrategyManager(Manager):
     def find_place(self, prefab: str, near: tuple[float, float]) -> tuple[float, float] | None:
         """Une place libre pour ``prefab`` autour de ``near`` (anneaux de plus en plus
         larges), avec un écart autour pour laisser passer."""
+        found = self.places(prefab, near, first=True)
+        return found[0] if found else None
+
+    def places(self, prefab: str, near: tuple[float, float], *,
+               first: bool = False) -> list[tuple[float, float]]:
+        """Les places libres pour ``prefab`` sur les anneaux autour de ``near``
+        (avec ``first`` : la première seulement)."""
         economy = self.engine.economy
         template = economy._template(prefab)
         if template is None:
-            return None
+            return []
+        found = []
         scale = self._scale()
         step, margin = PLACE_STEP * scale, PLACE_MARGIN * scale
         size = max(step, max(body_box(template).x1 - body_box(template).x0,
@@ -363,8 +508,10 @@ class StrategyManager(Manager):
                 x, y = economy._snap(prefab, near[0] + math.cos(angle) * radius,
                                      near[1] + math.sin(angle) * radius)
                 if economy.can_place(prefab, x, y, margin=margin):
-                    return x, y
-        return None
+                    found.append((x, y))
+                    if first:
+                        return found
+        return found
 
     def _scale(self) -> float:
         """Échelle des distances (voir :attr:`WorldManager.distance_scale`)."""
@@ -431,8 +578,7 @@ class StrategyManager(Manager):
         delay = mind.first_attack * DIFFICULTIES[mind.level]["delay"]
         if mind.clock < delay:
             return
-        size = max(1, round((mind.army + mind.attacks * ARMY_GROWTH)
-                            * DIFFICULTIES[mind.level]["army"]))
+        size = self._wave_size(mind)
         army = self._army(mind, idle=True)
         wave = mind.clock - max(mind.last_attack, delay) >= DIFFICULTIES[mind.level]["wave"]
         if len(army) < size and not (wave and len(army) >= max(2, size // 2)):
