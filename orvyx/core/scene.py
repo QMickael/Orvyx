@@ -293,6 +293,17 @@ ComponentData.register_builtin("VisualFx", [
      "type": "float", "default": 30.0, "min": 1.0, "max": 180.0, "step": 5.0},
 ])
 
+# Shaders du projet (orvyx.core.shaders) : un fichier .glsl sur le sprite, ou sur
+# tout l'écran ; leurs réglages (les « uniform » du fichier) s'ajoutent dans l'inspecteur.
+ComponentData.register_builtin("Shader", [
+    {"key": "asset", "label": QT_TRANSLATE_NOOP("Components", "Shader file (.glsl)"),
+     "type": "asset", "default": "", "accept": "*.glsl"},
+])
+ComponentData.register_builtin("ScreenShader", [
+    {"key": "asset", "label": QT_TRANSLATE_NOOP("Components", "Shader file (.glsl)"),
+     "type": "asset", "default": "", "accept": "*.glsl"},
+])
+
 # Ambiance de la scène (LightingManager) : lumière ambiante (la nuit), halo des
 # lampes, étalonnage et vignettage de l'image.
 ComponentData.register_builtin("Ambience", [
@@ -1149,6 +1160,8 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
     "Light":           QT_TRANSLATE_NOOP("Components", "Light"),
     "VisualFx":        QT_TRANSLATE_NOOP("Components", "Visual effects"),
+    "Shader":          QT_TRANSLATE_NOOP("Components", "Shader"),
+    "ScreenShader":    QT_TRANSLATE_NOOP("Components", "Screen shader"),
     "Ambience":        QT_TRANSLATE_NOOP("Components", "Ambience"),
     "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
     "Pickup":          QT_TRANSLATE_NOOP("Components", "Pickup"),
@@ -1196,6 +1209,8 @@ ADDABLE_COMPONENTS: list[str] = [
     "Parallax",
     "Light",
     "VisualFx",
+    "Shader",
+    "ScreenShader",
     "Ambience",
     "Mover",
     "Pickup",

@@ -159,6 +159,14 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- Shaders du projet : un fichier `.glsl` (une fonction `effect`) branché sur
+  un sprite (composant **Shader**) ou sur tout l'écran (**Shader d'écran**) ;
+  ses `uniform` deviennent des réglages dans l'inspecteur de ScenEd (libellé,
+  bornes, défaut lus dans le commentaire), rechargement à chaud en jeu,
+  erreurs de compilation dans le journal avec la ligne du fichier, sans
+  arrêter le jeu.
+- Les erreurs de compilation des shaders d'Orvyx (pyglet les fait dériver de
+  `BaseException`) sont bien rattrapées : sprites sans effets, simple fondu.
 - Effets d'écran (composant Ambiance) : bloom, aberration chromatique, gros
   pixels, écran cathodique, grain de film, ondulation de chaleur, en passes de
   shader après l'éclairage ; l'interface reste nette.

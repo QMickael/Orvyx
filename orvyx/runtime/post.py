@@ -32,6 +32,7 @@ aux tests et à l'éditeur) ; OpenGL n'est touché que par :class:`PostProcess`.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass, field, fields
 from typing import Any
 
@@ -352,6 +353,40 @@ void main()
 }
 """
 
+#: Shader d'écran du projet (voir :mod:`orvyx.core.shaders`) : son ``effect``
+#: reçoit chaque pixel de l'écran, après l'éclairage et les effets d'écran.
+USER_SCREEN_FRAGMENT = """#version 150 core
+in vec2 screen_uv;
+in vec4 vertex_colors;
+out vec4 final_colors;
+
+uniform sampler2D screen;
+uniform float time;
+#define resolution vec2(textureSize(screen, 0))
+vec4 pick(vec2 uv)
+{
+    return texture(screen, uv);
+}
+#line 0
+%s
+void main()
+{
+    vec4 color = texture(screen, screen_uv);
+    final_colors = effect(color, screen_uv, screen_uv * resolution) * vertex_colors;
+}
+"""
+
+
+def screen_user_sources(source: str) -> tuple[str, str]:
+    """Shaders (sommets, pixels) d'un shader d'écran du projet."""
+    from orvyx.runtime.visual_fx import declares_time
+
+    fragment = USER_SCREEN_FRAGMENT
+    if declares_time(source):
+        fragment = fragment.replace("uniform float time;\n", "", 1)
+    return _vertex("screen"), fragment.replace("%s", source)
+
+
 #: Écart entre deux prises du flou du bloom (pixels de l'écran).
 BLOOM_SPREAD = 2.5
 
@@ -378,6 +413,8 @@ class PostProcess:
         self._blur_sprites = None
         self._screen_sprite = None
         self._blur_program = self._screen_program = None
+        # Shader d'écran du projet : l'image finie, et sa passe.
+        self._user_texture = self._user_fb = self._user_sprite = None
 
     # --- ressources -------------------------------------------------------
 
@@ -461,6 +498,11 @@ class PostProcess:
             program=self._screen_program, **opaque)
 
     def _release_targets(self) -> None:
+        if self._user_sprite is not None:
+            self._user_sprite.delete()
+        if self._user_fb is not None:
+            self._user_fb.delete()
+        self._user_texture = self._user_fb = self._user_sprite = None
         for sprite in (self._screen_sprite, *(self._blur_sprites or ())):
             if sprite is not None:
                 sprite.delete()
@@ -487,7 +529,7 @@ class PostProcess:
 
     def draw(self, ambience: Ambience, framebuffer_size: tuple[int, int],
              view_size: tuple[float, float], background: RGB, draw_world, draw_lights,
-             time: float = 0.0) -> None:
+             time: float = 0.0, user=None) -> None:
         """Dessine le monde éclairé et retouché dans le framebuffer courant.
 
         Args:
@@ -498,6 +540,7 @@ class PostProcess:
             draw_world: dessine le monde (avec sa caméra).
             draw_lights: additionne les lampes (avec la caméra du monde).
             time: temps du jeu (secondes), pour le grain et la chaleur.
+            user: shader d'écran du projet, ``(programme, réglages)`` ; ``None`` : aucun.
         """
         width, height = (max(1, int(v)) for v in framebuffer_size)
         self._ensure(width, height)
@@ -519,8 +562,14 @@ class PostProcess:
         program["aspect"] = (vw / vh, 1.0) if vh else (1.0, 1.0)
         sprite = self._sprite
         sprite.update(x=0, y=0, scale_x=vw / width, scale_y=vh / height)
+        target = nullcontext()
+        if user is not None:                     # le shader d'écran du projet lit l'image finie
+            self._ensure_user(user[0])
+            target = self._user_fb
         if not ambience.screen:
-            sprite.draw()
+            with target:
+                sprite.draw()
+            self._draw_user(user, vw, vh, time)
             return
         self._ensure_screen()
         with self._lit_fb:
@@ -545,4 +594,36 @@ class PostProcess:
         screen["resolution"] = (float(width), float(height))
         final = self._screen_sprite
         final.update(x=0, y=0, scale_x=vw / width, scale_y=vh / height)
-        final.draw()
+        with target:
+            final.draw()
+        self._draw_user(user, vw, vh, time)
+
+    def _ensure_user(self, program) -> None:
+        """Texture de l'image finie et passe du shader d'écran ``program``."""
+        from pyglet.enums import BlendFactor
+        from pyglet.graphics.framebuffer import Framebuffer
+        from pyglet.graphics.texture import Texture
+        from pyglet.sprite import MultiTextureSprite
+
+        if self._user_fb is None:
+            self._user_texture = Texture.create(*self._size)
+            self._user_fb = Framebuffer()
+            self._user_fb.attach_texture(self._user_texture)
+        if self._user_sprite is None or self._user_sprite.program is not program:
+            if self._user_sprite is not None:
+                self._user_sprite.delete()
+            self._user_sprite = MultiTextureSprite(
+                {"screen": self._user_texture}, 0, 0, program=program,
+                blend_src=BlendFactor.ONE, blend_dest=BlendFactor.ZERO)
+
+    def _draw_user(self, user, vw: float, vh: float, time: float) -> None:
+        if user is None:
+            return
+        program, uniforms = user
+        for name, value in {**uniforms, "time": float(time)}.items():
+            if name in program.uniforms:          # le compilateur retire ceux qui ne servent pas
+                program[name] = value
+        width, height = self._size
+        sprite = self._user_sprite
+        sprite.update(x=0, y=0, scale_x=vw / width, scale_y=vh / height)
+        sprite.draw()

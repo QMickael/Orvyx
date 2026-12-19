@@ -178,6 +178,7 @@ FRAGMENT = """#version 150 core
     {
         return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
     }
+/*USER*/
 
     void main()
     {
@@ -196,6 +197,7 @@ FRAGMENT = """#version 150 core
         }
 
         vec4 color = vec4(rgb, texel.a) * vertex_colors;
+/*EFFECT*/
 
         if (v_outline.a > 0.0 && texel.a < 0.5) {
             vec2 texel_size = 1.0 / vec2(textureSize(sprite_texture, 0));
@@ -274,6 +276,54 @@ VEIL_FRAGMENT = """#version 150 core
     }
 """
 
+#: Ce qu'Orvyx donne à un shader du projet (voir :mod:`orvyx.core.shaders`).
+USER_HEADER = """
+    uniform float time;
+    #define resolution vec2(textureSize(sprite_texture, 0))
+    vec4 pick(vec2 uv)
+    {
+        if (uv.x < v_bounds.x || uv.y < v_bounds.y || uv.x > v_bounds.z || uv.y > v_bounds.w)
+            return vec4(0.0);
+        return texture(sprite_texture, uv);
+    }
+#line 0
+"""
+USER_CALL = "        color = effect(color, uv, uv * resolution);"
+
+
+def declares_time(source: str) -> bool:
+    """Le fichier déclare-t-il lui-même ``uniform float time`` (Orvyx ne le redéclare pas) ?"""
+    import re
+    return re.search(r"^\s*uniform\s+float\s+time\s*;", source, re.MULTILINE) is not None
+
+
+def user_fragment(source: str) -> str:
+    """Le shader des sprites avec l'effet ``effect`` d'un shader du projet."""
+    header = USER_HEADER.replace("    uniform float time;\n", "") if declares_time(source) \
+        else USER_HEADER
+    return (FRAGMENT.replace("/*USER*/", header + source + "\n")
+            .replace("/*EFFECT*/", USER_CALL))
+
+
+def user_program(name: str, source: str, screen: bool = False) -> Any:
+    """Programme d'un shader du projet : pour les sprites, ou (``screen``) pour
+    tout l'écran. Lève l'erreur de compilation (elle cite les lignes du fichier)."""
+    import hashlib
+
+    import pyglet
+    from pyglet.graphics.attributes import color_byte_layout
+
+    from orvyx.runtime.post import screen_user_sources
+    key = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
+    if screen:
+        vertex, fragment = screen_user_sources(source)
+    else:
+        vertex, fragment = VERTEX, user_fragment(source)
+    return pyglet.graphics.api.get_cached_shader(
+        f"orvyx_user_{'screen' if screen else 'sprite'}_{name}_{key}",
+        (vertex, "vertex"), (fragment, "fragment"), vertex_layout=color_byte_layout)
+
+
 _classes: dict[str, type] = {}
 
 
@@ -342,3 +392,30 @@ def effect_sprite_class() -> type:
 
     _classes["sprite"] = EffectSprite
     return EffectSprite
+
+
+def shader_sprite_class() -> type:
+    """Sprite dessiné par un shader du projet, avec ses réglages (``uniforms`` :
+    un dictionnaire partagé par les sprites aux mêmes réglages, relu à chaque image)."""
+    if "shader" in _classes:
+        return _classes["shader"]
+    from pyglet.sprite import SpriteGroup
+
+    class UniformGroup(SpriteGroup):
+        """Groupe d'un shader du projet : ses réglages sont posés à chaque dessin."""
+
+        def __init__(self, texture, blend_src, blend_dest, program, parent, uniforms) -> None:
+            super().__init__(texture, blend_src, blend_dest, program, parent)
+            self.set_shader_uniforms(program, uniforms)
+
+    class ShaderSprite(effect_sprite_class()):
+        def __init__(self, *args, uniforms: dict, **kwargs) -> None:
+            self._uniforms = uniforms
+            super().__init__(*args, **kwargs)
+
+        def get_sprite_group(self):
+            return UniformGroup(self._texture, self._blend_src, self._blend_dest, self._program,
+                                self._user_group, self._uniforms)
+
+    _classes["shader"] = ShaderSprite
+    return ShaderSprite

@@ -1338,6 +1338,20 @@ pixels du jeu), l'**écran cathodique** (bords bombés, lignes de balayage), le
 **grain** de film et l'**ondulation de chaleur**. Un script les fait varier
 comme le reste de l'ambiance : `self.ambience({"heat": 0.6}, fade=3)`.
 
+**Shaders du projet** (voir `orvyx.core.shaders`) : un fichier `.glsl` du
+projet (dans `assets/shaders`) décrit un effet par une fonction
+`vec4 effect(vec4 color, vec2 uv, vec2 pixel)` ; Orvyx fournit `time`,
+`resolution` et `pick(uv)` (la couleur de l'image en `uv`). Le composant
+**Shader** le branche sur le sprite de l'entité (le flash, le contour et la
+dissolution s'y ajoutent), le composant **Shader d'écran** sur tout l'écran,
+après l'éclairage et les effets d'écran. Chaque `uniform` du fichier devient
+un réglage du composant dans l'inspecteur ; le commentaire qui suit sa
+déclaration le décrit (`uniform float force; // Force : 0 .. 2 = 1`, une
+couleur : `uniform vec3 lueur; // Lueur = #ffd080`). En jeu, un fichier
+modifié est rechargé aussitôt ; une erreur de compilation est écrite dans le
+journal avec la ligne du fichier, et l'image est dessinée sans l'effet. La
+compilation du jeu emporte les shaders avec les autres fichiers du projet.
+
 **Styles de transition** (voir `orvyx.core.transitions`) : le voile d'un
 changement de scène s'opacifie (`fade`), ou tombe en carrés (`dissolve`),
 balaie l'écran (`wipe`), se referme en iris (`circle`) ou en losange

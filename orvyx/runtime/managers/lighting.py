@@ -26,6 +26,10 @@ Une scène sans ``Ambience`` est dessinée telle quelle (sauf si elle a des lamp
   ``rayon``, ``intensite`` et ``scintillement`` : une fenêtre éclairée, un
   réverbère, un feu de camp.
 
+**Shader d'écran du projet** : le premier composant ``ScreenShader`` de la
+scène branche son fichier ``.glsl`` sur tout l'écran (voir
+:mod:`orvyx.core.shaders`).
+
 **Pendant la partie**, un script change l'ambiance peu à peu
 (``self.ambience({"ambient": "#202848"}, fade=5)`` : la nuit tombe en
 5 secondes ; ``self.ambience(None)`` revient à celle de la scène).
@@ -208,6 +212,21 @@ class LightingManager(Manager):
         self.scene_ambience = ambience
         self._set(ambience)
         self._add_map_lamps()
+        self._screen_shader(scene)
+
+    def _screen_shader(self, scene: SceneDocument) -> None:
+        """Shader d'écran du projet : le premier composant ScreenShader de la scène."""
+        render = getattr(self.engine, "render", None)
+        if render is None:
+            return
+        render.screen_shader = None
+        for entity in scene.all_entities():
+            comp = entity.get_component("ScreenShader")
+            asset = str(comp.props.get("asset") or "") if comp is not None else ""
+            path = self.engine.resources.resolve(asset) if asset else None
+            if path is not None:
+                render.screen_shader = (path, dict(comp.props))
+                return
 
     def _on_added(self, entity: EntityData, *_args) -> None:
         comp = entity.get_component("Light")

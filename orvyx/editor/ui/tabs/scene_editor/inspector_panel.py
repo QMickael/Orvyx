@@ -22,7 +22,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from orvyx.core.scene import (
     ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES, ComponentData, EntityData, SceneDocument,
 )
+from orvyx.core.shaders import SHADER_COMPONENTS, parse_uniforms
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 from orvyx.editor.ui.common.choice_box import ChoiceBox, offer
 from orvyx.editor.ui.common.dock import OrvyxDockWidget
@@ -49,6 +50,19 @@ FIELD_HEIGHT = 22
 #: Largeur minimale d'un champ : sans elle, Qt réserve la place du plus grand
 #: nombre de la plage (±1e9) et l'inspecteur déborde.
 FIELD_MIN_WIDTH = 56
+
+
+def shader_fields(comp: ComponentData, root: str | Path | None) -> list[dict]:
+    """Réglages déclarés par le shader du projet d'un composant Shader ou
+    ScreenShader (ses ``uniform``, voir :mod:`orvyx.core.shaders`) ; vide sinon."""
+    if comp.type_id not in SHADER_COMPONENTS:
+        return []
+    path = resolve_asset(str(comp.props.get("asset") or ""), root)
+    try:
+        source = path.read_text(encoding="utf-8") if path is not None else ""
+    except OSError:
+        return []
+    return [{k: v for k, v in f.items() if k != "glsl"} for f in parse_uniforms(source)]
 
 
 def _compact(widget: QWidget) -> QWidget:
@@ -310,12 +324,18 @@ class _ComponentSection(QWidget):
         root.addWidget(self._body)
         self.retranslate()
 
+    def fields(self) -> list[dict]:
+        """Champs affichés : ceux du composant, plus les réglages de son shader."""
+        return self._comp.editor_fields + shader_fields(self._comp, self._asset_root)
+
     def _build_fields(self):
-        for f in self._comp.editor_fields:
+        for f in self.fields():
             key = f["key"]
             value = self._comp.props.get(key)
             if value is None:
                 value = self._comp.default_value(key)
+            if value is None:
+                value = f.get("default")
             widget = self._make_field(f, f["type"], value, key)
             if widget:
                 lbl = QLabel()
@@ -717,6 +737,22 @@ class InspectorPanel(OrvyxDockWidget):
         self._content_layout.insertWidget(self._content_layout.count() - 1, section)  # avant l'étirement
         self._sections.append(section)
 
+    def _rebuild_section(self, type_id: str) -> None:
+        """Refait la section du composant ``type_id`` (ses champs ont changé)."""
+        section = next((s for s in self._sections if s.type_id == type_id), None)
+        comp = self._entity.get_component(type_id) if self._entity is not None else None
+        if section is None or comp is None:
+            return
+        index = self._content_layout.indexOf(section)
+        self._remove_section(section)
+        catalog = self.catalog_provider() if self.catalog_provider is not None else None
+        new = _ComponentSection(comp, asset_root=self._asset_root, catalog=catalog)
+        new.remove_requested.connect(self._on_remove_comp)
+        new.prop_changed.connect(self._on_prop_changed)
+        new.preview_requested.connect(self.open_preview)
+        self._content_layout.insertWidget(index, new)
+        self._sections.append(new)
+
     def _remove_section(self, section: _ComponentSection) -> None:
         self._content_layout.removeWidget(section)
         section.hide()                       # sinon visible jusqu'à sa destruction différée
@@ -747,7 +783,8 @@ class InspectorPanel(OrvyxDockWidget):
     def _field_label(self, type_id: str, key: str) -> str:
         """Nom affiché du champ ``key`` du composant ``type_id``."""
         comp = self._entity.get_component(type_id) if self._entity else None
-        field_ = next((f for f in comp.editor_fields if f["key"] == key), None) if comp else None
+        fields = (comp.editor_fields + shader_fields(comp, self._asset_root)) if comp else []
+        field_ = next((f for f in fields if f["key"] == key), None)
         return translate("Components", field_["label"]) if field_ else key
 
     @staticmethod
@@ -845,6 +882,8 @@ class InspectorPanel(OrvyxDockWidget):
         if self._preview is not None and type_id in PREVIEWABLE:
             self._preview.refresh()
         self.prop_changed.emit(self._entity.uid, type_id, key, value)
+        if key == "asset" and type_id in SHADER_COMPONENTS:     # ses réglages changent
+            QTimer.singleShot(0, lambda t=type_id: self._rebuild_section(t))
         for linked_key in linked:
             self.prop_changed.emit(self._entity.uid, type_id, linked_key,
                                    comp.default_value(linked_key))

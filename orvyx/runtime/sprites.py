@@ -96,6 +96,12 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData,
     drawable.set_style(opacity=float(props.get("opacity", 1.0)), rotation=rotation,
                        color=parse_color(str(props.get("tint", "")), "#ffffff"))
     drawable.set_foot(sprite_foot(entity) * abs(sy))
+    shader = entity.get_component("Shader")
+    asset = str(shader.props.get("asset") or "") if shader is not None else ""
+    if asset:
+        path = engine.resources.resolve(asset)
+        if path is not None:
+            drawable.set_shader(path, shader.props)
     fx = entity.get_component("VisualFx")
     if fx is not None:
         drawable.set_effects(**{key: value for key, value in fx.props.items()

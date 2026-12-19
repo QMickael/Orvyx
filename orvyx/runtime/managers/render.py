@@ -17,6 +17,12 @@ les éclairer d'un flash, les cerner d'un contour, les dissoudre, les faire
 onduler au vent ou les teindre aux couleurs d'un camp (voir
 :mod:`orvyx.runtime.visual_fx` et :meth:`Drawable.set_effects`).
 
+**Shaders du projet** (voir :mod:`orvyx.core.shaders`) : un fichier ``.glsl``
+branché sur une image (:meth:`Drawable.set_shader`) ou sur tout l'écran
+(:attr:`RenderManager.screen_shader`). Il est compilé à la première image qui
+s'en sert et rechargé quand le fichier change ; une erreur est écrite dans le
+journal, et l'image est dessinée sans l'effet.
+
 **Relief** : les tuiles du sol posées sur une pente sont des :class:`Mesh`,
 des images déformées et éclairées (un petit shader multiplie leurs couleurs
 par la lumière de la pente, au-delà de 1 sur celle tournée vers le soleil).
@@ -25,6 +31,7 @@ par la lumière de la pente, au-delà de 1 sur celle tournée vers le soleil).
 from __future__ import annotations
 
 import logging
+import re
 import textwrap
 from collections import defaultdict
 from pathlib import Path
@@ -73,6 +80,7 @@ class Drawable:
         foot: en isométrique, hauteur des pieds (la position) au-dessus du bas
             de l'image, en pixels du monde affiché (réglage ``foot`` du Sprite).
         effects: réglages d'effets (:mod:`orvyx.runtime.visual_fx`), vide : aucun.
+        shader: shader du projet, ``(fichier, réglages)`` ; ``None`` : aucun.
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
     """
 
@@ -97,6 +105,7 @@ class Drawable:
         self.lift = 0.0
         self.foot = 0.0
         self.effects: dict[str, Any] = {}
+        self.shader: tuple[Path, dict] | None = None
         self.sprite = render._create_sprite(self)
 
     def move(self, x: float, y: float) -> None:
@@ -165,6 +174,16 @@ class Drawable:
                 changed = True
         if changed and self.sprite is not None:
             self._sync_effects()
+
+    def set_shader(self, path: Path | None, settings: dict | None = None) -> None:
+        """Dessine l'image avec le shader du projet ``path`` (``None`` : sans),
+        ses réglages pris dans ``settings`` (voir :mod:`orvyx.core.shaders`)."""
+        shader = (Path(path), dict(settings or {})) if path else None
+        if shader == self.shader:
+            return
+        self.shader = shader
+        if self.sprite is not None:
+            self._render._rebuild_sprite(self)
 
     def set_flip(self, flip_x: bool = False, flip_y: bool = False) -> None:
         """Retourne l'image (miroirs) ; à utiliser avec l'ancre ``"center"``,
@@ -594,6 +613,92 @@ MESH_FRAGMENT = """#version 150 core
 """
 
 
+_GL_ERROR = re.compile(r"^\s*0[(:](\d+)\)?(?:\(\d+\))?\s*:\s*error(?:\s+\w+)?\s*:\s*(.*)$",
+                       re.IGNORECASE)
+
+
+def compile_message(error: BaseException) -> str:
+    """Message court d'une erreur de compilation : ``ligne 7 : …`` pour chaque
+    erreur (les lignes du fichier du projet), sans la source recopiée par pyglet."""
+    found = []
+    for line in str(error).splitlines():
+        match = _GL_ERROR.match(line)
+        if match is not None:
+            found.append(f"ligne {match.group(1)} : {match.group(2).strip()}")
+    if found:
+        return "; ".join(found)
+    lines = [line.strip() for line in str(error).splitlines() if "error" in line.lower()]
+    return "; ".join(lines) or str(error).strip().splitlines()[-1:][0] if str(error).strip() else "?"
+
+
+def _shader_error() -> type:
+    """L'erreur de shader de pyglet (elle ne dérive pas d'``Exception``)."""
+    from pyglet.graphics.shader import ShaderException
+    return ShaderException
+
+
+#: Secondes entre deux regards aux fichiers des shaders du projet (rechargement).
+SHADER_CHECK = 0.5
+
+
+class _UserShader:
+    """Un shader du projet : sa source, ses réglages, ses programmes compilés."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.mtime: float | None = None
+        self.source = ""
+        self.fields: list[dict] = []
+        self.ok = False
+        self._programs: dict[bool, Any] = {}
+
+    def load(self) -> None:
+        from orvyx.core.shaders import parse_uniforms, shader_problems
+
+        try:
+            self.mtime = self.path.stat().st_mtime
+            self.source = self.path.read_text(encoding="utf-8")
+        except OSError as e:
+            log.error("Shader %s illisible : %s", self.path, e)
+            self.ok = False
+            return
+        self.fields = parse_uniforms(self.source)
+        self._programs = {}
+        problems = shader_problems(self.source)
+        for problem in problems:
+            log.error("Shader %s : %s", self.path.name, problem)
+        self.ok = not problems
+
+    def reload(self) -> bool:
+        """Relit le fichier s'il a changé ; ``True`` s'il a changé."""
+        try:
+            mtime = self.path.stat().st_mtime
+        except OSError:
+            return False
+        if mtime == self.mtime:
+            return False
+        self.load()
+        return True
+
+    def _program(self, screen: bool) -> Any:
+        if screen not in self._programs:
+            from orvyx.runtime.visual_fx import user_program
+            try:
+                self._programs[screen] = user_program(self.path.stem, self.source, screen)
+            except (Exception, _shader_error()) as e:  # noqa: BLE001 — l'erreur de compilation, pour l'auteur
+                log.error("Shader %s : %s", self.path.name, compile_message(e))
+                self._programs[screen] = None
+        return self._programs[screen]
+
+    def sprite_program(self) -> Any:
+        """Programme pour les sprites (``None`` : erreur de compilation)."""
+        return self._program(False)
+
+    def screen_program(self) -> Any:
+        """Programme pour tout l'écran (``None`` : erreur de compilation)."""
+        return self._program(True)
+
+
 def _rgba(color) -> tuple[int, int, int, int]:
     color = tuple(int(c) for c in color)
     return color if len(color) == 4 else (*color[:3], 255)
@@ -641,6 +746,12 @@ class RenderManager(Manager):
         self._fx_program = None
         #: Temps du jeu (secondes) : l'ondulation au vent le suit.
         self.time = 0.0
+        #: Shaders du projet : fichier → :class:`_UserShader`.
+        self._user_shaders: dict[Path, _UserShader] = {}
+        self._uniforms: dict[tuple, dict] = {}
+        self._shader_check = 0.0
+        #: Shader d'écran du projet, ``(fichier, réglages)`` ; ``None`` : aucun.
+        self.screen_shader: tuple[Path, dict] | None = None
         #: Voile d'une transition dessiné par shader, par-dessus tout :
         #: ``(style, couverture de 0 à 1, (r, g, b))`` ; ``None`` : aucun.
         self.veil: tuple | None = None
@@ -678,6 +789,10 @@ class RenderManager(Manager):
         self.time += dt
         if self.active:
             self._follow_view_size()
+            self._shader_check += dt
+            if self._shader_check >= SHADER_CHECK and self._user_shaders:
+                self._shader_check = 0.0
+                self._reload_shaders()
         camera = getattr(self.engine, "camera", None)
         if self.active and camera is not None:
             r, g, b = camera.background
@@ -697,15 +812,19 @@ class RenderManager(Manager):
             self._camera.position = (round(x * zoom) / zoom, -round(y * zoom) / zoom)
         if self._fx_program is not None:
             self._fx_program["time"] = self.time
+        for uniforms in self._uniforms.values():
+            if "time" in uniforms:
+                uniforms["time"] = self.time
+        user = self._screen_user()
         ambience = self.ambience
-        if self._lights or ambience.dark or ambience.grading or ambience.screen:
+        if self._lights or ambience.dark or ambience.grading or ambience.screen or user:
             if self._post is None:
                 self._post = PostProcess()
             r, g, b = camera.background if camera is not None else (0, 0, 0)
             window = self.engine.window
             self._post.draw(ambience, window.get_framebuffer_size(), self.engine.view_size,
                             (r / 255, g / 255, b / 255), self.batch.draw, self.light_batch.draw,
-                            self.time)
+                            self.time, user)
         else:
             self.batch.draw()
         self.ui_batch.draw()
@@ -930,8 +1049,15 @@ class RenderManager(Manager):
         # pyglet 3 : l'ancre est celle du Sprite (celle de la texture est ignorée) ;
         # nommée, elle suit la taille de chaque nouvelle image d'une animation.
         anchor = "center" if drawable.anchor == ANCHOR_CENTER else None
-        sprite = self._world_sprite_class()(texture, 0, 0, batch=self.batch,
-                                            group=self._layer(drawable.layer), anchor=anchor)
+        user = self._sprite_user(drawable)
+        if user is not None:
+            from orvyx.runtime.visual_fx import shader_sprite_class
+            sprite = shader_sprite_class()(texture, 0, 0, batch=self.batch,
+                                           group=self._layer(drawable.layer), anchor=anchor,
+                                           program=user[0], uniforms=user[1])
+        else:
+            sprite = self._world_sprite_class()(texture, 0, 0, batch=self.batch,
+                                                group=self._layer(drawable.layer), anchor=anchor)
         drawable.sprite = sprite
         drawable._sync_scale()
         drawable._sync_position()
@@ -939,6 +1065,69 @@ class RenderManager(Manager):
         if drawable.effects:
             drawable._sync_effects()
         return sprite
+
+    # --- shaders du projet ---------------------------------------------------
+
+    def _user_shader(self, path: Path) -> _UserShader | None:
+        """Le shader du projet ``path``, compilé (``None`` : illisible ou en erreur)."""
+        entry = self._user_shaders.get(path)
+        if entry is None:
+            entry = self._user_shaders[path] = _UserShader(path)
+            entry.load()
+        return entry if entry.ok else None
+
+    def _values(self, entry: _UserShader, program, settings: dict) -> dict:
+        """Réglages à poser sur ``program`` (ceux qu'il lit), partagés entre les
+        images aux mêmes réglages ; ``time`` suit le temps du jeu."""
+        from orvyx.core.shaders import uniform_values
+
+        values = {k: v for k, v in uniform_values(entry.fields, settings).items()
+                  if k in program.uniforms}
+        if "time" in program.uniforms:
+            values["time"] = self.time
+        key = (id(program), tuple(sorted((k, repr(v)) for k, v in values.items() if k != "time")))
+        if key not in self._uniforms:
+            self._uniforms[key] = values
+        return self._uniforms[key]
+
+    def _sprite_user(self, drawable: Drawable) -> tuple | None:
+        """``(programme, réglages)`` du shader de ``drawable``, ``None`` : sans."""
+        if drawable.shader is None or self._world_sprite_class() is not self._sprite_class \
+                or self._fx_program is None:
+            return None
+        entry = self._user_shader(drawable.shader[0])
+        if entry is None or entry.sprite_program() is None:
+            return None
+        program = entry.sprite_program()
+        return program, self._values(entry, program, drawable.shader[1])
+
+    def _screen_user(self) -> tuple | None:
+        if self.screen_shader is None or not self.active:
+            return None
+        entry = self._user_shader(self.screen_shader[0])
+        program = entry.screen_program() if entry is not None else None
+        if program is None:
+            return None
+        return program, self._values(entry, program, self.screen_shader[1])
+
+    def _rebuild_sprite(self, drawable: Drawable) -> None:
+        """Refait le sprite de ``drawable`` (son shader a changé)."""
+        if drawable.sprite is None:
+            return
+        drawable.sprite.delete()
+        drawable.sprite = None
+        self._create_sprite(drawable)
+
+    def _reload_shaders(self) -> None:
+        """Recharge les shaders du projet dont le fichier a changé."""
+        changed = [path for path, entry in self._user_shaders.items() if entry.reload()]
+        if not changed:
+            return
+        self._uniforms.clear()
+        for drawables in self._owned.values():
+            for drawable in drawables:
+                if drawable.shader is not None and drawable.shader[0] in changed:
+                    self._rebuild_sprite(drawable)
 
     def veil_ready(self) -> bool:
         """Le voile des transitions par shader peut-il être dessiné ?"""
@@ -957,7 +1146,7 @@ class RenderManager(Manager):
                 white = pyglet.image.SolidColorImagePattern((255, 255, 255, 255))
                 self._veil_sprite = pyglet.sprite.Sprite(
                     white.create_image(4, 4).get_texture(), 0, 0, program=self._veil_program)
-            except Exception:  # noqa: BLE001 — une carte graphique trop ancienne
+            except (Exception, _shader_error()):  # noqa: BLE001 — une carte graphique trop ancienne
                 log.exception("Shader des transitions indisponible : simples fondus")
                 self._veil_failed = True
                 return False
@@ -988,7 +1177,7 @@ class RenderManager(Manager):
             try:
                 self._fx_program = visual_fx.program()
                 self._sprite_class = visual_fx.effect_sprite_class()
-            except Exception:  # noqa: BLE001 — une carte graphique trop ancienne
+            except (Exception, _shader_error()):  # noqa: BLE001 — une carte graphique trop ancienne
                 log.exception("Shader des effets indisponible : sprites sans effets")
                 self._fx_program = None
                 self._sprite_class = pyglet.sprite.Sprite
