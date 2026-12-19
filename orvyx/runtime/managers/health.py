@@ -39,7 +39,9 @@ Une entité a de la vie avec un composant ``Health`` (``current`` sur
   (clip ``guard``), et les coups qui viennent de devant ne le blessent pas
   (il recule un peu ; ``"health.blocked"``).
 
-Après un coup, l'entité est invulnérable ``invulnerable`` secondes, et
+Un coup qui blesse fait **briller** l'entité un instant (un flash blanc, par
+le shader des effets : :mod:`orvyx.runtime.visual_fx`), sauf si ``flash`` est
+décoché. Après un coup, l'entité est invulnérable ``invulnerable`` secondes, et
 clignote si ``blink`` est coché. Une entité **imperturbable** (``steady``,
 un boss) n'est ni étourdie ni interrompue dans son armement par les coups,
 et recule à peine (:data:`STEADY_PUSH`). L'action ``heal`` la soigne
@@ -137,6 +139,9 @@ STEADY_PUSH = 0.25
 
 #: Durée d'une phase du clignotement (secondes) et opacité pendant la phase cachée.
 BLINK_PERIOD = 0.08
+#: Flash d'un coup : durée (secondes) et force au début (0 à 1).
+FLASH_TIME = 0.16
+FLASH_STRENGTH = 0.8
 BLINK_OPACITY = 0.25
 
 
@@ -232,6 +237,7 @@ class HealthManager(Manager):
         self._pending: dict[str, list] = {}             # uid → [armement restant, direction, rang]
         self._stunned: dict[str, float] = {}            # uid → étourdissement restant
         self._combo: dict[str, list] = {}               # uid → [rang du dernier coup, temps depuis]
+        self._flashes: dict[str, list] = {}             # uid → [entité, temps restant]
 
     def setup(self) -> None:
         """S'abonne au chargement des scènes et aux retraits d'entités."""
@@ -259,6 +265,8 @@ class HealthManager(Manager):
             combo[1] += dt
         self._strike_pending(dt)
         self._blink()
+        if self._flashes:
+            self._flash(dt)
         self._player_attack()
         self._stomps()
         for dealer in list(self._dealers):
@@ -346,6 +354,8 @@ class HealthManager(Manager):
                 self._blinking.add(entity.uid)
         if source is not None and knockback > 0.0:
             self._knock(entity, source, knockback)
+        if current < life[0] and component.props.get("flash", True):
+            self._flashes[entity.uid] = [entity, FLASH_TIME]
         self.engine.events.emit("health.hit", entity, life[0] - current, source)
         if current <= 0:
             log.info("%s est mort", entity.name)
@@ -562,6 +572,7 @@ class HealthManager(Manager):
         self._dealers = [e for e in self._dealers if e is not entity]
         self._victims = [e for e in self._victims if e is not entity]
         self._blinking.discard(entity.uid)
+        self._flashes.pop(entity.uid, None)
         self._invulnerable.pop(entity.uid, None)
         self._reload.pop(entity.uid, None)
         self._pending.pop(entity.uid, None)
@@ -577,6 +588,9 @@ class HealthManager(Manager):
         self._victims = [e for e in entities if e.has_component("Health")]
 
     def _reset(self) -> None:
+        for entity, _left in self._flashes.values():
+            self._set_flash(entity, None)
+        self._flashes.clear()
         for uid in list(self._blinking):
             self._show(uid, True)
         self._blinking.clear()
@@ -702,6 +716,21 @@ class HealthManager(Manager):
         physics = getattr(self.engine, "physics", None)
         if physics is not None:
             physics.knock(entity, dx / length * speed, dy / length * speed)
+
+    def _flash(self, dt: float) -> None:
+        for uid, flash in list(self._flashes.items()):
+            flash[1] -= dt
+            if flash[1] <= 0.0:
+                del self._flashes[uid]
+                self._set_flash(flash[0], None)
+            else:
+                self._set_flash(flash[0], FLASH_STRENGTH * flash[1] / FLASH_TIME)
+
+    def _set_flash(self, entity: EntityData, strength: float | None) -> None:
+        render = getattr(self.engine, "render", None)
+        drawable = render.drawable_of(entity) if render is not None else None
+        if drawable is not None:
+            drawable.set_effects(flash=strength)
 
     def _blink(self) -> None:
         for uid in list(self._blinking):

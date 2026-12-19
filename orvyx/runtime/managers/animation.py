@@ -25,7 +25,8 @@ la plus proche des quatre.
 
 **Mort** : une entité dont la planche a un clip ``death`` laisse un **corps**
 quand elle meurt (:meth:`leave_corpse`, appelé par la vie) : une image à sa
-place, qui joue ``death`` une fois (la dernière image reste), puis s'efface
+place, qui joue ``death`` une fois (la dernière image reste), puis se défait
+en grains (la dissolution du shader des effets, :mod:`orvyx.runtime.visual_fx`)
 pendant :data:`CORPSE_FADE` secondes. Une entité qui a une image de
 **restes** (réglage ``remains`` de la Santé : la ruine d'un bâtiment) laisse
 celle-ci à la place (:meth:`leave_remains`), posée comme son Sprite. L'entité,
@@ -52,7 +53,7 @@ log = logging.getLogger(__name__)
 #: Clip joué par le corps d'une entité morte.
 DEATH_CLIP = "death"
 #: Dernières secondes d'un corps, pendant lesquelles il s'efface.
-CORPSE_FADE = 1.0
+CORPSE_FADE = 1.5
 
 @dataclass
 class AnimationState:
@@ -212,7 +213,12 @@ class AnimationManager(Manager):
                 self._apply(corpse.state)
             fade = min(1.0, corpse.left / CORPSE_FADE) if CORPSE_FADE > 0 else 1.0
             shown = fog is None or fog.shown(corpse.entity)
-            drawable.set_style(opacity=corpse.opacity * fade, visible=shown)
+            # Il se défait en grains (shader des effets) ; sans ce shader, il pâlit.
+            if hasattr(drawable.sprite, "set_effects"):
+                drawable.set_effects(dissolve=1.0 - fade if fade < 1.0 else None)
+            else:
+                drawable.set_style(opacity=corpse.opacity * fade)
+            drawable.set_style(visible=shown)
             kept.append(corpse)
         self.corpses = kept
 

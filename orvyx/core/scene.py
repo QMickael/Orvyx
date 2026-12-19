@@ -274,6 +274,25 @@ ComponentData.register_builtin("Light", [
      "default": 0.0, "step": 1.0},
 ])
 
+# Effets visuels du sprite (shader commun, voir orvyx.runtime.visual_fx) :
+# contour, vent, couleur de camp.
+ComponentData.register_builtin("VisualFx", [
+    {"key": "outline", "label": QT_TRANSLATE_NOOP("Components", "Outline (image pixels, 0: none)"),
+     "type": "float", "default": 0.0, "min": 0.0, "max": 8.0, "step": 0.5},
+    {"key": "outline_color", "label": QT_TRANSLATE_NOOP("Components", "Outline color"),
+     "type": "color", "default": "#ffffff"},
+    {"key": "sway", "label": QT_TRANSLATE_NOOP("Components", "Sway in the wind (px)"),
+     "type": "float", "default": 0.0, "min": 0.0, "max": 64.0, "step": 0.5},
+    {"key": "sway_speed", "label": QT_TRANSLATE_NOOP("Components", "Sway speed (per second)"),
+     "type": "float", "default": 0.5, "min": 0.0, "max": 10.0, "step": 0.1},
+    {"key": "team_color", "label": QT_TRANSLATE_NOOP("Components", "Team color (empty: none)"),
+     "type": "color", "default": ""},
+    {"key": "team_hue", "label": QT_TRANSLATE_NOOP("Components", "Hue to recolor (degrees, 240: blue)"),
+     "type": "float", "default": 240.0, "min": 0.0, "max": 360.0, "step": 5.0},
+    {"key": "team_range", "label": QT_TRANSLATE_NOOP("Components", "Hue range (degrees)"),
+     "type": "float", "default": 30.0, "min": 1.0, "max": 180.0, "step": 5.0},
+])
+
 # Ambiance de la scène (LightingManager) : lumière ambiante (la nuit), halo des
 # lampes, étalonnage et vignettage de l'image.
 ComponentData.register_builtin("Ambience", [
@@ -397,6 +416,8 @@ ComponentData.register_builtin("Health", [
     {"key": "invulnerable", "label": QT_TRANSLATE_NOOP("Components", "Invulnerable after a hit (s)"),
      "type": "float", "default": 0.6, "min": 0.0, "step": 0.1},
     {"key": "blink",      "label": QT_TRANSLATE_NOOP("Components", "Blink when hit"), "type": "bool",
+     "default": True},
+    {"key": "flash",      "label": QT_TRANSLATE_NOOP("Components", "Flash when hit"), "type": "bool",
      "default": True},
     # Imperturbable (un boss) : les coups ne l'étourdissent pas, n'annulent pas son armement.
     {"key": "steady",     "label": QT_TRANSLATE_NOOP("Components", "Steady (not stunned by hits)"),
@@ -1112,6 +1133,7 @@ COMPONENT_DISPLAY_NAMES: dict[str, str] = {
     "Brain":           QT_TRANSLATE_NOOP("Components", "Brain"),
     "Parallax":        QT_TRANSLATE_NOOP("Components", "Parallax"),
     "Light":           QT_TRANSLATE_NOOP("Components", "Light"),
+    "VisualFx":        QT_TRANSLATE_NOOP("Components", "Visual effects"),
     "Ambience":        QT_TRANSLATE_NOOP("Components", "Ambience"),
     "Mover":           QT_TRANSLATE_NOOP("Components", "Moving platform"),
     "Pickup":          QT_TRANSLATE_NOOP("Components", "Pickup"),
@@ -1158,6 +1180,7 @@ ADDABLE_COMPONENTS: list[str] = [
     "Brain",
     "Parallax",
     "Light",
+    "VisualFx",
     "Ambience",
     "Mover",
     "Pickup",

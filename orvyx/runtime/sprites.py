@@ -16,6 +16,10 @@ from typing import TYPE_CHECKING
 from orvyx.core.scene import EntityData
 from orvyx.runtime.managers.camera import parse_color
 from orvyx.runtime.managers.render import ANCHOR_CENTER, Drawable
+from orvyx.runtime.visual_fx import DEFAULTS as VISUAL_FX_DEFAULTS
+
+#: Réglages du composant VisualFx passés au shader des effets.
+VISUAL_FX_KEYS = frozenset(VISUAL_FX_DEFAULTS) - {"flash", "flash_color", "dissolve"}
 
 if TYPE_CHECKING:
     from orvyx.runtime.engine import Engine
@@ -92,6 +96,10 @@ def create_sprite(engine: Engine, owner: object, entity: EntityData,
     drawable.set_style(opacity=float(props.get("opacity", 1.0)), rotation=rotation,
                        color=parse_color(str(props.get("tint", "")), "#ffffff"))
     drawable.set_foot(sprite_foot(entity) * abs(sy))
+    fx = entity.get_component("VisualFx")
+    if fx is not None:
+        drawable.set_effects(**{key: value for key, value in fx.props.items()
+                                if key in VISUAL_FX_KEYS})
     return drawable
 
 

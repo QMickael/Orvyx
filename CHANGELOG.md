@@ -159,6 +159,11 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- Effets visuels des sprites : un shader commun à toutes les images du monde
+  (`orvyx.runtime.visual_fx`). Flash quand une entité est touchée, corps qui
+  se défont en grains ; composant **Effets visuels** (`VisualFx`) : contour,
+  ondulation au vent, couleur de camp. `Drawable.set_effects`,
+  `RenderManager.drawable_of`. Les arbres de la démo de stratégie ondulent.
 - Falaises et murs hauts gérés par le moteur : la propriété de tuile `falaise`
   (réglage **Dessus** de TileMapEd, en pixels) prolonge le mur d'une tuile
   solide sous son dessus dessiné plus haut (vers le nord et l'ouest en

@@ -1330,6 +1330,20 @@ l'estrade (un arbre) va dans un calque de même niveau, décalé vers le haut
 de la hauteur du niveau (décalage vertical du calque, comme dans Tiled).
 Le modèle isométrique a une petite estrade et son escalier.
 
+**Effets visuels** (voir `orvyx.runtime.visual_fx`) : toutes les images du
+monde sont dessinées par un même shader, qui ajoute des effets sans coûter
+plus cher. Une entité qui reçoit un coup **brille** un instant (flash blanc ;
+`flash` de la Santé le désactive) ; le **corps** d'une unité morte se défait en
+grains bordés de braises. Le composant **Effets visuels** (`VisualFx`) ajoute
+au sprite un **contour** (épaisseur en pixels de l'image, couleur), une
+**ondulation au vent** (le haut de l'image bouge, le pied reste : arbres,
+herbes, bannières) et une **couleur de camp** (les pixels d'une teinte, le
+bleu par défaut, prennent la couleur choisie en gardant leurs ombres : une
+seule planche pour tous les joueurs). Un script peut en jouer :
+`engine.render.drawable_of(entité).set_effects(outline=1, outline_color="#ffd040")`.
+Le contour se dessine dans les bords transparents de l'image. Sur une carte
+graphique trop ancienne pour le shader, les images sont dessinées sans effets.
+
 **Relief** (collines en pente douce, voir `orvyx.core.relief`) : une carte
 isométrique peut avoir une hauteur par **coin de case**, un niveau de 0 (la
 plaine) à 35. Chaque niveau monte le sol de `relief_step` pixels à l'écran

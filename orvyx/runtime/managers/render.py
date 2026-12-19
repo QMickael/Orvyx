@@ -12,6 +12,11 @@ leur état mais ne dessinent rien.
 carte) à l'écran au moment de dessiner ; une image centrée (une entité) a
 alors ses **pieds** sur sa position : le bas de l'image y est posé.
 
+**Effets** : les images du monde sont dessinées par un même shader, qui sait
+les éclairer d'un flash, les cerner d'un contour, les dissoudre, les faire
+onduler au vent ou les teindre aux couleurs d'un camp (voir
+:mod:`orvyx.runtime.visual_fx` et :meth:`Drawable.set_effects`).
+
 **Relief** : les tuiles du sol posées sur une pente sont des :class:`Mesh`,
 des images déformées et éclairées (un petit shader multiplie leurs couleurs
 par la lumière de la pente, au-delà de 1 sur celle tournée vers le soleil).
@@ -67,6 +72,7 @@ class Drawable:
             sur une estrade, voir :mod:`orvyx.core.levels`).
         foot: en isométrique, hauteur des pieds (la position) au-dessus du bas
             de l'image, en pixels du monde affiché (réglage ``foot`` du Sprite).
+        effects: réglages d'effets (:mod:`orvyx.runtime.visual_fx`), vide : aucun.
         sprite: sprite pyglet, ``None`` si le rendu est inactif.
     """
 
@@ -90,6 +96,7 @@ class Drawable:
         self.visible = True
         self.lift = 0.0
         self.foot = 0.0
+        self.effects: dict[str, Any] = {}
         self.sprite = render._create_sprite(self)
 
     def move(self, x: float, y: float) -> None:
@@ -146,6 +153,19 @@ class Drawable:
         if self.sprite is not None:
             self._sync_style()
 
+    def set_effects(self, **effects) -> None:
+        """Change des réglages d'effets (:data:`~orvyx.runtime.visual_fx.DEFAULTS` :
+        ``flash=0.8``, ``outline=1``…) ; ``None`` retire un réglage."""
+        changed = False
+        for key, value in effects.items():
+            if value is None:
+                changed |= self.effects.pop(key, None) is not None
+            elif self.effects.get(key) != value:
+                self.effects[key] = value
+                changed = True
+        if changed and self.sprite is not None:
+            self._sync_effects()
+
     def set_flip(self, flip_x: bool = False, flip_y: bool = False) -> None:
         """Retourne l'image (miroirs) ; à utiliser avec l'ancre ``"center"``,
         sinon l'image se retourne autour de son coin."""
@@ -178,6 +198,11 @@ class Drawable:
         self.sprite.color = (*self.color, round(self.opacity * 255))
         self.sprite.rotation = self.rotation
         self.sprite.visible = self.visible
+
+    def _sync_effects(self) -> None:
+        if hasattr(self.sprite, "set_effects"):
+            from orvyx.runtime.visual_fx import pack
+            self.sprite.set_effects(pack(self.effects))
 
     def _sync_scale(self) -> None:
         texture = self.sprite.image
@@ -611,6 +636,11 @@ class RenderManager(Manager):
         self._lights = 0
         self._post: PostProcess | None = None
         self._mesh_program = None
+        #: Classe des sprites du monde (aux effets), ``None`` : pas encore choisie.
+        self._sprite_class = None
+        self._fx_program = None
+        #: Temps du jeu (secondes) : l'ondulation au vent le suit.
+        self.time = 0.0
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -639,6 +669,7 @@ class RenderManager(Manager):
     def update(self, dt: float) -> None:
         """Suit la taille de la fenêtre et règle la couleur de fond pour la
         prochaine image."""
+        self.time += dt
         if self.active:
             self._follow_view_size()
         camera = getattr(self.engine, "camera", None)
@@ -658,6 +689,8 @@ class RenderManager(Manager):
             # Arrondi au pixel écran : pas de tuiles qui « tremblent » en pixel art.
             self._camera.zoom = zoom
             self._camera.position = (round(x * zoom) / zoom, -round(y * zoom) / zoom)
+        if self._fx_program is not None:
+            self._fx_program["time"] = self.time
         ambience = self.ambience
         if self._lights or ambience.dark or ambience.grading:
             if self._post is None:
@@ -848,6 +881,17 @@ class RenderManager(Manager):
             lines = text.splitlines() or [""]
         return max(len(line) for line in lines) * char, len(lines) * font_size * 1.5
 
+    def drawable_of(self, entity) -> Drawable | None:
+        """L'image affichée de l'entité ``entity`` (un personnage, une unité,
+        un bâtiment), ``None`` si elle n'en a pas."""
+        for name in ("entities", "objects"):
+            manager = getattr(self.engine, name, None)
+            found = manager.find(entity.uid) if manager is not None else None
+            drawable = getattr(found, "drawable", None)
+            if drawable is not None:
+                return drawable
+        return None
+
     def owned(self, owner: object) -> list[Drawable]:
         """Les images ajoutées par ``owner``."""
         return list(self._owned.get(id(owner), ()))
@@ -873,18 +917,34 @@ class RenderManager(Manager):
         texture = self._region(drawable.image, drawable.region, drawable.anchor)
         if texture is None:
             return None
-        import pyglet
 
         # pyglet 3 : l'ancre est celle du Sprite (celle de la texture est ignorée) ;
         # nommée, elle suit la taille de chaque nouvelle image d'une animation.
         anchor = "center" if drawable.anchor == ANCHOR_CENTER else None
-        sprite = pyglet.sprite.Sprite(texture, 0, 0, batch=self.batch,
-                                      group=self._layer(drawable.layer), anchor=anchor)
+        sprite = self._world_sprite_class()(texture, 0, 0, batch=self.batch,
+                                            group=self._layer(drawable.layer), anchor=anchor)
         drawable.sprite = sprite
         drawable._sync_scale()
         drawable._sync_position()
         drawable._sync_style()
+        if drawable.effects:
+            drawable._sync_effects()
         return sprite
+
+    def _world_sprite_class(self) -> type:
+        """Le sprite aux effets ; celui de pyglet si son shader ne se compile pas."""
+        if self._sprite_class is None:
+            import pyglet
+
+            from orvyx.runtime import visual_fx
+            try:
+                self._fx_program = visual_fx.program()
+                self._sprite_class = visual_fx.effect_sprite_class()
+            except Exception:  # noqa: BLE001 — une carte graphique trop ancienne
+                log.exception("Shader des effets indisponible : sprites sans effets")
+                self._fx_program = None
+                self._sprite_class = pyglet.sprite.Sprite
+        return self._sprite_class
 
     def _create_mesh(self, shape: Mesh) -> Any | None:
         if not self.active:
