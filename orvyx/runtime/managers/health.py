@@ -70,6 +70,10 @@ haut dans un jeu de plateforme, en arrière sinon), sauf si la zone a la
 propriété ``reprise`` (ou ``respawn``) : il est alors ramené à son dernier
 point de reprise (un trou, voir :mod:`~orvyx.runtime.managers.checkpoints`).
 
+**Hauteur** (cartes à collines, voir :mod:`orvyx.core.relief`) : un coup
+porté d'au moins un niveau plus haut que sa cible fait :data:`HIGH_GROUND`
+fois ses dégâts ; d'au moins un niveau plus bas, :data:`LOW_GROUND` fois.
+
 La condition ``health_below`` (``{"check": "health_below", "percent": 30}``)
 lit cette vie : un loup blessé peut fuir (voir :mod:`orvyx.runtime.brain`).
 """
@@ -94,6 +98,10 @@ DEAD_STATES = ("dead", "mort")
 #: restes (réglage
 #: ``corpse_time`` de la Health ; voir :meth:`AnimationManager.leave_corpse`).
 CORPSE_TIME = 4.0
+#: Dégâts d'un coup porté d'au moins un niveau de relief plus haut que la cible (fois).
+HIGH_GROUND = 1.25
+#: Dégâts d'un coup porté d'au moins un niveau plus bas (fois).
+LOW_GROUND = 0.75
 
 
 def _number(value, default: float) -> float:
@@ -328,6 +336,7 @@ class HealthManager(Manager):
             self._cancel_windup(entity)
         if stun > 0.0:
             self._stunned[entity.uid] = max(self._stunned.get(entity.uid, 0.0), float(stun))
+        amount = self.height_bonus(int(amount), source, entity)
         current = max(0, life[0] - max(0, int(amount)))
         component.props["current"] = current
         delay = float(component.props.get("invulnerable", 0.6))
@@ -343,6 +352,20 @@ class HealthManager(Manager):
             self.engine.events.emit("health.dead", entity, source)
             self._die(entity)
         return True
+
+    def height_bonus(self, amount: int, source: EntityData | None, victim: EntityData) -> int:
+        """Dégâts ``amount`` de ``source`` à ``victim`` selon le relief : plus
+        d'en haut (:data:`HIGH_GROUND`), moins d'en bas (:data:`LOW_GROUND`) ;
+        tels quels sur le plat ou sans tireur. Un coup qui blessait blesse toujours."""
+        world = getattr(self.engine, "world", None)
+        if source is None or amount <= 0 or world is None or not hasattr(world, "ground_level"):
+            return amount
+        rise = world.ground_level(source.x, source.y) - world.ground_level(victim.x, victim.y)
+        if rise >= 1.0:
+            return max(1, round(amount * HIGH_GROUND))
+        if rise <= -1.0:
+            return max(1, round(amount * LOW_GROUND))
+        return amount
 
     def attack(self, entity: EntityData, facing: str | None = None) -> list[EntityData]:
         """Fait attaquer ``entity`` (composant ``Attack``) devant elle, dans la

@@ -1330,6 +1330,34 @@ l'estrade (un arbre) va dans un calque de même niveau, décalé vers le haut
 de la hauteur du niveau (décalage vertical du calque, comme dans Tiled).
 Le modèle isométrique a une petite estrade et son escalier.
 
+**Relief** (collines en pente douce, voir `orvyx.core.relief`) : une carte
+isométrique peut avoir une hauteur par **coin de case**, un niveau de 0 (la
+plaine) à 35. Chaque niveau monte le sol de `relief_step` pixels à l'écran
+(par défaut un quart de case). On le modèle dans TileMapEd avec l'outil
+[Relief](editeur.md#relief) ; il est rangé dans les propriétés de la carte
+`relief` (une ligne de chiffres par rangée de coins) et `relief_step`. Deux
+coins voisins ne diffèrent jamais de plus d'un niveau : les collines montent
+en pente douce. Dans le jeu :
+
+- une case dont les coins n'ont pas le même niveau est une **pente** : son
+  losange se déforme et prend la lumière de la pente (elle vient du
+  haut-gauche de l'écran : le versant qui lui fait face est plus clair,
+  l'autre plus sombre) ; c'est ce qui fait voir le relief ;
+- les tuiles des calques triés (arbres, murs) montent de la hauteur du
+  centre de leur case ; les personnages, leurs ombres, le brouillard et les
+  lumières montent avec le sol sous eux ; un clic vise le point du sol vu
+  sous la souris ;
+- le jeu, lui, reste à plat : physique, chemins et zones ne changent pas ;
+- **combat** : un coup porté d'au moins un niveau plus haut que la cible fait
+  1,25 fois ses dégâts, d'au moins un niveau plus bas 0,75 fois ;
+- **construction** : on ne bâtit pas sur une pente de plus d'un demi-niveau
+  sous le bâtiment (le joueur comme l'ordinateur) ; un plateau plat, même
+  haut, convient.
+
+Le relief et les estrades vont ensemble sur une même carte, mais une estrade
+posée sur une pente ne suit pas la pente : gardez le sol plat sous elles.
+La démo « Les Marches » a des collines des deux côtés de la rivière.
+
 **Déplacement à la souris** (sur toute carte) : avec **Déplacement à la
 souris** (composant Contrôle du joueur, coché dans le modèle isométrique), un
 clic sur la carte y envoie le joueur, qui contourne les murs (la recherche de

@@ -147,6 +147,18 @@ sur TestPyPI.
   restent », réglage de la Santé, 4 s par défaut), puis s'efface.
 - **Ruines** : « Image des restes » de la Santé, posée comme le Sprite à la
   place de l'entité détruite (un bâtiment), le même temps.
+- **Relief des cartes isométriques** (`orvyx.core.relief`) : une hauteur par
+  coin de case (propriétés de carte `relief` et `relief_step`, lisibles dans
+  Tiled). Les tuiles du sol posées sur une pente sont déformées et éclairées
+  selon la pente (versant au soleil plus clair, l'autre plus sombre), les
+  arbres et murs montent avec le sol, comme les personnages, leurs ombres,
+  le brouillard et les lumières ; un clic vise le sol vu sous la souris.
+  Frapper d'au moins un niveau plus haut fait 1,25 fois les dégâts, d'en bas
+  0,75 fois ; on ne bâtit pas sur une pente de plus d'un demi-niveau.
+- TileMapEd : outil **Relief** (`H`) : clic pour monter un coin, clic droit
+  pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
+  en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
+  montrent le relief comme le jeu.
 - ScenEd : la Hiérarchie groupe les entités par sorte (monde, bâtiments,
   unités, ressources, personnages, objets), par camp, et réunit les séries
   numérotées (« Arbre ×120 ») ; l'œil d'un groupe le montre ou le cache ;

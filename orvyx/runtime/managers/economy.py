@@ -107,6 +107,9 @@ SMOKE_LOOK = {"size_start": 5.0, "size_end": 16.0, "life": 3.5}
 HOTKEYS = ("E", "R", "T", "Y", "U", "F", "G", "B", "N", "M", "K", "O")
 #: Unités en file d'un bâtiment, au plus.
 QUEUE_SIZE = 5
+#: Écart de niveaux de relief (voir :mod:`orvyx.core.relief`) le plus grand
+#: sous l'emprise d'un bâtiment : au-delà, la pente est trop forte pour bâtir.
+SLOPE_LIMIT = 0.5
 #: Un ouvrier travaille à cette distance (pixels) d'un gisement ou d'un bâtiment.
 WORK_REACH = 6.0
 #: Distance (pixels) où un ouvrier cherche un autre gisement de la même ressource.
@@ -471,7 +474,8 @@ class EconomyManager(Manager):
 
     def can_place(self, prefab: str, x: float, y: float, *, margin: float = 0.0) -> bool:
         """Le bâtiment ``prefab`` tient-il en ``(x, y)`` (ni mur, ni bâtiment, ni
-        gisement, dans la carte), avec ``margin`` pixels libres autour ?"""
+        gisement, dans la carte ; sur une carte à collines, pas sur une pente
+        de plus de :data:`SLOPE_LIMIT` niveau), avec ``margin`` pixels libres autour ?"""
         template = self._template(prefab)
         if template is None:
             return False
@@ -484,6 +488,9 @@ class EconomyManager(Manager):
             bx, by, bw, bh = bounds
             if box.x0 < bx or box.y0 < by or box.x1 > bx + bw or box.y1 > by + bh:
                 return False
+        if world is not None and getattr(world, "relief_top", 0.0) \
+                and not self._level_ground(world, footprint):
+            return False
         physics = getattr(self.engine, "physics", None)
         cx, cy = box.center
         hw, hh = (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2
@@ -499,6 +506,14 @@ class EconomyManager(Manager):
                     and _overlap(body_box(entity), box):
                 return False
         return True
+
+    @staticmethod
+    def _level_ground(world, box: Box) -> bool:
+        """Le sol sous ``box`` est-il assez plat pour bâtir (voir :data:`SLOPE_LIMIT`) ?"""
+        cx, cy = box.center
+        levels = [world.ground_level(px, py) for px, py in (
+            (box.x0, box.y0), (box.x1, box.y0), (box.x1, box.y1), (box.x0, box.y1), (cx, cy))]
+        return max(levels) - min(levels) <= SLOPE_LIMIT
 
     @staticmethod
     def _on_shore(physics, box: Box) -> bool:

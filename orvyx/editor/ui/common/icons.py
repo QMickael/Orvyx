@@ -119,6 +119,7 @@ ICONS: dict[str, str] = {
     "tool.rect":      "fa5s.vector-square",
     "tool.stamp":     "fa5s.stamp",
     "tool.terrain":   "fa5s.magic",
+    "tool.relief":    "fa5s.mountain",
     "tool.line":      "mdi.vector-line",
     "tool.rectangle": "mdi.square-outline",
     "tool.circle":    "mdi.circle-outline",

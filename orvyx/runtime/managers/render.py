@@ -11,6 +11,10 @@ leur état mais ne dessinent rien.
 (posée par le WorldManager) fait passer les positions du monde (espace de la
 carte) à l'écran au moment de dessiner ; une image centrée (une entité) a
 alors ses **pieds** sur sa position : le bas de l'image y est posé.
+
+**Relief** : les tuiles du sol posées sur une pente sont des :class:`Mesh`,
+des images déformées et éclairées (un petit shader multiplie leurs couleurs
+par la lumière de la pente, au-delà de 1 sur celle tournée vers le soleil).
 """
 
 from __future__ import annotations
@@ -494,6 +498,77 @@ class Light:
             self.sprite = None
 
 
+class Mesh:
+    """Une image déformée, déjà à l'écran : une tuile du sol sur une pente
+    (voir :class:`orvyx.core.relief.TileMesh`). Créée par :meth:`RenderManager.add_mesh`.
+
+    Attributes:
+        image: fichier de l'image.
+        region: ``(x, y, largeur, hauteur)`` dans l'image, ``None`` : l'image entière.
+        mesh: les sommets, leur place dans l'image et leur lumière.
+        layer: ordre de dessin.
+        opacity: de 0 à 1.
+        flip_x: image retournée de gauche à droite.
+        flip_y: image retournée de haut en bas.
+        vertices: la liste de sommets pyglet (``None`` si le rendu est inactif).
+    """
+
+    def __init__(self, render: RenderManager, owner: object, image: Path, region: Region | None,
+                 mesh, layer: int, opacity: float, flip_x: bool = False,
+                 flip_y: bool = False) -> None:
+        self._render = render
+        self.owner = owner
+        self.image, self.region, self.mesh = image, region, mesh
+        self.layer = layer
+        self.opacity = max(0.0, min(1.0, opacity))
+        self.flip_x, self.flip_y = bool(flip_x), bool(flip_y)
+        self.vertices = render._create_mesh(self)
+
+    def delete(self) -> None:
+        """Retire l'image du rendu."""
+        self._render._forget(self)
+        if self.vertices is not None:
+            self.vertices.delete()
+            self.vertices = None
+
+
+#: Shader des images déformées : position déjà à l'écran, lumière et opacité par sommet.
+MESH_VERTEX = """#version 150 core
+    in vec3 position;
+    in vec3 tex_coords;
+    in vec2 shade;
+    out vec3 texture_coords;
+    out vec2 vertex_shade;
+
+    uniform WindowBlock
+    {
+        mat4 projection;
+        mat4 view;
+    } window;
+
+    void main()
+    {
+        gl_Position = window.projection * window.view * vec4(position, 1.0);
+        texture_coords = tex_coords;
+        vertex_shade = shade;
+    }
+"""
+
+MESH_FRAGMENT = """#version 150 core
+    in vec3 texture_coords;
+    in vec2 vertex_shade;
+    out vec4 final_colors;
+
+    uniform sampler2D sprite_texture;
+
+    void main()
+    {
+        vec4 color = texture(sprite_texture, texture_coords.xy);
+        final_colors = vec4(min(color.rgb * vertex_shade.x, vec3(1.0)), color.a * vertex_shade.y);
+    }
+"""
+
+
 def _rgba(color) -> tuple[int, int, int, int]:
     color = tuple(int(c) for c in color)
     return color if len(color) == 4 else (*color[:3], 255)
@@ -535,6 +610,7 @@ class RenderManager(Manager):
         self._light_group = None
         self._lights = 0
         self._post: PostProcess | None = None
+        self._mesh_program = None
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -655,6 +731,21 @@ class RenderManager(Manager):
                             projected)
         self._owned[id(owner)].append(drawable)
         return drawable
+
+    def add_mesh(self, owner: object, image: Path, mesh, *, region: Region | None = None,
+                 layer: int = 0, opacity: float = 1.0, flip_x: bool = False,
+                 flip_y: bool = False) -> Mesh:
+        """Ajoute une image déformée, déjà à l'écran (voir :class:`Mesh`).
+
+        Args:
+            mesh: ses sommets (:class:`orvyx.core.relief.TileMesh`).
+            region: ``(x, y, largeur, hauteur)`` dans l'image ; ``None`` : l'image entière.
+            flip_x: image retournée de gauche à droite.
+            flip_y: image retournée de haut en bas.
+        """
+        shape = Mesh(self, owner, image, region, mesh, layer, opacity, flip_x, flip_y)
+        self._owned[id(owner)].append(shape)
+        return shape
 
     def add_rect(self, owner: object, x: float, y: float, width: float, height: float,
                  color=(255, 255, 255, 255), *, layer: int = 0) -> Widget:
@@ -794,6 +885,37 @@ class RenderManager(Manager):
         drawable._sync_position()
         drawable._sync_style()
         return sprite
+
+    def _create_mesh(self, shape: Mesh) -> Any | None:
+        if not self.active:
+            return None
+        texture = self._region(shape.image, shape.region)
+        if texture is None:
+            return None
+        import pyglet
+        from pyglet.enums import BlendFactor, GeometryMode
+        from pyglet.sprite import SpriteGroup
+
+        if self._mesh_program is None:
+            self._mesh_program = pyglet.graphics.api.get_cached_shader(
+                "orvyx_relief_mesh", (MESH_VERTEX, "vertex"), (MESH_FRAGMENT, "fragment"),
+                vertex_layout=None)
+        group = SpriteGroup(texture, BlendFactor.SRC_ALPHA,
+                            BlendFactor.ONE_MINUS_SRC_ALPHA, self._mesh_program,
+                            parent=self._layer(shape.layer))
+        tc = texture.tex_coords                  # bas-gauche, bas-droit, haut-droit, haut-gauche
+        s0, s1, t_bottom, t_top = tc[0], tc[3], tc[1], tc[10]
+        mesh = shape.mesh
+        position, tex_coords, shade = [], [], []
+        for (x, y), (u, v), light in zip(mesh.points, mesh.uvs, mesh.shades):
+            u = 1.0 - u if shape.flip_x else u
+            v = 1.0 - v if shape.flip_y else v
+            position += (x, -y, 0.0)
+            tex_coords += (s0 + (s1 - s0) * u, t_top + (t_bottom - t_top) * v, 0.0)
+            shade += (light, shape.opacity)
+        return self._mesh_program.vertex_list_indexed(
+            len(mesh.points), GeometryMode.TRIANGLES, mesh.triangles, self.batch, group,
+            position=position, tex_coords=tex_coords, shade=shade)
 
     def _create_dot(self, dot: Dot) -> Any | None:
         if not self.active:

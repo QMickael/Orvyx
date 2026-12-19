@@ -45,7 +45,8 @@ from orvyx.editor.ui.tabs.tilemap_editor.object_tools import (
     TOOL_OBJECT_SELECT, TOOL_OBJECT_TILE,
 )
 from orvyx.editor.ui.tabs.tilemap_editor.tilemap_canvas import (
-    TOOL_EYEDROP, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_SELECT, TOOL_STAMP, TOOL_TERRAIN,
+    TOOL_EYEDROP, TOOL_ERASER, TOOL_FILL, TOOL_PENCIL, TOOL_RELIEF, TOOL_SELECT, TOOL_STAMP,
+    TOOL_TERRAIN,
     TilemapCanvas,
 )
 from orvyx.editor.ui.tabs.tilemap_editor.terrains_panel import TerrainsPanel
@@ -62,6 +63,7 @@ TOOLS = {
     TOOL_EYEDROP: (QT_TRANSLATE_NOOP("TileMapEd", "Eyedropper"), "tool.picker", "I"),
     TOOL_STAMP:   (QT_TRANSLATE_NOOP("TileMapEd", "Stamp"),      "tool.stamp",  "T"),
     TOOL_TERRAIN: (QT_TRANSLATE_NOOP("TileMapEd", "Terrain"),    "tool.terrain", "A"),
+    TOOL_RELIEF:  (QT_TRANSLATE_NOOP("TileMapEd", "Elevation"),  "tool.relief", "H"),
 }
 
 #: Outils d'objets (calques d'objets) : même forme que TOOLS.
@@ -490,6 +492,10 @@ class TilemapEditorTab(BaseEditorTab):
         self._status.update_tool(tool)
         if tool in OBJECT_TOOLS:
             self._activate_object_layer()
+        if tool == TOOL_RELIEF:
+            self._status.show_message(QT_TRANSLATE_NOOP(
+                "TileMapEd", "Elevation (isometric maps): click raises a corner, right-click "
+                             "lowers it, Shift flattens, Ctrl smooths"), 8000)
 
     def _activate_object_layer(self) -> None:
         """Outil d'objets choisi sur un calque de tuiles : passe au calque

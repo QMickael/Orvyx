@@ -22,12 +22,20 @@ aussi aux vitesses et aux directions.
 
 La **profondeur** d'un point est son ``y`` à l'écran : ce qui est plus bas à
 l'écran (plus près de la caméra) est dessiné par-dessus.
+
+**Relief** (voir :mod:`orvyx.core.relief`) : une projection peut porter le sol
+d'une carte à collines (:attr:`IsoProjection.ground`). :meth:`IsoProjection.to_screen`
+monte alors chaque point de la hauteur du sol sous lui, et
+:meth:`IsoProjection.to_map` retrouve le point du sol sous un point de
+l'écran. La profondeur reste celle du sol à plat ; les vecteurs
+(:meth:`~IsoProjection.screen_vector`) et le placement des tuiles restent à plat.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 #: Orientation Tiled des cartes isométriques (en losanges).
 ISOMETRIC = "isometric"
@@ -48,6 +56,8 @@ class IsoProjection:
 
     tile_width: float
     tile_height: float
+    #: Hauteur à l'écran (pixels) du sol au point ``(x, y)`` (relief), ``None`` : plat.
+    ground: Callable[[float, float], float] | None = field(default=None, compare=False)
 
     @property
     def ratio(self) -> float:
@@ -56,14 +66,42 @@ class IsoProjection:
 
     # --- points -----------------------------------------------------------
 
-    def to_screen(self, x: float, y: float) -> Point:
-        """Point de la carte → point de l'écran (pixels du monde affiché)."""
+    def flat_screen(self, x: float, y: float) -> Point:
+        """Point de la carte → point de l'écran, sans le relief."""
         return (x - y) * self.ratio, (x + y) / 2.0
 
-    def to_map(self, sx: float, sy: float) -> Point:
-        """Point de l'écran → point de la carte (inverse de :meth:`to_screen`)."""
+    def flat_map(self, sx: float, sy: float) -> Point:
+        """Point de l'écran → point de la carte, sans le relief (inverse de :meth:`flat_screen`)."""
         d = sx / self.ratio
         return (2.0 * sy + d) / 2.0, (2.0 * sy - d) / 2.0
+
+    def lift(self, x: float, y: float) -> float:
+        """Hauteur à l'écran du sol au point de la carte ``(x, y)`` (0 sans relief)."""
+        return self.ground(x, y) if self.ground is not None else 0.0
+
+    def to_screen(self, x: float, y: float) -> Point:
+        """Point de la carte → point de l'écran (pixels du monde affiché),
+        monté de la hauteur du sol."""
+        sx, sy = self.flat_screen(x, y)
+        return sx, sy - self.lift(x, y)
+
+    def to_map(self, sx: float, sy: float) -> Point:
+        """Point de l'écran → point de la carte (inverse de :meth:`to_screen`) :
+        avec du relief, le point du sol dont l'image tombe là (pentes douces :
+        voir :data:`orvyx.core.relief.MAX_DIFF`)."""
+        if self.ground is None:
+            return self.flat_map(sx, sy)
+        # Point fixe : le point à plat sous (sx, sy + hauteur du sol en ce point).
+        best = self.flat_map(sx, sy)
+        lift = self.lift(*best)
+        for _ in range(12):
+            point = self.flat_map(sx, sy + lift)
+            new = self.lift(*point)
+            best = point
+            if abs(new - lift) < 0.05:
+                break
+            lift = lift + (new - lift) * 0.7
+        return best
 
     def depth(self, x: float, y: float) -> float:
         """Profondeur du point de la carte ``(x, y)`` : son ``y`` à l'écran."""
@@ -74,7 +112,7 @@ class IsoProjection:
     def cell_top(self, i: float, j: float) -> Point:
         """Sommet du haut du losange de la case ``(i, j)``, à l'écran."""
         th = self.tile_height
-        return self.to_screen(i * th, j * th)
+        return self.flat_screen(i * th, j * th)
 
     def cell_center(self, i: float, j: float) -> Point:
         """Centre du losange de la case ``(i, j)``, à l'écran."""
@@ -114,7 +152,7 @@ class IsoProjection:
     def screen_bounds(self, rect: Rect) -> Rect:
         """Rectangle de l'écran qui contient le rectangle de la carte ``rect``."""
         x, y, w, h = rect
-        corners = [self.to_screen(px, py) for px, py in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+        corners = [self.flat_screen(px, py) for px, py in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
         xs, ys = [c[0] for c in corners], [c[1] for c in corners]
         return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
 
@@ -122,12 +160,12 @@ class IsoProjection:
 
     def screen_vector(self, dx: float, dy: float) -> Point:
         """Déplacement de la carte → déplacement à l'écran."""
-        return self.to_screen(dx, dy)
+        return self.flat_screen(dx, dy)
 
     def map_vector(self, dx: float, dy: float) -> Point:
         """Déplacement voulu à l'écran → déplacement de la carte de même longueur
         (un joueur qui pousse « à droite » va à droite de l'écran, à sa vitesse)."""
-        mx, my = self.to_map(dx, dy)
+        mx, my = self.flat_map(dx, dy)
         length, wanted = math.hypot(mx, my), math.hypot(dx, dy)
         if length < 1e-12:
             return 0.0, 0.0
@@ -154,6 +192,29 @@ def direction_4(dx: float, dy: float) -> str | None:
     if abs(dx) > abs(dy):
         return "right" if dx > 0 else "left"
     return "down" if dy > 0 else "up"
+
+
+#: Propriétés d'un calque de tuiles isométrique : trié avec les entités ou non.
+SORT_KEYS = ("trier", "sort")
+
+
+def layer_flag(layer, keys: tuple[str, ...], default: bool) -> bool:
+    """Propriété booléenne ``keys`` (casse ignorée) du calque, sinon ``default``."""
+    from orvyx.core.tilemap import property_items
+
+    for name, value in property_items(layer.properties):
+        if str(name).strip().lower() in keys:
+            if isinstance(value, str):
+                return value.strip().lower() in ("1", "true", "oui", "vrai", "yes")
+            return bool(value)
+    return default
+
+
+def layer_sorted(layer, first: bool) -> bool:
+    """Un calque de tuiles d'une carte isométrique est-il trié avec les entités
+    (arbres, murs) ? Sa propriété ``trier`` / ``sort`` ; sinon tous sauf le
+    premier calque de tuiles (``first`` : le sol)."""
+    return layer_flag(layer, SORT_KEYS, not first)
 
 
 def is_isometric(orientation: str) -> bool:

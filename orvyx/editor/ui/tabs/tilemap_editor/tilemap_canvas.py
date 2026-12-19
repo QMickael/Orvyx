@@ -16,6 +16,11 @@ Canvas interactif de TileMapEd.
   tuiles gardent leur taille, calées sur le bas de leur losange (comme Tiled).
   Les objets restent dans l'espace de la carte (voir
   :class:`orvyx.core.isometric.MapGeometry`).
+• Relief des cartes isométriques (voir :mod:`orvyx.core.relief`) : tuiles du
+  sol déformées et éclairées sur les pentes, tuiles triées montées, grille et
+  survol posés sur le sol. L'outil Relief modèle les coins des cases : clic
+  gauche monte, clic droit creuse, Maj aplanit au niveau du premier coin
+  touché, Ctrl adoucit ; un coup de pinceau s'annule d'un bloc.
 """
 from __future__ import annotations
 from orvyx.editor.i18n import translate
@@ -31,10 +36,15 @@ from PySide6.QtCore import (
     Qt, QRect, QPoint, QPointF, QRectF, Signal,
 )
 
+import copy
+from dataclasses import replace
+
 from orvyx.core import solid_tiles
-from orvyx.core.isometric import MapGeometry
+from orvyx.core.isometric import MapGeometry, layer_sorted
+from orvyx.core.relief import Relief, corner_nearest
 from orvyx.core.tilemap import split_gid
 from orvyx.editor.ui.common.theme_manager import ThemeManager
+from orvyx.editor.ui.common.relief_tiles import ReliefTiles
 from orvyx.editor.ui.common.tile_flip import draw_flipped
 from orvyx.editor.ui.tabs.tilemap_editor.object_tools import (
     OBJECT_TOOLS, TOOL_OBJECT_SELECT, ObjectEditor,
@@ -51,6 +61,9 @@ TOOL_SELECT    = "select"
 TOOL_EYEDROP   = "eyedrop"
 TOOL_STAMP     = "stamp"
 TOOL_TERRAIN   = "terrain"
+TOOL_RELIEF    = "relief"
+#: Rayon (en cases) du pinceau de relief : les coins à cette distance du coin visé.
+RELIEF_RADIUS = 1
 
 ZOOM_MIN = 0.10
 ZOOM_MAX = 16.0
@@ -173,6 +186,12 @@ class TilemapCanvas(QWidget):
         self._painted_cells: set[tuple[int,int]] = set()
 
         self._cache = PixmapCache()
+        self._relief_tiles = ReliefTiles()
+        self._relief_cache: tuple | None = None   # (texte, pas, taille, relief)
+        #: Rayon du pinceau de relief (cases ; 0 : un seul coin).
+        self.relief_radius = RELIEF_RADIUS
+        self._relief_stroke: dict | None = None    # coup de pinceau de relief en cours
+        self._mouse_map: tuple[float, float] | None = None
         self.snap = True               # magnétisme des objets sur la grille
         self._objects = ObjectEditor(self)
         self._show_grid = True
@@ -369,15 +388,35 @@ class TilemapCanvas(QWidget):
 
     def widget_to_map(self, wx: float, wy: float) -> tuple[float, float]:
         """Point du canevas → point de la carte (pixels de la carte ; en
-        isométrique, l'espace des objets de Tiled)."""
+        isométrique, l'espace des objets de Tiled ; sur le relief, le point du
+        sol vu là)."""
         dx, dy = (wx - self._ox) / self._zoom, (wy - self._oy) / self._zoom
-        return self.geometry_of_map.to_map(dx, dy) if self.isometric else (dx, dy)
+        if not self.isometric:
+            return dx, dy
+        geometry, relief = self.geometry_of_map, self.relief()
+        if relief is None:
+            return geometry.to_map(dx, dy)
+        return replace(geometry.projection, ground=relief.height).to_map(dx - geometry.origin_x, dy)
 
     def map_to_widget(self, mx: float, my: float) -> QPointF:
-        """Point de la carte → point du canevas."""
+        """Point de la carte → point du canevas (posé sur le relief)."""
         if self.isometric:
+            relief = self.relief()
+            lift = relief.height(mx, my) if relief is not None else 0.0
             mx, my = self.geometry_of_map.to_display(mx, my)
+            my -= lift
         return QPointF(self._ox + mx * self._zoom, self._oy + my * self._zoom)
+
+    def relief(self) -> Relief | None:
+        """Relief de la carte isométrique affichée, ``None`` si elle est plate."""
+        if self._doc is None or not self.isometric:
+            return None
+        props = self._doc.properties
+        key = (repr(props), self._doc.width, self._doc.height, self._doc.tile_height)
+        if self._relief_cache is None or self._relief_cache[0] != key:
+            relief = Relief.of(self._doc)
+            self._relief_cache = (key, relief if relief is not None and not relief.flat else None)
+        return self._relief_cache[1]
 
     def cell_size(self) -> tuple[float, float]:
         """Pas de la grille dans l'espace de la carte (aimant des objets)."""
@@ -388,6 +427,8 @@ class TilemapCanvas(QWidget):
     def _widget_to_tile(self, wx: float, wy: float) -> tuple[int, int]:
         if self._doc is None:
             return -1, -1
+        if self.isometric and self.relief() is not None:
+            return self.geometry_of_map.cell_at(*self.widget_to_map(wx, wy))
         if self.diamonds:
             return self.geometry_of_map.cell_at_display((wx - self._ox) / self._zoom,
                                                         (wy - self._oy) / self._zoom)
@@ -427,10 +468,19 @@ class TilemapCanvas(QWidget):
                       w * self._zoom, h * self._zoom)
 
     def _cells_polygon(self, tx: float, ty: float, w: float = 1, h: float = 1) -> QPolygonF:
-        """Contour (canevas) des cases ``(tx, ty)`` à ``(tx + w, ty + h)``."""
+        """Contour (canevas) des cases ``(tx, ty)`` à ``(tx + w, ty + h)`` (posé
+        sur le relief, une case seule)."""
+        if w == 1 and h == 1 and self.isometric and self.relief() is not None:
+            return QPolygonF([self._corner_widget(i, j) for i, j in
+                              ((tx, ty), (tx + 1, ty), (tx + 1, ty + 1), (tx, ty + 1))])
         points = self.geometry_of_map.cell_polygon(tx, ty, w, h)
         return QPolygonF([QPointF(self._ox + x * self._zoom, self._oy + y * self._zoom)
                           for x, y in points])
+
+    def _corner_widget(self, i: float, j: float) -> QPointF:
+        """Coin ``(i, j)`` de la grille, sur le canevas (monté de son relief)."""
+        th = self._doc.tile_height
+        return self.map_to_widget(i * th, j * th)
 
     # ── thème ────────────────────────────────────────────────────────────
 
@@ -528,13 +578,16 @@ class TilemapCanvas(QWidget):
         self._objects.paint(painter, self._tool)
 
     def _draw_layers(self, painter: QPainter, tw: float, th: float) -> None:
+        first = True
         for index, layer in enumerate(self._doc.layers):
             if not layer.visible:
                 continue
+            if hasattr(layer, "data"):           # le premier calque visible : le sol
+                sort, first = layer_sorted(layer, first), False
             dim = 1.0 if index == self._layer_idx else self.other_layers_opacity
             painter.setOpacity(layer.opacity * dim)
             if hasattr(layer, "data"):           # TileLayer
-                self._draw_tile_layer(painter, layer, tw, th)
+                self._draw_tile_layer(painter, layer, tw, th, sort)
             elif hasattr(layer, "objects"):      # ObjectLayer
                 self._draw_object_layer(painter, layer, tw, th)
             elif hasattr(layer, "image"):        # ImageLayer
@@ -618,9 +671,12 @@ class TilemapCanvas(QWidget):
                                     self._checker_a if (row + col) % 2 == 0 else self._checker_b)
             painter.restore()
 
-    def _draw_tile_layer(self, painter: QPainter, layer, tw: float, th: float) -> None:
+    def _draw_tile_layer(self, painter: QPainter, layer, tw: float, th: float,
+                         sort: bool = False) -> None:
         if not self._doc:
             return
+        relief = self.relief()
+        view = QRectF(self.rect())
         for tx, ty in self.geometry_of_map.draw_order():
             if tx < layer.width and ty < layer.height:
                 gid = layer.get(tx, ty)
@@ -645,7 +701,12 @@ class TilemapCanvas(QWidget):
                 dest = self._tile_dest_widget(tx, ty, sw, sh)
                 if self.diamonds and (layer.offset_x or layer.offset_y):
                     dest.translate(layer.offset_x * self._zoom, layer.offset_y * self._zoom)
-                if not dest.intersects(QRectF(self.rect())):
+                if relief is not None:
+                    if not sort and relief.warps(tx, ty):
+                        if self._draw_warped(painter, dest, ts, gid, relief, tx, ty, view):
+                            continue
+                    dest.translate(0, -relief.tile_lift(tx, ty, sort) * self._zoom)
+                if not dest.intersects(view):
                     continue
                 draw_flipped(painter, dest, split_gid(gid)[1],
                              lambda rect, pm=pm: painter.drawPixmap(
@@ -653,6 +714,22 @@ class TilemapCanvas(QWidget):
                                  pm.scaled(rect.toRect().size(),
                                            Qt.AspectRatioMode.IgnoreAspectRatio,
                                            Qt.TransformationMode.FastTransformation)))
+
+    def _draw_warped(self, painter: QPainter, dest: QRectF, ts, gid: int, relief: Relief,
+                     tx: int, ty: int, view: QRectF) -> bool:
+        """Tuile du sol sur une pente : déformée et éclairée (``False`` : image illisible)."""
+        found = self._relief_tiles.tile(self._tileset_image(ts), ts.tile_rect(ts.gid_to_local(gid)),
+                                        split_gid(gid)[1], (self._doc.tile_width,
+                                                            self._doc.tile_height),
+                                        relief.cell_heights(tx, ty), relief.cell_shades(tx, ty))
+        if found is None:
+            return False
+        image, up = found
+        target = QRectF(dest.x(), dest.y() - up * self._zoom,
+                        image.width() * self._zoom, image.height() * self._zoom)
+        if target.intersects(view):
+            painter.drawImage(target, image)
+        return True
 
     def _draw_object_layer(self, painter: QPainter, layer, tw: float, th: float) -> None:
         pen = QPen(QColor(layer.color), max(1, self._zoom))
@@ -782,6 +859,12 @@ class TilemapCanvas(QWidget):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             for tx, ty in self.geometry_of_map.draw_order():
                 painter.drawPolygon(self._cells_polygon(tx, ty))
+        elif self._doc and self.isometric and self.relief() is not None:
+            w, h = self._doc.width, self._doc.height     # lignes posées sur le sol
+            for col in range(w + 1):
+                painter.drawPolyline(QPolygonF([self._corner_widget(col, r) for r in range(h + 1)]))
+            for row in range(h + 1):
+                painter.drawPolyline(QPolygonF([self._corner_widget(c, row) for c in range(w + 1)]))
         elif self._doc and self.isometric:
             w, h = self._doc.width, self._doc.height
             for col in range(w + 1):
@@ -797,6 +880,9 @@ class TilemapCanvas(QWidget):
                 painter.drawLine(QPointF(x0, y), QPointF(x1, y))
 
     def _draw_hover(self, painter: QPainter, tw: float, th: float) -> None:
+        if self._tool == TOOL_RELIEF:
+            self._draw_relief_brush(painter)
+            return
         tx, ty = self._mouse_tx, self._mouse_ty
         if tx < 0 or self._doc is None:
             return
@@ -809,6 +895,49 @@ class TilemapCanvas(QWidget):
             return
         rect = self._tile_rect_widget(tx, ty)
         painter.drawRect(rect)
+
+    def _draw_relief_brush(self, painter: QPainter) -> None:
+        """Coins que touche le pinceau de relief, et le niveau du coin visé."""
+        if self._doc is None or not self.isometric or self._mouse_map is None:
+            return
+        relief = self.relief() or Relief.of(self._doc, create=True)
+        ci, cj = corner_nearest(*self._mouse_map, self._doc.tile_height)
+        if not relief.inside(ci, cj):
+            return
+        theme = ThemeManager.instance()
+        dark, light = QColor(theme.get_color("canvas.ants.dark")), theme.get_color("canvas.ants.light")
+        dark.setAlpha(170)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(QPen(dark, 3))
+        fill = QColor(self._accent_color)
+        fill.setAlpha(170)
+        r = max(3.0, 4 * self._zoom)
+        corners = [self._corner_widget(i, j) for i, j in self._relief_corners(ci, cj, relief)]
+        for point in corners:                            # un liseré sombre, lisible partout
+            painter.drawEllipse(point, r, r)
+        painter.setPen(QPen(self._accent_color, 1.5))
+        painter.setBrush(fill)
+        for point in corners:
+            painter.drawEllipse(point, r, r)
+        point = self._corner_widget(ci, cj)
+        font = QFont()
+        font.setPixelSize(13)
+        font.setBold(True)
+        painter.setFont(font)
+        label = QRectF(point.x() + 2 * r, point.y() - 2 * r - 18, 22, 18)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(dark)
+        painter.drawRoundedRect(label, 4, 4)
+        painter.setPen(light)
+        painter.drawText(label, Qt.AlignmentFlag.AlignCenter, str(relief.level(ci, cj)))
+        painter.restore()
+
+    def _relief_corners(self, ci: int, cj: int, relief: Relief) -> list[tuple[int, int]]:
+        """Coins du pinceau de relief autour du coin ``(ci, cj)``."""
+        r = max(0, int(self.relief_radius))
+        return [(ci + di, cj + dj) for dj in range(-r, r + 1) for di in range(-r, r + 1)
+                if di * di + dj * dj <= r * r + r and relief.inside(ci + di, cj + dj)]
 
     def _draw_selection(self, painter: QPainter, tw: float, th: float) -> None:
         if not self._sel_rect:
@@ -877,6 +1006,11 @@ class TilemapCanvas(QWidget):
             self._objects.press(pos, event.modifiers(), self._tool)
             return
 
+        if self._tool == TOOL_RELIEF and event.button() in (Qt.MouseButton.LeftButton,
+                                                             Qt.MouseButton.RightButton):
+            self._relief_press(pos, event.button(), event.modifiers())
+            return
+
         if event.button() == Qt.MouseButton.LeftButton:
             tx, ty = self._widget_to_tile(pos.x(), pos.y())
             self._painted_cells.clear()
@@ -900,6 +1034,11 @@ class TilemapCanvas(QWidget):
             self.update()
             return
 
+        if self._tool == TOOL_RELIEF and self._doc is not None and self.isometric:
+            self._mouse_map = self.widget_to_map(pos.x(), pos.y())
+            if self._relief_stroke is not None:
+                self._relief_apply()
+            self.update()
         tx, ty = self._widget_to_tile(pos.x(), pos.y())
         if tx != self._mouse_tx or ty != self._mouse_ty:
             self._mouse_tx = tx
@@ -926,6 +1065,10 @@ class TilemapCanvas(QWidget):
 
         if event.button() == Qt.MouseButton.LeftButton and self._tool in OBJECT_TOOLS:
             self._objects.release(event.position(), event.modifiers(), self._tool)
+            return
+
+        if self._relief_stroke is not None:
+            self._relief_release()
             return
 
         if event.button() == Qt.MouseButton.LeftButton:
@@ -1004,6 +1147,58 @@ class TilemapCanvas(QWidget):
                 self._doc.paint_stamp(self._layer_idx, tx, ty, self._stamp)
                 self.undo_redo_changed.emit()
                 self.update()
+
+    # ── outil relief ──────────────────────────────────────────────────────
+
+    def _relief_press(self, pos: QPointF, button, modifiers) -> None:
+        """Début d'un coup de pinceau de relief."""
+        if self._doc is None or not self.isometric:
+            return
+        self._mouse_map = self.widget_to_map(pos.x(), pos.y())
+        relief = self.relief() or Relief.of(self._doc, create=True)
+        ci, cj = corner_nearest(*self._mouse_map, self._doc.tile_height)
+        if modifiers & Qt.KeyboardModifier.ShiftModifier:
+            mode = "flatten"
+        elif modifiers & Qt.KeyboardModifier.ControlModifier:
+            mode = "smooth"
+        else:
+            mode = "lower" if button == Qt.MouseButton.RightButton else "raise"
+        self._relief_stroke = {"mode": mode, "before": copy.deepcopy(self._doc.properties),
+                               "done": set(), "level": relief.level(ci, cj)}
+        self._relief_apply()
+
+    def _relief_apply(self) -> None:
+        """Le pinceau passe sur le coin visé : chaque coin n'est touché qu'une
+        fois par coup (monter en glissant fait une colline, pas une tour)."""
+        stroke, doc = self._relief_stroke, self._doc
+        if stroke is None or doc is None or self._mouse_map is None:
+            return
+        relief = Relief.of(doc, create=True)
+        ci, cj = corner_nearest(*self._mouse_map, doc.tile_height)
+        corners = [c for c in self._relief_corners(ci, cj, relief) if c not in stroke["done"]]
+        if not corners:
+            return
+        stroke["done"].update(corners)
+        mode = stroke["mode"]
+        if mode == "flatten":
+            relief.flatten(corners, stroke["level"])
+        elif mode == "smooth":
+            relief.smooth(corners)
+        else:
+            for i, j in corners:
+                relief.raise_corner(i, j, 1 if mode == "raise" else -1)
+        relief.write(doc)
+        self._relief_cache = None
+        self.update()
+
+    def _relief_release(self) -> None:
+        """Fin du coup de pinceau : annulable d'un bloc."""
+        stroke, self._relief_stroke = self._relief_stroke, None
+        if stroke is not None and self._doc is not None:
+            self._doc.record_properties(stroke["before"], translate("TileMapEd", "Elevation"))
+            self._relief_cache = None
+            self.undo_redo_changed.emit()
+            self.update()
 
     def _eyedrop(self, tx: int, ty: int) -> None:
         if self._doc is None:

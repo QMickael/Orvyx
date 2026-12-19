@@ -310,6 +310,24 @@ son calque à celui du dessus. Les deux sont annulables, et ce sont les
 propriétés `niveau` (calque) et `escalier` (tuile) de Tiled. Ce que cela
 change en jeu : voir [Estrades et escaliers](moteur.md#cartes-isometriques).
 
+### Relief
+
+Sur une carte isométrique, l'outil **Relief** (`H`, une montagne) modèle des
+collines : il agit sur les **coins** des cases, et la pastille montre le
+niveau du coin visé.
+
+- clic : monte les coins sous le pinceau d'un niveau ; clic droit : les
+  creuse ;
+- Maj + clic : aplanit au niveau du premier coin touché (un plateau) ;
+- Ctrl + clic : adoucit (chaque coin prend la moyenne de ses voisins).
+
+En glissant, chaque coin n'est touché qu'une fois par coup de pinceau ; les
+voisins suivent pour que la pente reste douce (un niveau au plus entre deux
+coins voisins). Un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
+montrent le relief comme le jeu (tuiles du sol déformées et éclairées,
+grille posée sur le sol). Ce que cela change en jeu : voir
+[Relief](moteur.md#cartes-isometriques).
+
 ### Objets tuiles
 
 L'outil **Objet tuile** (`J`) pose la tuile choisie dans **Tilesets** sur le

@@ -1086,6 +1086,21 @@ class TilemapDocument:
         self._mark_modified()
         self._undo.push(UndoCommand(f"Layer level {new}", lambda: put(old), lambda: put(after)))
 
+    def record_properties(self, before, label: str) -> None:
+        """Les propriétés de la carte ont changé depuis ``before`` (un coup de
+        pinceau de relief, voir :mod:`orvyx.core.relief`) : rend le changement
+        annulable d'un bloc."""
+        old, new = copy.deepcopy(before), copy.deepcopy(self.properties)
+        if old == new:
+            return
+
+        def put(props):
+            self.properties = copy.deepcopy(props)
+            self._mark_modified()
+
+        self._mark_modified()
+        self._undo.push(UndoCommand(label, lambda: put(old), lambda: put(new)))
+
     def remove_wangset(self, tileset: TilesetRef, wangset: WangSet) -> None:
         """Retire un ensemble de terrains du jeu de tuiles (annulable)."""
         if wangset not in tileset.wangsets:

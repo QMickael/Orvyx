@@ -41,6 +41,15 @@ que là (ses murs suivent son étage). Son image monte de la hauteur de son
 niveau (:meth:`WorldManager.lift_of`) ; les tuiles des estrades et des
 escaliers sont triées comme les objets tuiles, et passent derrière un
 personnage qui se tient dessus.
+
+**Relief** (voir :mod:`orvyx.core.relief`) : une carte isométrique qui a des
+collines donne à la projection la hauteur de son sol (:meth:`LoadedMap.ground`) ;
+tout ce qui est projeté (personnages, ombres, brouillard, lumières) monte
+avec lui. Les tuiles du sol posées sur une pente sont déformées et éclairées
+selon la pente (:class:`~orvyx.core.relief.TileMesh`) ; celles des calques
+triés (arbres, murs) montent de la hauteur du centre de leur case.
+:meth:`WorldManager.ground_level` donne le niveau du sol (bonus de hauteur
+au combat).
 """
 
 from __future__ import annotations
@@ -50,15 +59,18 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from orvyx.core.isometric import IsoProjection, MapGeometry, is_isometric
+from orvyx.core.isometric import (
+    IsoProjection, MapGeometry, is_isometric, layer_flag, layer_sorted,
+)
 from orvyx.core.levels import LevelMap, is_stairs, layer_level
+from orvyx.core.relief import Relief, TileMesh
 from orvyx.core.solid_tiles import solidity
 from orvyx.core.surfaces import ROAD, Surface, surface_cells
 from orvyx.core.staggered import StaggerGrid, is_staggered, to_isometric
 from orvyx.core.scene import EntityData, SceneDocument
 from orvyx.core.tile_objects import footprint, nearest_point
 from orvyx.core.tilemap import (
-    ImageLayer, ObjectLayer, TileLayer, TilemapDocument, TilemapObject, property_items, split_gid,
+    ImageLayer, ObjectLayer, TileLayer, TilemapDocument, TilemapObject, split_gid,
 )
 from orvyx.runtime.managers.base import Manager
 
@@ -68,8 +80,6 @@ Rect = tuple[float, float, float, float]
 
 #: Ordre de dessin du premier calque de carte ; chaque calque suivant +1.
 WORLD_LAYER_BASE = 0
-#: Propriétés d'un calque de tuiles isométrique : trié avec les entités ou non.
-SORT_KEYS = ("trier", "sort")
 #: Propriétés d'un calque trié : estompé devant le joueur ou non.
 FADE_KEYS = ("estomper", "fade")
 #: Opacité (part de celle du calque) d'une tuile qui cache un joueur.
@@ -157,6 +167,8 @@ class TileDraw:
     #: Étage de la tuile (sol d'une estrade, escalier) : un personnage qui s'y
     #: tient passe devant (voir :mod:`orvyx.core.levels`).
     floor: int = 0
+    #: Tuile du sol sur une pente (relief) : son maillage déformé, à l'écran.
+    mesh: TileMesh | None = None
 
     @property
     def centered(self) -> bool:
@@ -186,6 +198,7 @@ class LoadedMap:
         surfaces: surfaces des cases ``(i, j)`` qui en ont (voir
             :mod:`orvyx.core.surfaces`).
         cell_size: taille d'une case dans l'espace de la carte.
+        relief: collines de la carte isométrique, ``None`` si elle est plate.
     """
 
     entity: EntityData
@@ -201,6 +214,14 @@ class LoadedMap:
     screen_rect: Rect | None = None
     surfaces: dict[tuple[int, int], Surface] = field(default_factory=dict)
     cell_size: tuple[float, float] = (1.0, 1.0)
+    relief: Relief | None = None
+
+    def ground(self, x: float, y: float) -> float:
+        """Hauteur à l'écran (pixels du monde affiché) du sol au point du monde
+        ``(x, y)`` (0 sans relief)."""
+        if self.relief is None:
+            return 0.0
+        return self.relief.height(*self.to_map(x, y)) * self.scale[1]
 
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         """Point ``(x, y)`` de la carte (pixels de la carte) → point du monde."""
@@ -331,6 +352,11 @@ class WorldManager(Manager):
         if render is not None:
             render.projection = self.projection
             for draw in self.draws:
+                if draw.mesh is not None:
+                    render.add_mesh(self, draw.image, draw.mesh, region=draw.region,
+                                    layer=draw.layer, opacity=draw.opacity,
+                                    flip_x=draw.flip_x, flip_y=draw.flip_y)
+                    continue
                 drawable = render.add_image(
                     self, draw.image, draw.x, draw.y, region=draw.region,
                     size=(draw.width, draw.height), layer=draw.layer, opacity=draw.opacity,
@@ -367,6 +393,20 @@ class WorldManager(Manager):
         return x0, y0, x1 - x0, y1 - y0
 
     # --- hauteur -------------------------------------------------------------
+
+    def ground_level(self, x: float, y: float) -> float:
+        """Niveau du relief (fractionnaire : fondu entre les coins) du sol au
+        point du monde ``(x, y)`` ; 0 hors des cartes à collines."""
+        for loaded in self.maps:
+            if loaded.relief is not None and loaded.contains(x, y):
+                return loaded.relief.height(*loaded.to_map(x, y)) / loaded.relief.step
+        return 0.0
+
+    @property
+    def relief_top(self) -> float:
+        """Hauteur à l'écran du plus haut sommet des cartes (pixels du monde affiché)."""
+        return max((m.relief.top * m.relief.step * m.scale[1] for m in self.maps
+                    if m.relief is not None), default=0.0)
 
     @property
     def has_levels(self) -> bool:
@@ -605,12 +645,15 @@ class WorldManager(Manager):
             if loaded.rotation:
                 log.warning("Carte isométrique tournée (%s) : rotation ignorée", path)
                 loaded.rotation = 0.0
-            loaded.projection = IsoProjection(float(document.tile_width),
-                                              float(document.tile_height))
+            relief = Relief.of(document)
+            loaded.relief = relief if relief is not None and not relief.flat else None
+            loaded.projection = IsoProjection(
+                float(document.tile_width), float(document.tile_height),
+                ground=loaded.ground if loaded.relief is not None else None)
             w, h = loaded.projection.map_size(document.width, document.height)
             if stagger is not None:
                 (_, _, (dx, dy)), (sw, sh) = stagger.iso_layout(), stagger.size
-                ox, oy = loaded.projection.to_screen(*loaded.origin)
+                ox, oy = loaded.projection.flat_screen(*loaded.origin)
                 sx, sy = loaded.scale
                 loaded.screen_rect = (ox - dx * sx, oy - dy * sy, sw * sx, sh * sy)
         levels = LevelMap(document)
@@ -670,7 +713,8 @@ class WorldManager(Manager):
 
         doc, folder, iso = loaded.document, loaded.path.parent, loaded.projection
         sx, sy = loaded.scale
-        ox, oy = iso.to_screen(*loaded.origin)
+        ox, oy = iso.flat_screen(*loaded.origin)
+        relief = loaded.relief
         first_tiles = True
         for lay in doc.layers:
             if not lay.visible:
@@ -681,7 +725,7 @@ class WorldManager(Manager):
             opacity = max(0.0, min(1.0, float(lay.opacity)))
             offset = (float(lay.offset_x) * sx, float(lay.offset_y) * sy)
             if isinstance(lay, TileLayer):
-                sort = _sorted(lay, default=not first_tiles)
+                sort = layer_sorted(lay, first_tiles)
                 first_tiles = False
                 level = layer_level(lay)
                 for ty in range(lay.height):
@@ -696,7 +740,7 @@ class WorldManager(Manager):
                         x, y, w, h = iso.tile_image_rect(tx, ty, region[2], region[3])
                         x, y, w, h = ox + x * sx + offset[0], oy + y * sy + offset[1], w * sx, h * sy
                         order = layer
-                        fades = sort and _flag(lay, FADE_KEYS, True)
+                        fades = sort and layer_flag(lay, FADE_KEYS, True)
                         if sort:
                             cx, cy = loaded.to_world((tx + 0.5) * iso.tile_height,
                                                      (ty + 0.5) * iso.tile_height)
@@ -705,6 +749,15 @@ class WorldManager(Manager):
                         if sort and loaded.levels is not None:
                             cell, floor = self._floor_tile(loaded, tileset, raw, level, tx, ty)
                         image = self.engine.resources.resolve(tileset.image, folder)
+                        if relief is not None:
+                            mesh, lift = self._relief_tile(loaded, (x, y, w, h), tx, ty, sort,
+                                                           angle, offset)
+                            if mesh is not None:
+                                self.draws.append(TileDraw(image, region, x, y, w, h, order,
+                                                           opacity, flip_x=flip_x, flip_y=flip_y,
+                                                           projected=False, mesh=mesh))
+                                continue
+                            y -= lift
                         if angle or flip_x or flip_y:
                             self.draws.append(TileDraw(image, region, x + w / 2, y + h / 2, w, h,
                                                        order, opacity, angle, flip_x, flip_y,
@@ -727,6 +780,24 @@ class WorldManager(Manager):
                                            projected=False))
             layer += 1
         return layer
+
+    @staticmethod
+    def _relief_tile(loaded: LoadedMap, rect: Rect, tx: int, ty: int, sort: bool,
+                     angle: float, offset: tuple[float, float]) -> tuple[TileMesh | None, float]:
+        """Une tuile sur une carte à collines : ``(maillage, None)`` pour une
+        tuile du sol en pente ou éclairée par une pente voisine (pas tournée),
+        sinon ``(None, hauteur dont la monter)`` : le centre de sa case pour
+        un calque trié, son coin pour le sol plat."""
+        relief, iso = loaded.relief, loaded.projection
+        sx, sy = loaded.scale
+        if sort or angle or not relief.warps(tx, ty):
+            return None, relief.tile_lift(tx, ty, sort) * sy
+        ox, oy = iso.flat_screen(*loaded.origin)
+        top_x, top_y = iso.cell_top(tx, ty)
+        top = (ox + top_x * sx + offset[0], oy + top_y * sy + offset[1])
+        half = (iso.tile_width / 2 * sx, iso.tile_height / 2 * sy)
+        heights = tuple(h * sy for h in relief.cell_heights(tx, ty))
+        return TileMesh(rect, top, half, heights, relief.cell_shades(tx, ty)), 0.0
 
     @staticmethod
     def _floor_tile(loaded: LoadedMap, tileset, raw: int, level: int, tx: int,
@@ -757,7 +828,7 @@ class WorldManager(Manager):
 
         doc, folder, iso = loaded.document, loaded.path.parent, loaded.projection
         opacity = max(0.0, min(1.0, float(lay.opacity)))
-        fades = _flag(lay, FADE_KEYS, True)
+        fades = layer_flag(lay, FADE_KEYS, True)
         count = 0
         for obj in sorted((o for o in lay.objects if o.gid and o.visible), key=lambda o: o.y):
             tileset = doc.tileset_for_gid(obj.gid)
@@ -775,11 +846,12 @@ class WorldManager(Manager):
                                               opacity, angle, flip_x, flip_y))
                 continue
             sx, sy = loaded.scale
-            ax, ay = iso.to_screen(*loaded.to_world(float(obj.x), float(obj.y)))
+            ax, ay = iso.flat_screen(*loaded.to_world(float(obj.x), float(obj.y)))
             w, h = w * sx, h * sy
             fx, fy, fw, fh = footprint(doc, obj)
             (x0, y0), (x1, y1) = loaded.to_world(fx, fy), loaded.to_world(fx + fw, fy + fh)
             rect = (min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0))
+            ay -= loaded.ground(rect[0] + rect[2] / 2, rect[1] + rect[3] / 2)
             order = sorted_layer(iso.depth(rect[0] + rect[2] / 2, rect[1] + rect[3] / 2))
             centered = bool(angle or flip_x or flip_y)
             self.draws.append(TileDraw(
@@ -818,21 +890,6 @@ def _overlaps(a: tuple[Rect, int], b: Rect) -> bool:
     (ax, ay, aw, ah), _ = a
     bx, by, bw, bh = b
     return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
-
-
-def _sorted(layer: TileLayer, default: bool) -> bool:
-    """Calque trié avec les entités ? Sa propriété ``trier`` / ``sort``, sinon ``default``."""
-    return _flag(layer, SORT_KEYS, default)
-
-
-def _flag(layer, keys: tuple[str, ...], default: bool) -> bool:
-    """Propriété booléenne ``keys`` du calque, sinon ``default``."""
-    for name, value in property_items(layer.properties):
-        if str(name).strip().lower() in keys:
-            if isinstance(value, str):
-                return value.strip().lower() in ("1", "true", "oui", "vrai", "yes")
-            return bool(value)
-    return default
 
 
 def _scale(entity: EntityData) -> tuple[float, float]:

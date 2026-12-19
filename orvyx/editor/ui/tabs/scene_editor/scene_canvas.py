@@ -22,6 +22,7 @@ from __future__ import annotations
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
 
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -383,6 +384,10 @@ class SceneCanvasWidget(QWidget):
             geometry = info[0]
             if geometry.isometric:
                 self._iso, self._iso_cell = geometry.projection, geometry.cell_size[0]
+                relief = self._tilemap_images.relief(str(tm.props.get("asset", "") or ""),
+                                                     self._asset_root)
+                if relief is not None:            # les entités posées sur les collines
+                    self._iso = replace(self._iso, ground=_ground(entity, relief))
             return
 
     def _display(self, wx: float, wy: float) -> tuple[float, float]:
@@ -621,7 +626,7 @@ class SceneCanvasWidget(QWidget):
         t = entity.get_component("Transform")
         sx = float(t.props.get("scale_x", 1.0)) if t else 1.0
         sy = float(t.props.get("scale_y", 1.0)) if t else 1.0
-        ox, oy = self._display(entity.x, entity.y)
+        ox, oy = self._iso.flat_screen(entity.x, entity.y)
         if geometry.isometric:
             ox, oy = ox - geometry.origin_x * sx, oy - top * sy
         return QRectF(ox, oy, w, h)
@@ -1708,3 +1713,17 @@ def _clamp_axis(center: float, start: float, length: float, view: float) -> floa
     if view >= length:
         return start + length / 2
     return max(start + view / 2, min(start + length - view / 2, center))
+
+
+def _ground(entity: EntityData, relief):
+    """Hauteur à l'écran du sol (relief de la carte que porte ``entity``) au
+    point du monde ``(x, y)``, comme dans le jeu."""
+    transform = entity.get_component("Transform")
+    sx = float(transform.props.get("scale_x", 1.0)) if transform else 1.0
+    sy = float(transform.props.get("scale_y", 1.0)) if transform else 1.0
+    ox, oy = float(entity.x), float(entity.y)
+
+    def ground(x: float, y: float) -> float:
+        return relief.height((x - ox) / (sx or 1.0), (y - oy) / (sy or 1.0)) * sy
+
+    return ground
