@@ -61,6 +61,9 @@ Point = tuple[float, float]
 
 #: Ordres d'une unité.
 ORDERS = ("idle", "move", "attack", "attack_move")
+#: Rayons (cases de la grille des chemins) où chercher une place libre pour un
+#: ordre donné sur un mur, du plus près au plus loin.
+FREE_RADII = (3, 8, 16, 32)
 #: Côté d'une case de la recherche de chemin des unités (pixels).
 UNIT_GRID = 16.0
 #: Recherches de chemin au plus par image (les autres attendent, en allant tout droit).
@@ -1019,11 +1022,17 @@ class UnitManager(Manager):
 
     @staticmethod
     def _free_point(grid, point: Point) -> Point:
+        """Le point libre le plus proche de ``point`` : lui-même, sinon le centre
+        de la case libre la plus proche, cherchée de plus en plus loin (un clic
+        au milieu d'un plateau ou d'un lac envoie au bord le plus proche)."""
         cell = grid.cell_of(point)
         if grid.free(cell):
             return point
-        free = grid.nearest_free(cell)
-        return grid.center(free) if free is not None else point
+        for radius in FREE_RADII:
+            free = grid.nearest_free(cell, radius)
+            if free is not None:
+                return grid.center(free)
+        return point
 
     def _find_paths(self) -> None:
         """Fait quelques recherches de chemin en attente (pas toutes d'un coup)."""

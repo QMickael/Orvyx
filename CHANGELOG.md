@@ -159,6 +159,11 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- TileMapEd : affichage d'une grande carte isométrique environ 5 fois plus
+  rapide (géométrie, chemins d'images et relief gardés d'une image à l'autre).
+- Unités : un ordre donné sur un mur plus large que la recherche de base (le
+  milieu d'un plateau, d'un lac) les mène au bord libre le plus proche, au
+  lieu de ne rien faire.
 - ScenEd : la Hiérarchie groupe les entités par sorte (monde, bâtiments,
   unités, ressources, personnages, objets), par camp, et réunit les séries
   numérotées (« Arbre ×120 ») ; l'œil d'un groupe le montre ou le cache ;

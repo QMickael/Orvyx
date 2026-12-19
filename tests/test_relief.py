@@ -320,3 +320,19 @@ def test_on_ne_batit_pas_sur_une_pente(tmp_path):
     engine = _engine(root)                                    # sur un plateau plat : oui
     assert engine.world.ground_level(*place) == 2
     assert engine.economy.can_place(maison, *place)
+
+
+def test_un_ordre_sur_un_grand_mur_mene_a_son_bord():
+    """Un clic au milieu d'un plateau (ou d'un lac) plus large que la recherche
+    de base : les unités vont au bord le plus proche, au lieu de ne pas bouger."""
+    from orvyx.runtime import pathfinding as pf
+    from orvyx.runtime.managers.units import UnitManager
+
+    def mur(x, y):
+        return 0 <= x < 400 and 0 <= y < 400                 # 40 × 40 cases bloquées
+
+    grid = pf.Grid.build((0, 0, 600, 600), 10, mur)
+    x, y = UnitManager._free_point(grid, (195, 380))
+    assert grid.free(grid.cell_of((x, y)))
+    assert (x, y) == pytest.approx((195, 405))               # juste sous le mur
+    assert UnitManager._free_point(grid, (500, 500)) == (500, 500)

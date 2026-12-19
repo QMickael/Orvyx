@@ -41,7 +41,8 @@ from dataclasses import replace
 
 from orvyx.core import solid_tiles
 from orvyx.core.isometric import MapGeometry, layer_sorted
-from orvyx.core.relief import Relief, corner_nearest
+from orvyx.core.relief import RELIEF_KEY, STEP_KEY, Relief, corner_nearest
+from orvyx.core.tilemap import property_items
 from orvyx.core.tilemap import split_gid
 from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.common.relief_tiles import ReliefTiles
@@ -187,6 +188,9 @@ class TilemapCanvas(QWidget):
 
         self._cache = PixmapCache()
         self._relief_tiles = ReliefTiles()
+        self._geometry: tuple | None = None        # (forme de la carte, géométrie)
+        self._painting_geometry: MapGeometry | None = None
+        self._images: dict[tuple, str] = {}        # (carte, image du jeu de tuiles) → chemin
         self._relief_cache: tuple | None = None   # (texte, pas, taille, relief)
         #: Rayon du pinceau de relief (cases ; 0 : un seul coin).
         self.relief_radius = RELIEF_RADIUS
@@ -287,18 +291,29 @@ class TilemapCanvas(QWidget):
 
     @property
     def geometry_of_map(self) -> MapGeometry | None:
-        """Géométrie de la carte ouverte (orthogonale ou isométrique)."""
-        return MapGeometry.of(self._doc) if self._doc is not None else None
+        """Géométrie de la carte ouverte (orthogonale ou isométrique), gardée
+        tant que la carte garde sa forme (elle sert des milliers de fois par image)."""
+        doc = self._doc
+        if doc is None:
+            return None
+        if self._painting_geometry is not None:      # pendant un dessin : figée
+            return self._painting_geometry
+        key = (id(doc), doc.orientation, doc.width, doc.height, doc.tile_width, doc.tile_height,
+               getattr(doc, "stagger_axis", "y"), getattr(doc, "stagger_index", "odd"),
+               tuple(ts.tile_height for ts in doc.tilesets))
+        if self._geometry is None or self._geometry[0] != key:
+            self._geometry = (key, MapGeometry.of(doc))
+        return self._geometry[1]
 
     @property
     def isometric(self) -> bool:
         """La carte ouverte est-elle isométrique (objets dans l'espace de la carte) ?"""
-        return self._doc is not None and MapGeometry.of(self._doc).isometric
+        return self._doc is not None and self.geometry_of_map.isometric
 
     @property
     def diamonds(self) -> bool:
         """Les cases sont-elles des losanges (carte isométrique ou décalée) ?"""
-        return self._doc is not None and MapGeometry.of(self._doc).diamonds
+        return self._doc is not None and self.geometry_of_map.diamonds
 
     def _center_map(self) -> None:
         if self._doc is None:
@@ -412,7 +427,9 @@ class TilemapCanvas(QWidget):
         if self._doc is None or not self.isometric:
             return None
         props = self._doc.properties
-        key = (repr(props), self._doc.width, self._doc.height, self._doc.tile_height)
+        found = dict(property_items(props))
+        key = (id(props), found.get(RELIEF_KEY), found.get(STEP_KEY), self._doc.width,
+               self._doc.height, self._doc.tile_height)
         if self._relief_cache is None or self._relief_cache[0] != key:
             relief = Relief.of(self._doc)
             self._relief_cache = (key, relief if relief is not None and not relief.flat else None)
@@ -519,6 +536,14 @@ class TilemapCanvas(QWidget):
 
     def paintEvent(self, event):
         """Qt : fond, calques visibles, grille, sélection et aperçu de l'outil."""
+        self._painting_geometry = None
+        self._painting_geometry = self.geometry_of_map
+        try:
+            self._paint(event)
+        finally:
+            self._painting_geometry = None
+
+    def _paint(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
@@ -810,10 +835,13 @@ class TilemapCanvas(QWidget):
 
     def _tileset_image(self, ts) -> str:
         """Chemin de l'image d'un jeu de tuiles (relatif à la carte)."""
-        img_path = ts.image
-        if self._doc.path and not img_path.startswith("/"):
-            img_path = str(self._doc.path.parent / img_path)
-        return img_path
+        key = (self._doc.path, ts.image)
+        if key not in self._images:
+            img_path = ts.image
+            if self._doc.path and not img_path.startswith("/"):
+                img_path = str(self._doc.path.parent / img_path)
+            self._images[key] = img_path
+        return self._images[key]
 
     def _draw_iso_object(self, painter: QPainter, obj, color: QColor, pen: QPen) -> None:
         """Objet d'une carte isométrique : son contour (espace de la carte) projeté."""
@@ -861,10 +889,11 @@ class TilemapCanvas(QWidget):
                 painter.drawPolygon(self._cells_polygon(tx, ty))
         elif self._doc and self.isometric and self.relief() is not None:
             w, h = self._doc.width, self._doc.height     # lignes posées sur le sol
+            corners = [[self._corner_widget(c, r) for c in range(w + 1)] for r in range(h + 1)]
             for col in range(w + 1):
-                painter.drawPolyline(QPolygonF([self._corner_widget(col, r) for r in range(h + 1)]))
+                painter.drawPolyline(QPolygonF([corners[r][col] for r in range(h + 1)]))
             for row in range(h + 1):
-                painter.drawPolyline(QPolygonF([self._corner_widget(c, row) for c in range(w + 1)]))
+                painter.drawPolyline(QPolygonF(corners[row]))
         elif self._doc and self.isometric:
             w, h = self._doc.width, self._doc.height
             for col in range(w + 1):

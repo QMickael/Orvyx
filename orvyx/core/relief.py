@@ -73,6 +73,7 @@ class Relief:
         self.columns, self.rows = int(columns), int(rows)
         self.step, self.cell = float(step), float(cell)
         self._levels = [[0] * (self.columns + 1) for _ in range(self.rows + 1)]
+        self._memo: dict[tuple, object] = {}     # lumière et hauteurs des cases, vidé au modelage
         for j, row in enumerate((levels or [])[:self.rows + 1]):
             for i, value in enumerate(row[:self.columns + 1]):
                 self._levels[j][i] = max(0, min(MAX_LEVEL, int(value)))
@@ -138,6 +139,7 @@ class Relief:
         """Met le coin ``(i, j)`` au niveau ``value`` (sans toucher aux voisins)."""
         if self.inside(i, j):
             self._levels[j][i] = max(0, min(MAX_LEVEL, int(value)))
+            self._memo.clear()
 
     def levels(self) -> list[list[int]]:
         """Copie des niveaux, par rangée de coins."""
@@ -150,7 +152,8 @@ class Relief:
 
     def cell_heights(self, i: int, j: int) -> tuple[float, float, float, float]:
         """Hauteurs à l'écran (pixels) des coins de la case ``(i, j)`` : haut, droite, bas, gauche."""
-        return tuple(v * self.step for v in self.cell_levels(i, j))
+        return self._cached(("heights", i, j),
+                            lambda: tuple(v * self.step for v in self.cell_levels(i, j)))
 
     def sloped(self, i: int, j: int) -> bool:
         """La case ``(i, j)`` est-elle en pente (ses coins pas tous au même niveau) ?"""
@@ -174,6 +177,11 @@ class Relief:
         gy = (self.level(i, j + 1) - self.level(i, j - 1)) / 2.0
         return gx * self.step / self.cell, gy * self.step / self.cell
 
+    def _cached(self, key: tuple, make):
+        if key not in self._memo:
+            self._memo[key] = make()
+        return self._memo[key]
+
     def shade(self, i: int, j: int) -> float:
         """Lumière du sol au coin ``(i, j)`` : 1 sur le plat, plus sur une pente
         tournée vers la lumière (elle vient du haut-gauche de l'écran : de
@@ -186,8 +194,9 @@ class Relief:
 
     def cell_shades(self, i: int, j: int) -> tuple[float, float, float, float]:
         """Lumière des coins de la case ``(i, j)`` : haut, droite, bas, gauche."""
-        return (self.shade(i, j), self.shade(i + 1, j), self.shade(i + 1, j + 1),
-                self.shade(i, j + 1))
+        return self._cached(("shades", i, j), lambda: (
+            self.shade(i, j), self.shade(i + 1, j), self.shade(i + 1, j + 1),
+            self.shade(i, j + 1)))
 
     def lit(self, i: int, j: int) -> bool:
         """La case ``(i, j)`` a-t-elle une lumière qui n'est pas celle du plat ?"""
@@ -196,7 +205,7 @@ class Relief:
     def warps(self, i: int, j: int) -> bool:
         """Une tuile du sol posée sur la case ``(i, j)`` est-elle déformée (case
         en pente, ou éclairée par une pente voisine) ?"""
-        return self.sloped(i, j) or self.lit(i, j)
+        return self._cached(("warps", i, j), lambda: self.sloped(i, j) or self.lit(i, j))
 
     def tile_lift(self, i: int, j: int, sort: bool) -> float:
         """Hauteur (pixels) dont monter une tuile non déformée de la case
@@ -233,6 +242,7 @@ class Relief:
             if (goal <= current) if up else (goal >= current):
                 continue
             self._levels[cj][ci] = goal
+            self._memo.clear()
             changed.add((ci, cj))
             for di in (-1, 0, 1):
                 for dj in (-1, 0, 1):
