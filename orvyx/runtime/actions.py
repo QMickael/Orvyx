@@ -82,7 +82,7 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("add", ("var",), ("value", "entity"),
                "Add a number to a variable (1 by default)"),
     ActionSpec("toggle", ("var",), ("entity",), "Switch a variable between true and false"),
-    ActionSpec("goto", ("scene",), ("spawn", "fade", "fade_color"),
+    ActionSpec("goto", ("scene",), ("spawn", "fade", "fade_color", "fade_style"),
                "Go to a scene, at a map object named spawn (fade: seconds, 0 for none)"),
     ActionSpec("sound", ("path",), ("volume",), "Play a sound of the project"),
     ActionSpec("remove", (), ("entity",),

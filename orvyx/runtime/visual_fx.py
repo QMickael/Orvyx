@@ -229,6 +229,51 @@ FRAGMENT = """#version 150 core
     }
 """
 
+#: Voile des transitions (:mod:`orvyx.core.transitions`) : ``progress`` va de
+#: 0 (l'écran découvert) à 1 (couvert) ; ``style`` est le numéro du style.
+VEIL_FRAGMENT = """#version 150 core
+    in vec4 vertex_colors;
+    in vec3 texture_coords;
+    out vec4 final_colors;
+
+    uniform sampler2D sprite_texture;
+    uniform float progress;
+    uniform float style;
+    uniform vec3 veil;
+    uniform vec2 aspect;
+
+    float cover(float edge, float at, float soft)
+    {
+        return clamp((edge - at) / soft + 0.5, 0.0, 1.0);
+    }
+
+    void main()
+    {
+        vec2 uv = texture_coords.xy;
+        float p = progress;
+        float a = p;
+        if (style > 0.5 && style < 1.5) {          // dissolution : des carrés au hasard
+            vec2 cell = floor(uv * vec2(aspect.x, 1.0) * 24.0);
+            float n = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+            a = cover(p * 1.1, n + 0.05, 0.1);
+        } else if (style < 2.5 && style > 1.5) {   // balayage de gauche à droite
+            a = cover(p * 1.16 - 0.08, uv.x, 0.08);
+        } else if (style < 3.5 && style > 2.5) {   // iris : un cercle qui se referme
+            float d = length((uv - 0.5) * vec2(aspect.x, 1.0));
+            float r = length(vec2(aspect.x, 1.0) * 0.5);
+            a = cover(d, (1.0 - p) * (r + 0.05) - 0.03, 0.02);
+        } else if (style < 4.5 && style > 3.5) {   // losange
+            float d = abs(uv.x - 0.5) * aspect.x + abs(uv.y - 0.5);
+            float r = 0.5 * aspect.x + 0.5;
+            a = cover(d, (1.0 - p) * (r + 0.05) - 0.03, 0.02);
+        } else if (style > 4.5) {                  // stores, du haut de chaque bande
+            float f = fract((1.0 - uv.y) * 10.0);
+            a = cover(p * 1.2 - 0.1, f, 0.1);
+        }
+        final_colors = vec4(veil, a * texture(sprite_texture, uv).a) * vertex_colors;
+    }
+"""
+
 _classes: dict[str, type] = {}
 
 

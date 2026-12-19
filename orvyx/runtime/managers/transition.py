@@ -17,9 +17,16 @@ Pendant tout le fondu, les entrées du joueur sont ignorées (voir
 pause (un menu peut s'ouvrir pendant qu'il est noir).
 
 Réglages : la section ``transition`` du manifeste donne le fondu par défaut
-(``{"duration": 0.3, "color": "#000000"}``, ``duration`` à 0 : pas de fondu) ;
-une porte (propriétés ``transition`` et ``couleur_transition``) ou une action ``goto``
-(``fade`` et ``fade_color``) le remplace.
+(``{"duration": 0.3, "color": "#000000", "style": "fade"}``, ``duration`` à
+0 : pas de fondu) ; une porte (propriétés ``transition``, ``couleur_transition``
+et ``style_transition``) ou une action ``goto`` (``fade``, ``fade_color`` et
+``fade_style``) le remplace.
+
+**Style** (voir :mod:`orvyx.core.transitions`) : le voile s'opacifie
+(``fade``), ou tombe en carrés (``dissolve``), balaie l'écran (``wipe``), se
+referme en cercle (``circle``) ou en losange (``diamond``), descend en stores
+(``blinds``). Ces derniers sont dessinés par un shader, par-dessus tout ;
+sans fenêtre, ou si le shader manque, le voile est un simple fondu.
 
 Événements : publie ``"transition.covered"`` quand l'écran est couvert et
 ``"transition.done"`` à la fin du fondu.
@@ -31,6 +38,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from orvyx.core.transitions import transition_style
 from orvyx.runtime.managers.base import Manager
 from orvyx.runtime.managers.camera import parse_color
 
@@ -39,6 +47,7 @@ log = logging.getLogger(__name__)
 #: Fondu par défaut (secondes pour se couvrir, autant pour se découvrir).
 DEFAULT_DURATION = 0.3
 DEFAULT_COLOR = "#000000"
+DEFAULT_STYLE = "fade"
 #: Images passées au noir au minimum, une fois le changement fait.
 HOLD_FRAMES = 2
 #: Calque du voile : au-dessus des menus et de l'interface.
@@ -47,9 +56,9 @@ LAYER = 1000
 IDLE, OUT, HOLD, IN = "idle", "out", "hold", "in"
 
 
-def fade_spec(duration: Any = None, color: Any = None) -> dict:
+def fade_spec(duration: Any = None, color: Any = None, style: Any = None) -> dict:
     """Réglages d'un fondu lus dans une porte ou une action : ``{"duration": s,
-    "color": "#rrggbb"}``, sans les valeurs absentes ou invalides."""
+    "color": "#rrggbb", "style": "circle"}``, sans les valeurs absentes ou invalides."""
     spec: dict = {}
     if duration not in (None, ""):
         try:
@@ -58,6 +67,12 @@ def fade_spec(duration: Any = None, color: Any = None) -> dict:
             log.warning("Durée de fondu invalide : %r", duration)
     if isinstance(color, str) and color.strip():
         spec["color"] = color.strip()
+    if style not in (None, ""):
+        found = transition_style(style)
+        if found is None:
+            log.warning("Style de transition inconnu : %r", style)
+        else:
+            spec["style"] = found
     return spec
 
 
@@ -70,6 +85,7 @@ class TransitionManager(Manager):
         alpha: opacité du voile, de 0 à 1.
         color: couleur du fondu en cours, ``(r, g, b)``.
         duration: durée de chaque moitié du fondu en cours (secondes).
+        style: style du fondu en cours (:data:`orvyx.core.transitions.STYLES`).
     """
 
     name = "transition"
@@ -80,6 +96,7 @@ class TransitionManager(Manager):
         self.alpha = 0.0
         self.color = parse_color(DEFAULT_COLOR)
         self.duration = DEFAULT_DURATION
+        self.style = DEFAULT_STYLE
         self._todo: list[Callable[[], Any]] = []
         self._held = 0
         self._veil = None
@@ -108,6 +125,7 @@ class TransitionManager(Manager):
         render = getattr(self.engine, "render", None)
         if render is not None:
             render.remove_owner(self)
+            render.veil = None
         self._veil = None
         self.phase, self.alpha, self._todo = IDLE, 0.0, []
 
@@ -126,15 +144,15 @@ class TransitionManager(Manager):
     def default(self) -> dict:
         """Fondu par défaut du projet (section ``transition`` du manifeste)."""
         raw = self.engine.project.engine.get("transition")
-        spec = {"duration": DEFAULT_DURATION, "color": DEFAULT_COLOR}
+        spec = {"duration": DEFAULT_DURATION, "color": DEFAULT_COLOR, "style": DEFAULT_STYLE}
         if isinstance(raw, dict):
-            spec.update(fade_spec(raw.get("duration"), raw.get("color")))
+            spec.update(fade_spec(raw.get("duration"), raw.get("color"), raw.get("style")))
         elif raw is False:
             spec["duration"] = 0.0
         return spec
 
     def fade(self, then: Callable[[], Any] | None = None, *, duration: float | None = None,
-             color: str | None = None) -> None:
+             color: str | None = None, style: str | None = None) -> None:
         """Couvre l'écran, fait ``then`` au noir, puis le découvre.
 
         Sans fondu (durée nulle), ``then`` est fait tout de suite. Pendant un
@@ -146,6 +164,7 @@ class TransitionManager(Manager):
             duration: secondes pour se couvrir (et autant pour se découvrir) ;
                 ``None`` : celle du projet.
             color: ``"#rrggbb"`` ; ``None`` : celle du projet.
+            style: style du voile (``"circle"``…) ; ``None`` : celui du projet.
         """
         if self.phase == HOLD:
             if then is not None:
@@ -163,6 +182,7 @@ class TransitionManager(Manager):
             return                                         # il se couvre déjà
         self.duration = max(0.0, length)
         self.color = parse_color(spec["color"] if color is None else color, DEFAULT_COLOR)
+        self.style = transition_style(spec["style"] if style is None else style) or DEFAULT_STYLE
         self.phase = OUT                                   # depuis IDLE, ou en se découvrant
         if self.duration <= 0:
             self.alpha = 1.0
@@ -199,7 +219,15 @@ class TransitionManager(Manager):
             if self._veil is not None:
                 render.remove_owner(self)
                 self._veil = None
+            render.veil = None
             return
+        if self.style != DEFAULT_STYLE and render.veil_ready():   # le voile du shader
+            if self._veil is not None:
+                render.remove_owner(self)
+                self._veil = None
+            render.veil = (self.style, self.alpha, self.color)
+            return
+        render.veil = None
         width, height = self.engine.view_size
         color = (*self.color, round(255 * self.alpha))
         if self._veil is None:

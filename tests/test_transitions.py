@@ -78,9 +78,11 @@ def test_reglage_par_defaut_du_manifeste(tmp_path):
     del data["engine"]["transition"]
     next(root.glob("*.orvyx")).write_text(json.dumps(data))
     assert _engine(root).transition.default() == {"duration": DEFAULT_DURATION,
-                                                  "color": "#000000"}  # ancien projet
+                                                  "color": "#000000",
+                                                  "style": "fade"}  # ancien projet
     _manifeste(root, duration=1, color="#203040")
-    assert _engine(root).transition.default() == {"duration": 1.0, "color": "#203040"}
+    assert _engine(root).transition.default() == {"duration": 1.0, "color": "#203040",
+                                                  "style": "fade"}
     _manifeste(root, aucune=True)
     assert _engine(root).transition.default()["duration"] == 0.0
 

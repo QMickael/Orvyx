@@ -5,7 +5,7 @@ Panneau « Objet » de TileMapEd : nom, position, taille, rotation et
 propriétés de l'objet sélectionné (outil « Sélection d'objets »).
 
 Les propriétés sont celles que lit le moteur : ``cible``, ``arrivee``,
-``transition`` et ``couleur_transition`` (porte), ``dialogue`` (panneau), ``particules`` et ``debit`` (cheminée…),
+``transition``, ``couleur_transition`` et ``style_transition`` (porte), ``dialogue`` (panneau), ``particules`` et ``debit`` (cheminée…),
 ``action``, ``action_sortie`` et ``graphe`` (zone),
 ou toute autre propriété libre, lue par les scripts. Chaque changement est une
 modification annulable de la carte.
@@ -44,6 +44,8 @@ KNOWN_PROPERTIES: dict[str, str] = {
     "transition": QT_TRANSLATE_NOOP(
         "TileMapEd", "Door: fade duration in seconds (0: no fade)"),
     "couleur_transition": QT_TRANSLATE_NOOP("TileMapEd", "Door: fade color, e.g. #000000"),
+    "style_transition": QT_TRANSLATE_NOOP(
+        "TileMapEd", "Door: transition style (fade, dissolve, wipe, circle, diamond, blinds)"),
     "dialogue": QT_TRANSLATE_NOOP(
         "TileMapEd", "Dialogue key read with the Action key (language file)"),
     "particules": QT_TRANSLATE_NOOP(

@@ -310,6 +310,21 @@ ComponentData.register_builtin("Ambience", [
      "default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05},
     {"key": "tint", "label": QT_TRANSLATE_NOOP("Components", "Tint"), "type": "color",
      "default": "#ffffff"},
+    # Effets d'écran (orvyx.runtime.post) : une dernière passe sur toute l'image.
+    {"key": "bloom", "label": QT_TRANSLATE_NOOP("Components", "Bloom (bright parts glow)"),
+     "type": "float", "default": 0.0, "min": 0.0, "max": 3.0, "step": 0.05},
+    {"key": "bloom_threshold", "label": QT_TRANSLATE_NOOP("Components", "Bloom threshold"),
+     "type": "float", "default": 0.7, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "aberration", "label": QT_TRANSLATE_NOOP("Components", "Chromatic aberration"),
+     "type": "float", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "pixelate", "label": QT_TRANSLATE_NOOP("Components", "Big pixels (game pixels)"),
+     "type": "float", "default": 0.0, "min": 0.0, "max": 64.0, "step": 1.0},
+    {"key": "crt", "label": QT_TRANSLATE_NOOP("Components", "CRT screen"), "type": "float",
+     "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "grain", "label": QT_TRANSLATE_NOOP("Components", "Film grain"), "type": "float",
+     "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05},
+    {"key": "heat", "label": QT_TRANSLATE_NOOP("Components", "Heat haze"), "type": "float",
+     "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05},
 ])
 
 ComponentData.register_builtin("Script", [

@@ -1330,6 +1330,22 @@ l'estrade (un arbre) va dans un calque de même niveau, décalé vers le haut
 de la hauteur du niveau (décalage vertical du calque, comme dans Tiled).
 Le modèle isométrique a une petite estrade et son escalier.
 
+**Effets d'écran** (composant Ambiance, voir `orvyx.runtime.post`) : une
+dernière passe sur toute l'image du monde (l'interface reste nette) ajoute le
+**bloom** (ce qui dépasse le **seuil** de luminosité rayonne), l'**aberration
+chromatique** (rouge et bleu décalés vers les bords), les **gros pixels** (en
+pixels du jeu), l'**écran cathodique** (bords bombés, lignes de balayage), le
+**grain** de film et l'**ondulation de chaleur**. Un script les fait varier
+comme le reste de l'ambiance : `self.ambience({"heat": 0.6}, fade=3)`.
+
+**Styles de transition** (voir `orvyx.core.transitions`) : le voile d'un
+changement de scène s'opacifie (`fade`), ou tombe en carrés (`dissolve`),
+balaie l'écran (`wipe`), se referme en iris (`circle`) ou en losange
+(`diamond`), descend en stores (`blinds`). Le style par défaut se règle dans
+la section `transition` du manifeste (`"style": "circle"`), celui d'une porte
+par sa propriété `style_transition`, celui d'une action `goto` par
+`fade_style`.
+
 **Effets visuels** (voir `orvyx.runtime.visual_fx`) : toutes les images du
 monde sont dessinées par un même shader, qui ajoute des effets sans coûter
 plus cher. Une entité qui reçoit un coup **brille** un instant (flash blanc ;

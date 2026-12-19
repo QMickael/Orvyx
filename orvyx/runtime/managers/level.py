@@ -32,6 +32,7 @@ SPAWN_KEYS = ("arrivee", "arrivée", "spawn")
 #: Propriétés d'une porte qui règlent son fondu (« fondu » est celui de la météo).
 FADE_KEYS = ("transition",)
 FADE_COLOR_KEYS = ("couleur_transition", "transition_color")
+FADE_STYLE_KEYS = ("style_transition", "transition_style")
 
 #: Composants du joueur gardés d'une scène à l'autre : sa vie, et son tir
 #: (les améliorations ramassées, voir l'action ``shooter``).
@@ -86,7 +87,8 @@ class LevelManager(Manager):
                 self.change(target, spawn, carry=carry, source=source)
             else:
                 transition.fade(lambda: self.change(target, spawn, carry=carry, source=source),
-                                duration=fade.get("duration"), color=fade.get("color"))
+                                duration=fade.get("duration"), color=fade.get("color"),
+                                style=fade.get("style"))
 
     # --- API --------------------------------------------------------------
 
@@ -181,7 +183,8 @@ class LevelManager(Manager):
         if target:
             props = zone.properties
             fade = fade_spec(next((props[k] for k in FADE_KEYS if props.get(k) not in (None, "")),
-                                  None), _first(props, FADE_COLOR_KEYS))
+                                  None), _first(props, FADE_COLOR_KEYS),
+                             _first(props, FADE_STYLE_KEYS))
             self.goto(target, _first(props, SPAWN_KEYS), fade=fade)
             self.pending_source = f"porte {zone.name}" if zone.name else "porte"
 

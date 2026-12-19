@@ -415,7 +415,8 @@ def _camera_shake(runner: ActionRunner, a: dict, c: Context) -> None:
 
 def _goto(runner: ActionRunner, a: dict, c: Context) -> None:
     runner.engine.level.goto(a["scene"], a.get("spawn", ""),
-                             fade=fade_spec(a.get("fade"), a.get("fade_color")))
+                             fade=fade_spec(a.get("fade"), a.get("fade_color"),
+                                            a.get("fade_style")))
 
 
 def _sound(runner: ActionRunner, a: dict, c: Context) -> None:

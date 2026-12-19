@@ -641,6 +641,12 @@ class RenderManager(Manager):
         self._fx_program = None
         #: Temps du jeu (secondes) : l'ondulation au vent le suit.
         self.time = 0.0
+        #: Voile d'une transition dessiné par shader, par-dessus tout :
+        #: ``(style, couverture de 0 à 1, (r, g, b))`` ; ``None`` : aucun.
+        self.veil: tuple | None = None
+        self._veil_sprite = None
+        self._veil_program = None
+        self._veil_failed = False
 
     # --- cycle de vie -----------------------------------------------------
 
@@ -692,16 +698,19 @@ class RenderManager(Manager):
         if self._fx_program is not None:
             self._fx_program["time"] = self.time
         ambience = self.ambience
-        if self._lights or ambience.dark or ambience.grading:
+        if self._lights or ambience.dark or ambience.grading or ambience.screen:
             if self._post is None:
                 self._post = PostProcess()
             r, g, b = camera.background if camera is not None else (0, 0, 0)
             window = self.engine.window
             self._post.draw(ambience, window.get_framebuffer_size(), self.engine.view_size,
-                            (r / 255, g / 255, b / 255), self.batch.draw, self.light_batch.draw)
+                            (r / 255, g / 255, b / 255), self.batch.draw, self.light_batch.draw,
+                            self.time)
         else:
             self.batch.draw()
         self.ui_batch.draw()
+        if self.veil is not None:
+            self._draw_veil()
 
     def _follow_view_size(self) -> None:
         """La fenêtre a changé de taille (plein écran choisi dans les Options) :
@@ -930,6 +939,45 @@ class RenderManager(Manager):
         if drawable.effects:
             drawable._sync_effects()
         return sprite
+
+    def veil_ready(self) -> bool:
+        """Le voile des transitions par shader peut-il être dessiné ?"""
+        if not self.active or self._veil_failed:
+            return False
+        if self._veil_program is None:
+            import pyglet
+
+            from orvyx.runtime.visual_fx import VEIL_FRAGMENT
+            try:
+                from pyglet.graphics.api.gl.sprite import vertex_source
+                from pyglet.graphics.attributes import color_byte_layout
+                self._veil_program = pyglet.graphics.api.get_cached_shader(
+                    "orvyx_veil", (vertex_source, "vertex"), (VEIL_FRAGMENT, "fragment"),
+                    vertex_layout=color_byte_layout)
+                white = pyglet.image.SolidColorImagePattern((255, 255, 255, 255))
+                self._veil_sprite = pyglet.sprite.Sprite(
+                    white.create_image(4, 4).get_texture(), 0, 0, program=self._veil_program)
+            except Exception:  # noqa: BLE001 — une carte graphique trop ancienne
+                log.exception("Shader des transitions indisponible : simples fondus")
+                self._veil_failed = True
+                return False
+        return True
+
+    def _draw_veil(self) -> None:
+        from orvyx.core.transitions import STYLES
+
+        if not self.veil_ready():
+            return
+        style, amount, color = self.veil
+        width, height = self.engine.view_size
+        program = self._veil_program
+        program["progress"] = float(amount)
+        program["style"] = float(STYLES.index(style)) if style in STYLES else 0.0
+        program["veil"] = tuple(c / 255 for c in color[:3])
+        program["aspect"] = (width / height if height else 1.0, 1.0)
+        sprite = self._veil_sprite
+        sprite.update(x=0, y=0, scale_x=width / 4, scale_y=height / 4)
+        sprite.draw()
 
     def _world_sprite_class(self) -> type:
         """Le sprite aux effets ; celui de pyglet si son shader ne se compile pas."""

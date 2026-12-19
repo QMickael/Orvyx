@@ -159,6 +159,12 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- Effets d'écran (composant Ambiance) : bloom, aberration chromatique, gros
+  pixels, écran cathodique, grain de film, ondulation de chaleur, en passes de
+  shader après l'éclairage ; l'interface reste nette.
+- Styles de transition entre scènes, dessinés par shader : fondu,
+  dissolution, balayage, iris, losange, stores (manifeste, porte
+  `style_transition`, action `goto` et `fade_style`), vérifiés par Vérifier.
 - Effets visuels des sprites : un shader commun à toutes les images du monde
   (`orvyx.runtime.visual_fx`). Flash quand une entité est touchée, corps qui
   se défont en grains ; composant **Effets visuels** (`VisualFx`) : contour,
