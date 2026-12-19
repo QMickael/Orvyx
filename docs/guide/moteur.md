@@ -1349,7 +1349,11 @@ un réglage du composant dans l'inspecteur ; le commentaire qui suit sa
 déclaration le décrit (`uniform float force; // Force : 0 .. 2 = 1`, une
 couleur : `uniform vec3 lueur; // Lueur = #ffd080`). En jeu, un fichier
 modifié est rechargé aussitôt ; une erreur de compilation est écrite dans le
-journal avec la ligne du fichier, et l'image est dessinée sans l'effet. La
+journal avec la ligne du fichier, et l'image est dessinée sans l'effet. Dans
+ScenEd, le bouton **Aperçu…** du composant montre l'effet sans lancer le jeu :
+le sprite de l'entité (ou l'image de la scène, pour un shader d'écran) passé
+par le shader, animé, avec les réglages de l'inspecteur ; le fichier y est
+relu dès qu'il change et une erreur s'affiche sous l'image. La
 compilation du jeu emporte les shaders avec les autres fichiers du projet.
 
 **Styles de transition** (voir `orvyx.core.transitions`) : le voile d'un

@@ -176,3 +176,56 @@ def test_reglages_dans_l_inspecteur(tmp_path):
     QApplication.processEvents()
     section = next(s for s in panneau._sections if s.type_id == "Shader")
     assert "force" in section._field_widgets and "largeur" not in section._field_widgets
+
+
+# --- l'aperçu dans ScenEd ------------------------------------------------------------------
+
+def _apercu(size=(64, 48)):
+    from orvyx.runtime.shader_preview import ShaderPreview
+    try:
+        return ShaderPreview(size)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+
+
+def test_apercu_hors_du_jeu():
+    apercu = _apercu()
+    try:
+        bloc = Image.new("RGBA", (16, 16), (40, 60, 220, 255))
+        image = apercu.render(bloc, RAYURES, {"couleur": "#00ff00", "largeur": 2}, time=0.5)
+        couleurs = list(image.convert("RGB").getdata())
+        assert image.size == (64, 48) and apercu.error == ""
+        assert any(c == (0, 255, 0) for c in couleurs) and any(c == (40, 60, 220) for c in couleurs)
+        ecran = apercu.render(bloc, ROUGE, {}, screen=True)
+        assert ecran.convert("RGB").getpixel((10, 10)) == (255, 0, 0)  # tout l'aperçu
+        sans = apercu.render(bloc, RAYURES.replace("return color;", "return colour;"), {})
+        assert "ligne 10" in apercu.error                        # dessiné sans l'effet
+        assert not any(c == (0, 255, 0) for c in sans.convert("RGB").getdata())
+    finally:
+        apercu.close()
+
+
+def test_apercu_depuis_l_inspecteur(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    _apercu().close()
+    from orvyx.editor.ui.tabs.scene_editor.inspector_panel import InspectorPanel
+    from orvyx.editor.ui.tabs.scene_editor.shader_preview import ShaderPreviewDialog
+
+    (tmp_path / "rayures.glsl").write_text(RAYURES)
+    Image.new("RGBA", (16, 16), (40, 60, 220, 255)).save(tmp_path / "bloc.png")
+    bloc = EntityData.create("Bloc")
+    bloc.add_component("Sprite").props["asset"] = "bloc.png"
+    bloc.add_component("Shader").props["asset"] = "rayures.glsl"
+    panneau = InspectorPanel()
+    panneau.set_asset_root(str(tmp_path))
+    panneau.set_entity(bloc)
+    dialogue = panneau.open_preview("Shader")
+    try:
+        assert isinstance(dialogue, ShaderPreviewDialog) and dialogue.error == ""
+        assert not dialogue.view.pixmap().isNull()
+        (tmp_path / "rayures.glsl").write_text(RAYURES.replace("return color;", "return colour;"))
+        dialogue.refresh()                                       # fichier relu
+        assert "ligne 10" in dialogue.error
+    finally:
+        panneau.close_preview()

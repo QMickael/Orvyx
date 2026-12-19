@@ -22,7 +22,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
@@ -44,7 +44,7 @@ from orvyx.editor.ui.common.theme_manager import ThemeManager
 from orvyx.editor.ui.tabs.scene_editor.sprite_images import relative_asset, resolve_asset
 
 #: Composants qui ont une fenêtre d'aperçu (bouton « Aperçu… » de leur section).
-PREVIEWABLE = ("ParticleEmitter",)
+PREVIEWABLE = ("ParticleEmitter", "Shader", "ScreenShader")
 
 FIELD_HEIGHT = 22
 #: Largeur minimale d'un champ : sans elle, Qt réserve la place du plus grand
@@ -440,7 +440,8 @@ class _ComponentSection(QWidget):
         if self._btn_remove:
             self._btn_remove.setIcon(t.get_icon("nav.close", "danger"))
         if self._btn_preview:
-            self._btn_preview.setIcon(t.get_icon("particles"))
+            self._btn_preview.setIcon(t.get_icon("particles" if self._comp.type_id == "ParticleEmitter"
+                                                 else "view.eye"))
         for w in self._field_widgets.values():
             if isinstance(w, _ColorButton):
                 w._refresh()
@@ -457,7 +458,10 @@ class _ComponentSection(QWidget):
             self._btn_remove.setToolTip(translate("SceneEd", "Remove component"))
         if self._btn_preview:
             self._btn_preview.setText(translate("SceneEd", "Preview…"))
-            self._btn_preview.setToolTip(translate("SceneEd", "Animated preview with sliders"))
+            self._btn_preview.setToolTip(
+                translate("SceneEd", "Animated preview with sliders")
+                if self._comp.type_id == "ParticleEmitter"
+                else translate("SceneEd", "Animated preview of the shader, without running the game"))
 
     def sync_from_entity(self, entity: EntityData):
         """Re-lit les propriétés du composant et met à jour les champs."""
@@ -535,6 +539,8 @@ class InspectorPanel(OrvyxDockWidget):
         self.view_size_provider: Callable[[], tuple[float, float]] | None = None
         #: Noms du projet pour les listes de choix (voir :mod:`orvyx.core.catalog`).
         self.catalog_provider: Callable[[], Any] | None = None
+        #: Image de la scène telle que ScenEd la montre (aperçu d'un shader d'écran).
+        self.scene_image_provider: Callable[[], Any] | None = None
         super().__init__("scene.inspector", QT_TRANSLATE_NOOP("SceneEd", "Inspector"), parent,
                          tr_context="SceneEd", floatable=True, movable=True)
         self._build_ui()
@@ -839,7 +845,7 @@ class InspectorPanel(OrvyxDockWidget):
                 if section.type_id == type_id:
                     self._remove_section(section)
                     break
-            if type_id in PREVIEWABLE:
+            if type_id == getattr(self._preview, "type_id", None):
                 self.close_preview()
             self.component_removed.emit(self._entity.uid, type_id)
 
@@ -879,7 +885,7 @@ class InspectorPanel(OrvyxDockWidget):
             for section in self._sections:
                 if section.type_id == type_id:
                     section.sync_from_entity(self._entity)
-        if self._preview is not None and type_id in PREVIEWABLE:
+        if self._preview is not None and type_id == getattr(self._preview, "type_id", None):
             self._preview.refresh()
         self.prop_changed.emit(self._entity.uid, type_id, key, value)
         if key == "asset" and type_id in SHADER_COMPONENTS:     # ses réglages changent
@@ -904,9 +910,17 @@ class InspectorPanel(OrvyxDockWidget):
             return None
         if self._preview is not None and self._preview.entity_uid != self._entity.uid:
             self.close_preview()
+        if self._preview is not None and getattr(self._preview, "type_id", type_id) != type_id:
+            self.close_preview()
         if self._preview is None:
-            view = self.view_size_provider() if self.view_size_provider else (320.0, 240.0)
-            dialog = ParticlePreviewDialog(comp, view, self.window())
+            if type_id in SHADER_COMPONENTS:
+                from orvyx.editor.ui.tabs.scene_editor.shader_preview import ShaderPreviewDialog
+                dialog = ShaderPreviewDialog(comp, self._entity, self._asset_root,
+                                             self.scene_image_provider, self.window())
+            else:
+                view = self.view_size_provider() if self.view_size_provider else (320.0, 240.0)
+                dialog = ParticlePreviewDialog(comp, view, self.window())
+                dialog.type_id = type_id
             dialog.entity_uid = self._entity.uid
             dialog.value_changed.connect(
                 lambda key, value, t=type_id: self._on_prop_changed(t, key, value, True))
@@ -923,6 +937,9 @@ class InspectorPanel(OrvyxDockWidget):
         dialog, self._preview = self._preview, None
         if dialog is not None:
             dialog.close()
+            # Détruite tout de suite : si l'inspecteur l'était avant la boucle
+            # d'événements, Qt détruirait deux fois la fenêtre (plantage).
+            QCoreApplication.sendPostedEvents(dialog, QEvent.Type.DeferredDelete)
 
     def _forget_preview(self, dialog: ParticlePreviewDialog) -> None:
         if self._preview is dialog:
@@ -935,9 +952,10 @@ class InspectorPanel(OrvyxDockWidget):
             return
         comp = None
         if entity is not None and entity.uid == self._preview.entity_uid:
-            comp = next((entity.get_component(t) for t in PREVIEWABLE
-                         if entity.get_component(t) is not None), None)
+            comp = entity.get_component(getattr(self._preview, "type_id", "ParticleEmitter"))
         if comp is None:
             self.close_preview()
         else:
+            if hasattr(self._preview, "set_entity"):
+                self._preview._entity = entity
             self._preview.set_component(comp)

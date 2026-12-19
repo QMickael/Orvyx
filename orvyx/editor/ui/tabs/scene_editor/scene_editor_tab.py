@@ -168,6 +168,7 @@ class SceneEditorTab(BaseEditorTab):
         self._inspector = InspectorPanel(self._window)
         self._inspector.view_size_provider = self.game_view_size
         self._inspector.catalog_provider = self.catalog
+        self._inspector.scene_image_provider = lambda: self._canvas.grab().toImage()
         self._inspector.setMinimumWidth(230)
         self._window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._inspector)
         self._window.resizeDocks([self._hierarchy, self._inspector], [220, 280],

@@ -159,6 +159,11 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- Aperçu des shaders dans ScenEd (bouton **Aperçu…** des composants Shader et
+  Shader d'écran) : animé, suit les réglages de l'inspecteur, relit le
+  fichier dès qu'il change, affiche l'erreur de compilation avec sa ligne.
+- Fermer un aperçu (particules ou shader) ne fait plus planter l'éditeur si
+  l'inspecteur est détruit juste après.
 - Shaders du projet : un fichier `.glsl` (une fonction `effect`) branché sur
   un sprite (composant **Shader**) ou sur tout l'écran (**Shader d'écran**) ;
   ses `uniform` deviennent des réglages dans l'inspecteur de ScenEd (libellé,

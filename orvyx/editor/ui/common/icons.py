@@ -138,6 +138,7 @@ ICONS: dict[str, str] = {
     "lang.add":       "mdi.translate",
     "lang.missing":   "mdi.alert-circle-outline",
     "view.camera":    "fa5s.video",
+    "view.eye":       "fa5s.eye",
     "entity.audio":   "fa5s.music",
     "entity.light":   "fa5s.lightbulb",
     "entity.ambience": "fa5s.adjust",
