@@ -4870,7 +4870,7 @@ Explication de chaque sorte de nœud (infobulle de la palette).</extracomment>
     <message>
         <location filename="../ui/launcher/project_form.py" line="177"/>
         <source>View</source>
-        <translation>Ver</translation>
+        <translation>Vista</translation>
     </message>
     <message>
         <location filename="../ui/launcher/project_form.py" line="190"/>

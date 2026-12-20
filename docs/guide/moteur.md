@@ -1757,9 +1757,10 @@ Les répliques sont dans `lang/<langue>.json`, une langue par fichier :
 
 `texts` traduit les textes isolés (titre du jeu, noms) : la clé est le texte
 dans la langue par défaut. Les langues proposées sont celles de la section
-`i18n` du manifeste. Les menus du moteur sont déjà traduits en français et en
-anglais. Ces fichiers se remplissent dans **LangEd** (voir [l'éditeur](editeur.md#langed)),
-sans écrire de JSON à la main.
+`i18n` du manifeste. Les menus du moteur sont déjà traduits en français,
+anglais, allemand, espagnol et italien. Ces fichiers se remplissent dans
+**LangEd** (voir [l'éditeur](editeur.md#langed)), sans écrire de JSON à la
+main.
 
 ### Choix, conditions et actions
 

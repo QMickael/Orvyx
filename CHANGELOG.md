@@ -369,7 +369,10 @@ sur TestPyPI.
 - Nouvelles commandes `orvyx check`, `orvyx example`, `orvyx --version` ;
   `orvyx run --scene` ; commande `orvyx-editor`.
 - Extras `terminal`, `build`, `docs` et `dev` ; dépendances bornées.
-- Documentation sur [orvyx.readthedocs.io](https://orvyx.readthedocs.io).
+- Documentation sur [orvyx.readthedocs.io](https://orvyx.readthedocs.io), en
+  français, anglais, allemand, espagnol et italien (sélecteur de langue en
+  haut de page ; les captures d'écran et les docstrings de l'API restent en
+  français). README dans les cinq langues.
 
 ## [0.1.7] et précédentes
 

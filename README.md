@@ -11,6 +11,8 @@
 
 **Moteur et éditeur de jeux 2D en Python**
 
+**Français** · [English](https://github.com/QMickael/orvyx/blob/main/README.en.md) · [Deutsch](https://github.com/QMickael/orvyx/blob/main/README.de.md) · [Español](https://github.com/QMickael/orvyx/blob/main/README.es.md) · [Italiano](https://github.com/QMickael/orvyx/blob/main/README.it.md)
+
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![PySide6](https://img.shields.io/badge/Éditeur-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
 [![pyglet](https://img.shields.io/badge/Moteur-pyglet_+_pymunk-7B2FBE?style=flat-square)](https://pyglet.org)
@@ -68,7 +70,8 @@ Sept éditeurs réunis dans une même fenêtre :
 | **LogicEd** | relier entrées, zones, dialogues et IA par des graphes de nœuds |
 
 Les éditeurs suivent le projet ouvert et partagent le même thème (14 au
-choix, clairs et sombres) et la même langue (français ou anglais). Un lanceur
+choix, clairs et sombres) et la même langue (français, anglais, allemand, espagnol ou italien,
+choisie d'après le système au premier lancement). Un lanceur
 de projets s'affiche au démarrage ; la session (projet, fichiers ouverts,
 disposition des panneaux) est restaurée à la réouverture.
 
@@ -90,7 +93,7 @@ propre Node.js : rien d'autre à installer. Options :
 | Commande | Effet |
 |---|---|
 | `orvyx open` | lance l'éditeur |
-| `orvyx init NOM [--template MODÈLE]` | crée un projet (`empty`, `platformer`, `top-down`, `rpg`) |
+| `orvyx init NOM [--template MODÈLE]` | crée un projet (`empty`, `platformer`, `top-down`, `shmup`, `tower-defense`, `racing`, `strategy`, `rpg`) |
 | `orvyx example [NOM [DOSSIER]]` | liste les exemples, ou en copie un |
 | `orvyx run PROJET [--scene SCÈNE]` | lance le jeu |
 | `orvyx check PROJET` | vérifie les références du projet |
@@ -101,7 +104,8 @@ propre Node.js : rien d'autre à installer. Options :
 
 ## Documentation
 
-Tout est sur **[orvyx.readthedocs.io](https://orvyx.readthedocs.io)** :
+Tout est sur **[orvyx.readthedocs.io](https://orvyx.readthedocs.io)**, en
+français, anglais, allemand, espagnol et italien :
 installation, tutoriels (premier projet, sprite, carte de tuiles, code), guide
 de l'éditeur, raccourcis, format d'un projet, guide développeur et référence
 de l'API.

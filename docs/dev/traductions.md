@@ -49,6 +49,21 @@ Refaire les trois étapes pour chaque langue (`de`, `es`, `it`).
 
 ## Ajouter une langue
 
-1. Étape 1 avec `-target-language de -ts orvyx/editor/i18n/orvyx_de.ts`.
-2. Traduire, compiler en `orvyx_de.qm`.
-3. Ajouter `"de": "Deutsch"` dans `LANGUAGES` (`orvyx/editor/i18n/language.py`).
+Par exemple le portugais :
+
+1. Étape 1 avec `-target-language pt -ts orvyx/editor/i18n/orvyx_pt.ts`.
+2. Traduire, compiler en `orvyx_pt.qm`.
+3. Ajouter `"pt": "Português"` dans `LANGUAGES` (`orvyx/editor/i18n/language.py`).
+4. Ajouter l'entrée `"pt"` de `BUILTIN_TEXTS` (`orvyx/runtime/texts.py`).
+5. Pour la documentation : la langue dans `mkdocs.yml` (extension `i18n`) et
+   les pages `*.pt.md` à côté des pages françaises.
+
+## La documentation
+
+Le site est écrit en français (`page.md`) et traduit page par page
+(`page.en.md`, `page.de.md`, `page.es.md`, `page.it.md`), grâce à
+[mkdocs-static-i18n](https://ultrabug.github.io/mkdocs-static-i18n/). Une page
+non traduite s'affiche en français. Les titres du menu se traduisent dans
+`mkdocs.yml` (`nav_translations`). Les captures d'écran sont partagées par
+toutes les langues, et la référence de l'API reprend les docstrings du code,
+en français.

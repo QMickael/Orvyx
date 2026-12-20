@@ -76,7 +76,7 @@ aventure/
 └── scripts/
 ```
 
-Dans l'éditeur, la barre de gauche donne accès aux six éditeurs. **ScenEd**
+Dans l'éditeur, la barre de gauche donne accès aux sept éditeurs. **ScenEd**
 s'ouvre sur la scène principale ; son panneau **Projet** montre ces dossiers, et
 l'explorateur de **CodEd** aussi. Le détail est dans
 [Format d'un projet](../guide/format-projet.md).
@@ -85,11 +85,8 @@ l'explorateur de **CodEd** aussi. Le détail est dans
 
 Cliquez sur le bouton ▶ de la barre de gauche, ou **Jeu → Lancer le jeu**
 (++f5++). Le jeu s'ouvre dans sa propre fenêtre ; le même bouton (devenu ■)
-l'arrête.
-
-!!! note
-    Le moteur est encore à ses débuts : la fenêtre du jeu s'ouvre et la scène
-    est chargée, mais elle n'est pas encore dessinée.
+l'arrête. Les messages et les erreurs du jeu s'affichent dans la console de
+ScenEd.
 
 ## 4. Enregistrer
 

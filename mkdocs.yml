@@ -34,8 +34,171 @@ theme:
     - content.code.copy
 
 plugins:
-  - search:
-      lang: fr
+  - search
+  - autorefs:
+      resolve_closest: true
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: fr
+          default: true
+          name: Français
+          build: true
+        - locale: en
+          name: English
+          build: true
+          site_description: "2D game engine and editor in Python"
+          theme:
+            palette:
+              - toggle:
+                  name: Switch to dark mode
+              - toggle:
+                  name: Switch to light mode
+          nav_translations:
+            "Accueil": "Home"
+            "Installation": "Installation"
+            "Exemples": "Examples"
+            "Tutoriels": "Tutorials"
+            "Premier projet": "First project"
+            "Un sprite dans une scène": "A sprite in a scene"
+            "Une carte de tuiles": "A tile map"
+            "Coder avec CodEd": "Coding with CodEd"
+            "Guide": "Guide"
+            "L'éditeur": "The editor"
+            "Raccourcis": "Shortcuts"
+            "Ligne de commande": "Command line"
+            "Format d'un projet": "Project format"
+            "Le moteur de jeu": "The game engine"
+            "Développeurs": "Developers"
+            "Architecture": "Architecture"
+            "Design System": "Design System"
+            "Commandes": "Commands"
+            "Traductions": "Translations"
+            "Tests et contributions": "Tests and contributions"
+            "Étude : export web": "Study: web export"
+            "API": "API"
+            "Modèle partagé (core)": "Shared model (core)"
+            "Services de l'éditeur": "Editor services"
+            "Éditeurs": "Editors"
+            "Moteur et ligne de commande": "Engine and command line"
+            "FAQ": "FAQ"
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: "2D-Spiel-Engine und Editor in Python"
+          theme:
+            palette:
+              - toggle:
+                  name: Zum dunklen Design wechseln
+              - toggle:
+                  name: Zum hellen Design wechseln
+          nav_translations:
+            "Accueil": "Startseite"
+            "Installation": "Installation"
+            "Exemples": "Beispiele"
+            "Tutoriels": "Tutorials"
+            "Premier projet": "Erstes Projekt"
+            "Un sprite dans une scène": "Ein Sprite in einer Szene"
+            "Une carte de tuiles": "Eine Kachelkarte"
+            "Coder avec CodEd": "Programmieren mit CodEd"
+            "Guide": "Handbuch"
+            "L'éditeur": "Der Editor"
+            "Raccourcis": "Tastenkürzel"
+            "Ligne de commande": "Befehlszeile"
+            "Format d'un projet": "Projektformat"
+            "Le moteur de jeu": "Die Spiel-Engine"
+            "Développeurs": "Entwickler"
+            "Architecture": "Architektur"
+            "Design System": "Design System"
+            "Commandes": "Befehle"
+            "Traductions": "Übersetzungen"
+            "Tests et contributions": "Tests und Beiträge"
+            "Étude : export web": "Studie: Web-Export"
+            "API": "API"
+            "Modèle partagé (core)": "Gemeinsames Modell (core)"
+            "Services de l'éditeur": "Dienste des Editors"
+            "Éditeurs": "Editoren"
+            "Moteur et ligne de commande": "Engine und Befehlszeile"
+            "FAQ": "FAQ"
+        - locale: es
+          name: Español
+          build: true
+          site_description: "Motor y editor de juegos 2D en Python"
+          theme:
+            palette:
+              - toggle:
+                  name: Cambiar al tema oscuro
+              - toggle:
+                  name: Cambiar al tema claro
+          nav_translations:
+            "Accueil": "Inicio"
+            "Installation": "Instalación"
+            "Exemples": "Ejemplos"
+            "Tutoriels": "Tutoriales"
+            "Premier projet": "Primer proyecto"
+            "Un sprite dans une scène": "Un sprite en una escena"
+            "Une carte de tuiles": "Un mapa de casillas"
+            "Coder avec CodEd": "Programar con CodEd"
+            "Guide": "Guía"
+            "L'éditeur": "El editor"
+            "Raccourcis": "Atajos"
+            "Ligne de commande": "Línea de comandos"
+            "Format d'un projet": "Formato de un proyecto"
+            "Le moteur de jeu": "El motor de juego"
+            "Développeurs": "Desarrolladores"
+            "Architecture": "Arquitectura"
+            "Design System": "Design System"
+            "Commandes": "Comandos"
+            "Traductions": "Traducciones"
+            "Tests et contributions": "Pruebas y contribuciones"
+            "Étude : export web": "Estudio: exportación web"
+            "API": "API"
+            "Modèle partagé (core)": "Modelo compartido (core)"
+            "Services de l'éditeur": "Servicios del editor"
+            "Éditeurs": "Editores"
+            "Moteur et ligne de commande": "Motor y línea de comandos"
+            "FAQ": "Preguntas frecuentes"
+        - locale: it
+          name: Italiano
+          build: true
+          site_description: "Motore ed editor di giochi 2D in Python"
+          theme:
+            palette:
+              - toggle:
+                  name: Passa al tema scuro
+              - toggle:
+                  name: Passa al tema chiaro
+          nav_translations:
+            "Accueil": "Home"
+            "Installation": "Installazione"
+            "Exemples": "Esempi"
+            "Tutoriels": "Tutorial"
+            "Premier projet": "Primo progetto"
+            "Un sprite dans une scène": "Uno sprite in una scena"
+            "Une carte de tuiles": "Una mappa di tessere"
+            "Coder avec CodEd": "Programmare con CodEd"
+            "Guide": "Guida"
+            "L'éditeur": "L'editor"
+            "Raccourcis": "Scorciatoie"
+            "Ligne de commande": "Riga di comando"
+            "Format d'un projet": "Formato di un progetto"
+            "Le moteur de jeu": "Il motore di gioco"
+            "Développeurs": "Sviluppatori"
+            "Architecture": "Architettura"
+            "Design System": "Design System"
+            "Commandes": "Comandi"
+            "Traductions": "Traduzioni"
+            "Tests et contributions": "Test e contributi"
+            "Étude : export web": "Studio: esportazione web"
+            "API": "API"
+            "Modèle partagé (core)": "Modello condiviso (core)"
+            "Services de l'éditeur": "Servizi dell'editor"
+            "Éditeurs": "Editor"
+            "Moteur et ligne de commande": "Motore e riga di comando"
+            "FAQ": "FAQ"
   - mkdocstrings:
       default_handler: python
       handlers:

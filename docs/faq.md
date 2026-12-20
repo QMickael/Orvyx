@@ -4,8 +4,10 @@
 Ouvrez un projet (ou **Fichier → Ouvrir un dossier…**) : pyright n'analyse que
 le dossier de travail. La barre d'état indique son état (« LSP ✓ pyright »).
 
-**Le jeu s'ouvre mais la fenêtre reste vide.**
-C'est normal pour l'instant : le moteur charge la scène mais ne la dessine pas encore.
+**Le jeu ne démarre pas, ou s'arrête aussitôt.**
+Regardez la console de ScenEd : les erreurs du jeu y apparaissent avec leur
+fichier et leur ligne (un double-clic les ouvre). **Jeu → Vérifier le projet**
+signale aussi les problèmes du projet (scène introuvable, image manquante…).
 
 **« Compiler le jeu » échoue.**
 Installez PyInstaller : `pip install "orvyx[build]"`, puis vérifiez avec `orvyx doctor`.
