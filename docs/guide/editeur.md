@@ -702,5 +702,7 @@ TileMapEd. Une couleur « Auto » suit le thème.
 ## Thèmes et langue
 
 Quatorze thèmes (Dracula, Nord, Monokai, One Dark, GitHub, Catppuccin…) : tout
-l'éditeur les suit, vues de dessin comprises. L'interface existe en français et
-en anglais ; le changement s'applique sans redémarrer.
+l'éditeur les suit, vues de dessin comprises. L'interface existe en anglais,
+français, allemand, espagnol et italien (Paramètres → Langue) ; le changement
+s'applique sans redémarrer. Au premier lancement, l'éditeur prend la langue du
+système si elle fait partie de celles-ci, sinon l'anglais.

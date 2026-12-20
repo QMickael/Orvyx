@@ -384,3 +384,29 @@ def test_chaque_reglage_affiche_a_un_libelle_traduit(app):
                 assert app.settings.schema[reglage.requires].section == reglage.section, cle
     finally:
         app.set_language("en")
+
+
+# ── Langue du système ─────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("env, attendu", [
+    ({"LANGUAGE": "", "LANG": "de_DE.UTF-8"}, "de"),
+    ({"LANGUAGE": "it:en", "LANG": "fr_FR.UTF-8"}, "it"),         # LANGUAGE d'abord
+    ({"LANGUAGE": "pt_BR:es", "LANG": ""}, "es"),                 # la première proposée
+    ({"LANGUAGE": "", "LC_ALL": "es_ES.UTF-8", "LANG": "fr_FR"}, "es"),
+    ({"LANGUAGE": "", "LANG": "ja_JP.UTF-8"}, "en"),              # non proposée : anglais
+    ({"LANGUAGE": "", "LANG": "C.UTF-8"}, "en"),
+])
+def test_langue_du_systeme_au_premier_lancement(fichier, monkeypatch, env, attendu):
+    for nom in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(nom, raising=False)
+    for nom, valeur in env.items():
+        monkeypatch.setenv(nom, valeur)
+    s = SettingsManager(fichier)
+    assert s.get("ui.language") == attendu
+    assert s.default("ui.language") == attendu                     # « Valeurs par défaut » aussi
+
+
+def test_la_langue_choisie_l_emporte_sur_le_systeme(fichier, monkeypatch):
+    _ecrire(fichier, {"ui.language": "fr"})
+    monkeypatch.setenv("LANGUAGE", "de")
+    assert SettingsManager(fichier).get("ui.language") == "fr"

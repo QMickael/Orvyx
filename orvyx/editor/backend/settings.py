@@ -142,6 +142,37 @@ def _languages() -> tuple[str, ...]:
     return tuple(LANGUAGES)
 
 
+#: Variables d'environnement qui donnent la langue (POSIX, par priorité).
+LANGUAGE_VARIABLES = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
+
+
+def system_language() -> str:
+    """Langue du système si l'éditeur la propose, sinon l'anglais.
+
+    Sous Linux, les variables :data:`LANGUAGE_VARIABLES` (``fr_FR.UTF-8``,
+    ``de:en``…) ; ailleurs, ou si elles sont vides, la langue de Qt.
+    """
+    import os
+
+    supported = _languages()
+    candidates: list[str] = []
+    for name in LANGUAGE_VARIABLES:
+        candidates += [v for v in os.environ.get(name, "").split(":") if v]
+    if not candidates:
+        try:
+            from PySide6.QtCore import QLocale
+            candidates = list(QLocale.system().uiLanguages())
+        except Exception:  # noqa: BLE001 — Qt sans locale : l'anglais
+            candidates = []
+    for value in candidates:
+        if value in ("C", "POSIX") or value.startswith(("C.", "POSIX.")):
+            continue
+        code = value.replace("-", "_").split("_")[0].split(".")[0].lower()
+        if code in supported:
+            return code
+    return "en"
+
+
 def _language_labels() -> tuple[str, ...]:
     from orvyx.editor.i18n.language import LANGUAGES
     return tuple(LANGUAGES.values())
@@ -236,9 +267,9 @@ def _build_schema() -> dict[str, Setting]:
                                              "le plus récent d'abord"),
 
         # ── Interface ─────────────────────────────────────────────────────
-        "ui.language":   Setting("en", choices=_languages(), labels=_language_labels(),
+        "ui.language":   Setting(system_language(), choices=_languages(), labels=_language_labels(),
                                  section="interface", label=QT_TRANSLATE_NOOP("Settings", "Language"),
-                                 doc="Langue de l'interface"),
+                                 doc="Langue de l'interface (par défaut : celle du système)"),
         "ui.theme":      Setting("dracula", choices=_theme_names(), labels=_theme_labels(),
                                  normalize=_normalize_theme, section="interface",
                                  label=QT_TRANSLATE_NOOP("Settings", "Theme"), doc="Thème qt_themes"),

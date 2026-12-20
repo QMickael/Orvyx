@@ -159,6 +159,8 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- Au premier lancement, l'éditeur prend la langue du système (si elle est
+  proposée, sinon l'anglais) ; « Valeurs par défaut » y ramène aussi.
 - L'éditeur est traduit en allemand, espagnol et italien (Paramètres →
   Langue) ; les menus, options et noms des touches que le moteur affiche dans
   les jeux aussi.

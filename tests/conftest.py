@@ -7,6 +7,8 @@ import orvyx.runtime  # noqa: F401 — sans écran, pyglet passe hors écran ava
 
 # Qt sans affichage : aucun test ne doit ouvrir de fenêtre
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Les tests attendent l'anglais par défaut, quelle que soit la langue du poste.
+os.environ["LANGUAGE"] = "en"
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -17,6 +17,18 @@ translate("CodEd", "File {name} is not saved").format(name=n) # variables : .for
     (pas d'alias), avec un contexte et un texte **littéraux**. Sinon le texte
     est ignoré sans prévenir.
 
+## Langues
+
+Anglais (langue des textes du code, sans fichier), français (`orvyx_fr`),
+allemand (`orvyx_de`), espagnol (`orvyx_es`) et italien (`orvyx_it`). Ton :
+« Sie » en allemand, « tú » en espagnol, « tu » en italien. Au premier
+lancement, l'éditeur prend la langue du système (`system_language()` dans
+`orvyx/editor/backend/settings.py`), sinon l'anglais.
+
+Les textes que le moteur affiche dans les jeux (menus, options, noms des
+touches) sont dans `orvyx/runtime/texts.py` (`BUILTIN_TEXTS`), une entrée par
+langue.
+
 ## Mettre à jour les traductions
 
 ```bash
@@ -29,6 +41,8 @@ translate("CodEd", "File {name} is not saved").format(name=n) # variables : .for
 # 3. Compiler le fichier chargé par l'éditeur
 .venv/bin/pyside6-lrelease orvyx/editor/i18n/orvyx_fr.ts -qm orvyx/editor/i18n/orvyx_fr.qm
 ```
+
+Refaire les trois étapes pour chaque langue (`de`, `es`, `it`).
 
 `tests/test_i18n.py` échoue si un texte du code n'est pas traduit ou si le
 `.qm` n'a pas été recompilé.
