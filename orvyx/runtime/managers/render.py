@@ -35,9 +35,12 @@ import re
 import textwrap
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from orvyx.runtime.managers.base import Manager
+
+if TYPE_CHECKING:
+    from orvyx.core.relief import TileMesh
 from orvyx.runtime.post import NEUTRAL, Ambience, PostProcess
 
 log = logging.getLogger(__name__)
@@ -898,7 +901,7 @@ class RenderManager(Manager):
         self._owned[id(owner)].append(drawable)
         return drawable
 
-    def add_mesh(self, owner: object, image: Path, mesh, *, region: Region | None = None,
+    def add_mesh(self, owner: object, image: Path, mesh: TileMesh, *, region: Region | None = None,
                  layer: int = 0, opacity: float = 1.0, flip_x: bool = False,
                  flip_y: bool = False) -> Mesh:
         """Ajoute une image déformée, déjà à l'écran (voir :class:`Mesh`).

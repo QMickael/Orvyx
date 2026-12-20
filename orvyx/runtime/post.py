@@ -32,6 +32,7 @@ aux tests et à l'éditeur) ; OpenGL n'est touché que par :class:`PostProcess`.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field, fields
 from typing import Any
@@ -528,8 +529,9 @@ class PostProcess:
     # --- dessin -----------------------------------------------------------
 
     def draw(self, ambience: Ambience, framebuffer_size: tuple[int, int],
-             view_size: tuple[float, float], background: RGB, draw_world, draw_lights,
-             time: float = 0.0, user=None) -> None:
+             view_size: tuple[float, float], background: RGB,
+             draw_world: Callable[[], None], draw_lights: Callable[[], None],
+             time: float = 0.0, user: tuple[Any, dict] | None = None) -> None:
         """Dessine le monde éclairé et retouché dans le framebuffer courant.
 
         Args:
