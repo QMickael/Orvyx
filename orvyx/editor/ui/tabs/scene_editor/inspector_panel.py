@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from orvyx.core.scene import (
-    ADDABLE_COMPONENTS, COMPONENT_DISPLAY_NAMES, ComponentData, EntityData, SceneDocument,
+    COMPONENT_DISPLAY_NAMES, COMPONENT_GROUPS, ComponentData, EntityData, SceneDocument,
 )
 from orvyx.core.shaders import SHADER_COMPONENTS, parse_uniforms
 from orvyx.editor.i18n import QT_TRANSLATE_NOOP, translate
@@ -811,13 +811,29 @@ class InspectorPanel(OrvyxDockWidget):
             QMenu::item:selected {{ background: {t.get_css("accent.soft")}; }}
             QMenu::item:disabled {{ color: {t.get_css("text.dim")}; }}
         """)
-        for type_id in ADDABLE_COMPONENTS:
-            name = COMPONENT_DISPLAY_NAMES.get(type_id, type_id)
-            act = menu.addAction(translate("Components", name))
-            act.setData(type_id)
-            act.setEnabled(self._entity is not None and not self._entity.has_component(type_id))
-            act.triggered.connect(lambda _=False, tid=type_id: self._on_add_comp(tid))
+        # Gardés : sans référence Python, PySide peut détruire sous-menus et actions.
+        self._add_menu, self._add_submenus, self._add_actions = menu, [], {}
+        for theme, types in COMPONENT_GROUPS:
+            sub = menu.addMenu(translate("Components", theme))
+            sub.setStyleSheet(menu.styleSheet())
+            self._add_submenus.append(sub)
+            for type_id in types:
+                name = COMPONENT_DISPLAY_NAMES.get(type_id, type_id)
+                act = sub.addAction(translate("Components", name))
+                act.setData(type_id)
+                act.setEnabled(self._entity is not None and not self._entity.has_component(type_id))
+                act.triggered.connect(lambda _=False, tid=type_id: self._on_add_comp(tid))
+                self._add_actions[type_id] = act
+            # Thème entièrement présent sur l'entité : grisé lui aussi.
+            sub.setEnabled(any(a.isEnabled() for a in sub.actions()))
         return menu
+
+    def component_actions(self, menu: QMenu | None = None) -> dict[str, Any]:
+        """Actions « ajouter » du dernier menu créé (sous-menus compris), par
+        type de composant ; ``menu`` : ce menu (créé au besoin)."""
+        if menu is None:
+            self.add_component_menu()
+        return dict(self._add_actions)
 
     def _show_add_comp_menu(self) -> None:
         if self._entity is None:

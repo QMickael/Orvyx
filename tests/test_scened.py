@@ -164,8 +164,7 @@ def test_ajouter_un_composant(tab):
     """Le menu appelait self._t, absent de l'inspecteur : rien ne s'ouvrait."""
     joueur = _entite(tab, "Player")
     tab.on_entity_selected(joueur.uid)
-    menu = tab._inspector.add_component_menu()
-    actions = {a.data(): a for a in menu.actions()}
+    actions = tab._inspector.component_actions(tab._inspector.add_component_menu())
     assert not actions["Sprite"].isEnabled()                 # déjà présent
     actions["CircleCollider"].trigger()
     assert joueur.has_component("CircleCollider")
@@ -775,7 +774,7 @@ def test_champ_a_choix_des_particules(tab):
 
     joueur = _entite(tab, "Player")
     tab.on_entity_selected(joueur.uid)
-    actions = {a.data(): a for a in tab._inspector.add_component_menu().actions()}
+    actions = tab._inspector.component_actions(tab._inspector.add_component_menu())
     actions["ParticleEmitter"].trigger()
     section = tab._inspector._sections[-1]
     combo = section._field_widgets["effect"]

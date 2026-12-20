@@ -159,6 +159,10 @@ sur TestPyPI.
   pour le creuser, Maj pour aplanir, Ctrl pour adoucir ; les voisins suivent
   en pente douce, un coup de pinceau s'annule d'un bloc. TileMapEd et ScenEd
   montrent le relief comme le jeu.
+- ScenEd : le menu « Ajouter un composant » est rangé par thème (Affichage,
+  Effets visuels et lumière, Physique, Contrôle et logique, Combat, Objets et
+  énigmes, Stratégie, Tower defense, Course, Son), un sous-menu chacun ; un
+  thème dont tous les composants sont déjà sur l'entité est grisé.
 - Aperçu des shaders dans ScenEd (bouton **Aperçu…** des composants Shader et
   Shader d'écran) : animé, suit les réglages de l'inspecteur, relit le
   fichier dès qu'il change, affiche l'erreur de compilation avec sa ligne.

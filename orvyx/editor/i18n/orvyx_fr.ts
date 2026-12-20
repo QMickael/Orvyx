@@ -1107,6 +1107,7 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <location filename="../../core/scene.py" line="576"/>
         <location filename="../../core/scene.py" line="698"/>
         <location filename="../../core/scene.py" line="890"/>
+        <location filename="../../core/scene.py" line="1196"/>
         <source>Sound</source>
         <translation>Son</translation>
     </message>
@@ -2263,6 +2264,52 @@ Installez-le dans l&apos;environnement d&apos;Orvyx :  pip install &quot;orvyx[t
         <location filename="../ui/tabs/scene_editor/brain_panel.py" line="78"/>
         <source>Running speed</source>
         <translation>Vitesse de course</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1178"/>
+        <source>Display</source>
+        <extracomment>Composants disponibles à l&apos;ajout depuis l&apos;Inspector, rangés par thème (un sous-menu par thème, dans cet ordre).</extracomment>
+        <translation>Affichage</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1180"/>
+        <source>Visual effects &amp; light</source>
+        <translation>Effets visuels et lumière</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1182"/>
+        <source>Physics</source>
+        <translation>Physique</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1184"/>
+        <source>Control &amp; logic</source>
+        <translation>Contrôle et logique</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1186"/>
+        <source>Combat</source>
+        <translation>Combat</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1188"/>
+        <source>Objects &amp; puzzles</source>
+        <translation>Objets et énigmes</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1190"/>
+        <source>Strategy</source>
+        <translation>Stratégie</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1192"/>
+        <source>Tower defense</source>
+        <translation>Tower defense</translation>
+    </message>
+    <message>
+        <location filename="../../core/scene.py" line="1194"/>
+        <source>Racing</source>
+        <translation>Course</translation>
     </message>
     <message>
         <location filename="../../core/scene.py" line="827"/>
@@ -5190,20 +5237,20 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Verrouiller (non sélectionnable dans la vue)</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="864"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="880"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="548"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="566"/>
         <source>Show / hide {name}</source>
         <translation>Afficher / masquer {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="870"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="886"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="549"/>
         <source>Lock / unlock {name}</source>
         <translation>Verrouiller / déverrouiller {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="858"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="874"/>
         <location filename="../ui/tabs/scene_editor/hierarchy_panel.py" line="601"/>
         <source>Rename entity</source>
         <translation>Renommer l&apos;entité</translation>
@@ -5283,17 +5330,17 @@ Retirez-le de la liste, ou remettez-le à sa place.</translation>
         <translation>Inspecteur</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="831"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="847"/>
         <source>Add component {name}</source>
         <translation>Ajouter le composant {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="841"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="857"/>
         <source>Remove component {name}</source>
         <translation>Retirer le composant {name}</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="880"/>
+        <location filename="../ui/tabs/scene_editor/inspector_panel.py" line="896"/>
         <source>Change {field}</source>
         <translation>Modifier « {field} »</translation>
     </message>

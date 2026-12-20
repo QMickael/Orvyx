@@ -147,7 +147,7 @@ def _tab(app, scene):
 def _regler_un_feu_bleu(tab, entite):
     """Ce que fait l'utilisateur : effet Feu, couleurs bleues, plus rapide et plus long."""
     tab.on_entity_selected(entite.uid)
-    actions = {a.data(): a for a in tab._inspector.add_component_menu().actions()}
+    actions = tab._inspector.component_actions(tab._inspector.add_component_menu())
     actions["ParticleEmitter"].trigger()
     section = tab._inspector._sections[-1]
     champs = section._field_widgets
