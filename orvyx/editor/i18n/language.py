@@ -21,7 +21,7 @@ from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QObject, QTr
 TRANSLATIONS_DIR = Path(__file__).resolve().parent
 
 #: Langues proposées dans les réglages. L'anglais est la langue source : pas de fichier.
-LANGUAGES = {"en": "English", "fr": "Français"}
+LANGUAGES = {"en": "English", "fr": "Français", "de": "Deutsch", "es": "Español", "it": "Italiano"}
 SOURCE_LANGUAGE = "en"
 
 #: Traducteurs installés dans l'application. Global : les traducteurs Qt le

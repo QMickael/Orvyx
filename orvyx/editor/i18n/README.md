@@ -48,6 +48,14 @@ Depuis la racine du dépôt :
 Le test `tests/test_i18n.py` échoue si un texte du code n'est pas traduit ou si le
 `.qm` n'a pas été recompilé.
 
+Langues traduites : français (`orvyx_fr`), allemand (`orvyx_de`), espagnol (`orvyx_es`)
+et italien (`orvyx_it`). Après l'étape 1, relancer `lupdate` sur chaque `.ts`
+(`-target-language de`, `es`, `it`), traduire les nouveaux textes dans chacun, puis
+compiler chaque `.qm`. Ton : « Sie » en allemand, « tú » en espagnol, « tu » en italien.
+
+Les textes que le moteur affiche dans les jeux (menus, options, noms des touches) sont
+dans `orvyx/runtime/texts.py` (`BUILTIN_TEXTS`), une entrée par langue.
+
 ## Ajouter une langue
 
 1. Lancer l'étape 1 avec `-target-language de -ts orvyx/editor/i18n/orvyx_de.ts`.
