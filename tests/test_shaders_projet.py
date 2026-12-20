@@ -226,6 +226,6 @@ def test_apercu_depuis_l_inspecteur(tmp_path):
         assert not dialogue.view.pixmap().isNull()
         (tmp_path / "rayures.glsl").write_text(RAYURES.replace("return color;", "return colour;"))
         dialogue.refresh()                                       # fichier relu
-        assert "ligne 10" in dialogue.error
+        assert "line 10: " in dialogue.error                     # langue de l'éditeur
     finally:
         panneau.close_preview()

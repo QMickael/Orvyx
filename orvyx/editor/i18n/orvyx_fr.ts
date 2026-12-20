@@ -6038,7 +6038,17 @@ Ajoutez des états pour passer d&apos;un comportement à l&apos;autre sous condi
         <translation>Choisissez un fichier .glsl dans le composant.</translation>
     </message>
     <message>
-        <location filename="../ui/tabs/scene_editor/shader_preview.py" line="239"/>
+        <location filename="../ui/tabs/scene_editor/shader_preview.py" line="235"/>
+        <source>line {line}: {message}</source>
+        <translation>ligne {line} : {message}</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/shader_preview.py" line="236"/>
+        <source>no function “{signature}”</source>
+        <translation>pas de fonction « {signature} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/tabs/scene_editor/shader_preview.py" line="241"/>
         <source>No preview: {error}</source>
         <translation>Pas d&apos;aperçu : {error}</translation>
     </message>

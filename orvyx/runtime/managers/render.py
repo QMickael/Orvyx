@@ -613,18 +613,23 @@ MESH_FRAGMENT = """#version 150 core
 """
 
 
-_GL_ERROR = re.compile(r"^\s*0[(:](\d+)\)?(?:\(\d+\))?\s*:\s*error(?:\s+\w+)?\s*:\s*(.*)$",
+_GL_ERROR = re.compile(r"(?:^|\s)0[(:](\d+)\)?(?:\(\d+\))?\s*:\s*error(?:\s+\w+)?\s*:\s*(.*)$",
                        re.IGNORECASE)
 
 
-def compile_message(error: BaseException) -> str:
+def compile_message(error: BaseException, fmt: str = "ligne {line} : {message}") -> str:
     """Message court d'une erreur de compilation : ``ligne 7 : …`` pour chaque
-    erreur (les lignes du fichier du projet), sans la source recopiée par pyglet."""
+    erreur (les lignes du fichier du projet), sans la source recopiée par pyglet.
+
+    Args:
+        fmt: le format d'une erreur (traduit par l'éditeur), avec ``{line}``
+            et ``{message}`` (le message du pilote, en anglais).
+    """
     found = []
     for line in str(error).splitlines():
-        match = _GL_ERROR.match(line)
+        match = _GL_ERROR.search(line)
         if match is not None:
-            found.append(f"ligne {match.group(1)} : {match.group(2).strip()}")
+            found.append(fmt.format(line=match.group(1), message=match.group(2).strip()))
     if found:
         return "; ".join(found)
     lines = [line.strip() for line in str(error).splitlines() if "error" in line.lower()]

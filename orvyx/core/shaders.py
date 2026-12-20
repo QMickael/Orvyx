@@ -119,10 +119,19 @@ def parse_uniforms(source: str) -> list[dict]:
     return fields
 
 
-def shader_problems(source: str) -> list[str]:
-    """Problèmes visibles sans carte graphique : la fonction ``effect`` manque."""
+#: Message « fonction effect absente » (``{signature}`` : la fonction attendue).
+NO_EFFECT = "pas de fonction « {signature} »"
+EFFECT_SIGNATURE = "vec4 effect(vec4 color, vec2 uv, vec2 pixel)"
+
+
+def shader_problems(source: str, no_effect: str = NO_EFFECT) -> list[str]:
+    """Problèmes visibles sans carte graphique : la fonction ``effect`` manque.
+
+    Args:
+        no_effect: le message (traduit par l'éditeur), avec ``{signature}``.
+    """
     if _EFFECT.search(source) is None:
-        return ["pas de fonction « vec4 effect(vec4 color, vec2 uv, vec2 pixel) »"]
+        return [no_effect.format(signature=EFFECT_SIGNATURE)]
     return []
 
 

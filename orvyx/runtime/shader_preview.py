@@ -50,8 +50,11 @@ class ShaderPreview:
         except Exception as e:  # noqa: BLE001 — pilote absent : message clair
             raise RuntimeError(f"Pas de contexte OpenGL pour l'aperçu : {e}") from e
         self.error = ""
-        self._programs: dict[tuple[str, bool], Any] = {}
-        self._errors: dict[tuple[str, bool], str] = {}
+        # Formats des erreurs (l'éditeur les remplace par leur traduction).
+        self.line_format = "ligne {line} : {message}"
+        self.no_effect_format = "pas de fonction « {signature} »"
+        self._programs: dict[tuple, Any] = {}
+        self._errors: dict[tuple, str] = {}
         self._textures: dict[str, Any] = {}
         self._target = None
         self._framebuffer = None
@@ -159,9 +162,10 @@ class ShaderPreview:
         from orvyx.runtime.managers.render import _shader_error, compile_message
         from orvyx.runtime.visual_fx import user_program
 
-        key = (hashlib.sha1(source.encode("utf-8")).hexdigest(), screen)
+        key = (hashlib.sha1(source.encode("utf-8")).hexdigest(), screen,
+               self.line_format, self.no_effect_format)
         if key not in self._programs:
-            problems = shader_problems(source)
+            problems = shader_problems(source, self.no_effect_format)
             if problems:
                 self._programs[key], self._errors[key] = None, "; ".join(problems)
             else:
@@ -169,7 +173,7 @@ class ShaderPreview:
                     self._programs[key] = user_program("apercu", source, screen)
                     self._errors[key] = ""
                 except (Exception, _shader_error()) as e:  # noqa: BLE001 — pour l'auteur
-                    self._programs[key], self._errors[key] = None, compile_message(e)
+                    self._programs[key], self._errors[key] = None, compile_message(e, self.line_format)
         self.error = self._errors[key]
         return self._programs[key]
 

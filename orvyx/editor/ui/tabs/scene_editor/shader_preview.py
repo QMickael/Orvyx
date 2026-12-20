@@ -232,6 +232,8 @@ class ShaderPreviewDialog(QDialog):
         started = time.perf_counter()
         try:
             preview = shared_preview(PREVIEW_SIZE)
+            preview.line_format = translate("SceneEd", "line {line}: {message}")
+            preview.no_effect_format = translate("SceneEd", "no function “{signature}”")
             result = preview.render(self._input(), self._source, dict(self._comp.props),
                                     time=self.time, screen=self.type_id == "ScreenShader")
         except RuntimeError as e:
