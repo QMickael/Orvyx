@@ -16,7 +16,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![PySide6](https://img.shields.io/badge/Éditeur-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
 [![pyglet](https://img.shields.io/badge/Moteur-pyglet_+_pymunk-7B2FBE?style=flat-square)](https://pyglet.org)
-[![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://orvyx.readthedocs.io)
+[![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://my-game-engine-with-python.readthedocs.io/fr/latest/)
 [![Licence](https://img.shields.io/badge/Licence-MIT-22c55e?style=flat-square)](https://github.com/QMickael/orvyx/blob/main/LICENSE.md)
 [![PyPI](https://img.shields.io/pypi/v/orvyx?style=flat-square&label=PyPI&color=f59e0b)](https://pypi.org/project/orvyx/)
 
@@ -104,7 +104,7 @@ propre Node.js : rien d'autre à installer. Options :
 
 ## Documentation
 
-Tout est sur **[orvyx.readthedocs.io](https://orvyx.readthedocs.io)**, en
+Tout est sur **[my-game-engine-with-python.readthedocs.io](https://my-game-engine-with-python.readthedocs.io/fr/latest/)**, en
 français, anglais, allemand, espagnol et italien :
 installation, tutoriels (premier projet, sprite, carte de tuiles, code), guide
 de l'éditeur, raccourcis, format d'un projet, guide développeur et référence
@@ -128,7 +128,7 @@ orvyx/
 
 `core/` ne dépend pas de Qt : la ligne de commande, le moteur et l'éditeur
 lisent et écrivent les mêmes formats avec le même code. Détails dans
-[l'architecture](https://orvyx.readthedocs.io/dev/architecture/).
+[l'architecture](https://my-game-engine-with-python.readthedocs.io/fr/latest/dev/architecture/).
 
 ## Contribuer
 
@@ -145,7 +145,7 @@ mkdocs serve                        # documentation en local
 
 Les tests veillent aussi sur les règles du projet : pas de couleur en dur
 (tout passe par le thème), textes traduits, docstrings (style Google) sur tout
-élément public. Voir [Tests et contributions](https://orvyx.readthedocs.io/dev/tests/).
+élément public. Voir [Tests et contributions](https://my-game-engine-with-python.readthedocs.io/fr/latest/dev/tests/).
 
 ## Nouveautés
 
