@@ -16,7 +16,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![PySide6](https://img.shields.io/badge/Editor-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
 [![pyglet](https://img.shields.io/badge/Engine-pyglet_+_pymunk-7B2FBE?style=flat-square)](https://pyglet.org)
-[![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://my-game-engine-with-python.readthedocs.io/fr/latest/)
+[![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://orvyx.readthedocs.io)
 [![Licence](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](https://github.com/QMickael/orvyx/blob/main/LICENSE.md)
 [![PyPI](https://img.shields.io/pypi/v/orvyx?style=flat-square&label=PyPI&color=f59e0b)](https://pypi.org/project/orvyx/)
 
@@ -105,7 +105,7 @@ The command's messages are in French for now.
 
 ## Documentation
 
-Everything is on **[my-game-engine-with-python.readthedocs.io](https://my-game-engine-with-python.readthedocs.io/fr/latest/en/)**, in
+Everything is on **[orvyx.readthedocs.io](https://orvyx.readthedocs.io/en/)**, in
 English, French, German, Spanish and Italian: installation, tutorials (first
 project, sprite, tile map, code), editor guide, shortcuts, project format,
 developer guide and API reference.
@@ -128,7 +128,7 @@ orvyx/
 
 `core/` does not depend on Qt: the command line, the engine and the editor
 read and write the same formats with the same code. Details in [the
-architecture](https://my-game-engine-with-python.readthedocs.io/fr/latest/en/dev/architecture/).
+architecture](https://orvyx.readthedocs.io/en/dev/architecture/).
 
 ## Contributing
 
@@ -145,7 +145,7 @@ mkdocs serve                        # documentation locally
 
 The tests also guard the project's rules: no hard-coded color (everything
 goes through the theme), translated texts, docstrings (Google style) on every
-public element. See [Tests and contributing](https://my-game-engine-with-python.readthedocs.io/fr/latest/en/dev/tests/).
+public element. See [Tests and contributing](https://orvyx.readthedocs.io/en/dev/tests/).
 The code, its comments and docstrings are written in French.
 
 ## What's new

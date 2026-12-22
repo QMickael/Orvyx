@@ -16,7 +16,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![PySide6](https://img.shields.io/badge/Editor-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
 [![pyglet](https://img.shields.io/badge/Motore-pyglet_+_pymunk-7B2FBE?style=flat-square)](https://pyglet.org)
-[![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://my-game-engine-with-python.readthedocs.io/fr/latest/)
+[![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://orvyx.readthedocs.io)
 [![Licence](https://img.shields.io/badge/Licenza-MIT-22c55e?style=flat-square)](https://github.com/QMickael/orvyx/blob/main/LICENSE.md)
 [![PyPI](https://img.shields.io/pypi/v/orvyx?style=flat-square&label=PyPI&color=f59e0b)](https://pypi.org/project/orvyx/)
 
@@ -106,7 +106,7 @@ I messaggi del comando sono per ora in francese.
 
 ## Documentazione
 
-Tutto è su **[my-game-engine-with-python.readthedocs.io](https://my-game-engine-with-python.readthedocs.io/fr/latest/it/)**, in
+Tutto è su **[orvyx.readthedocs.io](https://orvyx.readthedocs.io/it/)**, in
 italiano, inglese, francese, tedesco e spagnolo: installazione, tutorial
 (primo progetto, sprite, mappa di tile, codice), guida dell'editor,
 scorciatoie, formato di un progetto, guida per sviluppatori e riferimento
@@ -130,7 +130,7 @@ orvyx/
 
 `core/` non dipende da Qt: la riga di comando, il motore e l'editor leggono
 e scrivono gli stessi formati con lo stesso codice. Dettagli
-nell'[architettura](https://my-game-engine-with-python.readthedocs.io/fr/latest/it/dev/architecture/).
+nell'[architettura](https://orvyx.readthedocs.io/it/dev/architecture/).
 
 ## Contribuire
 
@@ -148,7 +148,7 @@ mkdocs serve                        # documentazione in locale
 I test vigilano anche sulle regole del progetto: nessun colore scritto nel
 codice (tutto passa per il tema), testi tradotti, docstring (stile Google) su
 ogni elemento pubblico. Vedi [Test e
-contributi](https://my-game-engine-with-python.readthedocs.io/fr/latest/it/dev/tests/). Il codice, i suoi
+contributi](https://orvyx.readthedocs.io/it/dev/tests/). Il codice, i suoi
 commenti e le sue docstring sono scritti in francese.
 
 ## Novità

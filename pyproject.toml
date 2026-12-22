@@ -79,7 +79,7 @@ dev = [
 
 [project.urls]
 Homepage = "https://orvyx.onrender.com"
-Documentation = "https://my-game-engine-with-python.readthedocs.io/fr/latest/"
+Documentation = "https://orvyx.readthedocs.io"
 Repository = "https://github.com/QMickael/orvyx"
 Changelog = "https://github.com/QMickael/orvyx/blob/main/CHANGELOG.md"
 "Bug Tracker" = "https://github.com/QMickael/orvyx/issues"
