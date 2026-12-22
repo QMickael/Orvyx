@@ -11,7 +11,7 @@
 
 **Motore ed editor di giochi 2D in Python**
 
-[Français](https://github.com/QMickael/orvyx/blob/main/README.md) · [English](https://github.com/QMickael/orvyx/blob/main/README.en.md) · [Deutsch](https://github.com/QMickael/orvyx/blob/main/README.de.md) · [Español](https://github.com/QMickael/orvyx/blob/main/README.es.md) · **Italiano**
+[Français](https://github.com/QMickael/orvyx/blob/main/README.fr.md) · [English](https://github.com/QMickael/orvyx/blob/main/README.md) · [Deutsch](https://github.com/QMickael/orvyx/blob/main/README.de.md) · [Español](https://github.com/QMickael/orvyx/blob/main/README.es.md) · **Italiano**
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![PySide6](https://img.shields.io/badge/Editor-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)

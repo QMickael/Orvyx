@@ -9,153 +9,154 @@
  ╚═════╝ ╚═╝  ╚═╝  ╚═══╝  ╚═╝  ╚═╝╚═╝  ╚═╝
 ```
 
-**Moteur et éditeur de jeux 2D en Python**
+**2D game engine and editor in Python**
 
-**Français** · [English](https://github.com/QMickael/orvyx/blob/main/README.en.md) · [Deutsch](https://github.com/QMickael/orvyx/blob/main/README.de.md) · [Español](https://github.com/QMickael/orvyx/blob/main/README.es.md) · [Italiano](https://github.com/QMickael/orvyx/blob/main/README.it.md)
+[Français](https://github.com/QMickael/orvyx/blob/main/README.fr.md) · **English** · [Deutsch](https://github.com/QMickael/orvyx/blob/main/README.de.md) · [Español](https://github.com/QMickael/orvyx/blob/main/README.es.md) · [Italiano](https://github.com/QMickael/orvyx/blob/main/README.it.md)
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![PySide6](https://img.shields.io/badge/Éditeur-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
-[![pyglet](https://img.shields.io/badge/Moteur-pyglet_+_pymunk-7B2FBE?style=flat-square)](https://pyglet.org)
+[![PySide6](https://img.shields.io/badge/Editor-PySide6-41CD52?style=flat-square&logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
+[![pyglet](https://img.shields.io/badge/Engine-pyglet_+_pymunk-7B2FBE?style=flat-square)](https://pyglet.org)
 [![Documentation](https://img.shields.io/badge/Docs-readthedocs-8CA1AF?style=flat-square&logo=readthedocs&logoColor=white)](https://orvyx.readthedocs.io)
-[![Licence](https://img.shields.io/badge/Licence-MIT-22c55e?style=flat-square)](https://github.com/QMickael/orvyx/blob/main/LICENSE.md)
+[![Licence](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](https://github.com/QMickael/orvyx/blob/main/LICENSE.md)
 [![PyPI](https://img.shields.io/pypi/v/orvyx?style=flat-square&label=PyPI&color=f59e0b)](https://pypi.org/project/orvyx/)
 
 </div>
 
 ---
 
-## Orvyx, c'est quoi ?
+## What is Orvyx?
 
-Un moteur de jeux 2D écrit en Python, accompagné d'un éditeur complet : on
-crée un projet, on dessine ses sprites, on compose ses scènes et ses cartes de
-tuiles, on règle les dialogues, les menus et l'IA, puis on lance le jeu —
-sans quitter l'éditeur, et souvent sans écrire une ligne de code.
+A 2D game engine written in Python, with a complete editor: you create a
+project, draw your sprites, compose your scenes and tile maps, set up the
+dialogues, menus and AI, then run the game — without leaving the editor, and
+often without writing a line of code.
 
-![L'éditeur, avec l'exemple isométrique « Le Village » ouvert dans ScenEd](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/editeur.png)
+![The editor, with the isometric example "Le Village" open in ScenEd](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/editeur.png)
 
-Le moteur (pyglet et pymunk) gère la physique, les animations, les cartes
-Tiled (orthogonales, isométriques et décalées), les collisions, la caméra,
-les dialogues à choix, les quêtes, l'inventaire, la boutique, les menus, la
-sauvegarde, les particules, la météo, la recherche de chemin, l'IA par états,
-les manettes et les commandes réglables. Le jeu se construit en exécutable
-autonome avec `orvyx build`.
+The engine (pyglet and pymunk) handles physics, animations, Tiled maps
+(orthogonal, isometric and staggered), collisions, the camera, dialogues with
+choices, quests, the inventory, the shop, menus, saving, particles, weather,
+pathfinding, state-based AI, gamepads and remappable controls. The game is
+built into a standalone executable with `orvyx build`.
 
-> **Version alpha (0.2).** Tout ce qui précède marche et est testé, mais les
-> formats et l'API peuvent encore changer avant la 1.0.
+> **Alpha version (0.2).** Everything above works and is tested, but the
+> formats and the API may still change before 1.0.
 
-## Huit jeux d'exemple
+## Eight example games
 
-Livrés avec le paquet et faits sans script de jeu : à ouvrir depuis le
-lanceur de l'éditeur (**Exemples**) ou avec `orvyx example`.
+Shipped with the package and made without game scripts: open them from the
+editor's launcher (**Examples**) or with `orvyx example`.
 
 | | |
 |---|---|
-| ![Hop Hop](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/platformer.png) **Hop Hop** — plateforme : trois niveaux, plateformes mobiles, pics, ennemis à écraser | ![Baston !](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/brawler.png) **Baston !** — beat'em up : enchaînements, garde, vagues d'ennemis, boss |
-| ![Le Donjon](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/dungeon.png) **Le Donjon** — vue de dessus : clés, portes, leviers, bloc à pousser, boss | ![Le Village](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/village.png) **Le Village** — isométrique : quête, colline et escalier, intérieur en carte décalée |
-| ![Escadrille](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/shmup.png) **Escadrille** — shoot'em up : défilement automatique, tirs en éventail, boss en spirale | ![Les Remparts](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/tower_defense.png) **Les Remparts** — tower defense : tours à construire et améliorer, vagues de gobelins et d'orcs |
-| ![Grand Prix](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/racing.png) **Grand Prix** — course vue de dessus : adversaires, tours et chronos, herbe, boue et glace | ![Deux Rives](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/strategy.png) **Deux Rives** — stratégie en temps réel : récolte, construction, armées contre l'ordinateur, brouillard de guerre |
+| ![Hop Hop](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/platformer.png) **Hop Hop** — platformer: three levels, moving platforms, spikes, enemies to stomp | ![Baston !](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/brawler.png) **Baston !** — beat'em up: combos, guard, enemy waves, boss |
+| ![Le Donjon](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/dungeon.png) **Le Donjon** — top-down: keys, doors, levers, pushable block, boss | ![Le Village](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/village.png) **Le Village** — isometric: quest, hill and stairs, staggered-map interior |
+| ![Escadrille](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/shmup.png) **Escadrille** — shoot'em up: auto-scrolling, fan shots, spiral boss | ![Les Remparts](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/tower_defense.png) **Les Remparts** — tower defense: towers to build and upgrade, waves of goblins and orcs |
+| ![Grand Prix](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/racing.png) **Grand Prix** — top-down racing: opponents, laps and timers, grass, mud and ice | ![Deux Rives](https://raw.githubusercontent.com/QMickael/orvyx/main/docs/images/readme/strategy.png) **Deux Rives** — real-time strategy: gathering, building, armies against the computer, fog of war |
 
-## L'éditeur
+## The editor
 
-Sept éditeurs réunis dans une même fenêtre :
+Seven editors in a single window:
 
-| Éditeur | Pour… |
+| Editor | For… |
 |---|---|
-| **ScenEd** | composer les scènes : entités, composants (sprite, physique, caméra, dialogue, IA…), hiérarchie |
-| **TileMapEd** | dessiner des cartes de tuiles (compatibles [Tiled](https://www.mapeditor.org/)), tuiles automatiques, objets, isométrique |
-| **SpritEd** | dessiner des sprites en pixel art, avec calques, planches et animations |
-| **CodEd** | écrire le code Python du jeu : autocomplétion et erreurs (pyright), formatage (ruff), terminal |
-| **LangEd** | traduire les textes du jeu et écrire ses dialogues |
-| **ScreenEd** | composer les menus et l'interface du jeu (titre, pause, options, HUD) |
-| **LogicEd** | relier entrées, zones, dialogues et IA par des graphes de nœuds |
+| **ScenEd** | composing scenes: entities, components (sprite, physics, camera, dialogue, AI…), hierarchy |
+| **TileMapEd** | drawing tile maps (compatible with [Tiled](https://www.mapeditor.org/)), automatic tiles, objects, isometric |
+| **SpritEd** | drawing pixel-art sprites, with layers, sheets and animations |
+| **CodEd** | writing the game's Python code: autocompletion and errors (pyright), formatting (ruff), terminal |
+| **LangEd** | translating the game's texts and writing its dialogues |
+| **ScreenEd** | composing the game's menus and interface (title, pause, options, HUD) |
+| **LogicEd** | linking inputs, areas, dialogues and AI with node graphs |
 
-Les éditeurs suivent le projet ouvert et partagent le même thème (14 au
-choix, clairs et sombres) et la même langue (français, anglais, allemand, espagnol ou italien,
-choisie d'après le système au premier lancement). Un lanceur
-de projets s'affiche au démarrage ; la session (projet, fichiers ouverts,
-disposition des panneaux) est restaurée à la réouverture.
+The editors follow the open project and share the same theme (14 to choose
+from, light and dark) and the same language (French, English, German,
+Spanish or Italian, chosen from the system on first launch). A project
+launcher shows at startup; the session (project, open files, panel layout)
+is restored when reopening.
 
 ## Installation
 
 ```bash
 pip install orvyx
-orvyx open          # lance l'éditeur (ou : orvyx-editor)
-orvyx doctor        # vérifie l'installation
+orvyx open          # starts the editor (or: orvyx-editor)
+orvyx doctor        # checks the installation
 ```
 
-Python 3.10 ou plus récent, sous Windows, macOS ou Linux. pyright embarque son
-propre Node.js : rien d'autre à installer. Options :
-`pip install "orvyx[terminal]"` (terminal de CodEd, Linux et macOS),
-`pip install "orvyx[build]"` (PyInstaller, pour `orvyx build`).
+Python 3.10 or newer, on Windows, macOS or Linux. pyright ships its own
+Node.js: nothing else to install. Options:
+`pip install "orvyx[terminal]"` (CodEd's terminal, Linux and macOS),
+`pip install "orvyx[build]"` (PyInstaller, for `orvyx build`).
 
-## Ligne de commande
+## Command line
 
-| Commande | Effet |
+| Command | Effect |
 |---|---|
-| `orvyx open` | lance l'éditeur |
-| `orvyx init NOM [--template MODÈLE]` | crée un projet (`empty`, `platformer`, `top-down`, `shmup`, `tower-defense`, `racing`, `strategy`, `rpg`) |
-| `orvyx example [NOM [DOSSIER]]` | liste les exemples, ou en copie un |
-| `orvyx run PROJET [--scene SCÈNE]` | lance le jeu |
-| `orvyx check PROJET` | vérifie les références du projet |
-| `orvyx build PROJET` | construit un exécutable dans `PROJET/dist/` |
-| `orvyx clean PROJET` | supprime `build/` et `dist/` |
-| `orvyx doctor` | vérifie l'installation |
-| `orvyx --version` | affiche la version |
+| `orvyx open` | starts the editor |
+| `orvyx init NAME [--template TEMPLATE]` | creates a project (`empty`, `platformer`, `top-down`, `shmup`, `tower-defense`, `racing`, `strategy`, `rpg`) |
+| `orvyx example [NAME [FOLDER]]` | lists the examples, or copies one |
+| `orvyx run PROJECT [--scene SCENE]` | runs the game |
+| `orvyx check PROJECT` | checks the project's references |
+| `orvyx build PROJECT` | builds an executable in `PROJECT/dist/` |
+| `orvyx clean PROJECT` | deletes `build/` and `dist/` |
+| `orvyx doctor` | checks the installation |
+| `orvyx --version` | shows the version |
+
+The command's messages are in French for now.
 
 ## Documentation
 
-Tout est sur **[orvyx.readthedocs.io](https://orvyx.readthedocs.io)**, en
-français, anglais, allemand, espagnol et italien :
-installation, tutoriels (premier projet, sprite, carte de tuiles, code), guide
-de l'éditeur, raccourcis, format d'un projet, guide développeur et référence
-de l'API.
+Everything is on **[orvyx.readthedocs.io](https://orvyx.readthedocs.io/en/)**, in
+English, French, German, Spanish and Italian: installation, tutorials (first
+project, sprite, tile map, code), editor guide, shortcuts, project format,
+developer guide and API reference.
 
-## Organisation du code
+## Code layout
 
 ```text
 orvyx/
-├── core/        modèle partagé, sans Qt : projet, scène, sprite, carte, annulation
-├── runtime/     moteur du jeu (pyglet + pymunk), en managers
-├── cli/         commande `orvyx`
-├── examples/    les huit jeux d'exemple
+├── core/        shared model, without Qt: project, scene, sprite, map, undo
+├── runtime/     game engine (pyglet + pymunk), in managers
+├── cli/         the `orvyx` command
+├── examples/    the eight example games
 └── editor/
-    ├── app.py       OrvyxApp : l'application et ses services
-    ├── backend/     réglages, session, projet, fichiers, lancement du jeu
-    ├── commands/    commandes (enregistrer, annuler, lancer le jeu…)
-    ├── i18n/        traductions (Qt)
-    └── ui/          Design System (common/), fenêtre, lanceur, dialogues, les 7 éditeurs (tabs/)
+    ├── app.py       OrvyxApp: the application and its services
+    ├── backend/     settings, session, project, files, running the game
+    ├── commands/    commands (save, undo, run the game…)
+    ├── i18n/        translations (Qt)
+    └── ui/          Design System (common/), window, launcher, dialogs, the 7 editors (tabs/)
 ```
 
-`core/` ne dépend pas de Qt : la ligne de commande, le moteur et l'éditeur
-lisent et écrivent les mêmes formats avec le même code. Détails dans
-[l'architecture](https://orvyx.readthedocs.io/dev/architecture/).
+`core/` does not depend on Qt: the command line, the engine and the editor
+read and write the same formats with the same code. Details in [the
+architecture](https://orvyx.readthedocs.io/en/dev/architecture/).
 
-## Contribuer
+## Contributing
 
 ```bash
 git clone https://github.com/QMickael/orvyx
 cd orvyx
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-python -m pytest                    # tests (sans affichage)
+python -m pytest                    # tests (headless)
 
 pip install -r docs/requirements.txt
-mkdocs serve                        # documentation en local
+mkdocs serve                        # documentation locally
 ```
 
-Les tests veillent aussi sur les règles du projet : pas de couleur en dur
-(tout passe par le thème), textes traduits, docstrings (style Google) sur tout
-élément public. Voir [Tests et contributions](https://orvyx.readthedocs.io/dev/tests/).
+The tests also guard the project's rules: no hard-coded color (everything
+goes through the theme), translated texts, docstrings (Google style) on every
+public element. See [Tests and contributing](https://orvyx.readthedocs.io/en/dev/tests/).
+The code, its comments and docstrings are written in French.
 
-## Nouveautés
+## What's new
 
-Voir le [CHANGELOG](https://github.com/QMickael/orvyx/blob/main/CHANGELOG.md).
+See the [CHANGELOG](https://github.com/QMickael/orvyx/blob/main/CHANGELOG.md).
 
-## Feuille de route
+## Roadmap
 
-Ce qui est fait et ce qui vient : [ROADMAP.md](https://github.com/QMickael/orvyx/blob/main/orvyx/editor/assets/ROADMAP.md)
-(aussi dans l'éditeur : Aide → À propos → Feuille de route).
+What is done and what is coming: [ROADMAP.md](https://github.com/QMickael/orvyx/blob/main/orvyx/editor/assets/ROADMAP.md)
+(also in the editor: Help → About → Roadmap).
 
-## Licence
+## License
 
-MIT — voir [LICENSE.md](https://github.com/QMickael/orvyx/blob/main/LICENSE.md).
+MIT — see [LICENSE.md](https://github.com/QMickael/orvyx/blob/main/LICENSE.md).
